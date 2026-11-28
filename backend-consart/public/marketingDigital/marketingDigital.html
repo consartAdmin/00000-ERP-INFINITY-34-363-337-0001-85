@@ -1,0 +1,302 @@
+<!-- ╔══════════════════════════════════════════════════════════════════════╗
+     ║ FILE: backend-consart/public/marketingDigital/marketingDigital.html ║
+     ║ MODULE: Marketing Digital — Meta Ads / Google Ads / LinkedIn Ads    ║
+     ║ Resumo consolidado + uma aba por plataforma (lançamentos manuais)   ║
+     ║ API: /api/marketing (JWT)                                           ║
+     ╚══════════════════════════════════════════════════════════════════════╝ -->
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>CONSART ERP | Marketing Digital</title>
+
+    <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
+
+    <!-- style.css já importa table.css, fields.css, tab.css e modals.css -->
+    <link rel="stylesheet" href="/public/includes/css/style.css" />
+
+    <link rel="stylesheet" href="/public/marketingDigital/marketingDigital.css" />
+</head>
+
+<body>
+    <main class="md-page">
+        <header class="md-header">
+            <div>
+                <h1>📣 Marketing Digital</h1>
+                <p>Investimento e resultados de tráfego pago por plataforma.</p>
+            </div>
+
+            <div class="btn-position-right">
+                <button id="btnReload" type="button" class="btn btn-secondary btn-sm">⟳ Atualizar</button>
+                <button id="btnNewEntry" type="button" class="btn btn-new btn-sm">➕ Novo lançamento</button>
+            </div>
+        </header>
+
+        <!-- ===================================================== -->
+        <!-- PERÍODO (vale para o resumo e para as abas)           -->
+        <!-- ===================================================== -->
+        <section class="md-period">
+            <div class="fields-inline fields-inline-wrap fields-gap-3">
+                <div class="fields fields-h-6 fields-w-15 fields-font-3">
+                    <label for="fltPeriod">📅 Período</label>
+                    <select id="fltPeriod">
+                        <option value="7">Últimos 7 dias</option>
+                        <option value="30" selected>Últimos 30 dias</option>
+                        <option value="90">Últimos 90 dias</option>
+                        <option value="thisMonth">Mês atual</option>
+                        <option value="lastMonth">Mês anterior</option>
+                        <option value="thisYear">Ano atual</option>
+                        <option value="custom">Personalizado…</option>
+                        <option value="all">Todo o histórico</option>
+                    </select>
+                </div>
+                <div class="fields fields-h-6 fields-w-12 fields-font-3">
+                    <label for="fltDateFrom">De</label>
+                    <input id="fltDateFrom" type="date" />
+                </div>
+                <div class="fields fields-h-6 fields-w-12 fields-font-3">
+                    <label for="fltDateTo">Até</label>
+                    <input id="fltDateTo" type="date" />
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- RESUMO CONSOLIDADO                                    -->
+        <!-- ===================================================== -->
+        <section class="md-summary">
+            <div id="summaryCards" class="md-cards"></div>
+
+            <div class="table-scroll md-summary__table">
+                <table class="table table-zebra md-table">
+                    <thead>
+                        <tr>
+                            <th>Plataforma</th>
+                            <th class="md-num">Investimento</th>
+                            <th class="md-num">% do total</th>
+                            <th class="md-num">Impressões</th>
+                            <th class="md-num">Cliques</th>
+                            <th class="md-num">CTR</th>
+                            <th class="md-num">CPC</th>
+                            <th class="md-num">Leads</th>
+                            <th class="md-num">CPL</th>
+                            <th class="md-num">Conversões</th>
+                            <th class="md-num">Receita</th>
+                            <th class="md-num">ROAS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summaryBody">
+                        <tr><td colspan="12" class="md-empty">Carregando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- ABAS POR PLATAFORMA                                   -->
+        <!-- ===================================================== -->
+        <nav id="mdTabs" class="tab-list md-tabs" role="tablist" aria-label="Plataformas">
+            <button type="button" class="tab is-active" role="tab" data-platform="meta-ads" aria-selected="true">📘 Meta Ads</button>
+            <button type="button" class="tab" role="tab" data-platform="google-ads" aria-selected="false">🔎 Google Ads</button>
+            <button type="button" class="tab" role="tab" data-platform="linkedin-ads" aria-selected="false">💼 LinkedIn Ads</button>
+        </nav>
+
+        <section id="platformPanel" class="md-panel">
+            <div class="md-panel__filters fields-inline fields-inline-wrap fields-gap-3">
+                <div class="fields fields-h-6 fields-w-25 fields-font-3">
+                    <label for="fltCampaign">Campanha</label>
+                    <select id="fltCampaign">
+                        <option value="">Todas as campanhas</option>
+                    </select>
+                </div>
+                <div class="fields fields-h-6 fields-w-15 fields-font-3">
+                    <label for="fltChannel">Canal / posicionamento</label>
+                    <select id="fltChannel">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div class="fields fields-h-6 fields-w-12 fields-font-3">
+                    <label for="fltStatus">Status</label>
+                    <select id="fltStatus">
+                        <option value="">Todos</option>
+                        <option value="ENABLED">Ativa</option>
+                        <option value="PAUSED">Pausada</option>
+                        <option value="REMOVED">Encerrada</option>
+                    </select>
+                </div>
+                <button id="btnClearFilters" type="button" class="btn btn-secondary btn-sm">Limpar</button>
+            </div>
+
+            <div id="platformCards" class="md-cards md-cards--compact"></div>
+
+            <h2 class="md-section-title">Por campanha</h2>
+            <div class="table-scroll md-table-box">
+                <table class="table table-zebra table-zebra-hover table-sticky-head md-table">
+                    <thead>
+                        <tr>
+                            <th>Campanha</th>
+                            <th>Status</th>
+                            <th class="md-num">Dias</th>
+                            <th class="md-num">Investimento</th>
+                            <th class="md-num">Impressões</th>
+                            <th class="md-num">Cliques</th>
+                            <th class="md-num">CTR</th>
+                            <th class="md-num">CPC</th>
+                            <th class="md-num">Leads</th>
+                            <th class="md-num">CPL</th>
+                            <th class="md-num">Conversões</th>
+                            <th class="md-num">ROAS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="campaignBody"></tbody>
+                </table>
+            </div>
+
+            <h2 class="md-section-title">Lançamentos</h2>
+            <div class="table-scroll md-table-box" data-table-settings="marketingdigital.entries">
+                <table class="table table-zebra table-zebra-hover table-sticky-head md-table">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Campanha</th>
+                            <th>Canal</th>
+                            <th>Status</th>
+                            <th class="md-num">Investimento</th>
+                            <th class="md-num">Impressões</th>
+                            <th class="md-num">Alcance</th>
+                            <th class="md-num">Cliques</th>
+                            <th class="md-num">Leads</th>
+                            <th class="md-num">Conversões</th>
+                            <th class="md-num">Receita</th>
+                            <th>Obs.</th>
+                            <th class="md-actions">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="entriesBody"></tbody>
+                </table>
+            </div>
+
+            <footer class="table-footer">
+                <div class="table-footer__info">
+                    <div class="summary-pill summary-pill--success">
+                        <span>Lançamentos: <strong id="entriesTotal">0</strong></span>
+                    </div>
+                </div>
+            </footer>
+        </section>
+    </main>
+
+    <!-- ===================================================== -->
+    <!-- MODAL — LANÇAMENTO                                    -->
+    <!-- ===================================================== -->
+    <div id="entryModal" class="modal" aria-hidden="true">
+        <div class="modal__backdrop" data-close-modal></div>
+
+        <div class="modal__dialog">
+            <div class="modal__panel modal__panel--xl modal-header-color-2 modal-footer-color-1" role="dialog"
+                aria-modal="true" aria-labelledby="entryModalTitle">
+                <header class="modal__header">
+                    <h3 id="entryModalTitle" class="modal__title">Novo lançamento</h3>
+                    <button type="button" class="modal__close" data-close-modal aria-label="Fechar modal" title="Fechar">×</button>
+                </header>
+
+                <div class="modal__body">
+                    <form id="entryForm" class="modal-form-grid modal-form-grid--4" autocomplete="off">
+                        <input id="fId" type="hidden" />
+
+                        <div class="fields fields-h-6 fields-w-full fields-font-3">
+                            <label for="fPlatform">Plataforma *</label>
+                            <select id="fPlatform">
+                                <option value="meta-ads">Meta Ads</option>
+                                <option value="google-ads">Google Ads</option>
+                                <option value="linkedin-ads">LinkedIn Ads</option>
+                            </select>
+                        </div>
+
+                        <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+                            <label for="fCampaign">Campanha *</label>
+                            <input id="fCampaign" type="text" maxlength="200" list="campaignList" placeholder="Nome da campanha" />
+                            <datalist id="campaignList"></datalist>
+                        </div>
+
+                        <div class="fields fields-h-6 fields-w-full fields-font-3">
+                            <label for="fDate">Data *</label>
+                            <input id="fDate" type="date" />
+                        </div>
+
+                        <div class="fields fields-h-6 fields-w-full fields-font-3">
+                            <label for="fChannel">Canal / posicionamento</label>
+                            <select id="fChannel"></select>
+                        </div>
+
+                        <div class="fields fields-h-6 fields-w-full fields-font-3">
+                            <label for="fStatus">Status</label>
+                            <select id="fStatus">
+                                <option value="ENABLED">Ativa</option>
+                                <option value="PAUSED">Pausada</option>
+                                <option value="REMOVED">Encerrada</option>
+                            </select>
+                        </div>
+
+                        <div class="fields fields-h-6 fields-w-full fields-font-3">
+                            <label for="fCost">Investimento (R$)</label>
+                            <input id="fCost" type="number" min="0" step="0.01" value="0" />
+                        </div>
+
+                        <div class="fields fields-h-6 fields-w-full fields-font-3">
+                            <label for="fImpressions">Impressões</label>
+                            <input id="fImpressions" type="number" min="0" step="1" value="0" />
+                        </div>
+
+                        <div class="fields fields-h-6 fields-w-full fields-font-3">
+                            <label for="fReach">Alcance</label>
+                            <input id="fReach" type="number" min="0" step="1" value="0" />
+                        </div>
+
+                        <div class="fields fields-h-6 fields-w-full fields-font-3">
+                            <label for="fClicks">Cliques</label>
+                            <input id="fClicks" type="number" min="0" step="1" value="0" />
+                        </div>
+
+                        <div class="fields fields-h-6 fields-w-full fields-font-3">
+                            <label for="fLeads">Leads</label>
+                            <input id="fLeads" type="number" min="0" step="1" value="0" />
+                        </div>
+
+                        <div class="fields fields-h-6 fields-w-full fields-font-3">
+                            <label for="fConversions">Conversões</label>
+                            <input id="fConversions" type="number" min="0" step="0.01" value="0" />
+                        </div>
+
+                        <div class="fields fields-h-6 fields-w-full fields-font-3">
+                            <label for="fConvValue">Receita das conversões (R$)</label>
+                            <input id="fConvValue" type="number" min="0" step="0.01" value="0" />
+                        </div>
+
+                        <div class="fields fields-w-full fields-font-3 modal-field--span-full">
+                            <label for="fNotes">Observações</label>
+                            <textarea id="fNotes" rows="3" maxlength="2000" placeholder="Criativo usado, público, ajustes feitos..."></textarea>
+                        </div>
+                    </form>
+                </div>
+
+                <footer class="modal__footer">
+                    <button id="btnDeleteEntry" type="button" class="btn btn-delete btn-sm hidden">🗑️ Excluir</button>
+                    <div class="md-spacer"></div>
+                    <button type="button" class="btn btn-secondary btn-sm" data-close-modal>Cancelar</button>
+                    <button id="btnSaveEntry" type="submit" form="entryForm" class="btn btn-save btn-sm">💾 Salvar</button>
+                </footer>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/public/includes/js/core.js"></script>
+
+    <script type="module" src="/public/marketingDigital/js/marketingDigital.init.js"></script>
+</body>
+
+</html>

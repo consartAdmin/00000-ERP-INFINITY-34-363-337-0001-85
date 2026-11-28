@@ -1158,6 +1158,12 @@ import googleAdsRoutes from './routes/googleAdsRoutes.js';
 app.use('/api/googleads', googleAdsRoutes);
 
 /* ╔══════════════════════════════════════════════════════════╗
+   ║ ROTA: "marketingAdsRoutes" (Meta / Google / LinkedIn Ads)║
+   ╚══════════════════════════════════════════════════════════╝ */
+import marketingAdsRoutes from './routes/marketingAdsRoutes.js';
+app.use('/api/marketing', marketingAdsRoutes);
+
+/* ╔══════════════════════════════════════════════════════════╗
    ║ ROTA: "locationsBarCodeRoutes                            
    ╚══════════════════════════════════════════════════════════╝ */
 import locationsBarCodeRoutes from './routes/locationsBarCodeRoutes.js';
