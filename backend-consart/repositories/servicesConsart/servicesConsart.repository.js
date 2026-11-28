@@ -6,12 +6,18 @@
 // ║ • Categorias e subcategorias cadastradas em                        ║
 // ║   public."servicesConsartCategories" (parent_id = categoria pai).  ║
 // ║   O serviço guarda o nome (category / subcategory).                ║
+// ║ • Planos (Starter, Flow, Core...) em public."servicesConsartPlans";║
+// ║   o serviço guarda o nome em plan.                                 ║
 // ╚════════════════════════════════════════════════════════════════════╝
 
 import pool from '../../config/db.js';
 
 export const TB = 'public."servicesConsart"';
 export const TB_CAT = 'public."servicesConsartCategories"';
+export const TB_PLAN = 'public."servicesConsartPlans"';
+
+// Planos já cadastrados na primeira vez (ordem do site)
+const DEFAULT_PLANS = ['Starter', 'Flow', 'Core', 'Edge', 'Infinity', 'Enterprise'];
 
 let ready = null;
 
@@ -34,6 +40,23 @@ export function ensureServicesConsartTable() {
       );
       CREATE INDEX IF NOT EXISTS "servicesConsart_description_idx" ON ${TB} (lower(description));
       ALTER TABLE ${TB} ADD COLUMN IF NOT EXISTS subcategory VARCHAR(100);
+      ALTER TABLE ${TB} ADD COLUMN IF NOT EXISTS plan VARCHAR(100);
+
+      CREATE TABLE IF NOT EXISTS ${TB_PLAN} (
+        id          BIGSERIAL PRIMARY KEY,
+        name        VARCHAR(100) NOT NULL,
+        sort_order  INTEGER NOT NULL DEFAULT 0,
+        active      BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at  TIMESTAMP NOT NULL DEFAULT NOW()
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS "servicesConsartPlans_name_uk" ON ${TB_PLAN} (lower(name));
+
+      -- Planos padrão só quando a tabela está vazia
+      INSERT INTO ${TB_PLAN} (name, sort_order)
+      SELECT p.name, p.ord
+        FROM unnest(ARRAY[${DEFAULT_PLANS.map((n) => `'${n}'`).join(', ')}]::text[]) WITH ORDINALITY AS p(name, ord)
+       WHERE NOT EXISTS (SELECT 1 FROM ${TB_PLAN})
+      ON CONFLICT DO NOTHING;
 
       CREATE TABLE IF NOT EXISTS ${TB_CAT} (
         id          BIGSERIAL PRIMARY KEY,
@@ -112,6 +135,7 @@ function prepare(body = {}) {
     category: text(body.category, 100),
     subcategory: text(body.category, 100) ? text(body.subcategory, 100) : null,
     details: text(body.details),
+    plan: text(body.plan, 100),
     active: bool(body.active, true),
   };
 }
@@ -132,6 +156,7 @@ const SORT_COLUMNS = Object.freeze({
   unit: 's.unit',
   service_code: 's.service_code',
   category: ['lower(s.category)', 'lower(s.subcategory)'],
+  plan: 'lower(s.plan)',
   price: 's.price',
   active: 's.active',
 });
@@ -147,7 +172,8 @@ export async function list({ q, active, category, sort, dir, page = 1, limit = 5
     params.push(`%${search}%`);
     const i = params.length;
     where.push(`(s.code ILIKE $${i} OR s.description ILIKE $${i} OR s.service_code ILIKE $${i}
-                 OR s.category ILIKE $${i} OR s.subcategory ILIKE $${i} OR s.details ILIKE $${i})`);
+                 OR s.category ILIKE $${i} OR s.subcategory ILIKE $${i} OR s.plan ILIKE $${i}
+                 OR s.details ILIKE $${i})`);
   }
 
   const act = String(active ?? '').trim().toLowerCase();
@@ -252,6 +278,41 @@ export async function createCategory(body = {}) {
   return row;
 }
 
+/** Planos cadastrados: [{ id, name }] na ordem do cadastro. */
+export async function listPlans() {
+  await ensureServicesConsartTable();
+  const { rows } = await pool.query(
+    `SELECT id, name FROM ${TB_PLAN} WHERE active ORDER BY sort_order, lower(name)`
+  );
+  return rows.map((r) => ({ id: Number(r.id), name: r.name }));
+}
+
+/** Cadastra um plano (vai para o fim da lista). */
+export async function createPlan(body = {}) {
+  await ensureServicesConsartTable();
+  const name = text(body.name, 100);
+  if (!name) throw validationError('Informe o nome do plano.');
+
+  const { rows: [existing] } = await pool.query(
+    `SELECT id, active FROM ${TB_PLAN} WHERE lower(name) = lower($1)`, [name]
+  );
+  if (existing?.active) throw validationError('Esse plano já existe.', 409);
+  if (existing) {
+    const { rows: [row] } = await pool.query(
+      `UPDATE ${TB_PLAN} SET active = TRUE WHERE id = $1 RETURNING id, name`, [existing.id]
+    );
+    return row;
+  }
+
+  const { rows: [row] } = await pool.query(
+    `INSERT INTO ${TB_PLAN} (name, sort_order)
+     VALUES ($1, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM ${TB_PLAN}))
+     RETURNING id, name`,
+    [name]
+  );
+  return row;
+}
+
 export async function getById(id) {
   await ensureServicesConsartTable();
   const serviceId = positiveId(id);
@@ -283,11 +344,11 @@ export async function create(body = {}) {
     }
 
     const { rows: [row] } = await client.query(
-      `INSERT INTO ${TB} (code, description, unit, price, service_code, category, subcategory, details, active)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO ${TB} (code, description, unit, price, service_code, category, subcategory, details, active, plan)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING *`,
       [code, data.description, data.unit, data.price, data.service_code, data.category, data.subcategory,
-        data.details, data.active]
+        data.details, data.active, data.plan]
     );
 
     await client.query('COMMIT');
@@ -318,11 +379,12 @@ export async function update(id, body = {}) {
           details      = $8,
           active       = $9,
           subcategory  = $10,
+          plan         = $11,
           updated_at   = NOW()
         WHERE id = $1
         RETURNING *`,
       [serviceId, data.code, data.description, data.unit, data.price, data.service_code,
-        data.category, data.details, data.active, data.subcategory]
+        data.category, data.details, data.active, data.subcategory, data.plan]
     );
     return row || null;
   } catch (error) {

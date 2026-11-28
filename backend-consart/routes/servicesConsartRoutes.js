@@ -13,6 +13,8 @@ import {
   categories,
   categoryTree,
   createCategory,
+  plans,
+  createPlan,
   getById,
   create,
   update,
@@ -28,6 +30,8 @@ router.get('/', list);
 router.get('/categories', categories);
 router.get('/category-tree', categoryTree);
 router.post('/category-tree', createCategory);
+router.get('/plans', plans);
+router.post('/plans', createPlan);
 router.get('/:id', getById);
 router.post('/', create);
 router.put('/:id', update);

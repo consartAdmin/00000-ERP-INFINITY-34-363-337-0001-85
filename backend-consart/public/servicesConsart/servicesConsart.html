@@ -92,6 +92,12 @@
                   <span data-sort-icon aria-hidden="true">↕</span>
                 </button>
               </th>
+              <th class="services-col-category table-sortable" data-sort-column="plan" aria-sort="none">
+                <button type="button" class="table-sort-button" data-sort-button>
+                  Plano
+                  <span data-sort-icon aria-hidden="true">↕</span>
+                </button>
+              </th>
               <th class="services-col-money table-sortable" data-sort-column="price" aria-sort="none">
                 <button type="button" class="table-sort-button" data-sort-button>
                   Preço (R$)
@@ -213,6 +219,17 @@
                 <button id="sf-subcategory-add" class="btn btn-new btn-icon-sm" type="button"
                   title="Cadastrar nova subcategoria" aria-label="Cadastrar nova subcategoria" disabled>＋</button>
               </div>
+
+              <div class="fields-inline fields-gap-2 modal-field--span-2">
+                <div class="fields fields-grow fields-h-6">
+                  <label for="sf-plan">Plano</label>
+                  <select id="sf-plan">
+                    <option value="">Nenhum</option>
+                  </select>
+                </div>
+                <button id="sf-plan-add" class="btn btn-new btn-icon-sm" type="button"
+                  title="Cadastrar novo plano" aria-label="Cadastrar novo plano">＋</button>
+              </div>
             </div>
 
             <div class="fields fields-w-full services-details">
@@ -272,7 +289,7 @@
   <script>window.ERP_COMPANY = 'CONSART';</script>
   <script src="/public/includes/js/erpCompany.js"></script>
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/servicesConsart/servicesConsart.js?v=3"></script>
+  <script type="module" src="/public/servicesConsart/servicesConsart.js?v=4"></script>
 </body>
 
 </html>

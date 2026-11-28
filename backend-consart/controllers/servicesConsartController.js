@@ -47,6 +47,22 @@ export async function createCategory(req, res) {
   }
 }
 
+export async function plans(req, res) {
+  try {
+    return res.json({ ok: true, data: await repo.listPlans() });
+  } catch (error) {
+    return fail(res, 'plans', error);
+  }
+}
+
+export async function createPlan(req, res) {
+  try {
+    return res.status(201).json({ ok: true, data: await repo.createPlan(req.body) });
+  } catch (error) {
+    return fail(res, 'createPlan', error);
+  }
+}
+
 export async function getById(req, res) {
   try {
     const service = await repo.getById(req.params.id);
