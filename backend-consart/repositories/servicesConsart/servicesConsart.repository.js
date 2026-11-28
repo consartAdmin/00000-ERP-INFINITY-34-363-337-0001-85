@@ -163,7 +163,7 @@ const SORT_COLUMNS = Object.freeze({
   active: 's.active',
 });
 
-export async function list({ q, active, category, sort, dir, page = 1, limit = 50 } = {}) {
+export async function list({ q, active, category, plan, sort, dir, page = 1, limit = 50 } = {}) {
   await ensureServicesConsartTable();
 
   const params = [];
@@ -188,6 +188,15 @@ export async function list({ q, active, category, sort, dir, page = 1, limit = 5
   if (cat) {
     params.push(cat);
     where.push(`s.category = $${params.length}`);
+  }
+
+  // Plano: nome do plano, ou "__none__" = serviços sem plano
+  const pl = text(plan);
+  if (pl === '__none__') {
+    where.push(`COALESCE(trim(s.plan), '') = ''`);
+  } else if (pl) {
+    params.push(pl);
+    where.push(`lower(s.plan) = lower($${params.length})`);
   }
 
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';

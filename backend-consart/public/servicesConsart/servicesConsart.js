@@ -126,6 +126,18 @@ function renderSubcategorySelect(selected = '') {
 async function loadPlans() {
   const json = await apiFetch(`${API}/plans`);
   state.plans = json.data || [];
+  renderPlanFilter();
+}
+
+/** Filtro "Plano" da lista: Todos, cada plano cadastrado e "Sem plano". */
+function renderPlanFilter() {
+  const select = $('#filterPlan');
+  const current = select.value;
+  select.innerHTML = '<option value="">Todos</option>' +
+    state.plans.map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('') +
+    '<option value="__none__">Sem plano</option>';
+  const keep = current === '__none__' || state.plans.some((p) => p.name === current);
+  select.value = keep ? current : '';
 }
 
 const findPlan = (name) => state.plans.find((p) => sameName(p.name, name)) || null;
@@ -303,6 +315,7 @@ async function loadList() {
   if (q) params.set('q', q);
   if ($('#filterActive').value) params.set('active', $('#filterActive').value);
   if ($('#filterCategory').value) params.set('category', $('#filterCategory').value);
+  if ($('#filterPlan').value) params.set('plan', $('#filterPlan').value);
   if (state.sort) {
     params.set('sort', state.sort);
     params.set('dir', state.dir);
@@ -473,7 +486,7 @@ function bindEvents() {
   $('#btnNew').addEventListener('click', () => openEditor());
   $('#btnBack').addEventListener('click', () => history.back());
   $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); });
-  ['#filterActive', '#filterCategory', '#pageSize']
+  ['#filterActive', '#filterPlan', '#filterCategory', '#pageSize']
     .forEach((sel) => $(sel).addEventListener('change', search));
   $('#btnPrevious').addEventListener('click', () => { if (state.page > 1) { state.page -= 1; loadList(); } });
   $('#btnNext').addEventListener('click', () => { if (state.page < state.pages) { state.page += 1; loadList(); } });
