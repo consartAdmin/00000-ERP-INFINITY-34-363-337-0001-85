@@ -868,10 +868,10 @@ function renderModal() {
     return `
       <tr data-key="${esc(col.key)}" class="${visible ? '' : 'is-hidden'}">
         ${reorder ? `<td class="ts-col-order">
-          <button type="button" class="btn btn-toolbar btn-icon-sm" data-ts-move="-1"
-            title="Subir ${name}" aria-label="Subir ${name}" ${index === 0 ? 'disabled' : ''}>▲</button>
-          <button type="button" class="btn btn-toolbar btn-icon-sm" data-ts-move="1"
-            title="Descer ${name}" aria-label="Descer ${name}" ${index === columns.length - 1 ? 'disabled' : ''}>▼</button>
+          <button type="button" class="quick-add-btn ts-move" data-ts-move="-1"
+            title="Subir ${name}" aria-label="Subir ${name}" ${index === 0 ? 'disabled' : ''}>▴</button>
+          <button type="button" class="quick-add-btn ts-move" data-ts-move="1"
+            title="Descer ${name}" aria-label="Descer ${name}" ${index === columns.length - 1 ? 'disabled' : ''}>▾</button>
         </td>` : ''}
         <td class="ts-col-show">
           <input type="checkbox" data-ts-visible aria-label="Mostrar ${name}"

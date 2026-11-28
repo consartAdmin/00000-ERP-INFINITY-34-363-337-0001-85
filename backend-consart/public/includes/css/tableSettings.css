@@ -183,8 +183,15 @@
     white-space: nowrap;
 }
 
-#tableSettingsModal .ts-cols .ts-col-order .btn + .btn {
-    margin-left: 4px;
+#tableSettingsModal .ts-cols .ts-col-order .ts-move {
+    width: 18px;
+    height: 18px;
+    margin: 0 1px;
+    font-size: 14px;
+}
+
+#tableSettingsModal .ts-cols .ts-col-order .ts-move:disabled {
+    opacity: 0.25;
 }
 
 #tableSettingsModal .ts-cols .ts-col-name {
