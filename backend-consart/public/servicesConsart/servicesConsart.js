@@ -2,7 +2,8 @@
 // ║ servicesConsart.js — Cadastro de serviços (CONSART ERP)              ║
 // ║ • Lista com filtros (texto, status, categoria), ordenação e paginação║
 // ║ • Editor em modal: código, descrição, unidade, preço, cód. LC 116,   ║
-// ║   categoria, detalhes, ativo                                         ║
+// ║   categoria, subcategoria, detalhes, ativo                           ║
+// ║ • Categoria/Subcategoria: listas cadastradas + "＋" cadastro rápido  ║
 // ║ API: /api/services-consart                                           ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
@@ -10,6 +11,7 @@ import { apiFetch } from '/public/includes/js/apiFetch.js';
 import { Modal } from '/public/includes/js/modal.js';
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 
 const API = '/api/services-consart';
 
@@ -22,6 +24,8 @@ const state = {
   editingId: null,
   sort: '',      // coluna ordenada ('' = padrão: ativos primeiro, por descrição)
   dir: 'asc',
+  categoryTree: [],   // [{ id, name, subcategories: [{ id, name }] }]
+  quickAddParent: null, // categoria pai no cadastro rápido de subcategoria
 };
 
 // ─────────────────────────────────────────────────────────────────────
@@ -38,6 +42,14 @@ function money(n) {
   return Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function showError(message) {
+  return showCenterModal({ variant: 'error', title: 'Erro', message });
+}
+
+function showWarning(message) {
+  return showCenterModal({ variant: 'warning', title: 'Atenção', message });
+}
+
 function statusBadge(active) {
   return active
     ? '<span class="service-status service-status--ativo">Ativo</span>'
@@ -45,7 +57,7 @@ function statusBadge(active) {
 }
 
 // ─────────────────────────────────────────────────────────────────────
-// Categorias (filtro + sugestões do formulário)
+// Categorias (filtro da lista)
 // ─────────────────────────────────────────────────────────────────────
 
 async function loadCategories() {
@@ -58,10 +70,102 @@ async function loadCategories() {
     select.innerHTML = '<option value="">Todas</option>' +
       categories.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
     select.value = categories.includes(current) ? current : '';
-
-    $('#sf-categories').innerHTML = categories.map((c) => `<option value="${esc(c)}"></option>`).join('');
   } catch (error) {
     console.warn('[servicesConsart] categorias:', error);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Categoria / Subcategoria do modal (cadastradas)
+// ─────────────────────────────────────────────────────────────────────
+
+async function loadCategoryTree() {
+  const json = await apiFetch(`${API}/category-tree`);
+  state.categoryTree = json.data || [];
+}
+
+const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+
+function findCategory(name) {
+  return state.categoryTree.find((c) => sameName(c.name, name)) || null;
+}
+
+/** Monta as opções; um valor antigo que não está no cadastro continua aparecendo. */
+function optionsHtml(names, selected, placeholder) {
+  const list = [...names];
+  if (selected && !list.some((n) => sameName(n, selected))) list.push(selected);
+  return `<option value="">${placeholder}</option>` +
+    list.map((n) => `<option value="${esc(n)}"${sameName(n, selected) ? ' selected' : ''}>${esc(n)}</option>`).join('');
+}
+
+function renderCategorySelect(selected = '') {
+  $('#sf-category').innerHTML = optionsHtml(state.categoryTree.map((c) => c.name), selected, 'Selecione...');
+}
+
+function renderSubcategorySelect(selected = '') {
+  const categoryName = $('#sf-category').value;
+  const category = findCategory(categoryName);
+  const sub = $('#sf-subcategory');
+
+  if (!categoryName) {
+    sub.innerHTML = '<option value="">Escolha a categoria</option>';
+    sub.disabled = true;
+  } else {
+    sub.innerHTML = optionsHtml((category?.subcategories || []).map((c) => c.name), selected, 'Nenhuma');
+    sub.disabled = false;
+  }
+  // Subcategoria só pode ser criada dentro de uma categoria cadastrada
+  $('#sf-subcategory-add').disabled = !category;
+}
+
+function openQuickAdd(kind) {
+  const isSub = kind === 'subcategory';
+  const parent = isSub ? findCategory($('#sf-category').value) : null;
+  if (isSub && !parent) {
+    showWarning('Escolha uma categoria cadastrada antes de criar a subcategoria.');
+    return;
+  }
+
+  state.quickAddParent = parent;
+  $('#categoryModalTitle').textContent = isSub ? 'Nova Subcategoria' : 'Nova Categoria';
+  $('#cf-parent-field').hidden = !isSub;
+  $('#cf-parent').value = parent?.name || '';
+  $('#cf-name-label').textContent = isSub ? 'Nome da subcategoria *' : 'Nome da categoria *';
+  $('#cf-name').placeholder = isSub ? 'Ex.: ERP-INFINITY, Suporte remoto' : 'Ex.: Mensalidade, Implantação, Treinamento';
+  $('#cf-name').value = '';
+  Modal.open('category-modal', { focusSelector: '#cf-name' });
+}
+
+async function saveQuickAdd() {
+  const name = $('#cf-name').value.trim();
+  const parent = state.quickAddParent;
+  if (!name) {
+    await showWarning(parent ? 'Informe o nome da subcategoria.' : 'Informe o nome da categoria.');
+    $('#cf-name').focus();
+    return;
+  }
+
+  const btn = $('#cf-save');
+  btn.disabled = true;
+  try {
+    const json = await apiFetch(`${API}/category-tree`, {
+      method: 'POST',
+      body: JSON.stringify({ name, parent_id: parent?.id || null }),
+    });
+    const created = json.data || { name };
+    await loadCategoryTree();
+
+    if (parent) {
+      renderSubcategorySelect(created.name);
+    } else {
+      renderCategorySelect(created.name);
+      renderSubcategorySelect('');
+    }
+    Modal.close('category-modal');
+  } catch (error) {
+    showError(`Erro ao cadastrar: ${error.message}`);
+  } finally {
+    btn.disabled = false;
   }
 }
 
@@ -91,7 +195,7 @@ async function loadList() {
     renderList(json);
   } catch (error) {
     console.error('[servicesConsart] lista:', error);
-    alert(`Erro ao carregar serviços: ${error.message}`);
+    showError(`Erro ao carregar serviços: ${error.message}`);
   }
 }
 
@@ -102,7 +206,7 @@ function renderList(json) {
       <td class="services-col-left" title="${esc(s.details || s.description)}">${esc(s.description)}</td>
       <td>${esc(s.unit)}</td>
       <td>${esc(s.service_code || '—')}</td>
-      <td>${esc(s.category || '—')}</td>
+      <td title="${esc([s.category, s.subcategory].filter(Boolean).join(' › '))}">${esc(s.category || '—')}${s.category && s.subcategory ? ` › ${esc(s.subcategory)}` : ''}</td>
       <td class="services-col-money">${money(s.price)}</td>
       <td>${statusBadge(s.active)}</td>
       <td>${actionIconsHtml([
@@ -134,12 +238,19 @@ async function onListClick(event) {
 async function deleteService(id) {
   const row = state.rows.find((r) => Number(r.id) === id);
   const label = row ? `${row.code} - ${row.description}` : id;
-  if (!confirm(`Excluir o serviço ${label}?\nAs propostas já feitas não mudam. Para só esconder da busca, deixe-o Inativo.`)) return;
+  const ok = await showCenterModal({
+    variant: 'warning',
+    title: 'Excluir serviço',
+    message: `Excluir o serviço ${label}? As propostas já feitas não mudam. Para só esconder da busca, deixe-o Inativo.`,
+    okText: 'Sim, excluir',
+    closeText: 'Cancelar',
+  });
+  if (ok !== true) return;
   try {
     await apiFetch(`${API}/${id}`, { method: 'DELETE' });
     await loadList();
   } catch (error) {
-    alert(`Erro ao excluir: ${error.message}`);
+    showError(`Erro ao excluir: ${error.message}`);
   }
 }
 
@@ -156,17 +267,24 @@ function fillForm(s = {}) {
   $('#sf-price').value = s.id ? money(s.price) : '';
   $('#sf-service-code').value = s.service_code || '';
   $('#sf-active').value = s.active === false ? 'false' : 'true';
-  $('#sf-category').value = s.category || '';
+  renderCategorySelect(s.category || '');
+  renderSubcategorySelect(s.subcategory || '');
   $('#sf-details').value = s.details || '';
 }
 
 async function openEditor(id = null) {
+  try {
+    await loadCategoryTree();
+  } catch (error) {
+    console.warn('[servicesConsart] categorias cadastradas:', error);
+  }
+
   if (id) {
     try {
       const json = await apiFetch(`${API}/${id}`);
       fillForm(json.data);
     } catch (error) {
-      alert(`Erro ao abrir o serviço: ${error.message}`);
+      showError(`Erro ao abrir o serviço: ${error.message}`);
       return;
     }
   } else {
@@ -184,11 +302,12 @@ async function saveService() {
     service_code: $('#sf-service-code').value,
     active: $('#sf-active').value === 'true',
     category: $('#sf-category').value,
+    subcategory: $('#sf-subcategory').value,
     details: $('#sf-details').value,
   };
 
   if (!payload.description.trim()) {
-    alert('Informe a descrição do serviço.');
+    await showWarning('Informe a descrição do serviço.');
     $('#sf-description').focus();
     return;
   }
@@ -205,7 +324,7 @@ async function saveService() {
     await loadCategories();
     await loadList();
   } catch (error) {
-    alert(`Erro ao salvar: ${error.message}`);
+    showError(`Erro ao salvar: ${error.message}`);
   } finally {
     btn.disabled = false;
   }
@@ -247,6 +366,14 @@ function bindEvents() {
     if (Number.isFinite(n)) e.target.value = money(n);
   });
   $('#sf-save').addEventListener('click', saveService);
+
+  // Categoria / Subcategoria
+  $('#sf-category').addEventListener('change', () => renderSubcategorySelect(''));
+  $('#sf-category-add').addEventListener('click', () => openQuickAdd('category'));
+  $('#sf-subcategory-add').addEventListener('click', () => openQuickAdd('subcategory'));
+  $('#cf-save').addEventListener('click', saveQuickAdd);
+  $('#category-form').addEventListener('submit', (e) => { e.preventDefault(); saveQuickAdd(); });
+  $('#cf-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveQuickAdd(); } });
   $('#service-form').addEventListener('submit', (e) => { e.preventDefault(); saveService(); });
 }
 

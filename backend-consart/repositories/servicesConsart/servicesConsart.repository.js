@@ -3,11 +3,15 @@
 // ║ Tabela: public."servicesConsart" (criada no primeiro uso)          ║
 // ║ • Usado pelas Propostas de Serviços (modal "Buscar Serviço").      ║
 // ║ • Código único; sem código informado, gera S0001, S0002...         ║
+// ║ • Categorias e subcategorias cadastradas em                        ║
+// ║   public."servicesConsartCategories" (parent_id = categoria pai).  ║
+// ║   O serviço guarda o nome (category / subcategory).                ║
 // ╚════════════════════════════════════════════════════════════════════╝
 
 import pool from '../../config/db.js';
 
 export const TB = 'public."servicesConsart"';
+export const TB_CAT = 'public."servicesConsartCategories"';
 
 let ready = null;
 
@@ -29,6 +33,25 @@ export function ensureServicesConsartTable() {
         CONSTRAINT "servicesConsart_code_uk" UNIQUE (code)
       );
       CREATE INDEX IF NOT EXISTS "servicesConsart_description_idx" ON ${TB} (lower(description));
+      ALTER TABLE ${TB} ADD COLUMN IF NOT EXISTS subcategory VARCHAR(100);
+
+      CREATE TABLE IF NOT EXISTS ${TB_CAT} (
+        id          BIGSERIAL PRIMARY KEY,
+        name        VARCHAR(100) NOT NULL,
+        parent_id   BIGINT REFERENCES ${TB_CAT} (id) ON DELETE CASCADE,
+        active      BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at  TIMESTAMP NOT NULL DEFAULT NOW()
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS "servicesConsartCategories_name_uk"
+        ON ${TB_CAT} (COALESCE(parent_id, 0), lower(name));
+
+      -- Categorias já digitadas nos serviços viram cadastro
+      INSERT INTO ${TB_CAT} (name)
+      SELECT DISTINCT ON (lower(trim(category))) trim(category)
+        FROM ${TB}
+       WHERE trim(COALESCE(category, '')) <> ''
+       ORDER BY lower(trim(category)), trim(category)
+      ON CONFLICT DO NOTHING;
     `).catch((error) => {
       ready = null;
       throw error;
@@ -87,6 +110,7 @@ function prepare(body = {}) {
     price,
     service_code: text(body.service_code, 20),
     category: text(body.category, 100),
+    subcategory: text(body.category, 100) ? text(body.subcategory, 100) : null,
     details: text(body.details),
     active: bool(body.active, true),
   };
@@ -107,7 +131,7 @@ const SORT_COLUMNS = Object.freeze({
   description: 'lower(s.description)',
   unit: 's.unit',
   service_code: 's.service_code',
-  category: 'lower(s.category)',
+  category: ['lower(s.category)', 'lower(s.subcategory)'],
   price: 's.price',
   active: 's.active',
 });
@@ -123,7 +147,7 @@ export async function list({ q, active, category, sort, dir, page = 1, limit = 5
     params.push(`%${search}%`);
     const i = params.length;
     where.push(`(s.code ILIKE $${i} OR s.description ILIKE $${i} OR s.service_code ILIKE $${i}
-                 OR s.category ILIKE $${i} OR s.details ILIKE $${i})`);
+                 OR s.category ILIKE $${i} OR s.subcategory ILIKE $${i} OR s.details ILIKE $${i})`);
   }
 
   const act = String(active ?? '').trim().toLowerCase();
@@ -151,7 +175,7 @@ export async function list({ q, active, category, sort, dir, page = 1, limit = 5
   const sortExpr = SORT_COLUMNS[String(sort || '').trim()];
   const direction = String(dir || '').trim().toLowerCase() === 'desc' ? 'DESC' : 'ASC';
   const orderSql = sortExpr
-    ? `${sortExpr} ${direction} NULLS LAST, s.id ASC`
+    ? `${[].concat(sortExpr).map((c) => `${c} ${direction} NULLS LAST`).join(', ')}, s.id ASC`
     : 's.active DESC, s.description ASC, s.id ASC';
 
   const { rows } = await pool.query(
@@ -170,6 +194,62 @@ export async function listCategories() {
     `SELECT DISTINCT category FROM ${TB} WHERE category IS NOT NULL AND category <> '' ORDER BY category`
   );
   return rows.map((r) => r.category);
+}
+
+/**
+ * Categorias cadastradas com as subcategorias:
+ * [{ id, name, subcategories: [{ id, name }] }]
+ */
+export async function listCategoryTree() {
+  await ensureServicesConsartTable();
+  const { rows } = await pool.query(
+    `SELECT id, name, parent_id FROM ${TB_CAT} WHERE active ORDER BY lower(name)`
+  );
+  const tree = rows
+    .filter((r) => !r.parent_id)
+    .map((r) => ({ id: Number(r.id), name: r.name, subcategories: [] }));
+  const byId = new Map(tree.map((c) => [c.id, c]));
+  rows.filter((r) => r.parent_id).forEach((r) => {
+    byId.get(Number(r.parent_id))?.subcategories.push({ id: Number(r.id), name: r.name });
+  });
+  return tree;
+}
+
+/** Cadastra categoria (sem parent_id) ou subcategoria (com parent_id). */
+export async function createCategory(body = {}) {
+  await ensureServicesConsartTable();
+  const name = text(body.name, 100);
+  const parentId = body.parent_id ? positiveId(body.parent_id) : null;
+  if (body.parent_id && !parentId) throw validationError('Categoria inválida.');
+  if (!name) throw validationError(parentId ? 'Informe o nome da subcategoria.' : 'Informe o nome da categoria.');
+
+  if (parentId) {
+    const { rows: [parent] } = await pool.query(
+      `SELECT id FROM ${TB_CAT} WHERE id = $1 AND parent_id IS NULL AND active`, [parentId]
+    );
+    if (!parent) throw validationError('Categoria não encontrada.', 404);
+  }
+
+  const { rows: [existing] } = await pool.query(
+    `SELECT id, active FROM ${TB_CAT}
+      WHERE COALESCE(parent_id, 0) = COALESCE($1::bigint, 0) AND lower(name) = lower($2)`,
+    [parentId, name]
+  );
+  if (existing?.active) {
+    throw validationError(parentId ? 'Essa subcategoria já existe nesta categoria.' : 'Essa categoria já existe.', 409);
+  }
+  if (existing) {
+    const { rows: [row] } = await pool.query(
+      `UPDATE ${TB_CAT} SET active = TRUE WHERE id = $1 RETURNING id, name, parent_id`, [existing.id]
+    );
+    return row;
+  }
+
+  const { rows: [row] } = await pool.query(
+    `INSERT INTO ${TB_CAT} (name, parent_id) VALUES ($1, $2) RETURNING id, name, parent_id`,
+    [name, parentId]
+  );
+  return row;
 }
 
 export async function getById(id) {
@@ -203,10 +283,11 @@ export async function create(body = {}) {
     }
 
     const { rows: [row] } = await client.query(
-      `INSERT INTO ${TB} (code, description, unit, price, service_code, category, details, active)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO ${TB} (code, description, unit, price, service_code, category, subcategory, details, active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
-      [code, data.description, data.unit, data.price, data.service_code, data.category, data.details, data.active]
+      [code, data.description, data.unit, data.price, data.service_code, data.category, data.subcategory,
+        data.details, data.active]
     );
 
     await client.query('COMMIT');
@@ -236,11 +317,12 @@ export async function update(id, body = {}) {
           category     = $7,
           details      = $8,
           active       = $9,
+          subcategory  = $10,
           updated_at   = NOW()
         WHERE id = $1
         RETURNING *`,
       [serviceId, data.code, data.description, data.unit, data.price, data.service_code,
-        data.category, data.details, data.active]
+        data.category, data.details, data.active, data.subcategory]
     );
     return row || null;
   } catch (error) {

@@ -11,6 +11,8 @@ import { requireAuth } from '../middleware/authMiddleware.js';
 import {
   list,
   categories,
+  categoryTree,
+  createCategory,
   getById,
   create,
   update,
@@ -24,6 +26,8 @@ router.use(requireAuth);
 
 router.get('/', list);
 router.get('/categories', categories);
+router.get('/category-tree', categoryTree);
+router.post('/category-tree', createCategory);
 router.get('/:id', getById);
 router.post('/', create);
 router.put('/:id', update);

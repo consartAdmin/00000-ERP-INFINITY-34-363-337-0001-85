@@ -31,6 +31,22 @@ export async function categories(req, res) {
   }
 }
 
+export async function categoryTree(req, res) {
+  try {
+    return res.json({ ok: true, data: await repo.listCategoryTree() });
+  } catch (error) {
+    return fail(res, 'categoryTree', error);
+  }
+}
+
+export async function createCategory(req, res) {
+  try {
+    return res.status(201).json({ ok: true, data: await repo.createCategory(req.body) });
+  } catch (error) {
+    return fail(res, 'createCategory', error);
+  }
+}
+
 export async function getById(req, res) {
   try {
     const service = await repo.getById(req.params.id);
