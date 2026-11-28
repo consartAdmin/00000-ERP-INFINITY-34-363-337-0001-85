@@ -192,10 +192,26 @@
                 </select>
               </div>
 
-              <div class="fields fields-w-full fields-h-6 modal-field--span-4">
-                <label for="sf-category">Categoria</label>
-                <input type="text" id="sf-category" maxlength="100" list="sf-categories" placeholder="Ex.: Manutenção, Consultoria, Treinamento">
-                <datalist id="sf-categories"></datalist>
+              <div class="fields-inline fields-gap-2 modal-field--span-2">
+                <div class="fields fields-grow fields-h-6">
+                  <label for="sf-category">Categoria</label>
+                  <select id="sf-category">
+                    <option value="">Selecione...</option>
+                  </select>
+                </div>
+                <button id="sf-category-add" class="btn btn-new btn-icon-sm" type="button"
+                  title="Cadastrar nova categoria" aria-label="Cadastrar nova categoria">＋</button>
+              </div>
+
+              <div class="fields-inline fields-gap-2 modal-field--span-2">
+                <div class="fields fields-grow fields-h-6">
+                  <label for="sf-subcategory">Subcategoria</label>
+                  <select id="sf-subcategory" disabled>
+                    <option value="">Escolha a categoria</option>
+                  </select>
+                </div>
+                <button id="sf-subcategory-add" class="btn btn-new btn-icon-sm" type="button"
+                  title="Cadastrar nova subcategoria" aria-label="Cadastrar nova subcategoria" disabled>＋</button>
               </div>
             </div>
 
@@ -216,10 +232,47 @@
     </div>
   </div>
 
+  <!-- Modal Cadastro rápido de Categoria / Subcategoria -->
+  <div id="category-modal" class="modal service-modal" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close></div>
+
+    <div class="modal__dialog">
+      <section class="modal__panel modal-width-3" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle">
+
+        <header class="modal__header modal-header-color-3">
+          <h2 id="categoryModalTitle" class="modal__title">Nova Categoria</h2>
+          <button class="modal__close" type="button" data-modal-close aria-label="Fechar" title="Fechar">&times;</button>
+        </header>
+
+        <div class="modal__body">
+          <form id="category-form" class="modal-section" novalidate>
+            <div class="modal-form-grid modal-form-grid--2">
+              <div id="cf-parent-field" class="fields fields-w-full fields-h-6 modal-field--span-2" hidden>
+                <label for="cf-parent">Categoria</label>
+                <input type="text" id="cf-parent" readonly>
+              </div>
+              <div class="fields fields-w-full fields-h-6 modal-field--span-2">
+                <label id="cf-name-label" for="cf-name">Nome da categoria *</label>
+                <input type="text" id="cf-name" maxlength="100" placeholder="Ex.: Mensalidade, Implantação, Treinamento">
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <footer class="modal__footer modal-footer-color-3">
+          <div class="btn-inline btn-gap-3">
+            <button class="btn btn-cancel btn-sm" type="button" data-modal-close>Cancelar</button>
+            <button id="cf-save" class="btn btn-save btn-sm" type="button">Salvar e selecionar</button>
+          </div>
+        </footer>
+      </section>
+    </div>
+  </div>
+
   <script>window.ERP_COMPANY = 'CONSART';</script>
   <script src="/public/includes/js/erpCompany.js"></script>
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/servicesConsart/servicesConsart.js?v=2"></script>
+  <script type="module" src="/public/servicesConsart/servicesConsart.js?v=3"></script>
 </body>
 
 </html>
