@@ -1,0 +1,181 @@
+/* ╔══════════════════════════════════════════════════════════════════════╗
+   ║ FILE: backend-consart/public/marketingDigital/marketingDigital.css  ║
+   ║ MODULE: Marketing Digital                                           ║
+   ║ Tabela, campos, abas e modal vêm do design system (style.css).      ║
+   ╚══════════════════════════════════════════════════════════════════════╝ */
+
+.md-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.md-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.md-header h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.md-header p {
+  margin: 6px 0 0;
+  color: #64748b;
+}
+
+.md-period,
+.md-summary,
+.md-panel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.md-panel {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-top: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.md-tabs {
+  justify-content: flex-start;
+  margin-bottom: -16px;
+}
+
+/* =========================================================
+   KPI CARDS
+========================================================= */
+.md-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.md-cards--compact {
+  margin-bottom: 0;
+}
+
+.md-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #f8fafc;
+}
+
+.md-card__label {
+  font-size: 12px;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+
+.md-card__value {
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.md-card__hint {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+/* =========================================================
+   TABELAS
+========================================================= */
+.md-section-title {
+  margin: 4px 0 -6px;
+  font-size: 15px;
+  color: #334155;
+}
+
+.md-table-box {
+  max-height: 360px;
+}
+
+.md-table td,
+.md-table th {
+  white-space: nowrap;
+}
+
+.md-table td.md-notes {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.md-num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-actions {
+  text-align: center !important;
+  width: 90px;
+}
+
+.md-empty {
+  text-align: center;
+  color: #94a3b8;
+  padding: 18px !important;
+}
+
+.md-table tfoot td {
+  font-weight: 700;
+  background: #f1f5f9;
+}
+
+/* =========================================================
+   STATUS / PLATAFORMA
+========================================================= */
+.md-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.md-status--ENABLED { background: #dcfce7; color: #166534; }
+.md-status--PAUSED  { background: #fef9c3; color: #854d0e; }
+.md-status--REMOVED { background: #e2e8f0; color: #475569; }
+
+.md-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.md-dot--META     { background: #1877f2; }
+.md-dot--GOOGLE   { background: #ea4335; }
+.md-dot--LINKEDIN { background: #0a66c2; }
+
+.md-spacer {
+  flex: 1 1 auto;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media (max-width: 768px) {
+  .md-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
