@@ -27,8 +27,10 @@ const state = {
   dir: 'asc',
   categoryTree: [],   // [{ id, name, subcategories: [{ id, name }] }]
   quickAddParent: null, // categoria pai no cadastro rápido de subcategoria
-  quickAddKind: 'category', // 'category' | 'subcategory' | 'plan'
-  plans: [],          // [{ id, name }]
+  quickAddKind: 'category', // 'category' | 'subcategory'
+  plans: [],          // [{ id, name, logo }]
+  planEditing: null,  // plano aberto no modal (null = novo)
+  planLogo: null,     // logo (data URL) do modal de plano
 };
 
 // ─────────────────────────────────────────────────────────────────────
@@ -126,14 +128,111 @@ async function loadPlans() {
   state.plans = json.data || [];
 }
 
+const findPlan = (name) => state.plans.find((p) => sameName(p.name, name)) || null;
+
 function renderPlanSelect(selected = '') {
   $('#sf-plan').innerHTML = optionsHtml(state.plans.map((p) => p.name), selected, 'Nenhum');
+  renderPlanLogo();
+}
+
+function showLogo(imgSel, emptySel, logo) {
+  const img = $(imgSel);
+  img.hidden = !logo;
+  if (logo) img.src = logo; else img.removeAttribute('src');
+  $(emptySel).hidden = !!logo;
+}
+
+/** Mostra a logo do plano escolhido e libera o ✎ quando o plano é cadastrado. */
+function renderPlanLogo() {
+  const plan = findPlan($('#sf-plan').value);
+  showLogo('#sf-plan-logo-img', '#sf-plan-logo-empty', plan?.logo || null);
+  $('#sf-plan-edit').disabled = !plan;
+}
+
+/** Lê a imagem e reduz para no máximo 256px (PNG), para guardar pequena. */
+function readLogo(file) {
+  return new Promise((resolve, reject) => {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+      reject(new Error('Use uma imagem PNG, JPG ou WEBP.'));
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 256 / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Não foi possível ler a imagem.'));
+    };
+    img.src = url;
+  });
+}
+
+function setPlanModalLogo(logo) {
+  state.planLogo = logo || null;
+  showLogo('#pf-logo-img', '#pf-logo-empty', state.planLogo);
+  $('#pf-logo-remove').hidden = !state.planLogo;
+}
+
+function openPlanModal(plan = null) {
+  state.planEditing = plan;
+  $('#planModalTitle').textContent = plan ? `Plano ${plan.name}` : 'Novo Plano';
+  $('#pf-name').value = plan?.name || '';
+  $('#pf-logo').value = '';
+  setPlanModalLogo(plan?.logo || null);
+  $('#pf-save').textContent = plan ? 'Salvar' : 'Salvar e selecionar';
+  Modal.open('plan-modal', { focusSelector: '#pf-name' });
+}
+
+async function onPlanLogoChange(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    setPlanModalLogo(await readLogo(file));
+  } catch (error) {
+    event.target.value = '';
+    showWarning(error.message);
+  }
+}
+
+async function savePlan() {
+  const name = $('#pf-name').value.trim();
+  if (!name) {
+    await showWarning('Informe o nome do plano.');
+    $('#pf-name').focus();
+    return;
+  }
+
+  const editing = state.planEditing;
+  const btn = $('#pf-save');
+  btn.disabled = true;
+  try {
+    const body = JSON.stringify({ name, logo: state.planLogo });
+    const json = editing
+      ? await apiFetch(`${API}/plans/${editing.id}`, { method: 'PUT', body })
+      : await apiFetch(`${API}/plans`, { method: 'POST', body });
+    await loadPlans();
+    renderPlanSelect(json.data?.name || name);
+    Modal.close('plan-modal');
+    if (editing && editing.name !== name) await loadList();
+    else renderList(state.lastList);
+  } catch (error) {
+    showError(`Erro ao salvar o plano: ${error.message}`);
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 const QUICK_ADD_TEXT = Object.freeze({
   category: { title: 'Nova Categoria', label: 'Nome da categoria *', placeholder: 'Ex.: Mensalidade, Implantação, Treinamento', warn: 'Informe o nome da categoria.' },
   subcategory: { title: 'Nova Subcategoria', label: 'Nome da subcategoria *', placeholder: 'Ex.: ERP-INFINITY, Suporte remoto', warn: 'Informe o nome da subcategoria.' },
-  plan: { title: 'Novo Plano', label: 'Nome do plano *', placeholder: 'Ex.: Starter, Core, Enterprise', warn: 'Informe o nome do plano.' },
 });
 
 function openQuickAdd(kind) {
@@ -169,13 +268,6 @@ async function saveQuickAdd() {
   const btn = $('#cf-save');
   btn.disabled = true;
   try {
-    if (kind === 'plan') {
-      const json = await apiFetch(`${API}/plans`, { method: 'POST', body: JSON.stringify({ name }) });
-      await loadPlans();
-      renderPlanSelect(json.data?.name || name);
-      Modal.close('category-modal');
-      return;
-    }
 
     const json = await apiFetch(`${API}/category-tree`, {
       method: 'POST',
@@ -228,7 +320,14 @@ async function loadList() {
   }
 }
 
+function planCell(name) {
+  if (!name) return '—';
+  const logo = findPlan(name)?.logo;
+  return `${logo ? `<img src="${esc(logo)}" class="img img-h-5" alt=""> ` : ''}${esc(name)}`;
+}
+
 function renderList(json) {
+  state.lastList = json;
   $('#servicesBody').innerHTML = state.rows.map((s) => `
     <tr data-id="${s.id}" class="${s.active ? '' : 'is-inactive'}">
       <td>${esc(s.code)}</td>
@@ -236,7 +335,7 @@ function renderList(json) {
       <td>${esc(s.unit)}</td>
       <td>${esc(s.service_code || '—')}</td>
       <td title="${esc([s.category, s.subcategory].filter(Boolean).join(' › '))}">${esc(s.category || '—')}${s.category && s.subcategory ? ` › ${esc(s.subcategory)}` : ''}</td>
-      <td>${esc(s.plan || '—')}</td>
+      <td>${planCell(s.plan)}</td>
       <td class="services-col-money">${money(s.price)}</td>
       <td>${statusBadge(s.active)}</td>
       <td>${actionIconsHtml([
@@ -403,7 +502,17 @@ function bindEvents() {
   $('#sf-category').addEventListener('change', () => renderSubcategorySelect(''));
   $('#sf-category-add').addEventListener('click', () => openQuickAdd('category'));
   $('#sf-subcategory-add').addEventListener('click', () => openQuickAdd('subcategory'));
-  $('#sf-plan-add').addEventListener('click', () => openQuickAdd('plan'));
+  $('#sf-plan-add').addEventListener('click', () => openPlanModal());
+  $('#sf-plan-edit').addEventListener('click', () => {
+    const plan = findPlan($('#sf-plan').value);
+    if (plan) openPlanModal(plan);
+  });
+  $('#sf-plan').addEventListener('change', renderPlanLogo);
+  $('#pf-logo').addEventListener('change', onPlanLogoChange);
+  $('#pf-logo-remove').addEventListener('click', () => { $('#pf-logo').value = ''; setPlanModalLogo(null); });
+  $('#pf-save').addEventListener('click', savePlan);
+  $('#plan-form').addEventListener('submit', (e) => { e.preventDefault(); savePlan(); });
+  $('#pf-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); savePlan(); } });
   $('#cf-save').addEventListener('click', saveQuickAdd);
   $('#category-form').addEventListener('submit', (e) => { e.preventDefault(); saveQuickAdd(); });
   $('#cf-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveQuickAdd(); } });
@@ -417,4 +526,4 @@ function bindEvents() {
 Modal.setup();
 bindEvents();
 loadCategories();
-loadList();
+loadPlans().catch((error) => console.warn('[servicesConsart] planos:', error)).finally(loadList);
