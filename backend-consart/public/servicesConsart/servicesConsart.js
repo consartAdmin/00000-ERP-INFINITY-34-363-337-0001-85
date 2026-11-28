@@ -3,7 +3,8 @@
 // ║ • Lista com filtros (texto, status, categoria), ordenação e paginação║
 // ║ • Editor em modal: código, descrição, unidade, preço, cód. LC 116,   ║
 // ║   categoria, subcategoria, detalhes, ativo                           ║
-// ║ • Categoria/Subcategoria: listas cadastradas + "＋" cadastro rápido  ║
+// ║ • Categoria/Subcategoria/Plano: listas cadastradas + "＋" cadastro   ║
+// ║   rápido no próprio modal                                            ║
 // ║ API: /api/services-consart                                           ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
@@ -26,6 +27,8 @@ const state = {
   dir: 'asc',
   categoryTree: [],   // [{ id, name, subcategories: [{ id, name }] }]
   quickAddParent: null, // categoria pai no cadastro rápido de subcategoria
+  quickAddKind: 'category', // 'category' | 'subcategory' | 'plan'
+  plans: [],          // [{ id, name }]
 };
 
 // ─────────────────────────────────────────────────────────────────────
@@ -118,6 +121,21 @@ function renderSubcategorySelect(selected = '') {
   $('#sf-subcategory-add').disabled = !category;
 }
 
+async function loadPlans() {
+  const json = await apiFetch(`${API}/plans`);
+  state.plans = json.data || [];
+}
+
+function renderPlanSelect(selected = '') {
+  $('#sf-plan').innerHTML = optionsHtml(state.plans.map((p) => p.name), selected, 'Nenhum');
+}
+
+const QUICK_ADD_TEXT = Object.freeze({
+  category: { title: 'Nova Categoria', label: 'Nome da categoria *', placeholder: 'Ex.: Mensalidade, Implantação, Treinamento', warn: 'Informe o nome da categoria.' },
+  subcategory: { title: 'Nova Subcategoria', label: 'Nome da subcategoria *', placeholder: 'Ex.: ERP-INFINITY, Suporte remoto', warn: 'Informe o nome da subcategoria.' },
+  plan: { title: 'Novo Plano', label: 'Nome do plano *', placeholder: 'Ex.: Starter, Core, Enterprise', warn: 'Informe o nome do plano.' },
+});
+
 function openQuickAdd(kind) {
   const isSub = kind === 'subcategory';
   const parent = isSub ? findCategory($('#sf-category').value) : null;
@@ -126,12 +144,14 @@ function openQuickAdd(kind) {
     return;
   }
 
+  const txt = QUICK_ADD_TEXT[kind];
+  state.quickAddKind = kind;
   state.quickAddParent = parent;
-  $('#categoryModalTitle').textContent = isSub ? 'Nova Subcategoria' : 'Nova Categoria';
+  $('#categoryModalTitle').textContent = txt.title;
   $('#cf-parent-field').hidden = !isSub;
   $('#cf-parent').value = parent?.name || '';
-  $('#cf-name-label').textContent = isSub ? 'Nome da subcategoria *' : 'Nome da categoria *';
-  $('#cf-name').placeholder = isSub ? 'Ex.: ERP-INFINITY, Suporte remoto' : 'Ex.: Mensalidade, Implantação, Treinamento';
+  $('#cf-name-label').textContent = txt.label;
+  $('#cf-name').placeholder = txt.placeholder;
   $('#cf-name').value = '';
   Modal.open('category-modal', { focusSelector: '#cf-name' });
 }
@@ -139,8 +159,9 @@ function openQuickAdd(kind) {
 async function saveQuickAdd() {
   const name = $('#cf-name').value.trim();
   const parent = state.quickAddParent;
+  const kind = state.quickAddKind;
   if (!name) {
-    await showWarning(parent ? 'Informe o nome da subcategoria.' : 'Informe o nome da categoria.');
+    await showWarning(QUICK_ADD_TEXT[kind].warn);
     $('#cf-name').focus();
     return;
   }
@@ -148,6 +169,14 @@ async function saveQuickAdd() {
   const btn = $('#cf-save');
   btn.disabled = true;
   try {
+    if (kind === 'plan') {
+      const json = await apiFetch(`${API}/plans`, { method: 'POST', body: JSON.stringify({ name }) });
+      await loadPlans();
+      renderPlanSelect(json.data?.name || name);
+      Modal.close('category-modal');
+      return;
+    }
+
     const json = await apiFetch(`${API}/category-tree`, {
       method: 'POST',
       body: JSON.stringify({ name, parent_id: parent?.id || null }),
@@ -207,6 +236,7 @@ function renderList(json) {
       <td>${esc(s.unit)}</td>
       <td>${esc(s.service_code || '—')}</td>
       <td title="${esc([s.category, s.subcategory].filter(Boolean).join(' › '))}">${esc(s.category || '—')}${s.category && s.subcategory ? ` › ${esc(s.subcategory)}` : ''}</td>
+      <td>${esc(s.plan || '—')}</td>
       <td class="services-col-money">${money(s.price)}</td>
       <td>${statusBadge(s.active)}</td>
       <td>${actionIconsHtml([
@@ -269,14 +299,15 @@ function fillForm(s = {}) {
   $('#sf-active').value = s.active === false ? 'false' : 'true';
   renderCategorySelect(s.category || '');
   renderSubcategorySelect(s.subcategory || '');
+  renderPlanSelect(s.plan || '');
   $('#sf-details').value = s.details || '';
 }
 
 async function openEditor(id = null) {
   try {
-    await loadCategoryTree();
+    await Promise.all([loadCategoryTree(), loadPlans()]);
   } catch (error) {
-    console.warn('[servicesConsart] categorias cadastradas:', error);
+    console.warn('[servicesConsart] categorias/planos cadastrados:', error);
   }
 
   if (id) {
@@ -303,6 +334,7 @@ async function saveService() {
     active: $('#sf-active').value === 'true',
     category: $('#sf-category').value,
     subcategory: $('#sf-subcategory').value,
+    plan: $('#sf-plan').value,
     details: $('#sf-details').value,
   };
 
@@ -371,6 +403,7 @@ function bindEvents() {
   $('#sf-category').addEventListener('change', () => renderSubcategorySelect(''));
   $('#sf-category-add').addEventListener('click', () => openQuickAdd('category'));
   $('#sf-subcategory-add').addEventListener('click', () => openQuickAdd('subcategory'));
+  $('#sf-plan-add').addEventListener('click', () => openQuickAdd('plan'));
   $('#cf-save').addEventListener('click', saveQuickAdd);
   $('#category-form').addEventListener('submit', (e) => { e.preventDefault(); saveQuickAdd(); });
   $('#cf-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveQuickAdd(); } });
