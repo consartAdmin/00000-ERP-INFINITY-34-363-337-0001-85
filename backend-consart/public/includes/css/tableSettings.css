@@ -177,6 +177,16 @@
     white-space: nowrap;
 }
 
+#tableSettingsModal .ts-cols .ts-col-order {
+    width: 1%;
+    text-align: center;
+    white-space: nowrap;
+}
+
+#tableSettingsModal .ts-cols .ts-col-order .btn + .btn {
+    margin-left: 4px;
+}
+
 #tableSettingsModal .ts-cols .ts-col-name {
     width: 20%;
     min-width: 160px;

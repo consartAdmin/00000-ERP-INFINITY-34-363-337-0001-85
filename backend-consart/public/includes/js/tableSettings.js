@@ -6,6 +6,9 @@
 // ║ Exibição: linhas por página (select "Mostrar" do rodapé) e ordenação ║
 // ║   inicial (cabeçalhos th[data-sort-column] do sortableTable.js).     ║
 // ║ Por coluna: visível, largura e alinhamento (título e dados).         ║
+// ║ Ordem das colunas (▲▼ no modal): as células são movidas no DOM em    ║
+// ║   cada linha (cabeçalho, corpo e rodapé), guardando a posição        ║
+// ║   original em data-ts-col para voltar ao padrão.                     ║
 // ║ Salvo por USUÁRIO no banco (/api/user-table-preferences/:tableKey).  ║
 // ║ O localStorage fica só como cache para aplicar o layout sem piscar.  ║
 // ║ Aplicado por um <style> gerado: sobrevive a cada re-render da tabela.║
@@ -33,6 +36,7 @@ const PAGE_SIZE = { min: 1, max: 1000 };
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
 const SORT_COLUMN_PATTERN = /^[a-zA-Z0-9._-]{1,80}$/;
 const PAGE_SIZE_SELECT = '.table-footer__page-size-select';
+const ORDER_MAX = 200; // máximo de colunas guardadas na ordem
 
 const ALIGNS = [
   { value: '', label: 'Padrão' },
@@ -157,20 +161,91 @@ export function createTableSettings(options = {}) {
 
   /* ---------------- colunas */
 
+  const rowCells = (row) => [...row.children].filter((c) => c.tagName === 'TH' || c.tagName === 'TD');
+  const headerRow = () => getTable()?.querySelector(':scope > thead > tr:last-child') || null;
+  const cellLabel = (cell) => cell.textContent.replace(/[↕↑↓]/g, '').replace(/\s+/g, ' ').trim();
+
+  /** Chaves das células, na ordem em que foram passadas (repetidas ganham ~2, ~3...). */
+  function cellKeys(cells) {
+    const used = new Set();
+    return cells.map((cell, i) => {
+      const colClass = [...cell.classList].find((c) => /^col-/.test(c));
+      let key = colClass || cell.dataset.sortColumn || slug(cellLabel(cell)) || `col-${i + 1}`;
+      for (let n = 2; used.has(key); n += 1) key = `${key.replace(/~\d+$/, '')}~${n}`;
+      used.add(key);
+      return key;
+    });
+  }
+
+  /* ---------------- ordem das colunas */
+
+  const origIndex = (cell) => Number(cell.dataset.tsCol);
+
+  /** Marca a posição original das células de uma linha ainda não marcada. */
+  function tagRow(cells) {
+    if (cells.every((c) => c.dataset.tsCol != null)) return true;
+    if (cells.some((c) => c.dataset.tsCol != null)) return false; // linha mista: não mexe
+    cells.forEach((c, i) => { c.dataset.tsCol = String(i); });
+    return true;
+  }
+
+  /**
+   * Coloca as células de cada linha na ordem escolhida (ou volta à original).
+   * As linhas novas que a tela desenha chegam na ordem original e são reordenadas
+   * no mesmo quadro (MutationObserver → requestAnimationFrame), antes da pintura.
+   */
+  function applyColumnOrder() {
+    if (inst.explicitColumns) return;
+    const table = getTable();
+    const head = headerRow();
+    if (!table || !head) return;
+    const headCells = rowCells(head);
+    if (!headCells.length || headCells.some((c) => c.colSpan > 1)) return;
+
+    const order = tablePrefs().order;
+    const anyTagged = headCells.some((c) => c.dataset.tsCol != null);
+    if (!order.length && !anyTagged) return; // nunca reordenada: nada a fazer
+    if (!tagRow(headCells)) return;
+
+    // chaves pela ordem ORIGINAL (as mesmas do cabeçalho sem reordenar)
+    const byOrig = [...headCells].sort((a, b) => origIndex(a) - origIndex(b));
+    const keys = cellKeys(byOrig);
+    const rank = new Map(order.map((k, i) => [k, i]));
+    // posição desejada de cada índice original: colunas fora da lista ficam no fim, na ordem original
+    const target = byOrig
+      .map((cell, i) => ({ orig: origIndex(cell), r: rank.has(keys[i]) ? rank.get(keys[i]) : ORDER_MAX + i }))
+      .sort((a, b) => a.r - b.r)
+      .map((x) => x.orig);
+    const count = headCells.length;
+
+    const rows = [head, ...table.querySelectorAll(':scope > tbody > tr, :scope > tfoot > tr')];
+    rows.forEach((row) => {
+      const cells = rowCells(row);
+      if (cells.length !== count || cells.some((c) => c.colSpan > 1)) return; // linha de aviso/total com colspan
+      if (!tagRow(cells)) return;
+      const current = cells.map(origIndex);
+      if (current.every((v, i) => v === target[i])) return;
+      const byTag = new Map(cells.map((c) => [origIndex(c), c]));
+      target.forEach((orig) => row.appendChild(byTag.get(orig)));
+    });
+  }
+
   function readHeaderColumns() {
-    const row = getTable()?.querySelector(':scope > thead > tr:last-child');
+    const row = headerRow();
     if (!row) return [];
-    const cells = [...row.children].filter((c) => c.tagName === 'TH' || c.tagName === 'TD');
+    const cells = rowCells(row);
     // cabeçalho com colspan não casa posição a posição com o corpo
     if (cells.some((c) => c.colSpan > 1)) return [];
 
-    const used = new Set();
+    // a chave vem da ordem original (data-ts-col), para não mudar ao reordenar
+    const ordered = cells.every((c) => c.dataset.tsCol != null)
+      ? [...cells].sort((a, b) => origIndex(a) - origIndex(b))
+      : cells;
+    const keyOf = new Map(cellKeys(ordered).map((k, i) => [ordered[i], k]));
+
     return cells.map((cell, i) => {
-      const label = cell.textContent.replace(/[↕↑↓]/g, '').replace(/\s+/g, ' ').trim();
-      const colClass = [...cell.classList].find((c) => /^col-/.test(c));
-      let key = colClass || cell.dataset.sortColumn || slug(label) || `col-${i + 1}`;
-      for (let n = 2; used.has(key); n += 1) key = `${key.replace(/~\d+$/, '')}~${n}`;
-      used.add(key);
+      const label = cellLabel(cell);
+      const key = keyOf.get(cell);
 
       const nth = `:nth-child(${i + 1})`;
       return {
@@ -215,6 +290,9 @@ export function createTableSettings(options = {}) {
       pageSize: inRange(t.pageSize, PAGE_SIZE),
       sortColumn: SORT_COLUMN_PATTERN.test(String(t.sortColumn || '')) ? t.sortColumn : '',
       sortDir: t.sortDir === 'desc' ? 'desc' : 'asc',
+      order: Array.isArray(t.order)
+        ? t.order.filter((k) => typeof k === 'string' && k.length <= 120).slice(0, ORDER_MAX)
+        : [],
     };
   }
 
@@ -288,6 +366,7 @@ export function createTableSettings(options = {}) {
 
   function applyStyles() {
     getTable();
+    applyColumnOrder(); // antes das regras: os :nth-child seguem a ordem já aplicada
     if (!inst.style) {
       inst.style = document.createElement('style');
       inst.style.dataset.tsStyle = tableKey;
@@ -448,6 +527,16 @@ export function createTableSettings(options = {}) {
       queued = false;
       // tela recriou o conteúdo da .table-scroll (innerHTML): devolve a engrenagem interna
       if (inst.anchor && !inst.anchor.isConnected) inst.wrapper.prepend(inst.anchor);
+      applyColumnOrder(); // linhas novas chegam na ordem original
+      if (!inst.explicitColumns) {
+        const head = headerRow();
+        const order = head ? rowCells(head).map((c) => c.dataset.tsCol ?? '').join(',') : '';
+        if (order !== inst.headOrder) {
+          inst.headOrder = order;
+          inst.refresh(); // posições mudaram: refaz os :nth-child
+          return;
+        }
+      }
       const head = getTable()?.tHead;
       const signature = head ? head.textContent : '';
       if (signature !== inst.headSignature) {
@@ -479,6 +568,7 @@ export function createTableSettings(options = {}) {
   Object.assign(inst, {
     getColumns, isVisible, widthOf, alignOf, tablePrefs, applyStyles, save, attach,
     findPageSizeSelect, getSortColumns,
+    canReorder: () => !inst.explicitColumns,
     markDirty() {
       inst.dirty = true;
     },
@@ -616,11 +706,13 @@ function ensureModal() {
             <p class="ts-hint">Aplicado ao abrir a tela e ao Salvar. Padrão = como a tela já abre hoje.</p>
           </section>
 
+
           <section class="ts-section" data-ts-columns-section>
             <h3 class="ts-section__title">Colunas</h3>
             <table class="table table-zebra ts-cols" aria-label="Configuração das colunas">
               <thead>
                 <tr>
+                  <th class="ts-col-order" data-ts-order-head>Ordem</th>
                   <th class="ts-col-show">Mostrar</th>
                   <th class="ts-col-name">Coluna</th>
                   <th class="ts-col-width">Largura (px)</th>
@@ -630,6 +722,7 @@ function ensureModal() {
               </thead>
               <tbody data-ts-cols></tbody>
             </table>
+            <p class="ts-hint" data-ts-order-hint>Use ▲ ▼ para mudar a sequência das colunas.</p>
           </section>
         </div>
 
@@ -651,6 +744,7 @@ function ensureModal() {
       renderModal();
       markDirty();
     } else if (event.target.closest('[data-ts-save]')) saveActive();
+    else if (event.target.closest('[data-ts-move]')) moveColumn(event.target.closest('[data-ts-move]'));
   });
 
   modal.addEventListener('change', handleColumnChange);
@@ -762,14 +856,23 @@ function renderModal() {
 
   const columns = active.getColumns();
   modal.querySelector('[data-ts-columns-section]').hidden = columns.length === 0;
+  const reorder = active.canReorder();
+  modal.querySelector('[data-ts-order-head]').hidden = !reorder;
+  modal.querySelector('[data-ts-order-hint]').hidden = !reorder;
 
-  modal.querySelector('[data-ts-cols]').innerHTML = columns.map((col) => {
+  modal.querySelector('[data-ts-cols]').innerHTML = columns.map((col, index) => {
     const width = active.widthOf(col.key);
     const name = esc(col.label);
     const visible = active.isVisible(col);
     const fallback = col.width || (col.cell?.offsetWidth ? Math.round(col.cell.offsetWidth) : '');
     return `
       <tr data-key="${esc(col.key)}" class="${visible ? '' : 'is-hidden'}">
+        ${reorder ? `<td class="ts-col-order">
+          <button type="button" class="btn btn-toolbar btn-icon-sm" data-ts-move="-1"
+            title="Subir ${name}" aria-label="Subir ${name}" ${index === 0 ? 'disabled' : ''}>▲</button>
+          <button type="button" class="btn btn-toolbar btn-icon-sm" data-ts-move="1"
+            title="Descer ${name}" aria-label="Descer ${name}" ${index === columns.length - 1 ? 'disabled' : ''}>▼</button>
+        </td>` : ''}
         <td class="ts-col-show">
           <input type="checkbox" data-ts-visible aria-label="Mostrar ${name}"
             ${visible ? 'checked' : ''} ${col.locked ? 'disabled title="Coluna fixa da tabela"' : ''}>
@@ -784,6 +887,24 @@ function renderModal() {
         <td class="ts-col-align">${alignSelect(active, col, 'alignCell', `Alinhamento dos dados de ${col.label}`)}</td>
       </tr>`;
   }).join('');
+}
+
+/** ▲▼: troca a coluna de lugar com a vizinha e pré-visualiza na tabela. */
+function moveColumn(button) {
+  const key = button.closest('tr[data-key]')?.dataset.key;
+  if (!active || !key) return;
+  const keys = active.getColumns().map((c) => c.key);
+  const from = keys.indexOf(key);
+  const to = from + Number(button.dataset.tsMove);
+  if (from < 0 || to < 0 || to >= keys.length) return;
+  [keys[from], keys[to]] = [keys[to], keys[from]];
+  active.update(TABLE_PREF, { order: keys });
+  renderModal();
+  markDirty();
+  // mantém o foco no mesmo botão da coluna movida
+  const sel = `tr[data-key="${CSS.escape(key)}"] [data-ts-move="${button.dataset.tsMove}"]`;
+  const again = modal.querySelector(sel);
+  (again && !again.disabled ? again : modal.querySelector(`tr[data-key="${CSS.escape(key)}"] [data-ts-move]:not([disabled])`))?.focus();
 }
 
 function openModal(inst) {
