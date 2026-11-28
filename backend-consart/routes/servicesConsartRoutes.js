@@ -15,6 +15,7 @@ import {
   createCategory,
   plans,
   createPlan,
+  updatePlan,
   getById,
   create,
   update,
@@ -32,6 +33,7 @@ router.get('/category-tree', categoryTree);
 router.post('/category-tree', createCategory);
 router.get('/plans', plans);
 router.post('/plans', createPlan);
+router.put('/plans/:id', updatePlan);
 router.get('/:id', getById);
 router.post('/', create);
 router.put('/:id', update);

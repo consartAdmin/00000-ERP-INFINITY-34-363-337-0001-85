@@ -7,7 +7,8 @@
 // ║   public."servicesConsartCategories" (parent_id = categoria pai).  ║
 // ║   O serviço guarda o nome (category / subcategory).                ║
 // ║ • Planos (Starter, Flow, Core...) em public."servicesConsartPlans";║
-// ║   o serviço guarda o nome em plan.                                 ║
+// ║   o serviço guarda o nome em plan. Logo do plano em logo (data URL ║
+// ║   PNG/JPEG/WEBP pequena, reduzida no navegador antes de enviar).   ║
 // ╚════════════════════════════════════════════════════════════════════╝
 
 import pool from '../../config/db.js';
@@ -50,6 +51,7 @@ export function ensureServicesConsartTable() {
         created_at  TIMESTAMP NOT NULL DEFAULT NOW()
       );
       CREATE UNIQUE INDEX IF NOT EXISTS "servicesConsartPlans_name_uk" ON ${TB_PLAN} (lower(name));
+      ALTER TABLE ${TB_PLAN} ADD COLUMN IF NOT EXISTS logo TEXT;
 
       -- Planos padrão só quando a tabela está vazia
       INSERT INTO ${TB_PLAN} (name, sort_order)
@@ -278,13 +280,62 @@ export async function createCategory(body = {}) {
   return row;
 }
 
-/** Planos cadastrados: [{ id, name }] na ordem do cadastro. */
+// Logo do plano: data URL de imagem (o navegador já reduz para no máx. 256px)
+const LOGO_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+const LOGO_MAX_CHARS = 700_000; // ~500 KB
+
+function planLogo(value) {
+  const logo = String(value ?? '').trim();
+  if (!logo) return null;
+  if (logo.length > LOGO_MAX_CHARS) throw validationError('A logo é muito grande. Use uma imagem menor.', 413);
+  if (!LOGO_RE.test(logo)) throw validationError('Logo inválida. Use PNG, JPG ou WEBP.', 415);
+  return logo;
+}
+
+const planRow = (r) => (r ? { id: Number(r.id), name: r.name, logo: r.logo || null } : null);
+
+/** Planos cadastrados: [{ id, name, logo }] na ordem do cadastro. */
 export async function listPlans() {
   await ensureServicesConsartTable();
   const { rows } = await pool.query(
-    `SELECT id, name FROM ${TB_PLAN} WHERE active ORDER BY sort_order, lower(name)`
+    `SELECT id, name, logo FROM ${TB_PLAN} WHERE active ORDER BY sort_order, lower(name)`
   );
-  return rows.map((r) => ({ id: Number(r.id), name: r.name }));
+  return rows.map(planRow);
+}
+
+/** Altera nome e/ou logo do plano. O nome novo também vai para os serviços do plano. */
+export async function updatePlan(id, body = {}) {
+  await ensureServicesConsartTable();
+  const planId = positiveId(id);
+  if (!planId) return null;
+  const name = text(body.name, 100);
+  if (!name) throw validationError('Informe o nome do plano.');
+  const logo = planLogo(body.logo);
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows: [old] } = await client.query(`SELECT name FROM ${TB_PLAN} WHERE id = $1 FOR UPDATE`, [planId]);
+    if (!old) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+    const { rows: [row] } = await client.query(
+      `UPDATE ${TB_PLAN} SET name = $2, logo = $3 WHERE id = $1 RETURNING id, name, logo`,
+      [planId, name, logo]
+    );
+    if (old.name !== name) {
+      await client.query(`UPDATE ${TB} SET plan = $2, updated_at = NOW() WHERE lower(plan) = lower($1)`, [old.name, name]);
+    }
+    await client.query('COMMIT');
+    return planRow(row);
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    if (error?.code === '23505') throw validationError('Já existe um plano com esse nome.', 409);
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 /** Cadastra um plano (vai para o fim da lista). */
@@ -292,6 +343,7 @@ export async function createPlan(body = {}) {
   await ensureServicesConsartTable();
   const name = text(body.name, 100);
   if (!name) throw validationError('Informe o nome do plano.');
+  const logo = planLogo(body.logo);
 
   const { rows: [existing] } = await pool.query(
     `SELECT id, active FROM ${TB_PLAN} WHERE lower(name) = lower($1)`, [name]
@@ -299,18 +351,19 @@ export async function createPlan(body = {}) {
   if (existing?.active) throw validationError('Esse plano já existe.', 409);
   if (existing) {
     const { rows: [row] } = await pool.query(
-      `UPDATE ${TB_PLAN} SET active = TRUE WHERE id = $1 RETURNING id, name`, [existing.id]
+      `UPDATE ${TB_PLAN} SET active = TRUE, logo = COALESCE($2, logo) WHERE id = $1 RETURNING id, name, logo`,
+      [existing.id, logo]
     );
-    return row;
+    return planRow(row);
   }
 
   const { rows: [row] } = await pool.query(
-    `INSERT INTO ${TB_PLAN} (name, sort_order)
-     VALUES ($1, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM ${TB_PLAN}))
-     RETURNING id, name`,
-    [name]
+    `INSERT INTO ${TB_PLAN} (name, logo, sort_order)
+     VALUES ($1, $2, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM ${TB_PLAN}))
+     RETURNING id, name, logo`,
+    [name, logo]
   );
-  return row;
+  return planRow(row);
 }
 
 export async function getById(id) {

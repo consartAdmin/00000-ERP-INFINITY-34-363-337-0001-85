@@ -63,6 +63,16 @@ export async function createPlan(req, res) {
   }
 }
 
+export async function updatePlan(req, res) {
+  try {
+    const plan = await repo.updatePlan(req.params.id, req.body);
+    if (!plan) return res.status(404).json({ ok: false, error: 'Plano não encontrado.' });
+    return res.json({ ok: true, data: plan });
+  } catch (error) {
+    return fail(res, 'updatePlan', error);
+  }
+}
+
 export async function getById(req, res) {
   try {
     const service = await repo.getById(req.params.id);

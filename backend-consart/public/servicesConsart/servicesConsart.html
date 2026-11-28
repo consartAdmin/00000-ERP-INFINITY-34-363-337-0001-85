@@ -222,10 +222,20 @@
                 <label for="sf-plan">Plano
                   <button id="sf-plan-add" class="quick-add-btn" type="button"
                     title="Cadastrar novo plano" aria-label="Cadastrar novo plano">+</button>
+                  <button id="sf-plan-edit" class="quick-add-btn" type="button"
+                    title="Editar plano escolhido (nome e logo)" aria-label="Editar plano escolhido" disabled>✎</button>
                 </label>
                 <select id="sf-plan">
                   <option value="">Nenhum</option>
                 </select>
+              </div>
+
+              <div class="fields fields-w-full fields-h-6 modal-field--span-2">
+                <label>Logo do plano</label>
+                <div id="sf-plan-logo">
+                  <img id="sf-plan-logo-img" class="img img-h-10" alt="Logo do plano" hidden>
+                  <span id="sf-plan-logo-empty">Sem logo</span>
+                </div>
               </div>
             </div>
 
@@ -283,10 +293,57 @@
     </div>
   </div>
 
+  <!-- Modal Plano (nome + logo) -->
+  <div id="plan-modal" class="modal service-modal" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close></div>
+
+    <div class="modal__dialog">
+      <section class="modal__panel modal-width-4" role="dialog" aria-modal="true" aria-labelledby="planModalTitle">
+
+        <header class="modal__header modal-header-color-3">
+          <h2 id="planModalTitle" class="modal__title">Novo Plano</h2>
+          <button class="modal__close" type="button" data-modal-close aria-label="Fechar" title="Fechar">&times;</button>
+        </header>
+
+        <div class="modal__body">
+          <form id="plan-form" class="modal-section" novalidate>
+            <div class="modal-form-grid modal-form-grid--2">
+              <div class="fields fields-w-full fields-h-6 modal-field--span-2">
+                <label for="pf-name">Nome do plano *</label>
+                <input type="text" id="pf-name" maxlength="100" placeholder="Ex.: Starter, Core, Enterprise">
+              </div>
+              <div class="fields fields-w-full fields-h-6">
+                <label for="pf-logo">Logo (PNG, JPG ou WEBP)</label>
+                <input type="file" id="pf-logo" accept="image/png,image/jpeg,image/webp">
+              </div>
+              <div class="fields fields-w-full fields-h-6">
+                <label>Prévia
+                  <button id="pf-logo-remove" class="quick-add-btn" type="button"
+                    title="Remover logo" aria-label="Remover logo" hidden>×</button>
+                </label>
+                <div>
+                  <img id="pf-logo-img" class="img img-h-12" alt="Prévia da logo" hidden>
+                  <span id="pf-logo-empty">Sem logo</span>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <footer class="modal__footer modal-footer-color-3">
+          <div class="btn-inline btn-gap-3">
+            <button class="btn btn-cancel btn-sm" type="button" data-modal-close>Cancelar</button>
+            <button id="pf-save" class="btn btn-save btn-sm" type="button">Salvar e selecionar</button>
+          </div>
+        </footer>
+      </section>
+    </div>
+  </div>
+
   <script>window.ERP_COMPANY = 'CONSART';</script>
   <script src="/public/includes/js/erpCompany.js"></script>
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/servicesConsart/servicesConsart.js?v=5"></script>
+  <script type="module" src="/public/servicesConsart/servicesConsart.js?v=6"></script>
 </body>
 
 </html>
