@@ -165,6 +165,32 @@
 .md-dot--GOOGLE   { background: #ea4335; }
 .md-dot--LINKEDIN { background: #0a66c2; }
 
+.md-panel__filters {
+  align-items: flex-end;
+}
+
+.md-sync {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.md-sync__info {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.md-source {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  background: #dbeafe;
+  color: #1e40af;
+  margin-left: 6px;
+}
+
 .md-spacer {
   flex: 1 1 auto;
 }

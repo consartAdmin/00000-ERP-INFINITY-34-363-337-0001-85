@@ -4,6 +4,7 @@
 // ╚═════════════════════════════════════════════════════════════════════╝
 
 import * as adsApi from '../repositories/marketingAds/marketingAds.index.js';
+import { fetchMetaDailyCampaignInsights, metaConfig } from '../services/marketing/metaAdsApi.js';
 
 const NOT_FOUND = 'Lançamento não encontrado.';
 
@@ -98,4 +99,43 @@ export async function remove(req, res) {
   }
 }
 
-export default { options, summary, list, getById, create, update, remove };
+// ═══════════════════════════════════════════════════════════════════
+// INTEGRAÇÕES (APIs das plataformas)
+// ═══════════════════════════════════════════════════════════════════
+
+const MAX_SYNC_DAYS = 400;
+
+function isoDaysAgo(days) {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return d.toISOString().slice(0, 10);
+}
+
+export async function integrations(req, res) {
+  const meta = metaConfig();
+  return res.json({
+    ok: true,
+    meta: { configured: meta.configured, account: meta.account || null },
+  });
+}
+
+/** POST /meta-ads/sync { date_from?, date_to? } — padrão: últimos 30 dias. */
+export async function syncMeta(req, res) {
+  try {
+    const since = String(req.body?.date_from || isoDaysAgo(29)).slice(0, 10);
+    const until = String(req.body?.date_to || isoDaysAgo(0)).slice(0, 10);
+    const days = (Date.parse(until) - Date.parse(since)) / 86400000;
+
+    if (!Number.isFinite(days) || days < 0) throw adsApi.badRequest('Período inválido.');
+    if (days > MAX_SYNC_DAYS) throw adsApi.badRequest(`Sincronize no máximo ${MAX_SYNC_DAYS} dias por vez.`);
+
+    const rows = await fetchMetaDailyCampaignInsights({ since, until });
+    const result = await adsApi.upsertExternal(rows, userIdOf(req));
+
+    return res.json({ ok: true, since, until, received: rows.length, ...result });
+  } catch (error) {
+    return sendError(res, error);
+  }
+}
+
+export default { options, summary, list, getById, create, update, remove, integrations, syncMeta };

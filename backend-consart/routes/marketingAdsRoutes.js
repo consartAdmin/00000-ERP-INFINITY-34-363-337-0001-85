@@ -13,6 +13,10 @@ router.use(requireAuth);
 
 router.get('/options', controller.options);
 router.get('/summary', controller.summary);
+router.get('/integrations', controller.integrations);
+
+// Antes das rotas /:platform para não cair no CRUD
+router.post('/meta-ads/sync', controller.syncMeta);
 
 router.get('/:platform', controller.list);
 router.get('/:platform/:id', controller.getById);
