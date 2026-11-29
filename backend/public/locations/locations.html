@@ -18,7 +18,7 @@
 
   <link rel="stylesheet" href="/public/includes/css/style.css" />
   <link rel="stylesheet" href="/public/includes/css/modals.css?v=2" />
-  <link rel="stylesheet" href="/public/locations/locations.css?v=loc-02" />
+  <link rel="stylesheet" href="/public/locations/locations.css?v=loc-03" />
 </head>
 
 <body class="consart-theme page-locations-tree p-page pw-page--full ph-page--xr">
@@ -105,6 +105,13 @@
             </label>
             <div id="locBulkFields" class="loc-bulk__fields" hidden>
               <div class="fields fields-h-6 fields-font-3">
+                <label for="locBulkType">Sequência por</label>
+                <select id="locBulkType">
+                  <option value="num" selected>Números (1, 2, 3…)</option>
+                  <option value="alpha">Letras (A, B, C…)</option>
+                </select>
+              </div>
+              <div class="fields fields-h-6 fields-font-3">
                 <label for="locBulkFrom">De</label>
                 <input id="locBulkFrom" type="number" min="0" value="1" />
               </div>
@@ -112,7 +119,7 @@
                 <label for="locBulkTo">Até</label>
                 <input id="locBulkTo" type="number" min="0" value="10" />
               </div>
-              <div class="fields fields-h-6 fields-font-3">
+              <div id="locBulkPadField" class="fields fields-h-6 fields-font-3">
                 <label for="locBulkPad">Dígitos</label>
                 <select id="locBulkPad">
                   <option value="1">1</option>
@@ -139,6 +146,6 @@
   <script type="module" src="/public/includes/js/core.js"></script>
   <!-- appFeature PRODUCT_LOCATIONS: LOCATIONS_DISABLED → página bloqueada com aviso -->
   <script type="module">import { guardProductLocationsPage } from "/public/includes/js/productLocationsFeature.js"; guardProductLocationsPage();</script>
-  <script type="module" src="/public/locations/locations.js?v=loc-02"></script>
+  <script type="module" src="/public/locations/locations.js?v=loc-03"></script>
 </body>
 </html>

@@ -322,6 +322,8 @@ const els = {
   bulkFrom: $('#locBulkFrom'),
   bulkTo: $('#locBulkTo'),
   bulkPad: $('#locBulkPad'),
+  bulkPadField: $('#locBulkPadField'),
+  bulkType: $('#locBulkType'),
   bulkPreview: $('#locBulkPreview'),
   btnDelete: $('#locBtnDelete'),
   btnSave: $('#locBtnSave'),
@@ -335,15 +337,44 @@ function pathHtml(levelIdx, parentId) {
     .join('<span class="loc-crumb__sep">›</span>')}`;
 }
 
+/** letras ↔ número no estilo das colunas do Excel: A=1 … Z=26, AA=27 … */
+function lettersToNum(s) {
+  const t = String(s || '').trim().toUpperCase();
+  if (!/^[A-Z]{1,3}$/.test(t)) return NaN;
+  return [...t].reduce((n, ch) => n * 26 + (ch.charCodeAt(0) - 64), 0);
+}
+
+function numToLetters(n) {
+  let s = '';
+  for (let x = n; x > 0; x = Math.floor((x - 1) / 26)) s = String.fromCharCode(65 + ((x - 1) % 26)) + s;
+  return s;
+}
+
 function bulkNames() {
-  const from = Math.trunc(Number(els.bulkFrom.value));
-  const to = Math.trunc(Number(els.bulkTo.value));
+  const alpha = els.bulkType.value === 'alpha';
+  const from = alpha ? lettersToNum(els.bulkFrom.value) : Math.trunc(Number(els.bulkFrom.value));
+  const to = alpha ? lettersToNum(els.bulkTo.value) : Math.trunc(Number(els.bulkTo.value));
   const pad = Number(els.bulkPad.value) || 1;
   const prefix = String(els.name.value || '').trim();
   if (!Number.isFinite(from) || !Number.isFinite(to) || to < from) return [];
   const out = [];
-  for (let n = from; n <= to && out.length <= 200; n += 1) out.push(`${prefix}${String(n).padStart(pad, '0')}`);
+  for (let n = from; n <= to && out.length <= 200; n += 1) {
+    out.push(`${prefix}${alpha ? numToLetters(n) : String(n).padStart(pad, '0')}`);
+  }
   return out;
+}
+
+/** troca Números ↔ Letras: ajusta os campos De/Até e esconde Dígitos */
+function applyBulkType() {
+  const alpha = els.bulkType.value === 'alpha';
+  [els.bulkFrom, els.bulkTo].forEach((el) => {
+    el.type = alpha ? 'text' : 'number';
+    if (alpha) { el.removeAttribute('min'); el.maxLength = 3; } else { el.min = '0'; el.removeAttribute('maxlength'); }
+  });
+  els.bulkFrom.value = alpha ? 'A' : '1';
+  els.bulkTo.value = alpha ? 'J' : '10';
+  els.bulkPadField.style.display = alpha ? 'none' : '';
+  updateBulkPreview();
 }
 
 function updateBulkPreview() {
@@ -352,7 +383,10 @@ function updateBulkPreview() {
   $('label[for="locName"]').textContent = on ? 'Prefixo (opcional)' : 'Nome *';
   if (!on) return;
   const names = bulkNames();
-  if (!names.length) { els.bulkPreview.textContent = 'Informe De ≤ Até.'; return; }
+  if (!names.length) {
+    els.bulkPreview.textContent = els.bulkType.value === 'alpha' ? 'Informe letras em De ≤ Até (ex.: A até J).' : 'Informe De ≤ Até.';
+    return;
+  }
   if (names.length > 200) { els.bulkPreview.textContent = 'Máximo de 200 por vez.'; return; }
   const sample = names.length > 4 ? `${names.slice(0, 3).join(', ')} … ${names[names.length - 1]}` : names.join(', ');
   els.bulkPreview.textContent = `Vai criar ${names.length}: ${sample}`;
@@ -382,6 +416,7 @@ function openModal({ mode, level, parentId = null, id = null }) {
     els.active.checked = true;
     els.bulkBox.hidden = false;
     els.bulk.checked = false;
+    if (els.bulkType.value !== 'num') { els.bulkType.value = 'num'; applyBulkType(); }
     els.btnDelete.hidden = true;
     els.btnSaveNew.hidden = false;
   }
@@ -593,6 +628,10 @@ function wireEvents() {
 
   // modal
   els.bulk.addEventListener('change', updateBulkPreview);
+  els.bulkType.addEventListener('change', applyBulkType);
+  [els.bulkFrom, els.bulkTo].forEach((el) => el.addEventListener('blur', () => {
+    if (els.bulkType.value === 'alpha') { el.value = el.value.trim().toUpperCase(); updateBulkPreview(); }
+  }));
   [els.bulkFrom, els.bulkTo, els.bulkPad, els.name].forEach((el) => el.addEventListener('input', updateBulkPreview));
   els.btnSave.addEventListener('click', () => saveModal());
   els.btnSaveNew.addEventListener('click', () => saveModal({ keepOpen: true }));
