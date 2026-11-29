@@ -427,7 +427,7 @@
 
 .loc-bulk__fields {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
   margin-top: 8px;
 }
@@ -466,5 +466,5 @@
 .loc-modal-panel .fields select { width: 100%; max-width: 100%; }
 .loc-modal-footer [hidden] { display: none !important; }
 .loc-modal-panel .modal__body { grid-template-columns: minmax(0, 1fr); }
-.loc-bulk__fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.loc-bulk__fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .loc-bulk__fields .fields { min-width: 0; width: auto; }
