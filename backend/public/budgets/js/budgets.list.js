@@ -10,6 +10,7 @@ import { $, fmtMoney, ROUTES, safeUpper, state } from './budgets.core.js';
 import { authHeaders, fetchSafe, handleAuthFail, toast } from './budgets.infra.js';
 import { openEditor, closeEditor, activateTab } from './budgets.editor.js';
 import { openPdf, openSeparationPdf, transformToOrder, copyBudget } from './budgets.actions.js';
+import { openBudgetEmailModal } from './budgets.email.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 
 import {
@@ -424,6 +425,23 @@ export function renderList() {
           class="img-w-7 img-h-7"
         />
       </button>
+
+<button
+  type="button"
+  class="btn-icon-clean img-action"
+  data-act="email"
+  data-id="${escapeHtml(id)}"
+  data-status="${escapeHtml(status)}"
+  title="Enviar orçamento por e-mail"
+  aria-label="Enviar orçamento por e-mail"
+>
+  <img
+    src="/public/invoicesIssued/icons/email.png"
+    alt=""
+    class="img-w-5 img-h-5"
+    aria-hidden="true"
+  />
+</button>
     </div>
   `;
     } else {
@@ -488,6 +506,23 @@ export function renderList() {
     src="/public/invoicesIssued/icons/pdf.png"
     alt=""
     class="img-w-7 img-h-7"
+    aria-hidden="true"
+  />
+</button>
+
+<button
+  type="button"
+  class="btn-icon-clean img-action"
+  data-act="email"
+  data-id="${escapeHtml(id)}"
+  data-status="${escapeHtml(status)}"
+  title="Enviar orçamento por e-mail"
+  aria-label="Enviar orçamento por e-mail"
+>
+  <img
+    src="/public/invoicesIssued/icons/email.png"
+    alt=""
+    class="img-w-5 img-h-5"
     aria-hidden="true"
   />
 </button>
@@ -644,6 +679,11 @@ async function onListAction(e) {
   try {
     if (act === 'copy') {
       return await copyBudgetFromList(id);
+    }
+
+    // E-mail vale também para orçamento faturado/convertido
+    if (act === 'email') {
+      return await openBudgetEmailModal(id);
     }
 
     // Separação vale também para orçamento faturado/convertido
