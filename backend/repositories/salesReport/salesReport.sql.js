@@ -107,6 +107,8 @@ export function buildWhere(filters = {}) {
     '(ii.order_id IS NOT NULL OR ii.budget_id IS NOT NULL)',
     `${ISSUED_DATE_SQL} IS NOT NULL`,
     `NULLIF(to_jsonb(ii) ->> 'cancelled_at', '') IS NULL`,
+    // NF-e de homologação (teste, sem valor fiscal) não é venda
+    `COALESCE(to_jsonb(ii) ->> 'nfe_environment', '') !~* '(homolog|sandbox)'`,
   ];
   const params = [];
 

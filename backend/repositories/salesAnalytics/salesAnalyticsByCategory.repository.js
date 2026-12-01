@@ -94,6 +94,8 @@ export async function loadSalesByCategory({
             AND ii.issued_date < ($5::date + INTERVAL '1 day')
 
             AND ii.cancelled_at IS NULL
+            -- NF-e de homologação (teste, sem valor fiscal) não é venda
+            AND COALESCE(ii.nfe_environment, '') !~* '(homolog|sandbox)'
 
             AND UPPER(
                 COALESCE(
