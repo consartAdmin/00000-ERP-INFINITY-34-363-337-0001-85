@@ -1,6 +1,7 @@
 // ╔══════════════════════════════════════════════════════════════════════╗
-// ║ services/marketing/metaAdsApi.js — Meta Marketing API (somente leitura)║
+// ║ services/marketing/metaAdsApi.js — Meta Marketing API               ║
 // ║ Lê insights diários por campanha da conta de anúncios.               ║
+// ║ Orçamentos/status: ver metaBudgetApi.js (precisa de ads_management).║
 // ║                                                                      ║
 // ║ Variáveis de ambiente (secret ENV_FILE_CONSART / Secret Manager):    ║
 // ║   META_ACCESS_TOKEN    token do usuário do sistema (permissão ads_read)║
@@ -33,8 +34,8 @@ function apiError(message, status = 502) {
   return err;
 }
 
-async function graphGet(url) {
-  const res = await fetch(url);
+async function graphRequest(url, init) {
+  const res = await fetch(url, init);
   const json = await res.json().catch(() => ({}));
   if (!res.ok || json.error) {
     const msg = json.error?.message || `HTTP ${res.status}`;
@@ -43,9 +44,23 @@ async function graphGet(url) {
     const hint = [190, 200, 10].includes(json.error?.code)
       ? ' Verifique o token (META_ACCESS_TOKEN), as permissões dele e os ativos (conta de anúncios e Página) atribuídos ao usuário do sistema.'
       : '';
-    throw apiError(`Meta API: ${msg}.${hint}`, 502);
+    const detail = json.error?.error_user_msg ? ` ${json.error.error_user_msg}` : '';
+    throw apiError(`Meta API: ${msg}.${detail}${hint}`, 502);
   }
   return json;
+}
+
+export function graphGet(url) {
+  return graphRequest(url);
+}
+
+/** POST na Graph API (alterações: orçamento, status). params vão no corpo. */
+export function graphPost(url, params) {
+  return graphRequest(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(params).toString(),
+  });
 }
 
 /** Percorre todas as páginas de um endpoint da Graph API. */
