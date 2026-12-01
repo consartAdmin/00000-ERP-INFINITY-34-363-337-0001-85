@@ -6,6 +6,7 @@
 import * as adsApi from '../repositories/marketingAds/marketingAds.index.js';
 import { fetchMetaDailyCampaignInsights, metaConfig } from '../services/marketing/metaAdsApi.js';
 import { importMetaLeadsToCrm } from '../services/marketing/metaLeadsToCrm.js';
+import { fetchMetaAds } from '../services/marketing/metaAdsCreatives.js';
 
 const NOT_FOUND = 'Lançamento não encontrado.';
 
@@ -149,4 +150,20 @@ export async function syncMeta(req, res) {
   }
 }
 
-export default { options, summary, list, getById, create, update, remove, integrations, syncMeta };
+/** GET /meta-ads/ads?date_from&date_to — anúncios com métricas do período (ao vivo). */
+export async function metaAds(req, res) {
+  try {
+    const since = String(req.query.date_from || '').slice(0, 10);
+    const until = String(req.query.date_to || '').slice(0, 10);
+    const iso = /^\d{4}-\d{2}-\d{2}$/;
+    if ((since || until) && !(iso.test(since) && iso.test(until) && since <= until)) {
+      throw adsApi.badRequest('Período inválido.');
+    }
+    const rows = await fetchMetaAds(since ? { since, until } : {});
+    return res.json({ ok: true, since: since || null, until: until || null, rows });
+  } catch (error) {
+    return sendError(res, error);
+  }
+}
+
+export default { options, summary, list, getById, create, update, remove, integrations, syncMeta, metaAds };

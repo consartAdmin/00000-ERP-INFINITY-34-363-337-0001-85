@@ -205,3 +205,76 @@
     align-items: flex-start;
   }
 }
+
+/* =========================================================
+   ANÚNCIOS (Meta) dentro de "Por campanha"
+========================================================= */
+.md-section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.md-section-head .md-section-title {
+  margin: 0;
+}
+
+.md-campaign-row {
+  cursor: pointer;
+}
+
+.md-caret {
+  display: inline-block;
+  width: 16px;
+  color: #64748b;
+}
+
+.md-ad-count {
+  margin-left: 6px;
+  font-size: 11px;
+  color: #64748b;
+  background: #f1f5f9;
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+.md-table tr.md-ad td {
+  background: #f8fafc;
+}
+
+.md-ad__info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 16px;
+  text-align: left;
+}
+
+.md-ad__thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #e2e8f0;
+}
+
+.md-ad__thumb--empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.md-ad__name a {
+  color: #1d4ed8;
+  text-decoration: none;
+}
+
+.md-ad__name a:hover {
+  text-decoration: underline;
+}
+
+.md-ad__meta {
+  font-size: 11px;
+  color: #64748b;
+}
