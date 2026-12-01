@@ -17,6 +17,7 @@ router.get('/integrations', controller.integrations);
 
 // Antes das rotas /:platform para não cair no CRUD
 router.post('/meta-ads/sync', controller.syncMeta);
+router.get('/meta-ads/ads', controller.metaAds);
 
 router.get('/:platform', controller.list);
 router.get('/:platform/:id', controller.getById);

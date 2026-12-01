@@ -57,6 +57,8 @@ export const state = {
   summary: [],    // totais por plataforma no período
   editing: null,  // lançamento aberto no modal
   integrations: { meta: { configured: false } },
+  ads: { key: null, rows: null, loading: false, error: '' }, // anúncios do Meta no período
+  expanded: new Set(), // campanhas abertas na tabela "Por campanha"
 };
 
 const $ = (id) => document.getElementById(id);
@@ -73,6 +75,6 @@ export function bindEls() {
     'entryModal', 'entryModalTitle', 'entryForm', 'fId', 'fPlatform', 'fCampaign', 'campaignList',
     'fDate', 'fChannel', 'fStatus', 'fCost', 'fImpressions', 'fReach', 'fClicks', 'fLeads',
     'fConversations', 'fConversions', 'fConvValue', 'fNotes', 'btnDeleteEntry', 'btnSaveEntry',
-    'syncBox', 'syncInfo', 'btnSyncMeta',
+    'syncBox', 'syncInfo', 'btnSyncMeta', 'btnToggleAds',
   ].forEach((id) => { els[id] = $(id); });
 }

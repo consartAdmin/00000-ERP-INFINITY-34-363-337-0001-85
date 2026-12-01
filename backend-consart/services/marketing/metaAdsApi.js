@@ -16,7 +16,7 @@ const LEAD_PARTS = ['onsite_conversion.lead_grouped', 'offsite_conversion.fb_pix
 // Compras: "omni_purchase" junta site/app/loja; senão usa "purchase".
 const PURCHASE_TYPES = ['omni_purchase', 'purchase'];
 // Conversas iniciadas em apps de mensagem (WhatsApp, Messenger, Direct)
-const CONVERSATION_TYPES = ['onsite_conversion.messaging_conversation_started_7d'];
+export const CONVERSATION_TYPES = ['onsite_conversion.messaging_conversation_started_7d'];
 
 export function metaConfig() {
   const token = String(process.env.META_ACCESS_TOKEN || '').trim();
@@ -33,7 +33,7 @@ function apiError(message, status = 502) {
   return err;
 }
 
-async function graphGet(url) {
+export async function graphGet(url) {
   const res = await fetch(url);
   const json = await res.json().catch(() => ({}));
   if (!res.ok || json.error) {
@@ -62,12 +62,12 @@ export async function graphGetAll(firstUrl) {
   return rows;
 }
 
-function actionValue(list, type) {
+export function actionValue(list, type) {
   const item = (list || []).find((a) => a.action_type === type);
   return item ? Number(item.value) || 0 : null;
 }
 
-function firstActionValue(list, types) {
+export function firstActionValue(list, types) {
   for (const t of types) {
     const v = actionValue(list, t);
     if (v !== null) return v;
@@ -75,7 +75,7 @@ function firstActionValue(list, types) {
   return 0;
 }
 
-function countLeads(actions) {
+export function countLeads(actions) {
   const total = actionValue(actions, LEAD_TOTAL);
   if (total !== null) return total;
   return LEAD_PARTS.reduce((sum, t) => sum + (actionValue(actions, t) || 0), 0);

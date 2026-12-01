@@ -45,3 +45,7 @@ export async function fetchIntegrations() {
 export async function syncMeta(period = {}) {
   return call(`${API}/meta-ads/sync`, { method: 'POST', body: JSON.stringify(period) });
 }
+
+export async function fetchMetaAds(period = {}) {
+  return (await call(`${API}/meta-ads/ads${qs(period)}`)).rows || [];
+}

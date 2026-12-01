@@ -5,6 +5,7 @@
 
 import pool from '../../config/db.js';
 import crmDealsApi from '../../repositories/crmDeals/crmDeals.index.js';
+import { erpTable } from '../../utils/erpCompanyContext.js';
 
 /**
  * Id da origem em "crmLeadSources": usa a primeira que casar com algum dos
@@ -41,10 +42,54 @@ export async function firstStageId() {
   return stages[0]?.id ?? null;
 }
 
-/** Cria o card; devolve { ok, id, error }. */
-export async function createCrmCard(payload) {
+/**
+ * Cliente do lead no cadastro de clientes (customersConsart na Consart):
+ * procura pelo celular/telefone (últimos 11 dígitos) ou e-mail e, se não
+ * achar, cadastra com nome, celular e e-mail. Devolve o customer_id ou null
+ * (sem telefone e sem e-mail, ou erro: o card sai sem cliente ligado).
+ */
+export async function findOrCreateLeadCustomer({ name, phone, email } = {}) {
+  const key = phoneKey(phone);
+  const mail = String(email || '').trim().toLowerCase();
+  if (!key && !mail) return null;
+
+  const tb = erpTable('public."customers"');
+  try {
+    const digits = (col) => `right(regexp_replace(COALESCE(${col}, ''), '\\D', '', 'g'), 11)`;
+    const { rows } = await pool.query(
+      `SELECT customer_id FROM ${tb}
+        WHERE ($1 <> '' AND (${digits('mobile_number')} = $1 OR ${digits('phone_number')} = $1))
+           OR ($2 <> '' AND lower(email) = $2)
+        ORDER BY (COALESCE(is_active, true)) DESC, customer_id
+        LIMIT 1`,
+      [key, mail],
+    );
+    if (rows[0]) return rows[0].customer_id;
+
+    const label = String(name || '').trim() || formatPhoneBr(phone) || mail;
+    const ins = await pool.query(
+      `INSERT INTO ${tb} (trade_name, legal_name, contact_name, mobile_number, email, is_active, customer_type)
+       VALUES ($1, $1, $2, $3, $4, TRUE, 'F')
+       RETURNING customer_id`,
+      [label.slice(0, 255), String(name || '').trim().slice(0, 150) || null, formatPhoneBr(phone) || null, mail || null],
+    );
+    return ins.rows[0]?.customer_id ?? null;
+  } catch (err) {
+    console.warn('[crmLeadHelpers] cliente do lead não cadastrado:', err.message);
+    return null;
+  }
+}
+
+/**
+ * Cria o card; devolve { ok, id, customerId, error }.
+ * Com payload.contact = { name, phone, email }, liga (ou cadastra) o cliente.
+ */
+export async function createCrmCard({ contact, ...payload }) {
+  if (contact && !payload.customer_id) {
+    payload.customer_id = await findOrCreateLeadCustomer(contact);
+  }
   const res = await crmDealsApi.createDeal(payload);
-  if (res?.ok) return { ok: true, id: res.data?.id ?? null };
+  if (res?.ok) return { ok: true, id: res.data?.id ?? null, customerId: payload.customer_id ?? null };
   return { ok: false, error: String(res?.error || 'erro desconhecido').slice(0, 500) };
 }
 
@@ -52,4 +97,27 @@ export async function createCrmCard(payload) {
 export function phoneKey(phone) {
   const digits = String(phone || '').replace(/\D/g, '');
   return digits.length >= 10 ? digits.slice(-11) : '';
+}
+
+/**
+ * Telefone legível no padrão dos cards do CRM: "(68) 9 9439-1234".
+ * Fora do Brasil: "+1 6315551181". Vazio se não houver número.
+ */
+export function formatPhoneBr(phone) {
+  let d = String(phone || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('55') && d.length >= 12) d = d.slice(2);
+  // 11 dígitos começando com 1 e sem o 9 do celular: número dos EUA/Canadá (+1)
+  else if (d.length > 11 || (d.length === 11 && d.startsWith('1') && d[2] !== '9')) return `+${d}`;
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d[2]} ${d.slice(3, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `+${d}`;
+}
+
+/** Nome do card com o telefone junto (o card do CRM não tem campo de telefone). */
+export function cardName(name, phone) {
+  const n = String(name || '').trim();
+  const p = formatPhoneBr(phone);
+  if (n && p && !n.includes(p)) return `${n} ${p}`.slice(0, 200);
+  return (n || p || '').slice(0, 200);
 }

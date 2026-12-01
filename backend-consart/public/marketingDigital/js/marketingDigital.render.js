@@ -131,7 +131,67 @@ export function renderPlatform() {
   renderEntries(slug, rows);
 }
 
-function renderCampaigns(rows) {
+// Veiculação do anúncio (effective_status do Meta)
+const AD_STATUS = {
+  ACTIVE: ['Ativo', 'ENABLED'],
+  PAUSED: ['Pausado', 'PAUSED'],
+  CAMPAIGN_PAUSED: ['Campanha pausada', 'PAUSED'],
+  ADSET_PAUSED: ['Conjunto pausado', 'PAUSED'],
+  PENDING_REVIEW: ['Em análise', 'PAUSED'],
+  IN_PROCESS: ['Em processamento', 'PAUSED'],
+  DISAPPROVED: ['Reprovado', 'REMOVED'],
+  WITH_ISSUES: ['Com problemas', 'REMOVED'],
+  PENDING_BILLING_INFO: ['Pagamento pendente', 'REMOVED'],
+  ARCHIVED: ['Arquivado', 'REMOVED'],
+  DELETED: ['Excluído', 'REMOVED'],
+};
+
+function adStatusBadge(ad) {
+  const learning = ad.effectiveStatus === 'ACTIVE' && ad.learning === 'LEARNING';
+  const [label, css] = learning ? ['Em aprendizado', 'ENABLED'] : (AD_STATUS[ad.effectiveStatus] || [ad.effectiveStatus || '—', 'REMOVED']);
+  return `<span class="md-status md-status--${css}">${escapeHtml(label)}</span>`;
+}
+
+const adsSupported = () => state.platform === 'meta-ads' && Boolean(state.integrations.meta?.configured);
+
+/** Anúncios de uma campanha (casando pelo nome, que é como a tabela agrupa). */
+const adsOf = (campaignName) => (state.ads.rows || []).filter((a) => a.campaignName === campaignName);
+
+function adRows(campaignName) {
+  if (state.ads.loading) return '<tr class="md-ad"><td colspan="12" class="md-empty">Carregando anúncios do Meta...</td></tr>';
+  if (state.ads.error) return `<tr class="md-ad"><td colspan="12" class="md-empty">Erro ao carregar anúncios: ${escapeHtml(state.ads.error)}</td></tr>`;
+  const ads = adsOf(campaignName);
+  if (!ads.length) return '<tr class="md-ad"><td colspan="12" class="md-empty">Nenhum anúncio encontrado para esta campanha.</td></tr>';
+  return ads.map((a) => `
+    <tr class="md-ad">
+      <td>
+        <div class="md-ad__info">
+          ${a.thumbnail
+            ? `<img class="md-ad__thumb" src="${escapeHtml(a.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`
+            : '<span class="md-ad__thumb md-ad__thumb--empty">📢</span>'}
+          <div>
+            <div class="md-ad__name">${a.previewUrl
+              ? `<a href="${escapeHtml(a.previewUrl)}" target="_blank" rel="noopener" title="Ver prévia no Meta">${escapeHtml(a.name)}</a>`
+              : escapeHtml(a.name)}</div>
+            <div class="md-ad__meta">${escapeHtml(a.adsetName)} · Alcance ${fmtInt(a.reach)}</div>
+          </div>
+        </div>
+      </td>
+      <td>${adStatusBadge(a)}</td>
+      <td class="md-num">—</td>
+      <td class="md-num">${fmtMoney(a.cost)}</td>
+      <td class="md-num">${fmtInt(a.impressions)}</td>
+      <td class="md-num">${fmtInt(a.clicks)}</td>
+      <td class="md-num">${dash(a.ctr != null, fmtPct(a.ctr))}</td>
+      <td class="md-num">${dash(a.cpc != null, fmtMoney(a.cpc))}</td>
+      <td class="md-num">${fmtInt(a.leads)}</td>
+      <td class="md-num">${dash(a.cpl != null, fmtMoney(a.cpl))}</td>
+      <td class="md-num">—</td>
+      <td class="md-num">—</td>
+    </tr>`).join('');
+}
+
+export function renderCampaigns(rows = filteredRows()) {
   const groups = new Map();
   rows.forEach((r) => {
     if (!groups.has(r.campaignName)) groups.set(r.campaignName, []);
@@ -148,15 +208,26 @@ function renderCampaigns(rows) {
     }))
     .sort((a, b) => b.t.cost - a.t.cost);
 
+  const withAds = adsSupported();
+  els.btnToggleAds?.classList.toggle('hidden', !withAds || !list.length);
+  if (els.btnToggleAds) {
+    const allOpen = list.length && list.every((c) => state.expanded.has(c.name));
+    els.btnToggleAds.textContent = allOpen ? '📢 Esconder anúncios' : '📢 Ver anúncios';
+  }
+
   els.campaignBody.innerHTML = list.length
-    ? list.map((c) => `
-      <tr>
-        <td>${escapeHtml(c.name)}</td>
+    ? list.map((c) => {
+      const open = withAds && state.expanded.has(c.name);
+      const n = withAds && state.ads.rows ? adsOf(c.name).length : null;
+      return `
+      <tr${withAds ? ` class="md-campaign-row" data-campaign="${escapeHtml(c.name)}" title="Clique para ver os anúncios"` : ''}>
+        <td>${withAds ? `<span class="md-caret">${open ? '▾' : '▸'}</span>` : ''}${escapeHtml(c.name)}${n ? ` <span class="md-ad-count">${n} anúncio${n > 1 ? 's' : ''}</span>` : ''}</td>
         <td>${statusBadge(c.status)}</td>
         <td class="md-num">${c.days}</td>
         ${metricCells(c.t)}
         <td class="md-num">${dash(c.t.roas != null, fmtRoas(c.t.roas))}</td>
-      </tr>`).join('')
+      </tr>${open ? adRows(c.name) : ''}`;
+    }).join('')
     : '<tr><td colspan="12" class="md-empty">Nenhuma campanha no período.</td></tr>';
 }
 
