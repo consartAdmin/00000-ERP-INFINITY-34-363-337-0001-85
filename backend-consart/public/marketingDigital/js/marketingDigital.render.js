@@ -44,7 +44,7 @@ export function renderSummary() {
     label: p.label,
     code: p.code,
     t: withRatios({
-      cost: 0, impressions: 0, reach: 0, clicks: 0, leads: 0, conversions: 0, convValue: 0,
+      cost: 0, impressions: 0, reach: 0, clicks: 0, leads: 0, conversations: 0, conversions: 0, convValue: 0,
       ...byCode[p.code],
     }),
   }));
@@ -122,6 +122,7 @@ export function renderPlatform() {
     card('Cliques', fmtInt(t.clicks), dash(t.ctr != null, `CTR ${fmtPct(t.ctr)}`)),
     card('CPC médio', dash(t.cpc != null, fmtMoney(t.cpc))),
     card('Leads', fmtInt(t.leads), dash(t.cpl != null, `CPL ${fmtMoney(t.cpl)}`)),
+    card('Conversas', fmtInt(t.conversations), dash(t.cpconv != null, `Custo/conversa ${fmtMoney(t.cpconv)}`)),
     card('Conversões', fmtDec(t.conversions), dash(t.cpa != null, `CPA ${fmtMoney(t.cpa)}`)),
     card('ROAS', dash(t.roas != null, fmtRoas(t.roas)), `Receita ${fmtMoney(t.convValue)}`),
   ].join('');
@@ -173,6 +174,7 @@ function renderEntries(slug, rows) {
         <td class="md-num">${fmtInt(r.reach)}</td>
         <td class="md-num">${fmtInt(r.clicks)}</td>
         <td class="md-num">${fmtInt(r.leads)}</td>
+        <td class="md-num">${fmtInt(r.conversations)}</td>
         <td class="md-num">${fmtDec(r.conversions)}</td>
         <td class="md-num">${fmtMoney(r.convValue)}</td>
         <td class="md-notes" title="${escapeHtml(r.notes)}">${escapeHtml(r.notes)}</td>
@@ -181,7 +183,7 @@ function renderEntries(slug, rows) {
           <button type="button" class="btn btn-delete btn-sm" data-action="delete" data-id="${r.id}" title="Excluir">🗑️</button>
         </td>
       </tr>`).join('')
-    : `<tr><td colspan="13" class="md-empty">Nenhum lançamento de ${PLATFORMS[slug].label} no período. Use ➕ Novo lançamento.</td></tr>`;
+    : `<tr><td colspan="14" class="md-empty">Nenhum lançamento de ${PLATFORMS[slug].label} no período. Use ➕ Novo lançamento.</td></tr>`;
 }
 
 export { SLUG_BY_CODE };

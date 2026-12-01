@@ -9,7 +9,7 @@ import { ensureTable } from './marketingAdsSchema.repository.js';
 
 const FIELDS = [
   'platform', 'campaign_name', 'channel', 'status', 'entry_date',
-  'impressions', 'reach', 'clicks', 'cost', 'leads',
+  'impressions', 'reach', 'clicks', 'cost', 'leads', 'conversations',
   'conversions', 'conv_value', 'notes', 'source',
 ];
 

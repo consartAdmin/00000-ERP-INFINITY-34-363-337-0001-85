@@ -69,6 +69,7 @@ export function sanitizeEntry(platform, body = {}) {
     clicks: Math.round(nonNegative(body.clicks, 'Cliques')),
     cost: nonNegative(body.cost, 'Investimento'),
     leads: Math.round(nonNegative(body.leads, 'Leads')),
+    conversations: Math.round(nonNegative(body.conversations, 'Conversas')),
     conversions: nonNegative(body.conversions, 'Conversões'),
     conv_value: nonNegative(body.convValue ?? body.conv_value ?? body.conversionValue, 'Valor de conversão'),
     notes: String(body.notes ?? '').trim().slice(0, 2000) || null,

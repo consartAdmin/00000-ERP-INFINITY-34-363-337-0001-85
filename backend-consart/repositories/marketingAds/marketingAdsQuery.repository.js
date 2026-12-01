@@ -20,6 +20,7 @@ const SELECT_COLUMNS = `
   clicks::float8                   AS clicks,
   cost::float8                     AS cost,
   leads,
+  conversations,
   conversions::float8              AS conversions,
   conv_value::float8               AS "convValue",
   notes,
@@ -89,6 +90,7 @@ export async function summary(filters = {}) {
             COALESCE(SUM(clicks), 0)::float8      AS clicks,
             COALESCE(SUM(cost), 0)::float8        AS cost,
             COALESCE(SUM(leads), 0)::int          AS leads,
+            COALESCE(SUM(conversations), 0)::int  AS conversations,
             COALESCE(SUM(conversions), 0)::float8 AS conversions,
             COALESCE(SUM(conv_value), 0)::float8  AS "convValue"
        FROM ${TABLE} ${sql}

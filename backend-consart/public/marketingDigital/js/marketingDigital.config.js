@@ -72,7 +72,7 @@ export function bindEls() {
     'platformCards', 'campaignBody', 'entriesBody', 'entriesTotal',
     'entryModal', 'entryModalTitle', 'entryForm', 'fId', 'fPlatform', 'fCampaign', 'campaignList',
     'fDate', 'fChannel', 'fStatus', 'fCost', 'fImpressions', 'fReach', 'fClicks', 'fLeads',
-    'fConversions', 'fConvValue', 'fNotes', 'btnDeleteEntry', 'btnSaveEntry',
+    'fConversations', 'fConversions', 'fConvValue', 'fNotes', 'btnDeleteEntry', 'btnSaveEntry',
     'syncBox', 'syncInfo', 'btnSyncMeta',
   ].forEach((id) => { els[id] = $(id); });
 }

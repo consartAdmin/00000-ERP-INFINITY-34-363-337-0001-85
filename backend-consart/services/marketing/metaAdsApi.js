@@ -15,6 +15,8 @@ const LEAD_TOTAL = 'lead';
 const LEAD_PARTS = ['onsite_conversion.lead_grouped', 'offsite_conversion.fb_pixel_lead'];
 // Compras: "omni_purchase" junta site/app/loja; senão usa "purchase".
 const PURCHASE_TYPES = ['omni_purchase', 'purchase'];
+// Conversas iniciadas em apps de mensagem (WhatsApp, Messenger, Direct)
+const CONVERSATION_TYPES = ['onsite_conversion.messaging_conversation_started_7d'];
 
 export function metaConfig() {
   const token = String(process.env.META_ACCESS_TOKEN || '').trim();
@@ -39,7 +41,7 @@ async function graphGet(url) {
     // 190 = token inválido/expirado; 200/10 = sem permissão. Não devolve 401
     // para a tela não confundir com o login do ERP expirado.
     const hint = [190, 200, 10].includes(json.error?.code)
-      ? ' Verifique o token (META_ACCESS_TOKEN) e se a conta de anúncios foi atribuída ao usuário do sistema.'
+      ? ' Verifique o token (META_ACCESS_TOKEN), as permissões dele e os ativos (conta de anúncios e Página) atribuídos ao usuário do sistema.'
       : '';
     throw apiError(`Meta API: ${msg}.${hint}`, 502);
   }
@@ -47,7 +49,7 @@ async function graphGet(url) {
 }
 
 /** Percorre todas as páginas de um endpoint da Graph API. */
-async function graphGetAll(firstUrl) {
+export async function graphGetAll(firstUrl) {
   const rows = [];
   let url = firstUrl;
   let guard = 0;
@@ -133,6 +135,7 @@ export async function fetchMetaDailyCampaignInsights({ since, until }) {
     clicks: Math.round(Number(r.clicks) || 0),
     cost: Number(r.spend) || 0,
     leads: Math.round(countLeads(r.actions)),
+    conversations: Math.round(firstActionValue(r.actions, CONVERSATION_TYPES)),
     conversions: firstActionValue(r.actions, PURCHASE_TYPES),
     conv_value: firstActionValue(r.action_values, PURCHASE_TYPES),
     source: 'meta-api',

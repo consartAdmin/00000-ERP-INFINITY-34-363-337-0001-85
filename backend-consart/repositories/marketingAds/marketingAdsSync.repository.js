@@ -9,7 +9,7 @@ import { ensureTable } from './marketingAdsSchema.repository.js';
 
 const FIELDS = [
   'platform', 'external_campaign_id', 'campaign_name', 'channel', 'status', 'entry_date',
-  'impressions', 'reach', 'clicks', 'cost', 'leads', 'conversions', 'conv_value', 'source',
+  'impressions', 'reach', 'clicks', 'cost', 'leads', 'conversations', 'conversions', 'conv_value', 'source',
 ];
 
 const UPDATABLE = FIELDS.filter((f) => !['platform', 'external_campaign_id', 'entry_date'].includes(f));

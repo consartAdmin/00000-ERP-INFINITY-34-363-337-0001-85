@@ -84,7 +84,12 @@ async function runMetaSync({ silent = false } = {}) {
   try {
     const r = await syncMeta(currentPeriod());
     localStorage.setItem(META_LAST_SYNC_KEY, String(Date.now()));
-    if (!silent) notify.success(`Meta sincronizado: ${r.inserted} novos, ${r.updated} atualizados (${r.since} a ${r.until}).`);
+    const l = r.leads || {};
+    const leadsMsg = l.error
+      ? `Leads → CRM não importados: ${l.error}`
+      : `Leads → CRM: ${l.crmCreated || 0} cards criados${l.crmFailed ? `, ${l.crmFailed} com erro` : ''}.`;
+    if (!silent) notify.success(`Meta sincronizado: ${r.inserted} novos, ${r.updated} atualizados (${r.since} a ${r.until}).\n${leadsMsg}`);
+    else if (l.crmCreated) notify.success(`${l.crmCreated} lead(s) novo(s) do Meta enviados ao CRM.`);
     await reloadAll();
   } catch (err) {
     console.error('[marketingDigital] sync Meta:', err);
@@ -175,6 +180,7 @@ function openModal(row = null) {
   els.fReach.value = row?.reach ?? 0;
   els.fClicks.value = row?.clicks ?? 0;
   els.fLeads.value = row?.leads ?? 0;
+  els.fConversations.value = row?.conversations ?? 0;
   els.fConversions.value = row?.conversions ?? 0;
   els.fConvValue.value = row?.convValue ?? 0;
   els.fNotes.value = row?.notes ?? '';
@@ -204,6 +210,7 @@ function formPayload() {
     reach: els.fReach.value,
     clicks: els.fClicks.value,
     leads: els.fLeads.value,
+    conversations: els.fConversations.value,
     conversions: els.fConversions.value,
     convValue: els.fConvValue.value,
     notes: els.fNotes.value.trim(),
@@ -214,7 +221,7 @@ function formPayload() {
 function validate(p) {
   if (!p.campaignName) return 'Informe o nome da campanha.';
   if (!p.date) return 'Informe a data.';
-  const nums = ['cost', 'impressions', 'reach', 'clicks', 'leads', 'conversions', 'convValue'];
+  const nums = ['cost', 'impressions', 'reach', 'clicks', 'leads', 'conversations', 'conversions', 'convValue'];
   if (nums.some((k) => Number(p[k] || 0) < 0)) return 'Os valores não podem ser negativos.';
   if (Number(p.clicks || 0) > Number(p.impressions || 0) && Number(p.impressions || 0) > 0) {
     return 'Cliques não podem ser maiores que impressões.';
