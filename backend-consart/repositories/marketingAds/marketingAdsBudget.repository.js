@@ -3,6 +3,7 @@
 // ║ public."marketingAdsSettings": configurações (ex.: teto diário).   ║
 // ║ public."marketingAdsChangeLog": histórico de alterações enviadas   ║
 // ║ às plataformas (orçamento, pausar/ativar), com quem e quando.      ║
+// ║ Também guarda a conexão do Google Ads (token cifrado).             ║
 // ╚════════════════════════════════════════════════════════════════════╝
 
 import pool from '../../config/db.js';
@@ -103,4 +104,38 @@ export async function listChanges({ platform, limit = 30 }) {
     [platform, Math.min(Math.max(Number(limit) || 30, 1), 200)],
   );
   return rows;
+}
+
+// ── Configurações genéricas (ex.: conexão Google Ads, estado do OAuth) ──
+
+export async function getSetting(key) {
+  await ensureBudgetTables();
+  const { rows } = await pool.query(`SELECT value, updated_at FROM ${TB_SETTINGS} WHERE key = $1`, [key]);
+  return rows[0] ? { value: rows[0].value || {}, updatedAt: rows[0].updated_at } : null;
+}
+
+export async function saveSetting(key, value, userId = null) {
+  await ensureBudgetTables();
+  await pool.query(
+    `INSERT INTO ${TB_SETTINGS} (key, value, updated_by, updated_at)
+     VALUES ($1, $2::jsonb, $3, now())
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+    [key, JSON.stringify(value || {}), userId],
+  );
+}
+
+/** Apaga e devolve o valor (uso único, ex.: state do OAuth). */
+export async function takeSetting(key) {
+  await ensureBudgetTables();
+  const { rows } = await pool.query(`DELETE FROM ${TB_SETTINGS} WHERE key = $1 RETURNING value, updated_at`, [key]);
+  return rows[0] ? { value: rows[0].value || {}, updatedAt: rows[0].updated_at } : null;
+}
+
+/** Remove chaves antigas por prefixo (ex.: states de OAuth não usados). */
+export async function purgeSettings(prefix, olderThanMinutes) {
+  await ensureBudgetTables();
+  await pool.query(
+    `DELETE FROM ${TB_SETTINGS} WHERE key LIKE $1 AND updated_at < now() - make_interval(mins => $2)`,
+    [`${prefix}%`, olderThanMinutes],
+  );
 }
