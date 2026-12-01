@@ -13,7 +13,7 @@ import {
   dealFromMetaLeadByPhone, setContactDeal, touchContact,
 } from '../../repositories/marketingAds/marketingWhatsappContacts.repository.js';
 import {
-  createCrmCard, firstStageId, phoneKey, resolveLeadSourceId,
+  cardName, createCrmCard, firstStageId, phoneKey, resolveLeadSourceId,
 } from './crmLeadHelpers.js';
 
 export function whatsappConfig() {
@@ -120,7 +120,7 @@ export async function handleWhatsappPayload(payload) {
 
     const res = await createCrmCard({
       stage_id: ctx.stageId,
-      customer_name: (c.profile_name || formatPhone(c.wa_id)).slice(0, 200),
+      customer_name: cardName(c.profile_name, c.wa_id),
       lead_source_id: ctx.leadSourceId,
       tag: c.ad_id ? 'Meta Ads' : 'WhatsApp',
       next_step: 'Responder no WhatsApp',

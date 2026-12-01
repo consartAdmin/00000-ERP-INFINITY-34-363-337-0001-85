@@ -53,3 +53,26 @@ export function phoneKey(phone) {
   const digits = String(phone || '').replace(/\D/g, '');
   return digits.length >= 10 ? digits.slice(-11) : '';
 }
+
+/**
+ * Telefone legível no padrão dos cards do CRM: "(68) 9 9439-1234".
+ * Fora do Brasil: "+1 6315551181". Vazio se não houver número.
+ */
+export function formatPhoneBr(phone) {
+  let d = String(phone || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('55') && d.length >= 12) d = d.slice(2);
+  // 11 dígitos começando com 1 e sem o 9 do celular: número dos EUA/Canadá (+1)
+  else if (d.length > 11 || (d.length === 11 && d.startsWith('1') && d[2] !== '9')) return `+${d}`;
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d[2]} ${d.slice(3, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `+${d}`;
+}
+
+/** Nome do card com o telefone junto (o card do CRM não tem campo de telefone). */
+export function cardName(name, phone) {
+  const n = String(name || '').trim();
+  const p = formatPhoneBr(phone);
+  if (n && p && !n.includes(p)) return `${n} ${p}`.slice(0, 200);
+  return (n || p || '').slice(0, 200);
+}

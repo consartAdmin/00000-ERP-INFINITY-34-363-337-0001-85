@@ -4,7 +4,7 @@
 // ║ com origem "Meta Ads" e as respostas do formulário nas observações. ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
-import { createCrmCard, firstStageId, resolveLeadSourceId } from './crmLeadHelpers.js';
+import { cardName, createCrmCard, firstStageId, resolveLeadSourceId } from './crmLeadHelpers.js';
 import {
   existingLeadIds, insertLead, leadsWithoutDeal, setLeadDeal,
 } from '../../repositories/marketingAds/marketingMetaLeads.repository.js';
@@ -41,7 +41,7 @@ function dealNotes(lead) {
 async function createDealForLead(lead, ctx) {
   const res = await createCrmCard({
     stage_id: ctx.stageId,
-    customer_name: (lead.full_name || lead.phone || lead.email || 'Lead Meta Ads').slice(0, 200),
+    customer_name: cardName(lead.full_name, lead.phone) || lead.email || 'Lead Meta Ads',
     lead_source_id: ctx.leadSourceId,
     tag: 'Meta Ads',
     next_step: 'Primeiro contato',
