@@ -37,3 +37,11 @@ export async function saveEntry(platform, id, data) {
 export function deleteEntry(platform, id) {
   return call(`${API}/${platform}/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
+
+export async function fetchIntegrations() {
+  return call(`${API}/integrations`);
+}
+
+export async function syncMeta(period = {}) {
+  return call(`${API}/meta-ads/sync`, { method: 'POST', body: JSON.stringify(period) });
+}

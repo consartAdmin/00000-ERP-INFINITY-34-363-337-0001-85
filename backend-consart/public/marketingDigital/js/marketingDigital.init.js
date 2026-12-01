@@ -3,9 +3,13 @@
 // ║ MODULE: Marketing Digital — carga, abas, filtros e modal            ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
-import { deleteEntry, fetchEntries, fetchSummary, saveEntry } from './marketingDigital.api.js';
+import {
+  deleteEntry, fetchEntries, fetchIntegrations, fetchSummary, saveEntry, syncMeta,
+} from './marketingDigital.api.js';
 import { bindEls, CHANNELS, els, PLATFORMS, state } from './marketingDigital.config.js';
-import { filteredRows, renderFilterOptions, renderPlatform, renderSummary } from './marketingDigital.render.js';
+import {
+  filteredRows, isApi, renderFilterOptions, renderPlatform, renderSummary,
+} from './marketingDigital.render.js';
 import { escapeHtml, periodRange, today } from './marketingDigital.utils.js';
 
 const notify = {
@@ -55,6 +59,61 @@ async function reloadAll() {
 }
 
 // ═══════════════════════════════════════════════════════════════════
+// INTEGRAÇÃO META (Marketing API)
+// ═══════════════════════════════════════════════════════════════════
+
+const META_LAST_SYNC_KEY = 'marketingDigital.meta.lastSync';
+const AUTO_SYNC_HOURS = 6;
+
+function renderSyncBox() {
+  const configured = state.integrations.meta?.configured;
+  els.syncBox.classList.toggle('hidden', state.platform !== 'meta-ads' || !configured);
+  const last = Number(localStorage.getItem(META_LAST_SYNC_KEY) || 0);
+  els.syncInfo.textContent = last
+    ? `Última sincronização: ${new Date(last).toLocaleString('pt-BR')}`
+    : 'Ainda não sincronizado neste computador';
+}
+
+/**
+ * Importa os dados do Meta. Usa o período da tela; com "Todo o histórico"
+ * (sem datas) o backend assume os últimos 30 dias.
+ */
+async function runMetaSync({ silent = false } = {}) {
+  els.btnSyncMeta.disabled = true;
+  els.btnSyncMeta.textContent = '⏳ Sincronizando...';
+  try {
+    const r = await syncMeta(currentPeriod());
+    localStorage.setItem(META_LAST_SYNC_KEY, String(Date.now()));
+    if (!silent) notify.success(`Meta sincronizado: ${r.inserted} novos, ${r.updated} atualizados (${r.since} a ${r.until}).`);
+    await reloadAll();
+  } catch (err) {
+    console.error('[marketingDigital] sync Meta:', err);
+    if (!silent) notify.error(`Erro ao sincronizar com o Meta.\n${err.message}`);
+  } finally {
+    els.btnSyncMeta.disabled = false;
+    els.btnSyncMeta.textContent = '🔄 Sincronizar com Meta';
+    renderSyncBox();
+  }
+}
+
+/** Sincroniza sozinho ao abrir a aba Meta se a última vez foi há mais de 6 h. */
+function maybeAutoSyncMeta() {
+  if (state.platform !== 'meta-ads' || !state.integrations.meta?.configured) return;
+  const last = Number(localStorage.getItem(META_LAST_SYNC_KEY) || 0);
+  if (Date.now() - last > AUTO_SYNC_HOURS * 3600 * 1000) runMetaSync({ silent: true });
+}
+
+async function loadIntegrations() {
+  try {
+    const r = await fetchIntegrations();
+    state.integrations = { meta: r.meta || { configured: false } };
+  } catch (err) {
+    console.warn('[marketingDigital] integrações:', err.message);
+  }
+  renderSyncBox();
+}
+
+// ═══════════════════════════════════════════════════════════════════
 // ABAS
 // ═══════════════════════════════════════════════════════════════════
 
@@ -72,11 +131,13 @@ async function selectTab(slug) {
   els.fltChannel.value = '';
   els.fltStatus.value = '';
 
+  renderSyncBox();
   try {
     await loadPlatform();
   } catch (err) {
     notify.error(`Erro ao carregar ${PLATFORMS[slug].label}.\n${err.message}`);
   }
+  maybeAutoSyncMeta();
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -204,6 +265,7 @@ async function removeEntry(id) {
 function bindEvents() {
   els.btnReload.addEventListener('click', reloadAll);
   els.btnNewEntry.addEventListener('click', () => openModal());
+  els.btnSyncMeta.addEventListener('click', () => runMetaSync());
 
   els.fltPeriod.addEventListener('change', () => {
     applyPreset();
@@ -234,7 +296,7 @@ function bindEvents() {
     if (!id) return;
     const row = filteredRows().find((r) => String(r.id) === String(id));
     if (btn?.dataset.action === 'delete') removeEntry(id);
-    else if (row) openModal(row);
+    else if (row && !isApi(row)) openModal(row);
   });
 
   els.fPlatform.addEventListener('change', () => fillChannelOptions(els.fPlatform.value));
@@ -251,4 +313,5 @@ document.addEventListener('DOMContentLoaded', () => {
   applyPreset();
   bindEvents();
   reloadAll();
+  loadIntegrations().then(maybeAutoSyncMeta);
 });

@@ -1,0 +1,131 @@
+# Configura a integração Meta Ads do backend-consart no Cloud Run.
+# Grava o token no Secret Manager e liga as variáveis no serviço
+# (CONSART__META_ACCESS_TOKEN e CONSART__META_AD_ACCOUNT_ID; o start.js tira o
+# prefixo para o projeto consart). Variáveis vindas do Secret Manager são
+# mantidas pelo deploy completo (deploy.ps1), então não somem no próximo deploy.
+#
+# Configuração única (Settings > Secrets and variables > Actions):
+#   Secret META_ACCESS_TOKEN    token do usuário do sistema do Meta (ads_read)
+#   Secret META_AD_ACCOUNT_ID   ex.: act_1842315833794217
+# Usa a mesma autenticação do deploy-cloud-run.yml (GCP_WIF_PROVIDER ou GCP_SA_KEY)
+# e lê DEPLOY_PROJECT / DEPLOY_SERVICE / DEPLOY_REGION do secret ENV_FILE.
+# Para trocar o token: atualize o secret META_ACCESS_TOKEN e rode de novo.
+
+name: Configurar Meta Ads (Cloud Run)
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: "Serviço Cloud Run (vazio = DEPLOY_SERVICE do ENV_FILE)"
+        type: string
+        default: ""
+      project:
+        description: "Projeto GCP (vazio = DEPLOY_PROJECT do ENV_FILE)"
+        type: string
+        default: ""
+      region:
+        description: "Região (vazio = DEPLOY_REGION do ENV_FILE)"
+        type: string
+        default: ""
+
+concurrency:
+  group: deploy-${{ inputs.service || 'ENV_FILE' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Conferir secrets do GitHub
+        env:
+          TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          ACCOUNT: ${{ secrets.META_AD_ACCOUNT_ID }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
+            echo "::error::Cadastre os secrets META_ACCESS_TOKEN e META_AD_ACCOUNT_ID no repositório."
+            exit 1
+          fi
+
+      - name: Autenticar no Google Cloud (sem chave)
+        if: ${{ vars.GCP_WIF_PROVIDER != '' }}
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SA_EMAIL || 'github-deploy@erp-infinity-0-to-9.iam.gserviceaccount.com' }}
+
+      - name: Autenticar no Google Cloud (chave JSON)
+        if: ${{ vars.GCP_WIF_PROVIDER == '' }}
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Descobrir serviço, projeto e região
+        env:
+          ENV_CONTENT: ${{ secrets.ENV_FILE }}
+          IN_SERVICE: ${{ inputs.service }}
+          IN_PROJECT: ${{ inputs.project }}
+          IN_REGION: ${{ inputs.region }}
+        run: |
+          get() { printf '%s\n' "$ENV_CONTENT" | tr -d '\r' | grep -E "^[[:space:]]*$1[[:space:]]*=" | tail -1 | cut -d= -f2- | sed -e 's/^[[:space:]"]*//' -e 's/[[:space:]"]*$//'; }
+          SERVICE="${IN_SERVICE:-$(get DEPLOY_SERVICE)}"
+          PROJECT="${IN_PROJECT:-$(get DEPLOY_PROJECT)}"
+          REGION="${IN_REGION:-$(get DEPLOY_REGION)}"
+          REGION="${REGION:-us-central1}"
+          if [ -z "$SERVICE" ] || [ -z "$PROJECT" ]; then
+            echo "::error::Serviço/projeto não encontrados. Informe nos campos do workflow."
+            exit 1
+          fi
+          echo "SERVICE=$SERVICE" >> "$GITHUB_ENV"
+          echo "PROJECT=$PROJECT" >> "$GITHUB_ENV"
+          echo "REGION=$REGION" >> "$GITHUB_ENV"
+          echo "Serviço: $SERVICE | Projeto: $PROJECT | Região: $REGION"
+
+      - name: Gravar no Secret Manager e ligar no Cloud Run
+        env:
+          TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          ACCOUNT: ${{ secrets.META_AD_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+
+          # Conta de serviço que roda o Cloud Run (precisa ler os segredos)
+          RUN_SA=$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" \
+                     --format='value(spec.template.spec.serviceAccountName)')
+          if [ -z "$RUN_SA" ]; then
+            NUM=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
+            RUN_SA="${NUM}-compute@developer.gserviceaccount.com"
+          fi
+          echo "Conta do serviço: $RUN_SA"
+
+          put_secret() {
+            local name="$1" value="$2"
+            if gcloud secrets describe "$name" --project "$PROJECT" >/dev/null 2>&1; then
+              printf '%s' "$value" | gcloud secrets versions add "$name" --project "$PROJECT" --data-file=- >/dev/null || return 1
+            else
+              printf '%s' "$value" | gcloud secrets create "$name" --project "$PROJECT" \
+                --replication-policy=automatic --data-file=- >/dev/null || return 1
+            fi
+            gcloud secrets add-iam-policy-binding "$name" --project "$PROJECT" \
+              --member="serviceAccount:$RUN_SA" --role=roles/secretmanager.secretAccessor >/dev/null || return 1
+          }
+
+          if put_secret consart-meta-access-token "$TOKEN" && put_secret consart-meta-ad-account-id "$ACCOUNT"; then
+            gcloud run services update "$SERVICE" --project "$PROJECT" --region "$REGION" \
+              --update-secrets="CONSART__META_ACCESS_TOKEN=consart-meta-access-token:latest,CONSART__META_AD_ACCOUNT_ID=consart-meta-ad-account-id:latest"
+            echo "✅ Meta Ads configurado via Secret Manager."
+          else
+            # Sem permissão no Secret Manager: grava como variável comum.
+            # Atenção: o deploy completo (modo completo) substitui as variáveis
+            # literais; nesse caso rode este workflow de novo depois.
+            echo "::warning::Sem acesso ao Secret Manager; gravando como variável de ambiente comum."
+            gcloud run services update "$SERVICE" --project "$PROJECT" --region "$REGION" \
+              --update-env-vars="CONSART__META_ACCESS_TOKEN=$TOKEN,CONSART__META_AD_ACCOUNT_ID=$ACCOUNT"
+            echo "✅ Meta Ads configurado como variável de ambiente."
+          fi

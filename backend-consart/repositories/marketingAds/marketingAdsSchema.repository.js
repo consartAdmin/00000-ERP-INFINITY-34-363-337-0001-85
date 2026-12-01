@@ -33,6 +33,19 @@ async function createTable() {
     );
   `);
 
+  // Lançamentos importados das APIs (Meta, ...) guardam o id da campanha na
+  // plataforma; o índice único evita duplicar campanha/dia ao sincronizar.
+  await pool.query(`
+    ALTER TABLE ${TABLE}
+      ADD COLUMN IF NOT EXISTS external_campaign_id VARCHAR(60);
+  `);
+
+  await pool.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS "marketingAdsEntries_external_uq"
+      ON ${TABLE} (platform, external_campaign_id, entry_date)
+      WHERE external_campaign_id IS NOT NULL;
+  `);
+
   await pool.query(`
     CREATE INDEX IF NOT EXISTS "marketingAdsEntries_platform_date_idx"
       ON ${TABLE} (platform, entry_date DESC);

@@ -17,6 +17,8 @@ const card = (label, value, hint = '') => `
 
 const statusBadge = (s) => `<span class="md-status md-status--${escapeHtml(s)}">${STATUS_LABELS[s] || escapeHtml(s)}</span>`;
 
+export const isApi = (r) => String(r.source || '').endsWith('-api');
+
 const channelLabel = (slug, c) => CHANNELS[slug]?.[c] || c || '';
 
 function metricCells(t) {
@@ -163,8 +165,8 @@ function renderEntries(slug, rows) {
     ? rows.map((r) => `
       <tr data-id="${r.id}">
         <td>${fmtDate(r.date)}</td>
-        <td>${escapeHtml(r.campaignName)}</td>
-        <td>${escapeHtml(channelLabel(slug, r.channel))}</td>
+        <td>${escapeHtml(r.campaignName)}${isApi(r) ? '<span class="md-source" title="Importado da API — atualizado a cada sincronização">API</span>' : ''}</td>
+        <td>${escapeHtml(isApi(r) ? '—' : channelLabel(slug, r.channel))}</td>
         <td>${statusBadge(r.status)}</td>
         <td class="md-num">${fmtMoney(r.cost)}</td>
         <td class="md-num">${fmtInt(r.impressions)}</td>
@@ -175,7 +177,7 @@ function renderEntries(slug, rows) {
         <td class="md-num">${fmtMoney(r.convValue)}</td>
         <td class="md-notes" title="${escapeHtml(r.notes)}">${escapeHtml(r.notes)}</td>
         <td class="md-actions">
-          <button type="button" class="btn btn-edit btn-sm" data-action="edit" data-id="${r.id}" title="Editar">✏️</button>
+          ${isApi(r) ? '' : `<button type="button" class="btn btn-edit btn-sm" data-action="edit" data-id="${r.id}" title="Editar">✏️</button>`}
           <button type="button" class="btn btn-delete btn-sm" data-action="delete" data-id="${r.id}" title="Excluir">🗑️</button>
         </td>
       </tr>`).join('')
