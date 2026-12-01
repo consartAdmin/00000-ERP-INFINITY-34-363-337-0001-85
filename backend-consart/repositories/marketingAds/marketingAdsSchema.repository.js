@@ -37,7 +37,8 @@ async function createTable() {
   // plataforma; o índice único evita duplicar campanha/dia ao sincronizar.
   await pool.query(`
     ALTER TABLE ${TABLE}
-      ADD COLUMN IF NOT EXISTS external_campaign_id VARCHAR(60);
+      ADD COLUMN IF NOT EXISTS external_campaign_id VARCHAR(60),
+      ADD COLUMN IF NOT EXISTS conversations INTEGER NOT NULL DEFAULT 0;
   `);
 
   await pool.query(`

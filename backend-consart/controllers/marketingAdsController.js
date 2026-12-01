@@ -5,6 +5,7 @@
 
 import * as adsApi from '../repositories/marketingAds/marketingAds.index.js';
 import { fetchMetaDailyCampaignInsights, metaConfig } from '../services/marketing/metaAdsApi.js';
+import { importMetaLeadsToCrm } from '../services/marketing/metaLeadsToCrm.js';
 
 const NOT_FOUND = 'Lançamento não encontrado.';
 
@@ -132,7 +133,17 @@ export async function syncMeta(req, res) {
     const rows = await fetchMetaDailyCampaignInsights({ since, until });
     const result = await adsApi.upsertExternal(rows, userIdOf(req));
 
-    return res.json({ ok: true, since, until, received: rows.length, ...result });
+    // Leads dos formulários → CRM. Falha aqui (ex.: token sem leads_retrieval)
+    // não desfaz a sincronização das métricas: volta em leads.error.
+    let leads;
+    try {
+      leads = await importMetaLeadsToCrm({ since, userId: userIdOf(req) });
+    } catch (err) {
+      console.warn('[marketingAdsController] leads Meta → CRM:', err.message);
+      leads = { error: err.message };
+    }
+
+    return res.json({ ok: true, since, until, received: rows.length, ...result, leads });
   } catch (error) {
     return sendError(res, error);
   }

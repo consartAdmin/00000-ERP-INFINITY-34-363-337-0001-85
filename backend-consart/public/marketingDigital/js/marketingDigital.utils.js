@@ -56,10 +56,11 @@ export function totals(rows) {
     acc.reach += Number(r.reach) || 0;
     acc.clicks += Number(r.clicks) || 0;
     acc.leads += Number(r.leads) || 0;
+    acc.conversations += Number(r.conversations) || 0;
     acc.conversions += Number(r.conversions) || 0;
     acc.convValue += Number(r.convValue) || 0;
     return acc;
-  }, { cost: 0, impressions: 0, reach: 0, clicks: 0, leads: 0, conversions: 0, convValue: 0 });
+  }, { cost: 0, impressions: 0, reach: 0, clicks: 0, leads: 0, conversations: 0, conversions: 0, convValue: 0 });
 
   return withRatios(t);
 }
@@ -71,6 +72,7 @@ export function withRatios(t) {
     cpc: t.clicks > 0 ? t.cost / t.clicks : null,
     cpm: t.impressions > 0 ? (t.cost / t.impressions) * 1000 : null,
     cpl: t.leads > 0 ? t.cost / t.leads : null,
+    cpconv: t.conversations > 0 ? t.cost / t.conversations : null,
     cpa: t.conversions > 0 ? t.cost / t.conversions : null,
     roas: t.cost > 0 ? t.convValue / t.cost : null,
   };
