@@ -121,6 +121,7 @@ export async function handleWhatsappPayload(payload) {
     const res = await createCrmCard({
       stage_id: ctx.stageId,
       customer_name: cardName(c.profile_name, c.wa_id),
+      contact: { name: c.profile_name, phone: c.wa_id },
       lead_source_id: ctx.leadSourceId,
       tag: c.ad_id ? 'Meta Ads' : 'WhatsApp',
       next_step: 'Responder no WhatsApp',

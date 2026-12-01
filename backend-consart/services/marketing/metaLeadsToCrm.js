@@ -42,6 +42,7 @@ async function createDealForLead(lead, ctx) {
   const res = await createCrmCard({
     stage_id: ctx.stageId,
     customer_name: cardName(lead.full_name, lead.phone) || lead.email || 'Lead Meta Ads',
+    contact: { name: lead.full_name, phone: lead.phone, email: lead.email },
     lead_source_id: ctx.leadSourceId,
     tag: 'Meta Ads',
     next_step: 'Primeiro contato',
