@@ -26,6 +26,7 @@ import {
 import orderDeliveryApi from '../repositories/ordersDelivery/ordersDelivery.index.js';
 import sellersApi from '../repositories/sellers/sellers.index.js';
 import { generateOrderSeparationPdf } from '../generationPdf/generationOrdersSeparationPdf.js';
+import { budgetPdfFilename } from '../generationPdf/generationBudgetsPdf/generationBudgetsPdf.filename.js';
 import {
   getBudgetSettings,
 } from '../repositories/budgetSettings/budgetSettings.index.js';
@@ -1585,6 +1586,51 @@ function mapEnterpriseToPdfCompany(enterprise) {
   };
 }
 
+// Monta orçamento + empresa + resolver de forma de pagamento (mesmo PDF do
+// "Baixar PDF"); usado também no envio do orçamento por e-mail
+async function loadBudgetPdfContext(id) {
+  const baseBudget = await fetchBudgetByIdData(id);
+  if (!baseBudget) return null;
+
+  const budget = await attachPaymentsToBudget(baseBudget);
+  const enterprise = await enterpriseApi.findActive();
+  const company = mapEnterpriseToPdfCompany(enterprise);
+
+  const paymentMethodResolver = async (paymentId) => {
+    if (!paymentId) return null;
+
+    try {
+      const pm = await paymentMethodsApi.getById(paymentId);
+      return pm?.name || pm?.description || pm?.payment_method_name || null;
+    } catch (err) {
+      console.error('[PDF][paymentMethodResolver] erro:', err);
+      return null;
+    }
+  };
+
+  return { budget, company, paymentMethodResolver };
+}
+
+// PDF do orçamento em memória: { budget, company, filename, content }
+export async function buildBudgetPdfAttachment(id) {
+  const ctx = await loadBudgetPdfContext(id);
+  if (!ctx) return null;
+
+  const content = await generateBudgetPdf(ctx.budget, {
+    company: ctx.company,
+    output: 'buffer',
+    paymentMethodResolver: ctx.paymentMethodResolver,
+    debug: false,
+  });
+
+  return {
+    budget: ctx.budget,
+    company: ctx.company,
+    filename: budgetPdfFilename(ctx.budget),
+    content,
+  };
+}
+
 export async function getBudgetPdf(req, res) {
   setNoCache(res);
 
@@ -1594,27 +1640,13 @@ export async function getBudgetPdf(req, res) {
   }
 
   try {
-    const baseBudget = await fetchBudgetByIdData(id);
+    const ctx = await loadBudgetPdfContext(id);
 
-    if (!baseBudget) {
+    if (!ctx) {
       return res.status(404).json({ ok: false, error: 'Orçamento não encontrado.' });
     }
 
-    const budget = await attachPaymentsToBudget(baseBudget);
-    const enterprise = await enterpriseApi.findActive();
-    const company = mapEnterpriseToPdfCompany(enterprise);
-
-    const paymentMethodResolver = async (paymentId) => {
-      if (!paymentId) return null;
-
-      try {
-        const pm = await paymentMethodsApi.getById(paymentId);
-        return pm?.name || pm?.description || pm?.payment_method_name || null;
-      } catch (err) {
-        console.error('[PDF][paymentMethodResolver] erro:', err);
-        return null;
-      }
-    };
+    const { budget, company, paymentMethodResolver } = ctx;
 
     // Content-Type e Content-Disposition ("<número> - <cliente>.pdf") são
     // definidos pelo gerador do template

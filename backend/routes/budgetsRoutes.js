@@ -26,6 +26,10 @@ import {
   getStockOverrideStatus,
   getCustomerStatus,
 } from '../controllers/budgetsController.js';
+import {
+  getBudgetEmailDefaults,
+  sendBudgetEmail,
+} from '../controllers/budgetsEmailController.js';
 const router = Router();
 
 function setNoCache(res) {
@@ -64,6 +68,8 @@ router.get('/api/budgets/:id/copy-options', requireAuth, noCache(getBudgetCopyOp
 router.get('/api/budgets/:id', requireAuth, noCache(getBudgetById));
 router.get('/api/budgets/:id/pdf', requireAuth, noCache(getBudgetPdf));
 router.get('/api/budgets/:id/separation-pdf', requireAuth, noCache(getBudgetSeparationPdf));
+router.get('/api/budgets/:id/email-defaults', requireAuth, noCache(getBudgetEmailDefaults));
+router.post('/api/budgets/:id/send-email', requireAuth, noCache(sendBudgetEmail));
 
 router.get('/api/me/seller', requireAuth, getMySeller);
 router.post('/api/budgets/validate-stock-override', requireAuth, noCache(validateStockOverride));
