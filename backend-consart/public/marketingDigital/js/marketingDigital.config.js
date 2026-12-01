@@ -76,5 +76,6 @@ export function bindEls() {
     'fDate', 'fChannel', 'fStatus', 'fCost', 'fImpressions', 'fReach', 'fClicks', 'fLeads',
     'fConversations', 'fConversions', 'fConvValue', 'fNotes', 'btnDeleteEntry', 'btnSaveEntry',
     'syncBox', 'syncInfo', 'btnSyncMeta', 'btnToggleAds',
+    'btnSyncGoogle', 'btnConnectGoogle', 'btnDisconnectGoogle', 'googleSetup',
   ].forEach((id) => { els[id] = $(id); });
 }

@@ -145,3 +145,35 @@ jobs:
           gcloud run services update "$SERVICE" --project "$PROJECT" --region "$REGION" \
             --update-env-vars="CONSART__WHATSAPP_VERIFY_TOKEN=$WA_VERIFY,CONSART__WHATSAPP_APP_SECRET=$WA_SECRET"
           echo "✅ WhatsApp configurado. URL do webhook: <URL do serviço>/consart/api/marketing/whatsapp/webhook"
+
+      # Google Ads API (sincronização da aba Google Ads). Opcional: só aplica se
+      # os secrets existirem. O refresh token NÃO vai aqui: a conta Google é
+      # conectada pelo botão "Conectar conta Google" na tela do ERP.
+      #   GOOGLE_ADS_CLIENT_ID, GOOGLE_ADS_CLIENT_SECRET  cliente OAuth (tipo Web)
+      #   GOOGLE_ADS_DEVELOPER_TOKEN                      Central da API (conta MCC)
+      #   GOOGLE_ADS_CUSTOMER_ID                          ex.: 568-332-6611
+      #   GOOGLE_ADS_LOGIN_CUSTOMER_ID                    opcional: ID da conta MCC
+      - name: Google Ads no Cloud Run
+        env:
+          G_CLIENT_ID: ${{ secrets.GOOGLE_ADS_CLIENT_ID }}
+          G_CLIENT_SECRET: ${{ secrets.GOOGLE_ADS_CLIENT_SECRET }}
+          G_DEV_TOKEN: ${{ secrets.GOOGLE_ADS_DEVELOPER_TOKEN }}
+          G_CUSTOMER: ${{ secrets.GOOGLE_ADS_CUSTOMER_ID }}
+          G_LOGIN: ${{ secrets.GOOGLE_ADS_LOGIN_CUSTOMER_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "$G_CLIENT_ID" ] && [ -z "$G_DEV_TOKEN" ]; then
+            echo "Secrets GOOGLE_ADS_* não cadastrados: etapa ignorada."
+            exit 0
+          fi
+          # Delimitador @ (em vez de vírgula) para não quebrar valores
+          VARS="^@^"
+          add() { if [ -n "$2" ]; then VARS="${VARS}CONSART__$1=$2@"; fi; }
+          add GOOGLE_ADS_CLIENT_ID "$G_CLIENT_ID"
+          add GOOGLE_ADS_CLIENT_SECRET "$G_CLIENT_SECRET"
+          add GOOGLE_ADS_DEVELOPER_TOKEN "$G_DEV_TOKEN"
+          add GOOGLE_ADS_CUSTOMER_ID "$G_CUSTOMER"
+          add GOOGLE_ADS_LOGIN_CUSTOMER_ID "$G_LOGIN"
+          VARS="${VARS%@}"
+          gcloud run services update "$SERVICE" --project "$PROJECT" --region "$REGION" --update-env-vars="$VARS" >/dev/null
+          echo "✅ Google Ads configurado. Falta só clicar em \"Conectar conta Google\" na aba Google Ads do ERP."

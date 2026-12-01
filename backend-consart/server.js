@@ -1163,6 +1163,9 @@ app.use('/api/googleads', googleAdsRoutes);
 // Webhook do WhatsApp (público, sem JWT): precisa vir antes de /api/marketing
 import marketingWhatsappRoutes from './routes/marketingWhatsappRoutes.js';
 app.use('/api/marketing/whatsapp', marketingWhatsappRoutes);
+// Retorno do login Google (OAuth do Google Ads, público): também antes de /api/marketing
+import marketingGoogleOauthRoutes from './routes/marketingGoogleOauthRoutes.js';
+app.use('/api/marketing/google-ads/oauth', marketingGoogleOauthRoutes);
 
 import marketingAdsRoutes from './routes/marketingAdsRoutes.js';
 app.use('/api/marketing', marketingAdsRoutes);

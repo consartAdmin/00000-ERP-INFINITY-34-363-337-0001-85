@@ -49,3 +49,17 @@ export async function syncMeta(period = {}) {
 export async function fetchMetaAds(period = {}) {
   return (await call(`${API}/meta-ads/ads${qs(period)}`)).rows || [];
 }
+
+export async function syncGoogle(period = {}) {
+  return call(`${API}/google-ads/sync`, { method: 'POST', body: JSON.stringify(period) });
+}
+
+export async function startGoogleOauth(redirectUri, returnTo) {
+  return call(`${API}/google-ads/oauth/start`, {
+    method: 'POST', body: JSON.stringify({ redirect_uri: redirectUri, return_to: returnTo }),
+  });
+}
+
+export function disconnectGoogle() {
+  return call(`${API}/google-ads/oauth`, { method: 'DELETE' });
+}

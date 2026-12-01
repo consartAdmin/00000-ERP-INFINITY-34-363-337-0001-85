@@ -18,4 +18,8 @@ export {
   saveMetaBudgetSettings,
   logChange,
   listChanges,
+  getSetting,
+  saveSetting,
+  takeSetting,
+  purgeSettings,
 } from './marketingAdsBudget.repository.js';

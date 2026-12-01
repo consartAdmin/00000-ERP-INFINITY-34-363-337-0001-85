@@ -7,6 +7,7 @@ import * as adsApi from '../repositories/marketingAds/marketingAds.index.js';
 import { fetchMetaDailyCampaignInsights, metaConfig } from '../services/marketing/metaAdsApi.js';
 import { importMetaLeadsToCrm } from '../services/marketing/metaLeadsToCrm.js';
 import { fetchMetaAds } from '../services/marketing/metaAdsCreatives.js';
+import { googleStatus } from './marketingGoogleAdsController.js';
 
 const NOT_FOUND = 'Lançamento não encontrado.';
 
@@ -118,6 +119,7 @@ export async function integrations(req, res) {
   return res.json({
     ok: true,
     meta: { configured: meta.configured, account: meta.account || null },
+    google: await googleStatus(),
   });
 }
 

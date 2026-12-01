@@ -238,7 +238,7 @@ function renderEntries(slug, rows) {
       <tr data-id="${r.id}">
         <td>${fmtDate(r.date)}</td>
         <td>${escapeHtml(r.campaignName)}${isApi(r) ? '<span class="md-source" title="Importado da API — atualizado a cada sincronização">API</span>' : ''}</td>
-        <td>${escapeHtml(isApi(r) ? '—' : channelLabel(slug, r.channel))}</td>
+        <td>${escapeHtml(r.source === 'meta-api' ? '—' : channelLabel(slug, r.channel))}</td>
         <td>${statusBadge(r.status)}</td>
         <td class="md-num">${fmtMoney(r.cost)}</td>
         <td class="md-num">${fmtInt(r.impressions)}</td>

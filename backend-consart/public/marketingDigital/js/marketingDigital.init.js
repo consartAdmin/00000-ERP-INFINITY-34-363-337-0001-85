@@ -4,7 +4,8 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import {
-  deleteEntry, fetchEntries, fetchIntegrations, fetchMetaAds, fetchSummary, saveEntry, syncMeta,
+  deleteEntry, disconnectGoogle, fetchEntries, fetchIntegrations, fetchMetaAds, fetchSummary, saveEntry,
+  startGoogleOauth, syncGoogle, syncMeta,
 } from './marketingDigital.api.js';
 import { initBudget, showBudgetBox } from './marketingDigital.budget.js';
 import { bindEls, CHANNELS, els, PLATFORMS, state } from './marketingDigital.config.js';
@@ -66,16 +67,34 @@ async function reloadAll() {
 // ═══════════════════════════════════════════════════════════════════
 
 const META_LAST_SYNC_KEY = 'marketingDigital.meta.lastSync';
+const GOOGLE_LAST_SYNC_KEY = 'marketingDigital.google.lastSync';
 const AUTO_SYNC_HOURS = 6;
 
 function renderSyncBox() {
-  const configured = state.integrations.meta?.configured;
-  els.syncBox.classList.toggle('hidden', state.platform !== 'meta-ads' || !configured);
-  showBudgetBox(state.platform === 'meta-ads' && Boolean(configured));
-  const last = Number(localStorage.getItem(META_LAST_SYNC_KEY) || 0);
-  els.syncInfo.textContent = last
+  const meta = state.platform === 'meta-ads';
+  const google = state.platform === 'google-ads';
+  const metaOn = Boolean(state.integrations.meta?.configured);
+  const g = state.integrations.google || {};
+
+  // Google: mostra a caixa quando o app OAuth existe (para conectar) ou já conectado
+  const googleVisible = google && (g.appConfigured || g.connected);
+  els.syncBox.classList.toggle('hidden', !((meta && metaOn) || googleVisible));
+  els.btnSyncMeta.classList.toggle('hidden', !meta);
+  els.btnSyncGoogle.classList.toggle('hidden', !(google && g.configured));
+  els.btnConnectGoogle.classList.toggle('hidden', !(google && g.appConfigured && !g.connected));
+  els.btnDisconnectGoogle.classList.toggle('hidden', !(google && g.connected && g.via === 'erp'));
+  showBudgetBox(meta && metaOn);
+  renderGoogleSetup();
+
+  const key = google ? GOOGLE_LAST_SYNC_KEY : META_LAST_SYNC_KEY;
+  const last = Number(localStorage.getItem(key) || 0);
+  let info = last
     ? `Última sincronização: ${new Date(last).toLocaleString('pt-BR')}`
     : 'Ainda não sincronizado neste computador';
+  if (google && g.connected && !g.configured) info = 'Conta Google conectada';
+  if (google && !g.connected) info = 'Conta Google não conectada';
+  if (google && g.email) info += ` · ${g.email}`;
+  els.syncInfo.textContent = info;
 }
 
 /**
@@ -112,10 +131,107 @@ function maybeAutoSyncMeta() {
   if (Date.now() - last > AUTO_SYNC_HOURS * 3600 * 1000) runMetaSync({ silent: true });
 }
 
+// ═══════════════════════════════════════════════════════════════════
+// INTEGRAÇÃO GOOGLE ADS (OAuth + Google Ads API)
+// ═══════════════════════════════════════════════════════════════════
+
+/** Endereço de retorno do login Google, no mesmo endereço em que o ERP está aberto. */
+function googleRedirectUri() {
+  const g = state.integrations.google || {};
+  if (g.fixedRedirectUri) return g.fixedRedirectUri;
+  const base = window.location.pathname.split('/public/')[0]; // '' ou '/consart'
+  return `${window.location.origin}${base}${g.callbackPath || '/api/marketing/google-ads/oauth/callback'}`;
+}
+
+const GOOGLE_VAR_LABELS = {
+  GOOGLE_ADS_CLIENT_ID: 'ID do cliente OAuth',
+  GOOGLE_ADS_CLIENT_SECRET: 'chave secreta do cliente OAuth',
+  GOOGLE_ADS_DEVELOPER_TOKEN: 'token de desenvolvedor',
+  GOOGLE_ADS_CUSTOMER_ID: 'ID da conta de anúncios',
+};
+
+/** Aviso do que falta para a integração funcionar (só na aba Google). */
+function renderGoogleSetup() {
+  const g = state.integrations.google;
+  if (state.platform !== 'google-ads' || !g || g.configured) {
+    els.googleSetup.classList.add('hidden');
+    return;
+  }
+  const missing = (g.missing || []).map((v) => `<li>${escapeHtml(GOOGLE_VAR_LABELS[v] || v)} (<code>${escapeHtml(v)}</code>)</li>`);
+  const parts = ['<strong>Integração com o Google Ads ainda não está completa.</strong>'];
+  if (missing.length) parts.push(`Falta cadastrar no servidor:<ul>${missing.join('')}</ul>`);
+  if (g.appConfigured) {
+    parts.push(`No cliente OAuth do Google Cloud, cadastre este URI de redirecionamento autorizado:<br><code>${escapeHtml(googleRedirectUri())}</code>`);
+    if (!g.connected) parts.push('Depois clique em <strong>🔗 Conectar conta Google</strong> e entre com a conta que administra o Google Ads.');
+  }
+  els.googleSetup.innerHTML = parts.join('<br>');
+  els.googleSetup.classList.remove('hidden');
+}
+
+async function connectGoogle() {
+  els.btnConnectGoogle.disabled = true;
+  try {
+    const returnTo = `${window.location.origin}${window.location.pathname}`;
+    const r = await startGoogleOauth(googleRedirectUri(), returnTo);
+    window.location.href = r.url;
+  } catch (err) {
+    els.btnConnectGoogle.disabled = false;
+    notify.error(`Não foi possível iniciar a conexão com o Google.\n${err.message}`);
+  }
+}
+
+async function disconnectGoogleAccount() {
+  if (!confirm('Desconectar a conta Google? A sincronização do Google Ads para até conectar de novo.')) return;
+  try {
+    await disconnectGoogle();
+    localStorage.removeItem(GOOGLE_LAST_SYNC_KEY);
+    await loadIntegrations();
+  } catch (err) {
+    notify.error(`Erro ao desconectar.\n${err.message}`);
+  }
+}
+
+async function runGoogleSync({ silent = false } = {}) {
+  els.btnSyncGoogle.disabled = true;
+  els.btnSyncGoogle.textContent = '⏳ Sincronizando...';
+  try {
+    const r = await syncGoogle(currentPeriod());
+    localStorage.setItem(GOOGLE_LAST_SYNC_KEY, String(Date.now()));
+    if (!silent) notify.success(`Google Ads sincronizado: ${r.inserted} novos, ${r.updated} atualizados (${r.since} a ${r.until}).`);
+    await reloadAll();
+  } catch (err) {
+    console.error('[marketingDigital] sync Google:', err);
+    if (!silent) notify.error(`Erro ao sincronizar com o Google Ads.\n${err.message}`);
+  } finally {
+    els.btnSyncGoogle.disabled = false;
+    els.btnSyncGoogle.textContent = '🔄 Sincronizar com Google Ads';
+    renderSyncBox();
+  }
+}
+
+/** Sincroniza sozinho ao abrir a aba da plataforma se a última vez foi há mais de 6 h. */
+function maybeAutoSync() {
+  maybeAutoSyncMeta();
+  if (state.platform !== 'google-ads' || !state.integrations.google?.configured) return;
+  const last = Number(localStorage.getItem(GOOGLE_LAST_SYNC_KEY) || 0);
+  if (Date.now() - last > AUTO_SYNC_HOURS * 3600 * 1000) runGoogleSync({ silent: true });
+}
+
+/** Volta do login Google (?google=connected): avisa, sincroniza e limpa a URL. */
+function handleGoogleReturn() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('google') !== 'connected') return false;
+  params.delete('google');
+  const qs = params.toString();
+  window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+  notify.success('Conta Google conectada.');
+  return true;
+}
+
 async function loadIntegrations() {
   try {
     const r = await fetchIntegrations();
-    state.integrations = { meta: r.meta || { configured: false } };
+    state.integrations = { meta: r.meta || { configured: false }, google: r.google || null };
   } catch (err) {
     console.warn('[marketingDigital] integrações:', err.message);
   }
@@ -185,7 +301,7 @@ async function selectTab(slug) {
   } catch (err) {
     notify.error(`Erro ao carregar ${PLATFORMS[slug].label}.\n${err.message}`);
   }
-  maybeAutoSyncMeta();
+  maybeAutoSync();
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -316,6 +432,9 @@ function bindEvents() {
   els.btnReload.addEventListener('click', reloadAll);
   els.btnNewEntry.addEventListener('click', () => openModal());
   els.btnSyncMeta.addEventListener('click', () => runMetaSync());
+  els.btnSyncGoogle.addEventListener('click', () => runGoogleSync());
+  els.btnConnectGoogle.addEventListener('click', connectGoogle);
+  els.btnDisconnectGoogle.addEventListener('click', disconnectGoogleAccount);
   els.btnToggleAds.addEventListener('click', toggleAllCampaigns);
   els.campaignBody.addEventListener('click', (e) => {
     if (e.target.closest('a')) return; // link de prévia do anúncio
@@ -369,6 +488,11 @@ document.addEventListener('DOMContentLoaded', () => {
   initBudget();
   applyPreset();
   bindEvents();
+  const backFromGoogle = handleGoogleReturn();
   reloadAll();
-  loadIntegrations().then(maybeAutoSyncMeta);
+  if (backFromGoogle) selectTab('google-ads');
+  loadIntegrations().then(() => {
+    if (backFromGoogle && state.integrations.google?.configured) runGoogleSync({ silent: false });
+    else maybeAutoSync();
+  });
 });

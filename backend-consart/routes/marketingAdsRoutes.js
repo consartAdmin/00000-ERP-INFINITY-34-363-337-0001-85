@@ -6,6 +6,7 @@
 import express from 'express';
 import controller from '../controllers/marketingAdsController.js';
 import budget from '../controllers/marketingBudgetController.js';
+import google from '../controllers/marketingGoogleAdsController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -26,6 +27,11 @@ router.put('/meta-ads/budgets/:id', budget.updateBudget);
 router.post('/meta-ads/budgets/:id/status', budget.updateStatus);
 router.put('/meta-ads/budget-settings', budget.saveSettings);
 router.get('/meta-ads/budget-log', budget.changeLog);
+
+// Google Ads: conexão da conta (OAuth) e sincronização
+router.post('/google-ads/oauth/start', google.oauthStart);
+router.delete('/google-ads/oauth', google.oauthDisconnect);
+router.post('/google-ads/sync', google.sync);
 
 router.get('/:platform', controller.list);
 router.get('/:platform/:id', controller.getById);
