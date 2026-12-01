@@ -4,12 +4,12 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import {
-  deleteEntry, fetchEntries, fetchIntegrations, fetchSummary, saveEntry, syncMeta,
+  deleteEntry, fetchEntries, fetchIntegrations, fetchMetaAds, fetchSummary, saveEntry, syncMeta,
 } from './marketingDigital.api.js';
 import { initBudget, showBudgetBox } from './marketingDigital.budget.js';
 import { bindEls, CHANNELS, els, PLATFORMS, state } from './marketingDigital.config.js';
 import {
-  filteredRows, isApi, renderFilterOptions, renderPlatform, renderSummary,
+  filteredRows, isApi, renderCampaigns, renderFilterOptions, renderPlatform, renderSummary,
 } from './marketingDigital.render.js';
 import { escapeHtml, periodRange, today } from './marketingDigital.utils.js';
 
@@ -49,8 +49,10 @@ async function loadPlatform() {
 
 async function reloadAll() {
   els.btnReload.disabled = true;
+  state.ads.key = null; // período/dados mudaram: anúncios serão buscados de novo
   try {
     await Promise.all([loadSummary(), loadPlatform()]);
+    if (state.expanded.size) loadAds();
   } catch (err) {
     console.error('[marketingDigital] carga:', err);
     notify.error(`Erro ao carregar os dados.\n${err.message}`);
@@ -118,6 +120,45 @@ async function loadIntegrations() {
     console.warn('[marketingDigital] integrações:', err.message);
   }
   renderSyncBox();
+  renderCampaigns(); // mostra o ▸ dos anúncios quando o Meta está configurado
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ANÚNCIOS (Meta) — abertos dentro da tabela "Por campanha"
+// ═══════════════════════════════════════════════════════════════════
+
+async function loadAds() {
+  const period = currentPeriod();
+  const key = JSON.stringify(period);
+  if (state.ads.key === key && (state.ads.rows || state.ads.loading)) return;
+
+  state.ads = { key, rows: null, loading: true, error: '' };
+  renderCampaigns();
+  try {
+    const rows = await fetchMetaAds(period);
+    if (state.ads.key !== key) return; // período mudou no meio
+    state.ads = { key, rows, loading: false, error: '' };
+  } catch (err) {
+    console.error('[marketingDigital] anúncios Meta:', err);
+    if (state.ads.key !== key) return;
+    state.ads = { key: null, rows: null, loading: false, error: err.message };
+  }
+  renderCampaigns();
+}
+
+function toggleCampaign(name) {
+  if (state.expanded.has(name)) state.expanded.delete(name);
+  else state.expanded.add(name);
+  renderCampaigns();
+  if (state.expanded.size) loadAds();
+}
+
+function toggleAllCampaigns() {
+  const names = [...els.campaignBody.querySelectorAll('tr[data-campaign]')].map((tr) => tr.dataset.campaign);
+  const allOpen = names.length && names.every((n) => state.expanded.has(n));
+  state.expanded = allOpen ? new Set() : new Set(names);
+  renderCampaigns();
+  if (state.expanded.size) loadAds();
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -275,6 +316,12 @@ function bindEvents() {
   els.btnReload.addEventListener('click', reloadAll);
   els.btnNewEntry.addEventListener('click', () => openModal());
   els.btnSyncMeta.addEventListener('click', () => runMetaSync());
+  els.btnToggleAds.addEventListener('click', toggleAllCampaigns);
+  els.campaignBody.addEventListener('click', (e) => {
+    if (e.target.closest('a')) return; // link de prévia do anúncio
+    const tr = e.target.closest('tr[data-campaign]');
+    if (tr) toggleCampaign(tr.dataset.campaign);
+  });
 
   els.fltPeriod.addEventListener('change', () => {
     applyPreset();

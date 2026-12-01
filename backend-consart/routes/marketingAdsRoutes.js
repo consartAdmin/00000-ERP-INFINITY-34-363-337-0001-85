@@ -18,6 +18,7 @@ router.get('/integrations', controller.integrations);
 
 // Antes das rotas /:platform para não cair no CRUD
 router.post('/meta-ads/sync', controller.syncMeta);
+router.get('/meta-ads/ads', controller.metaAds);
 
 // Controle de gasto no Meta (orçamento, pausar/ativar, teto diário)
 router.get('/meta-ads/budgets', budget.list);
