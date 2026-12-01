@@ -13,3 +13,9 @@ export {
 } from './marketingAds.sanitizers.js';
 export { PLATFORMS, CHANNELS, STATUSES } from './marketingAds.constants.js';
 export { upsertExternal } from './marketingAdsSync.repository.js';
+export {
+  getMetaBudgetSettings,
+  saveMetaBudgetSettings,
+  logChange,
+  listChanges,
+} from './marketingAdsBudget.repository.js';

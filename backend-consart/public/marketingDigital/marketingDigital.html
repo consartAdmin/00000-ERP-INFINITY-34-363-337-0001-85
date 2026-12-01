@@ -137,6 +137,67 @@
                 </div>
             </div>
 
+            <!-- ===================================================== -->
+            <!-- CONTROLE DE GASTO (Meta)                              -->
+            <!-- ===================================================== -->
+            <section id="budgetBox" class="md-budget hidden">
+                <div class="md-budget__head">
+                    <h2 class="md-section-title">💰 Orçamento e controle de gasto</h2>
+                    <div class="md-spacer"></div>
+                    <button id="btnReloadBudgets" type="button" class="btn btn-secondary btn-sm">⟳ Atualizar orçamentos</button>
+                </div>
+
+                <div id="budgetAccount" class="md-cards md-cards--compact"></div>
+
+                <div class="md-budget__cap fields-inline fields-inline-wrap fields-gap-3">
+                    <div class="fields fields-h-6 fields-w-15 fields-font-3">
+                        <label for="fDailyCap">Teto diário (R$)</label>
+                        <input id="fDailyCap" type="number" min="0" step="0.01" placeholder="Sem teto" />
+                    </div>
+                    <button id="btnSaveCap" type="button" class="btn btn-save btn-sm">💾 Salvar teto</button>
+                    <span class="md-budget__hint">O ERP não deixa aumentar orçamento nem ativar campanha se a soma dos orçamentos diários ligados passar desse valor. Orçamento vitalício não entra na conta.</span>
+                </div>
+
+                <div id="budgetError" class="md-budget__error hidden"></div>
+
+                <div class="table-scroll md-table-box">
+                    <table class="table table-zebra table-zebra-hover md-table">
+                        <thead>
+                            <tr>
+                                <th>Campanha / conjunto</th>
+                                <th>Status</th>
+                                <th>Tipo</th>
+                                <th class="md-num">Orçamento</th>
+                                <th class="md-num">Restante</th>
+                                <th class="md-num">Gasto hoje</th>
+                                <th class="md-actions">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="budgetBody">
+                            <tr><td colspan="7" class="md-empty">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <details class="md-budget__log">
+                    <summary>Histórico de alterações</summary>
+                    <div class="table-scroll md-table-box">
+                        <table class="table table-zebra md-table">
+                            <thead>
+                                <tr>
+                                    <th>Quando</th>
+                                    <th>Quem</th>
+                                    <th>Item</th>
+                                    <th>Alteração</th>
+                                    <th>Resultado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="budgetLogBody"></tbody>
+                        </table>
+                    </div>
+                </details>
+            </section>
+
             <div id="platformCards" class="md-cards md-cards--compact"></div>
 
             <div class="md-section-head">
@@ -305,6 +366,40 @@
                     <div class="md-spacer"></div>
                     <button type="button" class="btn btn-secondary btn-sm" data-close-modal>Cancelar</button>
                     <button id="btnSaveEntry" type="submit" form="entryForm" class="btn btn-save btn-sm">💾 Salvar</button>
+                </footer>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- MODAL — ORÇAMENTO (Meta)                              -->
+    <!-- ===================================================== -->
+    <div id="budgetModal" class="modal" aria-hidden="true">
+        <div class="modal__backdrop" data-close-budget></div>
+
+        <div class="modal__dialog">
+            <div class="modal__panel modal-header-color-2 modal-footer-color-1" role="dialog"
+                aria-modal="true" aria-labelledby="budgetModalTitle">
+                <header class="modal__header">
+                    <h3 id="budgetModalTitle" class="modal__title">Alterar orçamento</h3>
+                    <button type="button" class="modal__close" data-close-budget aria-label="Fechar modal" title="Fechar">×</button>
+                </header>
+
+                <div class="modal__body">
+                    <form id="budgetForm" autocomplete="off">
+                        <p id="budgetModalInfo" class="md-budget__info"></p>
+                        <div class="fields fields-h-6 fields-w-full fields-font-3">
+                            <label id="budgetValueLabel" for="fBudgetValue">Novo orçamento (R$) *</label>
+                            <input id="fBudgetValue" type="number" min="1" step="0.01" />
+                        </div>
+                        <p id="budgetModalPreview" class="md-budget__preview"></p>
+                    </form>
+                </div>
+
+                <footer class="modal__footer">
+                    <div class="md-spacer"></div>
+                    <button type="button" class="btn btn-secondary btn-sm" data-close-budget>Cancelar</button>
+                    <button id="btnConfirmBudget" type="submit" form="budgetForm" class="btn btn-save btn-sm">✅ Confirmar no Meta</button>
                 </footer>
             </div>
         </div>

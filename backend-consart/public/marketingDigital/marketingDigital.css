@@ -207,6 +207,20 @@
 }
 
 /* =========================================================
+   CONTROLE DE GASTO (Meta)
+========================================================= */
+.md-budget {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #f8fafc;
+}
+
+.md-budget__head {
+
    ANÚNCIOS (Meta) dentro de "Por campanha"
 ========================================================= */
 .md-section-head {
@@ -214,6 +228,66 @@
   align-items: center;
   gap: 10px;
 }
+
+.md-budget__head .md-section-title {
+  margin: 0;
+}
+
+.md-budget__cap {
+  align-items: flex-end;
+}
+
+.md-budget__hint {
+  color: #64748b;
+  font-size: 12px;
+  max-width: 520px;
+}
+
+.md-budget__error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  white-space: pre-line;
+}
+
+.md-budget__info {
+  margin: 0 0 12px;
+  color: #334155;
+}
+
+.md-budget__preview {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: #475569;
+  white-space: pre-line;
+}
+
+.md-budget__preview.is-blocked {
+  color: #b91c1c;
+}
+
+.md-budget__log summary {
+  cursor: pointer;
+  color: #334155;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.md-budget tr.md-adset td:first-child {
+  padding-left: 28px;
+  color: #475569;
+}
+
+.md-card--warn {
+  border-color: #fca5a5;
+  background: #fef2f2;
+}
+
+.md-budget .md-actions .btn + .btn {
+  margin-left: 4px;
 
 .md-section-head .md-section-title {
   margin: 0;

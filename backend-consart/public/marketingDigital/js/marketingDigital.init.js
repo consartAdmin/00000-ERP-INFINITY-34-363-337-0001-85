@@ -6,6 +6,7 @@
 import {
   deleteEntry, fetchEntries, fetchIntegrations, fetchMetaAds, fetchSummary, saveEntry, syncMeta,
 } from './marketingDigital.api.js';
+import { initBudget, showBudgetBox } from './marketingDigital.budget.js';
 import { bindEls, CHANNELS, els, PLATFORMS, state } from './marketingDigital.config.js';
 import {
   filteredRows, isApi, renderCampaigns, renderFilterOptions, renderPlatform, renderSummary,
@@ -70,6 +71,7 @@ const AUTO_SYNC_HOURS = 6;
 function renderSyncBox() {
   const configured = state.integrations.meta?.configured;
   els.syncBox.classList.toggle('hidden', state.platform !== 'meta-ads' || !configured);
+  showBudgetBox(state.platform === 'meta-ads' && Boolean(configured));
   const last = Number(localStorage.getItem(META_LAST_SYNC_KEY) || 0);
   els.syncInfo.textContent = last
     ? `Última sincronização: ${new Date(last).toLocaleString('pt-BR')}`
@@ -364,6 +366,7 @@ function bindEvents() {
 
 document.addEventListener('DOMContentLoaded', () => {
   bindEls();
+  initBudget();
   applyPreset();
   bindEvents();
   reloadAll();
