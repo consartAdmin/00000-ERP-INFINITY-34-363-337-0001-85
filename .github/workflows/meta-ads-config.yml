@@ -129,3 +129,19 @@ jobs:
               --update-env-vars="CONSART__META_ACCESS_TOKEN=$TOKEN,CONSART__META_AD_ACCOUNT_ID=$ACCOUNT"
             echo "✅ Meta Ads configurado como variável de ambiente."
           fi
+
+      # WhatsApp Cloud API (webhook → CRM). Opcional: só aplica se os secrets
+      # WHATSAPP_VERIFY_TOKEN e WHATSAPP_APP_SECRET existirem no repositório.
+      - name: WhatsApp (webhook) no Cloud Run
+        env:
+          WA_VERIFY: ${{ secrets.WHATSAPP_VERIFY_TOKEN }}
+          WA_SECRET: ${{ secrets.WHATSAPP_APP_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$WA_VERIFY" ] || [ -z "$WA_SECRET" ]; then
+            echo "WHATSAPP_VERIFY_TOKEN / WHATSAPP_APP_SECRET não cadastrados: etapa ignorada."
+            exit 0
+          fi
+          gcloud run services update "$SERVICE" --project "$PROJECT" --region "$REGION" \
+            --update-env-vars="CONSART__WHATSAPP_VERIFY_TOKEN=$WA_VERIFY,CONSART__WHATSAPP_APP_SECRET=$WA_SECRET"
+          echo "✅ WhatsApp configurado. URL do webhook: <URL do serviço>/consart/api/marketing/whatsapp/webhook"

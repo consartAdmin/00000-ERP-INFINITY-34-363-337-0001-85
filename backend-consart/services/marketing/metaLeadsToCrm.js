@@ -4,8 +4,7 @@
 // ║ com origem "Meta Ads" e as respostas do formulário nas observações. ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
-import pool from '../../config/db.js';
-import crmDealsApi from '../../repositories/crmDeals/crmDeals.index.js';
+import { createCrmCard, firstStageId, resolveLeadSourceId } from './crmLeadHelpers.js';
 import {
   existingLeadIds, insertLead, leadsWithoutDeal, setLeadDeal,
 } from '../../repositories/marketingAds/marketingMetaLeads.repository.js';
@@ -15,36 +14,6 @@ import { fetchMetaLeads } from './metaLeadsApi.js';
 const MAX_LOOKBACK_DAYS = 90;
 const LEAD_SOURCE_NAME = 'Meta Ads';
 const SKIP_FIELDS = new Set(['full_name', 'first_name', 'last_name', 'email', 'phone_number']);
-
-/** Origem "Meta Ads" no catálogo do CRM (cria se não existir). */
-async function resolveLeadSourceId() {
-  try {
-    const { rows } = await pool.query(
-      `SELECT id FROM public."crmLeadSources"
-        WHERE name ILIKE 'meta%' OR name ILIKE 'facebook%' OR name ILIKE 'instagram%'
-        ORDER BY (name ILIKE 'meta%') DESC, id ASC LIMIT 1`,
-    );
-    if (rows[0]) return rows[0].id;
-
-    const ins = await pool.query(
-      `INSERT INTO public."crmLeadSources" (name, is_active, sort_order)
-       VALUES ($1, TRUE, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM public."crmLeadSources"))
-       RETURNING id`,
-      [LEAD_SOURCE_NAME],
-    );
-    return ins.rows[0]?.id ?? null;
-  } catch (err) {
-    console.warn('[metaLeadsToCrm] origem do lead indisponível:', err.message);
-    return null;
-  }
-}
-
-/** Primeira etapa ativa do funil. */
-async function firstStageId() {
-  const res = await crmDealsApi.listStages();
-  const stages = res?.ok ? res.data || [] : [];
-  return stages[0]?.id ?? null;
-}
 
 const prettify = (name) => String(name || '').replace(/_/g, ' ').replace(/\?$/, '').trim();
 
@@ -70,7 +39,7 @@ function dealNotes(lead) {
 }
 
 async function createDealForLead(lead, ctx) {
-  const res = await crmDealsApi.createDeal({
+  const res = await createCrmCard({
     stage_id: ctx.stageId,
     customer_name: (lead.full_name || lead.phone || lead.email || 'Lead Meta Ads').slice(0, 200),
     lead_source_id: ctx.leadSourceId,
@@ -81,12 +50,8 @@ async function createDealForLead(lead, ctx) {
     updated_by: ctx.userId,
   });
 
-  if (res?.ok) {
-    await setLeadDeal(lead.leadgen_id, res.data?.id ?? null, null);
-    return true;
-  }
-  await setLeadDeal(lead.leadgen_id, null, String(res?.error || 'erro desconhecido').slice(0, 500));
-  return false;
+  await setLeadDeal(lead.leadgen_id, res.ok ? res.id : null, res.ok ? null : res.error);
+  return res.ok;
 }
 
 /**
@@ -101,7 +66,7 @@ export async function importMetaLeadsToCrm({ since, userId = null }) {
   const known = await existingLeadIds(leads.map((l) => l.leadgen_id));
   const fresh = leads.filter((l) => !known.has(l.leadgen_id));
 
-  const ctx = { userId, stageId: await firstStageId(), leadSourceId: await resolveLeadSourceId() };
+  const ctx = { userId, stageId: await firstStageId(), leadSourceId: await resolveLeadSourceId(LEAD_SOURCE_NAME, ['meta%', 'facebook%', 'instagram%']) };
   if (!ctx.stageId) {
     const err = new Error('O CRM não tem nenhuma etapa ativa para receber os leads.');
     err.status = 400;
