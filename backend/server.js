@@ -1698,7 +1698,7 @@ async function runStartupJobs() {
    console.log("[boot] Inicializando módulos assíncronos...");
 
    const jobs = [
-      // Primeiro: cria "productsFamilies" e products.product_family_id (usada no RETURNING de produtos)
+      // Primeiro: cria "productsFamilies", products.product_family_id e products.is_promotional (usadas no RETURNING de produtos)
       { name: "ensureProductsFamiliesTable", fn: () => ensureProductsFamiliesTable() },
       // Coluna token_hours (validade do login) na tabela do Timeout de Sessão
       { name: "ensureSessionTimeOutConfigTable", fn: () => ensureSessionTimeOutConfigTable() },
