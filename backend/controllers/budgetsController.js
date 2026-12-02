@@ -1701,6 +1701,48 @@ async function resolveSellerName(sellerId) {
   }
 }
 
+// Código de barras de cada item: o escolhido no item (barcode_id), senão o
+// da unidade vendida, senão o padrão do produto.
+async function attachBarcodesToItems(items = []) {
+  const codes = [...new Set(items.map((it) => it.sku).filter(Boolean))];
+  if (!codes.length) return items;
+
+  let rows = [];
+  try {
+    const result = await pool.query(
+      `
+      SELECT barcode_id, product_code, barcode, unit, standard
+      FROM public."productsBarCode"
+      WHERE product_code = ANY($1::text[])
+        AND COALESCE(is_active, TRUE) = TRUE
+        AND NULLIF(TRIM(barcode), '') IS NOT NULL
+      ORDER BY product_code, COALESCE(standard, FALSE) DESC, barcode_id ASC
+      `,
+      [codes]
+    );
+    rows = result.rows || [];
+  } catch (err) {
+    console.error('[budgets][separation-pdf] códigos de barras:', err?.message || err);
+    return items;
+  }
+
+  const sameUnit = (a, b) =>
+    String(a || '').replace(/\./g, '').trim().toUpperCase() ===
+    String(b || '').replace(/\./g, '').trim().toUpperCase();
+
+  return items.map((item) => {
+    const own = rows.filter((r) => String(r.product_code) === String(item.sku));
+    const chosen =
+      (item.barcode_id != null &&
+        own.find((r) => Number(r.barcode_id) === Number(item.barcode_id))) ||
+      own.find((r) => item.unit && sameUnit(r.unit, item.unit)) ||
+      own.find((r) => r.standard) ||
+      own[0];
+
+    return chosen ? { ...item, barcode: String(chosen.barcode).trim() } : item;
+  });
+}
+
 export async function getBudgetSeparationPdf(req, res) {
   setNoCache(res);
 
@@ -1729,6 +1771,8 @@ export async function getBudgetSeparationPdf(req, res) {
       });
     }
 
+    const itemsWithBarcode = await attachBarcodesToItems(items);
+
     const document = {
       order_id: budget.budget_id ?? id,
       number: budget.budget_id ?? id,
@@ -1741,7 +1785,7 @@ export async function getBudgetSeparationPdf(req, res) {
       customer_name: budget.customer_name || '',
       customer_tax_id: budget.customer_tax_id || '',
       seller_name: await resolveSellerName(budget.seller_id),
-      items,
+      items: itemsWithBarcode,
     };
 
     await generateOrderSeparationPdf(document, {

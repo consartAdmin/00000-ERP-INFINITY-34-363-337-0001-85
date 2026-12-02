@@ -10,9 +10,11 @@
 // ║ ✅ Compatível com output: response | file | buffer                         ║
 // ║ ✅ Também usado pelo Orçamento (documentLabel + sortByLocation)            ║
 // ║ ✅ Mostra a grade do item abaixo da descrição                              ║
+// ║ ✅ Código de barras (item.barcode) à direita da grade                      ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 
 import PDFDocument from 'pdfkit';
+import bwipjs from 'bwip-js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -321,6 +323,46 @@ function compareItemsByLocation(a, b) {
     String(a?.description || ''),
     String(b?.description || ''),
   );
+}
+
+const BARCODE_BOX = { width: 112, height: 12 };
+
+function isValidEan13(code) {
+  if (!/^\d{13}$/.test(code)) return false;
+  const digits = code.split('').map(Number);
+  const sum = digits
+    .slice(0, 12)
+    .reduce((acc, d, i) => acc + d * (i % 2 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === digits[12];
+}
+
+// PNG do código de barras (EAN-13 quando válido; senão Code 128)
+async function renderBarcodePng(code, cache) {
+  const text = String(code || '').trim();
+  if (!text) return null;
+
+  if (cache?.has(text)) return cache.get(text);
+
+  let png = null;
+  try {
+    png = await bwipjs.toBuffer({
+      bcid: isValidEan13(text) ? 'ean13' : 'code128',
+      text,
+      scale: 3,
+      height: 8,
+      includetext: false,
+      backgroundcolor: 'FFFFFF',
+    });
+  } catch (error) {
+    console.warn(
+      '[generationOrdersSeparationPdf] código de barras inválido:',
+      text,
+      error?.message || error,
+    );
+  }
+
+  cache?.set(text, png);
+  return png;
 }
 
 function formatStock(value) {
@@ -2204,6 +2246,8 @@ export async function generateOrderSeparationPdf(
 
   let totalQuantity = 0;
 
+  const barcodeCache = new Map();
+
   const totalItems =
     items.length;
 
@@ -2369,28 +2413,79 @@ export async function generateOrderSeparationPdf(
       ) || '',
     ).trim();
 
+    const barcode = String(
+      firstNonEmpty(
+        item?.barcode,
+        item?.ean,
+        item?.gtin,
+      ) || '',
+    ).trim();
+
+    const barcodePng = barcode
+      ? await renderBarcodePng(barcode, barcodeCache)
+      : null;
+
+    const hasBottomLine = Boolean(grade || barcode);
+
     doc.text(
       description,
       cols.x[2] + 3,
       y + 9,
       {
         width: cols.w[2] - 6,
-        height: grade ? 24 : 30,
+        height: hasBottomLine ? 22 : 30,
         align: 'left',
       },
     );
 
+    // Código de barras no canto direito da Descrição, ao lado da grade
+    const barcodeX =
+      cols.x[2] + cols.w[2] - BARCODE_BOX.width - 4;
+
+    if (barcode) {
+      if (barcodePng) {
+        try {
+          doc.image(barcodePng, barcodeX, y + 26, {
+            width: BARCODE_BOX.width,
+            height: BARCODE_BOX.height,
+          });
+        } catch {
+          // Segue só com o número.
+        }
+      }
+
+      doc
+        .font('Helvetica')
+        .fontSize(6.5)
+        .fillColor(COLORS.text)
+        .text(
+          barcode,
+          barcodeX,
+          y + (barcodePng ? 39 : 36),
+          {
+            width: BARCODE_BOX.width,
+            align: 'center',
+            lineBreak: false,
+          },
+        );
+    }
+
     // Grade (variação: cor, tamanho...) em destaque abaixo da descrição
     if (grade) {
+      const gradeWidth = barcode
+        ? barcodeX - (cols.x[2] + 3) - 6
+        : cols.w[2] - 6;
+
       doc
         .font('Helvetica-Bold')
         .fontSize(8)
+        .fillColor(COLORS.text)
         .text(
-          trunc(`Grade: ${grade}`, 60),
+          trunc(`Grade: ${grade}`, barcode ? 26 : 60),
           cols.x[2] + 3,
           y + 34,
           {
-            width: cols.w[2] - 6,
+            width: gradeWidth,
             lineBreak: false,
           },
         )
