@@ -70,6 +70,43 @@ export async function request(method, path, { data, responseType } = {}) {
   }
 }
 
+/* =========================================================================
+ * 🖼️ Logo da empresa (enviada no painel da NF-e API, por CNPJ)
+ * ========================================================================= */
+
+const LOGO_CACHE_MS = 5 * 60 * 1000;
+const logoCache = new Map(); // cnpj -> { image: Buffer|null, at: number }
+
+/**
+ * Logo que a empresa enviou em "Empresa › Logo no DANFE" na NF-e API.
+ * Cada CNPJ tem a sua; sem logo (ou CNPJ que não é empresa da API) devolve null.
+ * Nunca lança: sem logo o DANFE sai só com os dados do emitente.
+ */
+export async function getCompanyLogo(cnpj) {
+  const digits = String(cnpj || '').replace(/\D/g, '');
+  if (digits.length !== 14 || !String(process.env.NFE_API_KEY || '').trim()) return null;
+
+  const cached = logoCache.get(digits);
+  if (cached && Date.now() - cached.at < LOGO_CACHE_MS) return cached.image;
+
+  let image = null;
+  try {
+    const res = await axios.get(`${getBaseUrl()}/v1/companies/${digits}/logo`, {
+      headers: { 'x-api-key': getApiKey() },
+      responseType: 'arraybuffer',
+      timeout: 10000,
+      validateStatus: () => true,
+    });
+    if (res.status === 200 && res.data?.byteLength) image = Buffer.from(res.data);
+  } catch (err) {
+    console.warn(`[NfeApi] logo da empresa ${digits} indisponível: ${err.message}`);
+    // Falha de rede não fica em cache: tenta de novo no próximo DANFE
+    return cached?.image ?? null;
+  }
+  logoCache.set(digits, { image, at: Date.now() });
+  return image;
+}
+
 /** Mensagem legível de uma resposta de erro da NF-e API. */
 export function errorMessageFrom(response) {
   const data = response?.data;

@@ -11,6 +11,7 @@ import xml2js from 'xml2js';
 import util from 'node:util';
 import { fileURLToPath } from 'node:url';
 import pool from '../config/db.js';
+import { getCompanyLogo } from '../repositories/nfeApi/nfeApiClient.repository.js';
 import {
   crtLabel,
   buildTotalsSections,
@@ -932,6 +933,8 @@ export async function generateDanfeFromXml({
 
   const ide = infNFe.ide || {};
   const emit = infNFe.emit || {};
+  // Logo do emitente: a que a empresa (pelo CNPJ) enviou no painel da NF-e API
+  const issuerLogo = await getCompanyLogo(emit?.CNPJ);
   const dest = infNFe.dest || {};
   const endDest = dest?.enderDest || dest?.ender || {};
   const naturezaOperacao = ide?.natOp || 'VENDA DE MERCADORIA';
@@ -1286,23 +1289,26 @@ export async function generateDanfeFromXml({
       align: 'center',
     });
 
-  // Caminho da logo
-  const logoPath = path.join(
-    __dirname,
-    '../../backend/public/imagens/.png'
-  );
+  // Área da logo: abaixo do título, à esquerda do quadro (mantém proporção, centralizada)
+  const LOGO_MAX_W = 90;
+  const LOGO_MAX_H = 70;
 
-  // Tamanho máximo da logo dentro do quadro (mantém proporção)
-  const LOGO_MAX_W = 100;
-  const LOGO_MAX_H = 80;
-
-  const logoX = boxEmit.x + 2;
-  const logoY = boxEmit.y + 8;
+  const logoX = boxEmit.x + 6;
+  const logoY = boxEmit.y + 16;
 
   let deslocamentoTextoX = 0;
-  if (fs.existsSync(logoPath)) {
-    doc.image(logoPath, logoX, logoY, { fit: [LOGO_MAX_W, LOGO_MAX_H] });
-    deslocamentoTextoX = LOGO_MAX_W + 16;
+  if (issuerLogo) {
+    try {
+      doc.image(issuerLogo, logoX, logoY, {
+        fit: [LOGO_MAX_W, LOGO_MAX_H],
+        align: 'center',
+        valign: 'center',
+      });
+      deslocamentoTextoX = LOGO_MAX_W + 6;
+    } catch (err) {
+      // Imagem que o PDFKit não consegue ler não pode impedir o DANFE
+      console.warn('[DANFE] logo do emitente ignorada:', err.message);
+    }
   }
 
   const infoX = boxEmit.x + 5 + deslocamentoTextoX;
