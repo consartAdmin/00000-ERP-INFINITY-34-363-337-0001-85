@@ -11,6 +11,12 @@ import xml2js from 'xml2js';
 import util from 'node:util';
 import { fileURLToPath } from 'node:url';
 import pool from '../config/db.js';
+import {
+  crtLabel,
+  buildTotalsSections,
+  drawTotalsSections,
+  drawProductsTableRTC,
+} from './danfe-reforma-tributaria.js';
 
 // ESM: recria __dirname
 const __filename = fileURLToPath(import.meta.url);
@@ -1551,6 +1557,13 @@ export async function generateDanfeFromXml({
       { w: 150, title: 'INSCRIÇÃO ESTADUAL DO SUBST. TRIBUT.', value: emitIEST },
       { w: 100, title: 'CNPJ / CPF', value: emitDoc }
     ]);
+
+    // === LINHA 3 === NT 2026.010: CRT (C21) e regime de apuração do IBS/CBS
+    // (o regime de apuração fica em branco até a NT que definir sua origem)
+    row(margemX, y2 + H2, 20, [
+      { w: 280, title: 'CÓDIGO DO REGIME TRIBUTÁRIO', value: crtLabel(infNFe?.emit?.CRT) },
+      { w: 280, title: 'TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS', value: ' ' },
+    ]);
   }
 
   // ==============================================================================================
@@ -1731,9 +1744,10 @@ export async function generateDanfeFromXml({
       horaSai: horaSaidaEntrada || '—',
     };
 
+    // Larguras: coluna das datas a 70% (95 → 66,5) e BAIRRO a 130% (120 → 156)
     const cfgDest = {
       xStart: margemX,
-      yStart: 208,
+      yStart: 228, // +20: linha do CRT (NT 2026.010)
       rowGap: 0,
       rows: [
         {
@@ -1743,7 +1757,7 @@ export async function generateDanfeFromXml({
               key: 'nome',
               title: 'NOME / RAZÃO SOCIAL',
               value: VAL.nome,
-              width: 340,
+              width: 368.5,
               style: { valueFont: 7, valueBold: true },
             },
             {
@@ -1757,7 +1771,7 @@ export async function generateDanfeFromXml({
               key: 'dataEmi',
               title: 'DATA DA EMISSÃO',
               value: VAL.dataEmi,
-              width: 95,
+              width: 66.5,
               style: { valueFont: 7, align: 'left' },
             },
           ],
@@ -1769,14 +1783,14 @@ export async function generateDanfeFromXml({
               key: 'endereco',
               title: 'ENDEREÇO',
               value: VAL.endereco,
-              width: 260,
+              width: 252.5,
               style: { valueFont: 7 },
             },
             {
               key: 'bairro',
               title: 'BAIRRO / DISTRITO',
               value: VAL.bairro,
-              width: 120,
+              width: 156,
               style: { valueFont: 7 },
             },
             {
@@ -1790,8 +1804,8 @@ export async function generateDanfeFromXml({
               key: 'dataSai',
               title: 'DATA DA SAÍDA/ENTRADA',
               value: VAL.dataSai,
-              width: 95,
-              style: { valueFont: 7 },
+              width: 66.5,
+              style: { valueFont: 7, titleFont: 4.3, titleDx: 4 },
             },
           ],
         },
@@ -1802,7 +1816,7 @@ export async function generateDanfeFromXml({
               key: 'municipio',
               title: 'MUNICÍPIO',
               value: VAL.municipio,
-              width: 260,
+              width: 288.5,
               style: { valueFont: 7 },
             },
             {
@@ -1830,8 +1844,8 @@ export async function generateDanfeFromXml({
               key: 'horaSai',
               title: 'HORA DA SAÍDA/ENTRADA',
               value: VAL.horaSai,
-              width: 95,
-              style: { valueFont: 7, align: 'center' },
+              width: 66.5,
+              style: { valueFont: 7, align: 'center', titleFont: 4.3, titleDx: 4 },
             },
           ],
         },
@@ -1874,7 +1888,7 @@ export async function generateDanfeFromXml({
   // ============================================================================
   // ============================= FATURA / DUPLICATAS ==========================
   // ============================================================================
-  const yFatura = 282;
+  const yFatura = 302; // +20: linha do CRT (NT 2026.010)
   let alturaQuadroDup = 38;
   const alturaLinhaFatura = 22;
 
@@ -2262,44 +2276,14 @@ export async function generateDanfeFromXml({
   const valorIPI = Number(impostos?.vIPI || 0);
   const valorTotal = Number(impostos?.vNF || 0);
 
-  const camposImposto = [
-    { titulo: 'BASE DE CÁLC. DO ICMS', valor: impostos.vBC },
-    { titulo: 'VALOR DO ICMS', valor: impostos.vICMS },
-    { titulo: 'BASE DE CÁLC. ICMS ST', valor: impostos.vBCST },
-    { titulo: 'VALOR DO ICMS SUBST.', valor: impostos.vST },
-    { titulo: 'V. IMP. IMPORTAÇÃO', valor: impostos.vII },
-    { titulo: 'V. ICMS UF REMET.', valor: impostos.vICMSUFRemet },
-    { titulo: 'V. FCP UF DEST.', valor: impostos.vFCPUFDest },
-    { titulo: 'V. TOTAL PRODUTOS', valor: impostos.vProd }
-  ];
-
-  const camposImposto2 = [
-    { titulo: 'VALOR DO FRETE', valor: impostos.vFrete },
-    { titulo: 'VALOR DO SEGURO', valor: impostos.vSeg },
-    { titulo: 'DESCONTO', valor: impostos.vDesc },
-    { titulo: 'OUTRAS DESPESAS', valor: impostos.vOutro },
-    { titulo: 'VALOR TOTAL IPI', valor: valorIPI },
-    { titulo: 'V. ICMS UF DEST.', valor: impostos.vICMSUFDest },
-    { titulo: 'V. TOT. TRIB.', valor: impostos.vTotTrib },
-    { titulo: 'V. TOTAL DA NOTA', valor: valorTotal }
-  ];
-
-  const larguraCampoImposto = 70;
-  camposImposto.forEach((c, i) => {
-    const x = margemX + i * larguraCampoImposto;
-    doc.lineWidth(0.3).roundedRect(x, yImposto, larguraCampoImposto, alturaLinhaFatura, 3).stroke();
-    doc.font('Helvetica-Bold').fontSize(5).text(c.titulo, x + 2, yImposto + 2);
-    doc.font('Helvetica').fontSize(7).text(Number(c.valor || 0).toFixed(2), x + 2, yImposto + 10);
+  // NT 2026.010: TOTAL DOS PRODUTOS E TOTAL DA NOTA / TOTAL DO ICMS / IPI /
+  // TOTAL DO IBS / CBS / IS (este último só quando o XML trouxer o grupo)
+  const secoesTotais = buildTotalsSections(infNFe);
+  const yFimTotais = drawTotalsSections(doc, secoesTotais, {
+    x: margemX,
+    y: yImposto - 10,
+    width: 560,
   });
-
-  camposImposto2.forEach((c, i) => {
-    const x = margemX + i * larguraCampoImposto;
-    doc.lineWidth(0.3).roundedRect(x, yImposto + alturaLinhaFatura, larguraCampoImposto, alturaLinhaFatura, 3).stroke();
-    doc.font('Helvetica-Bold').fontSize(5).text(c.titulo, x + 2, yImposto + alturaLinhaFatura + 2);
-    doc.font('Helvetica').fontSize(7).text(Number(c.valor || 0).toFixed(2), x + 2, yImposto + alturaLinhaFatura + 10);
-  });
-
-  doc.font('Helvetica-Bold').fontSize(6).text('CÁLCULO DO IMPOSTO', margemX + 2, yImposto - 10);
 
   // ============================================================================
   // =================== TRANSPORTADORA E VOLUMES (células arredondadas) ========
@@ -2307,7 +2291,7 @@ export async function generateDanfeFromXml({
   let yProdutosInicio;
 
   {
-    const yTransp = yImposto + alturaLinhaFatura * 2 + 10;
+    const yTransp = yFimTotais + 8;
     const larguraTabela = 560; // 🔒 largura fixa da tabela (todas as linhas)
 
     const style = {
@@ -2722,87 +2706,14 @@ export async function generateDanfeFromXml({
   //=======================================
   //======= Tabela de produtos (modelo DANFE clássico)
   //=======================================
+  //=======================================
+  //======= Tabela de produtos — leiaute NT 2026.010
+  //======= (descrição + NCM/cClassTrib, CST/CFOP, QTD/UN, valores,
+  //======= bases de cálculo, alíquotas e valor dos tributos)
+  //=======================================
   const ALT_LINHA_PROD = 15;
   const LARGURA_TABELA = 560;
-
-  const colunas = [
-    { titulo: 'CÓDIGO PRODUTO', campo: 'cProd', largura: 43 },
-    { titulo: 'DESCRIÇÃO DO PRODUTO / SERVIÇO', campo: 'xProd', largura: 180 },
-    { titulo: 'NCM/SH', campo: 'NCM', largura: 32 },
-    { titulo: 'O/CST', campo: 'CST', largura: 22 },
-    { titulo: 'CFOP', campo: 'CFOP', largura: 25 },
-    { titulo: 'UN', campo: 'uCom', largura: 22 },
-    { titulo: 'QUANT', campo: 'qCom', largura: 30 },
-    { titulo: 'VALOR UNIT', campo: 'vUnCom', largura: 38 },
-    { titulo: 'VALOR TOTAL', campo: 'vProd', largura: 42 },
-    { titulo: 'VALOR DESC', campo: 'vDesc', largura: 22 },
-    { titulo: 'B.CÁLC ICMS', campo: 'vBC', largura: 22 },
-    { titulo: 'VALOR ICMS', campo: 'vICMS', largura: 22 },
-    { titulo: 'VALOR IPI', campo: 'vIPI', largura: 22 },
-    { titulo: 'ALÍQ. ICMS', campo: 'pICMS', largura: 20 },
-    { titulo: 'ALÍQ. IPI', campo: 'pIPI', largura: 20 },
-  ];
-
-  const colXs = (() => {
-    const xs = [margemX];
-    let x = margemX;
-    for (const c of colunas) { x += c.largura; xs.push(x); }
-    return xs;
-  })();
-
-  let yTabelaTopo = yProdutosInicio + 4;
-  let yAtual = yTabelaTopo;
-
-  doc
-    .font('Helvetica-Bold')
-    .fontSize(6)
-    .text('DADOS DOS PRODUTOS / SERVIÇOS', margemX + 2, yTabelaTopo - 10, {
-      width: 300,
-      align: 'left',
-    });
-
-  //=========================
-  // Cabeçalho
-  //=========================
   const raio = 3;
-  doc.lineWidth(0.5);
-
-  doc.roundedRect(margemX, yAtual, LARGURA_TABELA, ALT_LINHA_PROD, raio).stroke();
-
-  doc.undash();
-  for (let i = 1; i < colXs.length - 1; i++) {
-    doc.moveTo(colXs[i], yAtual).lineTo(colXs[i], yAtual + ALT_LINHA_PROD).stroke();
-  }
-
-  doc.font('Helvetica-Bold').fontSize(5);
-  for (let i = 0; i < colunas.length; i++) {
-    const col = colunas[i];
-    const x0 = colXs[i];
-    doc.text(
-      String(col.titulo).replace(' / ', '\n'),
-      x0 + 2,
-      yAtual + 4,
-      { width: col.largura - 4, align: 'left' }
-    );
-  }
-
-  yAtual += ALT_LINHA_PROD;
-
-  //=======================================================================================
-  // TABELA PRODUTOS - Sem caixas por célula - Divisórias verticais tracejadas
-  //=======================================================================================
-  doc.font('Helvetica').fontSize(6);
-  const COLS_NUMERICAS = new Set(['qCom', 'vUnCom', 'vProd', 'vDesc', 'vBC', 'pICMS', 'vICMS', 'pIPI', 'vIPI']);
-
-  let alturaMaxArea = doc.page.height - 40 - yAtual;
-  const yCorpoTopo = yAtual;
-
-  aplicarMarcaDAguaProdutos(doc, {
-    x: margemX,
-    y: yCorpoTopo,
-    w: LARGURA_TABELA,
-    h: alturaMaxArea
-  });
 
   function parseNumNFe(v) {
     if (v === null || v === undefined) return 0;
@@ -2826,135 +2737,46 @@ export async function generateDanfeFromXml({
     return Number.isFinite(n) ? n : 0;
   }
 
-  function fmtFixed(n, casas = 2) {
-    try { return Number(n).toFixed(casas); }
-    catch { return (0).toFixed(casas); }
-  }
+  const yTabelaInicio = yProdutosInicio + 4;
 
-  (itensDet || []).forEach((item, itemIndex) => {
-    const prod = item?.prod || {};
-
-    const icmsObj = item?.imposto?.ICMS || {};
-    const icmsKey = Object.keys(icmsObj || {})[0] || '';
-    const icms = (icmsObj && icmsObj[icmsKey]) || {};
-
-    const vBC = parseNumNFe(icms.vBC);
-    const pICMS = parseNumNFe(icms.pICMS ?? icms.pICMSST);
-    const vICMS = parseNumNFe(icms.vICMS ?? icms.vICMSST);
-
-    const IPI = item?.imposto?.IPI || {};
-    const IPITrib = IPI?.IPITrib || {};
-    const pIPI = parseNumNFe(IPITrib?.pIPI);
-    const vIPI = parseNumNFe(IPITrib?.vIPI);
-
-    const qCom = parseNumNFe(prod.qCom);
-    const vUnCom = parseNumNFe(prod.vUnCom);
-    const vProd = parseNumNFe(prod.vProd);
-    const vDesc = parseNumNFe(prod.vDesc);
-
-    // Origem + CST → coluna "O/CST"
-    const origem = (icms.orig ?? '0').toString();
-    const cstCode = icms.CST || icms.CSOSN || '';
-    const oCst = `${origem}/${cstCode}`;
-
-    console.log('[DANFE][UNIT_CHECK]', {
-      sku: prod.cProd,
-      xml_uCom: prod.uCom,
-      xml_uTrib: prod.uTrib,
-      orderItem: findOrderItemMatch(prod, orderItems, itemIndex),
-      finalUnit: resolveDanfeUnit(prod, orderItems, itemIndex),
+  doc
+    .font('Helvetica-Bold')
+    .fontSize(6)
+    .text('DADOS DOS PRODUTOS / SERVIÇOS', margemX + 2, yTabelaInicio - 10, {
+      width: 300,
+      align: 'left',
     });
 
-    const linha = {
-      cProd: prod.cProd || '',
-      xProd: prod.xProd || '',
-      NCM: prod.NCM || '',
-      CST: oCst,
-      CFOP: prod.CFOP || '',
-      uCom: resolveDanfeUnit(prod, orderItems, itemIndex),
-      qCom: fmtFixed(qCom, 3),
-      vUnCom: fmtFixed(vUnCom, 4),
-      vProd: fmtFixed(vProd, 2),
-      vDesc: fmtFixed(vDesc, 2),
-      vBC: fmtFixed(vBC, 2),
-      pICMS: fmtFixed(pICMS, 2),
-      vICMS: fmtFixed(vICMS, 2),
-      pIPI: fmtFixed(pIPI, 2),
-      vIPI: fmtFixed(vIPI, 2),
-    };
+  aplicarMarcaDAguaProdutos(doc, {
+    x: margemX,
+    y: yTabelaInicio + ALT_LINHA_PROD,
+    w: LARGURA_TABELA,
+    h: doc.page.height - 40 - (yTabelaInicio + ALT_LINHA_PROD),
+  });
 
-    // Quebra de página simples
-    if (yAtual + ALT_LINHA_PROD > yCorpoTopo + alturaMaxArea) {
-      const alturaUsada = yAtual - yTabelaTopo;
-      doc.roundedRect(margemX, yTabelaTopo, LARGURA_TABELA, alturaUsada, raio).stroke();
-
+  const tabelaProdutos = drawProductsTableRTC(doc, {
+    x: margemX,
+    yTop: yTabelaInicio,
+    width: LARGURA_TABELA,
+    itens: itensDet,
+    unitOf: (item, idx) => resolveDanfeUnit(item?.prod || {}, orderItems, idx),
+    bottomLimit: () => doc.page.height - 40,
+    onPageBreak: () => {
       stampDocumentStatusOnTop();
-
       doc.addPage();
-      yTabelaTopo = 40;
-      yAtual = yTabelaTopo;
-
-      // Cabeçalho da tabela na nova página
-      doc.roundedRect(margemX, yAtual, LARGURA_TABELA, ALT_LINHA_PROD, raio).stroke();
-      doc.undash();
-      for (let i = 1; i < colXs.length - 1; i++) {
-        doc.moveTo(colXs[i], yAtual).lineTo(colXs[i], yAtual + ALT_LINHA_PROD).stroke();
-      }
-      doc.font('Helvetica-Bold').fontSize(5);
-      for (let i = 0; i < colunas.length; i++) {
-        const col = colunas[i];
-        const x0 = colXs[i];
-        doc.text(
-          String(col.titulo).replace(' / ', '\n'),
-          x0 + 2,
-          yAtual + 4,
-          { width: col.largura - 4, align: 'left' }
-        );
-      }
-      yAtual += ALT_LINHA_PROD;
-
-      alturaMaxArea = doc.page.height - 40 - yAtual;
-      const yCorpoTopoNova = yAtual;
-
+      const topoNovaPagina = 40;
       aplicarMarcaDAguaProdutos(doc, {
         x: margemX,
-        y: yCorpoTopoNova,
+        y: topoNovaPagina + ALT_LINHA_PROD,
         w: LARGURA_TABELA,
-        h: alturaMaxArea
+        h: doc.page.height - 40 - (topoNovaPagina + ALT_LINHA_PROD),
       });
-
-      doc.font('Helvetica').fontSize(6);
-    }
-
-    // Divisórias verticais tracejadas para ESTA linha
-    doc.lineWidth(0.3).dash(1.5, { space: 2 });
-    for (let i = 1; i < colXs.length - 1; i++) {
-      doc.moveTo(colXs[i], yAtual).lineTo(colXs[i], yAtual + ALT_LINHA_PROD).stroke();
-    }
-    doc.undash();
-
-    // Textos da linha
-    for (let i = 0; i < colunas.length; i++) {
-      const col = colunas[i];
-      const x0 = colXs[i];
-      const texto = String(linha[col.campo] ?? '');
-      const eNumero = COLS_NUMERICAS.has(col.campo);
-
-      doc.text(texto, x0 + 2, yAtual + 6, {
-        width: col.largura - 4,
-        align: eNumero ? 'right' : 'left'
-      });
-    }
-
-    // linha horizontal tracejada na base da linha
-    doc.lineWidth(0.3).dash(1.5, { space: 2 });
-    doc.moveTo(margemX, yAtual + ALT_LINHA_PROD)
-      .lineTo(margemX + LARGURA_TABELA, yAtual + ALT_LINHA_PROD)
-      .stroke();
-    doc.undash();
-
-    yAtual += ALT_LINHA_PROD;
+      return topoNovaPagina;
+    },
   });
+
+  let { yAtual, yTabelaTopo } = tabelaProdutos;
+  const { colXs } = tabelaProdutos;
 
   // =========================
   // ► Fecha TABELA e desenha "DADOS ADICIONAIS" (2 caixas)
