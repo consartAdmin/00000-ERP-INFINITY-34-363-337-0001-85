@@ -292,6 +292,59 @@ ${buildAddressXml(
   `;
 }
 
+/*
+ * Reforma Tributária no preview: mesmos grupos IS / IBSCBS que vão para a
+ * SEFAZ (tributos.is / tributos.ibscbs montados por buildReformaTributariaFromFiscal),
+ * para o DANFE mostrar IBS, CBS e IS como na nota autorizada.
+ */
+function buildIbsCbsRateXml(tag, suffix, part = {}) {
+    const reducao = part.reducao || null;
+
+    return `
+        <${tag}>
+          <p${suffix}>${decimal(part.aliquota, 4)}</p${suffix}>
+          ${reducao
+            ? `<gRed><pRedAliq>${decimal(reducao.aliquota, 4)}</pRedAliq><pAliqEfet>${decimal(reducao.aliquotaEfetiva, 4)}</pAliqEfet></gRed>`
+            : ''
+        }
+          <v${suffix}>${decimal(part.valor, 2)}</v${suffix}>
+        </${tag}>`;
+}
+
+function buildIbsCbsXml(ibscbs) {
+    if (!ibscbs || !ibscbs.cst) {
+        return '';
+    }
+
+    return `
+      <IBSCBS>
+        <CST>${escapeXml(ibscbs.cst)}</CST>
+        <cClassTrib>${escapeXml(ibscbs.classificacao || '')}</cClassTrib>
+        <gIBSCBS>
+          <vBC>${decimal(ibscbs.baseCalculo, 2)}</vBC>
+          ${buildIbsCbsRateXml('gIBSUF', 'IBSUF', ibscbs.uf)}
+          ${buildIbsCbsRateXml('gIBSMun', 'IBSMun', ibscbs.municipio)}
+          <vIBS>${decimal(ibscbs.valorIbs, 2)}</vIBS>
+          ${buildIbsCbsRateXml('gCBS', 'CBS', ibscbs.cbs)}
+        </gIBSCBS>
+      </IBSCBS>`;
+}
+
+function buildIsXml(is) {
+    if (!is || !is.cst) {
+        return '';
+    }
+
+    return `
+      <IS>
+        <CSTIS>${escapeXml(is.cst)}</CSTIS>
+        <cClassTribIS>${escapeXml(is.classificacao || '')}</cClassTribIS>
+        <vBCIS>${decimal(is.baseCalculo, 2)}</vBCIS>
+        <pIS>${decimal(is.aliquota, 4)}</pIS>
+        <vIS>${decimal(is.valor, 2)}</vIS>
+      </IS>`;
+}
+
 function buildTaxXml(item) {
     const taxes =
         item.tributos || {};
@@ -368,6 +421,8 @@ function buildTaxXml(item) {
         )}</CST>
         </COFINSNT>
       </COFINS>
+      ${buildIsXml(taxes.is)}
+      ${buildIbsCbsXml(taxes.ibscbs)}
     </imposto>
   `;
 }
@@ -507,11 +562,51 @@ function buildTotalsXml(
         discount +
         freight;
 
+    const sumTax = (pick) => items.reduce(
+        (total, item) => total + Number(pick(item?.tributos || {}) || 0),
+        0
+    );
+
+    const icmsBase = sumTax((t) => (String(t.icms?.cst || '') === '60' ? 0 : t.icms?.baseCalculo?.valor));
+    const icmsValue = sumTax((t) => (String(t.icms?.cst || '') === '60' ? 0 : t.icms?.valor));
+    const ipiValue = sumTax((t) => t.ipi?.valor);
+
+    const hasIbsCbs = items.some((item) => item?.tributos?.ibscbs?.cst);
+    const hasIs = items.some((item) => item?.tributos?.is?.cst);
+
+    const ibsUf = sumTax((t) => t.ibscbs?.uf?.valor);
+    const ibsMun = sumTax((t) => t.ibscbs?.municipio?.valor);
+
+    const ibsCbsTotXml = hasIbsCbs
+        ? `
+      <IBSCBSTot>
+        <vBCIBSCBS>${decimal(sumTax((t) => t.ibscbs?.baseCalculo), 2)}</vBCIBSCBS>
+        <gIBS>
+          <gIBSUF><vDif>0.00</vDif><vDevTrib>0.00</vDevTrib><vIBSUF>${decimal(ibsUf, 2)}</vIBSUF></gIBSUF>
+          <gIBSMun><vDif>0.00</vDif><vDevTrib>0.00</vDevTrib><vIBSMun>${decimal(ibsMun, 2)}</vIBSMun></gIBSMun>
+          <vIBS>${decimal(ibsUf + ibsMun, 2)}</vIBS>
+          <vCredPres>0.00</vCredPres>
+          <vCredPresCondSus>0.00</vCredPresCondSus>
+        </gIBS>
+        <gCBS>
+          <vDif>0.00</vDif>
+          <vDevTrib>0.00</vDevTrib>
+          <vCBS>${decimal(sumTax((t) => t.ibscbs?.cbs?.valor), 2)}</vCBS>
+          <vCredPres>0.00</vCredPres>
+          <vCredPresCondSus>0.00</vCredPresCondSus>
+        </gCBS>
+      </IBSCBSTot>`
+        : '';
+
+    const isTotXml = hasIs
+        ? `<ISTot><vIS>${decimal(sumTax((t) => t.is?.valor), 2)}</vIS></ISTot>`
+        : '';
+
     return `
     <total>
       <ICMSTot>
-        <vBC>0.00</vBC>
-        <vICMS>0.00</vICMS>
+        <vBC>${decimal(icmsBase, 2)}</vBC>
+        <vICMS>${decimal(icmsValue, 2)}</vICMS>
         <vICMSDeson>0.00</vICMSDeson>
         <vFCP>0.00</vFCP>
         <vBCST>0.00</vBCST>
@@ -537,7 +632,7 @@ function buildTotalsXml(
     )}</vDesc>
 
         <vII>0.00</vII>
-        <vIPI>0.00</vIPI>
+        <vIPI>${decimal(ipiValue, 2)}</vIPI>
         <vIPIDevol>0.00</vIPIDevol>
         <vPIS>0.00</vPIS>
         <vCOFINS>0.00</vCOFINS>
@@ -548,6 +643,8 @@ function buildTotalsXml(
         2
     )}</vNF>
       </ICMSTot>
+      ${isTotXml}
+      ${ibsCbsTotXml}
     </total>
   `;
 }
