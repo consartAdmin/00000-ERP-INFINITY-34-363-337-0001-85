@@ -143,13 +143,13 @@ function injectCreateDebtModal() {
                 </div>
 
                 <div class="fields fields-h-6 fields-font-3">
-                  <label for="interest_amount">Juros</label>
-                  <input id="interest_amount" name="interest_amount" inputmode="decimal" placeholder="0,00">
+                  <label for="fine_amount">Multa</label>
+                  <input id="fine_amount" name="fine_amount" inputmode="decimal" placeholder="0,00">
                 </div>
 
                 <div class="fields fields-h-6 fields-font-3">
-                  <label for="fine_amount">Multa</label>
-                  <input id="fine_amount" name="fine_amount" inputmode="decimal" placeholder="0,00">
+                  <label for="interest_amount">Juros</label>
+                  <input id="interest_amount" name="interest_amount" inputmode="decimal" placeholder="0,00">
                 </div>
 
                 <div class="fields fields-h-6 fields-font-3">
@@ -310,13 +310,13 @@ function injectPaymentModal() {
                 </div>
 
                 <div class="fields fields-h-6 fields-font-3">
-                  <label for="payment_interest">Juros</label>
-                  <input id="payment_interest" name="payment_interest" inputmode="decimal" placeholder="0,00">
+                  <label for="payment_fine">Multa</label>
+                  <input id="payment_fine" name="payment_fine" inputmode="decimal" placeholder="0,00">
                 </div>
 
                 <div class="fields fields-h-6 fields-font-3">
-                  <label for="payment_fine">Multa</label>
-                  <input id="payment_fine" name="payment_fine" inputmode="decimal" placeholder="0,00">
+                  <label for="payment_interest">Juros</label>
+                  <input id="payment_interest" name="payment_interest" inputmode="decimal" placeholder="0,00">
                 </div>
 
                 <div class="fields fields-h-6 fields-font-3">
@@ -399,8 +399,8 @@ function injectPaymentModal() {
                   <th>Vencimento</th>
                   <th>Pagamento</th>
                   <th>Valor</th>
-                  <th>Juros</th>
                   <th>Multa</th>
+                  <th>Juros</th>
                   <th>Desconto</th>
                   <th>Efetivo</th>
                   <th>Forma</th>
