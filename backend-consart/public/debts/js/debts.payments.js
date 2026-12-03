@@ -397,8 +397,8 @@ function renderPayments(installments = []) {
         <td>${escapeHtml(formatDate(row.installment_due_date))}</td>
         <td>${isPaid ? escapeHtml(formatDate(row.payment_date)) : '-'}</td>
         <td>${escapeHtml(formatMoney(isPaid ? row.amount_paid : row.amount_expected))}</td>
-        <td>${escapeHtml(formatMoney(row.interest_amount))}</td>
         <td>${escapeHtml(formatMoney(row.fine_amount))}</td>
+        <td>${escapeHtml(formatMoney(row.interest_amount))}</td>
         <td>${escapeHtml(formatMoney(row.discount_amount))}</td>
         <td>${escapeHtml(formatMoney(row.effective_amount || 0))}</td>
         <td>${escapeHtml(row.payment_method || '-')}</td>
