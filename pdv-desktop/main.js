@@ -10,7 +10,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 
 const DATA_DIR = () => path.join(app.getPath('userData'), 'dados');
-const STORE_FILES = new Set(['config', 'catalog', 'queue', 'session', 'history', 'users', 'favorites']);
+const STORE_FILES = new Set(['config', 'catalog', 'queue', 'session', 'history', 'users', 'favorites', 'parked']);
 
 function storePath(name) {
   if (!STORE_FILES.has(name)) throw new Error(`Arquivo inválido: ${name}`);
