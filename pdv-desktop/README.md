@@ -16,6 +16,7 @@ App Electron da frente de caixa (PDV) ligado ao Consart ERP (backend da BH3, rot
 - Venda por leitor de código de barras, código do produto ou busca por nome; `3*código` vende 3 unidades; código de barras de caixa/fardo usa o fator da unidade.
 - Pagamento com várias formas na mesma venda e troco calculado.
 - Cupom não fiscal 80 mm na impressora escolhida.
+- **Salvar venda (F9):** guarda os itens, o cliente/CPF e os descontos neste PC para concluir depois. A tela **Salvas** lista as vendas guardadas; **Abrir e concluir** traz os itens de volta, e ao finalizar (F10) a venda vai ao ERP e a NFC-e é emitida. Se houver itens na tela ao abrir outra, a venda atual é salva automaticamente.
 - **Sem internet:** o catálogo fica salvo no PC e as vendas entram numa fila que é enviada ao ERP quando a conexão volta (sem duplicar). Para entrar sem internet, o operador precisa ter entrado pelo menos uma vez com internet neste PC. Abrir e fechar o caixa exige internet.
 
 ## Atalhos
@@ -27,6 +28,7 @@ App Electron da frente de caixa (PDV) ligado ao Consart ERP (backend da BH3, rot
 | F4 | Desconto (item ou venda, valor ou %) |
 | F5 | CPF/CNPJ na nota |
 | F6 / F7 | Sangria / Suprimento |
+| F9 | Salvar venda para concluir depois |
 | F10 | Pagamento |
 | ↑ ↓ | Selecionar item (na venda) ou forma de pagamento |
 | Del | Remover item |
@@ -40,7 +42,7 @@ npm install
 npm start
 ```
 
-Os dados locais ficam em `%APPDATA%/consart-starter-pdv/dados` (config, catálogo, fila de vendas e histórico).
+Os dados locais ficam em `%APPDATA%/consart-starter-pdv/dados` (config, catálogo, fila de vendas, histórico e vendas salvas).
 
 ## NFC-e
 

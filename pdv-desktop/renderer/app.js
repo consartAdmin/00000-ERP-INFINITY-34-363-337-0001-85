@@ -30,6 +30,7 @@ const state = {
   queue: [],
   history: [],
   favorites: {},
+  parked: [],
   cart: [],
   selected: -1,
   customer: { doc: '', name: '' },
@@ -233,6 +234,7 @@ async function boot() {
   state.queue = (await window.pdv.read('queue', [])) || [];
   state.history = (await window.pdv.read('history', [])) || [];
   state.favorites = (await window.pdv.read('favorites', {})) || {};
+  state.parked = (await window.pdv.read('parked', [])) || [];
   if (!state.config.apiUrl) return showSetup(true);
   renderLogin();
 }
@@ -273,12 +275,13 @@ const nfceOn = () => Boolean(state.config.nfce?.enabled);
 /* ── Telas ─────────────────────────────────────────────────────────── */
 function render() {
   if (!state.user) return renderLogin();
-  const views = { venda: viewSale, produtos: viewProducts, caixa: viewClosing, vendas: viewHistory };
+  const views = { venda: viewSale, produtos: viewProducts, salvas: viewParked, caixa: viewClosing, vendas: viewHistory };
   $('#root').innerHTML = shell((views[state.view] || viewSale)());
   bindShell();
   if (state.view === 'venda') bindSale();
   if (state.view === 'produtos') bindProducts();
   if (state.view === 'caixa') bindClosing();
+  if (state.view === 'salvas') bindParked();
   focusSearch();
 }
 
@@ -292,6 +295,7 @@ function shell(inner) {
   const nav = [
     ['venda', 'cart', 'Venda'],
     ['produtos', 'package', 'Produtos'],
+    ['salvas', 'save', 'Salvas'],
     ['caixa', 'wallet', 'Caixa'],
     ['vendas', 'receipt', 'Vendas'],
   ];
@@ -299,12 +303,13 @@ function shell(inner) {
     venda: ['Frente de Caixa', `${esc(state.config.storeName || 'Loja')} · ${esc(state.config.terminal)}`],
     produtos: ['Produtos', `${num(state.catalog.length)} no catálogo · atualizado ${hhmm(state.catalogAt)}`],
     caixa: ['Fechamento de caixa', state.session ? `${esc(state.session.terminal)} · aberto às ${hhmm(state.session.opened_at)} por ${esc(state.session.operator_name)}` : 'Nenhum caixa aberto'],
+    salvas: ['Vendas salvas', `${state.parked.length} venda(s) aguardando para concluir e emitir a NFC-e`],
     vendas: ['Vendas deste caixa', `${state.history.filter((h) => h.session_id === state.session?.session_id).length} vendas`],
   };
   const [title, sub] = titles[state.view] || titles.venda;
   return `<div class="app">
     <aside class="sb"><div class="sb-logo">${logo(40)}</div><nav>
-      ${nav.map(([k, i, l]) => `<div class="nv ${state.view === k ? 'on' : ''}" data-nav="${k}">${icon(i, 20)}<span>${l}</span></div>`).join('')}
+      ${nav.map(([k, i, l]) => `<div class="nv ${state.view === k ? 'on' : ''}" data-nav="${k}">${icon(i, 20)}<span>${l}</span>${k === 'salvas' && state.parked.length ? `<em class="nb">${state.parked.length}</em>` : ''}</div>`).join('')}
     </nav><div class="sb-bot">
       <div class="nv" data-act="settings">${icon('settings', 20)}<span>Ajustes</span></div>
       <div class="nv" data-act="logout">${icon('logout', 20)}<span>Sair</span></div>
@@ -336,7 +341,7 @@ function renderHeaderOnly() {
 }
 
 function keysBar() {
-  const k = [['F2', 'Buscar'], ['F3', 'Quantidade'], ['F4', 'Desconto'], ['F5', 'Cliente/CPF'], ['F6', 'Sangria'], ['F7', 'Suprimento'], ['Del', 'Remover item'], ['F10', 'Finalizar'], ['Esc', 'Cancelar']];
+  const k = [['F2', 'Buscar'], ['F3', 'Quantidade'], ['F4', 'Desconto'], ['F5', 'Cliente/CPF'], ['F6', 'Sangria'], ['F7', 'Suprimento'], ['F9', 'Salvar venda'], ['Del', 'Remover item'], ['F10', 'Finalizar'], ['Esc', 'Cancelar']];
   return `<footer class="kb">${k.map(([a, b]) => `<span><kbd>${a}</kbd>${b}</span>`).join('')}<span class="sp"></span>
     <span class="ver">Consart Starter v${esc(state.version || '1.0')} · Fila: <b id="fila">${state.queue.length}</b></span></footer>`;
 }
@@ -378,6 +383,7 @@ function viewSale() {
     <div class="total"><span>TOTAL A PAGAR</span><b>${money(t.total)}</b><small>${state.cart.length ? `${state.cart.length} produto(s)` : 'Nenhum item'}</small></div>
     <div class="pays">${PAYMENT_METHODS.slice(0, 4).map((m, i) => `<div class="pay" data-pay="${m.code}">${icon(m.icon, 22)}<b>${m.short}</b><kbd>${i + 1}</kbd></div>`).join('')}</div>
     <div class="fin ${state.cart.length ? '' : 'disabled'}" data-act="finish">Finalizar venda <kbd>F10</kbd></div>
+    <div class="park ${state.cart.length ? '' : 'disabled'}" data-act="park">${icon('save', 16)}Salvar venda para concluir depois<kbd>F9</kbd></div>
     <div class="acts"><span data-act="discount">${icon('tag', 15)}Desconto</span><span data-act="remove">${icon('del', 15)}Remover item</span><span class="red" data-act="cancel">${icon('x', 15)}Cancelar venda</span></div>
   </div></main>`;
 }
@@ -430,6 +436,99 @@ function viewHistory() {
       <td>${nfcePill(h)}${nfceInfo(h)}</td>
       <td class="r" style="white-space:nowrap">${nfceBtn(h)}<span class="btn" data-reprint="${esc(h.pdv_uuid)}">${icon('printer', 14)} Reimprimir</span></td></tr>`).join('') || '<tr><td colspan="9" class="mut">Nenhuma venda neste caixa.</td></tr>'}
     </tbody></table></div></div></main>`;
+}
+
+// Vendas salvas: itens guardados neste PC para concluir (pagamento + NFC-e) depois
+function viewParked() {
+  const list = state.parked;
+  const total = (p) => round2(p.cart.reduce((s, it) => s + it.quantity * it.unit_price - (it.discount || 0), 0) - (p.saleDiscount || 0));
+  const when = (d) => new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return `<main class="fx"><div class="sec fill"><div class="sh"><b>Vendas salvas</b><span class="mut">Abra a venda, receba o pagamento e a NFC-e é emitida ao concluir</span><span class="sp"></span>
+      <div class="btn" data-nav="venda">${icon('cart', 16)} Voltar à venda</div></div>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Salva em</th><th>Identificação</th><th>Cliente</th><th>Itens</th><th>Operador</th><th class="r">Total</th><th></th></tr></thead><tbody>
+    ${list.map((p) => `<tr><td>${when(p.saved_at)}</td><td><b>${esc(p.label || '—')}</b>${p.notes ? `<div class="mut" style="font-size:11px">${esc(p.notes)}</div>` : ''}</td>
+      <td>${esc(p.customer?.name || '')}${p.customer?.doc ? `<div class="mut" style="font-size:11px">CPF/CNPJ ${esc(p.customer.doc)}</div>` : (p.customer?.name ? '' : 'Consumidor final')}</td>
+      <td>${p.cart.length} produto(s) · ${num(p.cart.reduce((s, it) => s + it.quantity, 0))} un.</td><td>${esc(p.operator_name || '')}</td>
+      <td class="r"><b>${money(total(p))}</b></td>
+      <td class="r" style="white-space:nowrap"><span class="btn pri" data-resume="${esc(p.id)}">${icon('cart', 14, '#fff')} Abrir e concluir</span> <span class="btn" data-drop="${esc(p.id)}">${icon('trash', 14)} Excluir</span></td></tr>`).join('')
+      || `<tr><td colspan="7"><div class="empty">${icon('save', 40, '#cbd5e1', 1.5)}<b>Nenhuma venda salva</b>Na tela de venda, use <kbd>F9</kbd> ou "Salvar venda para concluir depois".</div></td></tr>`}
+    </tbody></table></div></div></main>`;
+}
+
+async function persistParked() {
+  await window.pdv.write('parked', state.parked);
+}
+
+function showParkSale() {
+  if (!state.cart.length) return toast('Adicione itens antes de salvar a venda.');
+  const t = cartTotals();
+  simpleForm({
+    title: 'Salvar venda',
+    sub: `${state.cart.length} produto(s) · ${money(t.total)} · fica salva neste caixa para concluir e emitir a NFC-e depois`,
+    fields: `<label>Identificação</label><div class="in"><input name="label" value="${esc(state.customer.name || '')}" placeholder="Ex.: nome do cliente, placa, nº do pedido"></div>
+      <label>Observação (opcional)</label><div class="in"><input name="notes" placeholder="Ex.: volta para pagar às 15h"></div>`,
+    okLabel: 'Salvar venda',
+    onOk: async ({ label, notes }) => {
+      await parkCurrentSale(String(label || '').trim().toUpperCase(), String(notes || '').trim());
+      closeModal();
+      render();
+      toast('Venda salva. Abra em "Salvas" para concluir e emitir a NFC-e.', 'ok');
+      return null;
+    },
+  });
+  return null;
+}
+
+async function parkCurrentSale(label, notes) {
+  state.parked.unshift({
+    id: crypto.randomUUID(),
+    saved_at: new Date().toISOString(),
+    operator_name: state.user?.full_name || '',
+    terminal: state.config.terminal,
+    label: label || `VENDA ${hhmm(new Date())}`,
+    notes,
+    customer: { ...state.customer },
+    saleDiscount: state.saleDiscount,
+    cart: state.cart.map((it) => ({ ...it })),
+  });
+  await persistParked();
+  clearSale();
+}
+
+async function resumeParked(id) {
+  const idx = state.parked.findIndex((p) => p.id === id);
+  if (idx < 0) return;
+  const p = state.parked[idx];
+  let msg = `Venda "${p.label}" aberta. Finalize (F10) para emitir a NFC-e.`;
+  // Havia itens na tela: guarda a venda atual em vez de perder
+  if (state.cart.length) {
+    await parkCurrentSale('', 'Salva automaticamente ao abrir outra venda');
+    msg = `Venda "${p.label}" aberta. A venda que estava na tela foi salva.`;
+  }
+  state.parked = state.parked.filter((x) => x.id !== id);
+  await persistParked();
+  state.cart = p.cart.map((it) => ({ ...it }));
+  state.customer = { doc: '', name: '', ...p.customer };
+  state.saleDiscount = Number(p.saleDiscount) || 0;
+  state.selected = state.cart.length - 1;
+  state.view = 'venda';
+  render();
+  toast(msg, 'ok');
+}
+
+function confirmDropParked(id) {
+  const p = state.parked.find((x) => x.id === id);
+  if (!p) return;
+  openModal(`${modalHead('Excluir venda salva?', `${esc(p.label)} · ${p.cart.length} produto(s)`)}
+    <div class="fm"><span>A venda salva será apagada deste caixa. Nada foi enviado ao ERP.</span></div>
+    <div class="mf"><div class="btn" data-close>Voltar <kbd>Esc</kbd></div><div class="sp"></div><div class="btn pri big" id="dp" style="background:#dc2626;border-color:#dc2626">Excluir</div></div>`, { width: 460 });
+  $('#dp').addEventListener('click', async () => {
+    state.parked = state.parked.filter((x) => x.id !== id);
+    await persistParked();
+    closeModal();
+    render();
+    toast('Venda salva excluída.');
+  });
 }
 
 function viewClosing() {
@@ -533,6 +632,11 @@ function bindProducts() {
   }));
 }
 
+function bindParked() {
+  document.querySelectorAll('[data-resume]').forEach((el) => el.addEventListener('click', () => resumeParked(el.dataset.resume)));
+  document.querySelectorAll('[data-drop]').forEach((el) => el.addEventListener('click', () => confirmDropParked(el.dataset.drop)));
+}
+
 function bindClosing() {
   document.querySelectorAll('[data-count]').forEach((el) => el.addEventListener('change', () => {
     state.counted = state.counted || {};
@@ -572,6 +676,7 @@ async function action(act) {
     case 'remove': return removeItem(state.selected);
     case 'cancel': return confirmCancel();
     case 'finish': return showPayment();
+    case 'park': return showParkSale();
     case 'open-cash': return showOpenCash();
     case 'close-cash': return closeCash();
     case 'print-closing': return printClosing();
@@ -632,6 +737,7 @@ document.addEventListener('keydown', (e) => {
     F5: () => showCustomer(),
     F6: () => showCashMovement('SANGRIA'),
     F7: () => showCashMovement('SUPRIMENTO'),
+    F9: () => showParkSale(),
     F10: () => showPayment(),
     Delete: () => removeItem(state.selected),
     Escape: () => (state.results.length ? (state.results = [], render()) : confirmCancel()),
