@@ -81,7 +81,8 @@ export async function ensureCustomersConsartTable(run = (sql) => pool.query(sql)
   // Tabelas ligadas por customer_id são compartilhadas (ids da Consart
   // começam em 1.000.000), mas nasceram com FK para public.customers:
   // salvar cliente Consart falhava no IBGE, no crédito e na tabela de
-  // preço. Remove essas FKs.
+  // preço. Remove essas FKs. Anexos do cliente também: o upload dava
+  // "Cliente não encontrado" / violava a FK para clientes Consart.
   await run(`
     DO $$
     DECLARE
@@ -91,7 +92,8 @@ export async function ensureCustomersConsartTable(run = (sql) => pool.query(sql)
       FOREACH tbl IN ARRAY ARRAY[
         'public."customersIbge"',
         'public."customersCredit"',
-        'public."customerPriceTables"'
+        'public."customerPriceTables"',
+        'public."customersAttachments"'
       ] LOOP
         IF to_regclass(tbl) IS NULL THEN
           CONTINUE;

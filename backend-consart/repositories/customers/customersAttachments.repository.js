@@ -6,6 +6,7 @@
 
 import pool from '../../config/db.js';
 import { toNumOrNull, trimOrNull } from './customers.utils.js';
+import { tb } from './customers.table.js';
 
 const TB = 'public."customersAttachments"';
 
@@ -47,7 +48,8 @@ export async function customerExists(customerId, db = pool) {
     if (!cid) return false;
 
     const { rowCount } = await db.query(
-        'SELECT 1 FROM public.customers WHERE customer_id = $1',
+        // Tabela de clientes da request (Consart ERP → customersConsart)
+        `SELECT 1 FROM ${tb()} WHERE customer_id = $1`,
         [cid]
     );
 
