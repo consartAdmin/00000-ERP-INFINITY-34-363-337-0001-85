@@ -67,6 +67,10 @@ const ITEMS_COLUMNS = [
   ['discount', 'NUMERIC(14,2)'],
   ['total', 'NUMERIC(14,2)'],
   ['item_number', 'INTEGER'],
+  // Grade escolhida no caixa
+  ['product_grade_id', 'INTEGER'],
+  ['grade_id', 'INTEGER'],
+  ['grade_name', 'TEXT'],
 ];
 
 async function addColumns(table, columns) {

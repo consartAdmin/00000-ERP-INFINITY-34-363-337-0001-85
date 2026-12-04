@@ -204,7 +204,8 @@ export async function buildNfcePayload(sale, items) {
     return {
       code,
       ...([8, 12, 13, 14].includes(ean.length) ? { ean } : {}),
-      description: String(it.description || code).replace(/\s+/g, ' ').trim().slice(0, 120),
+      // Grade escolhida no caixa vai no fim da descrição (xProd), como "PRODUTO - GRADE"
+      description: [it.description || code, it.grade_name].filter(Boolean).join(' - ').replace(/\s+/g, ' ').trim().slice(0, 120),
       ncm,
       ...(cest.length === 7 ? { cest } : {}),
       cfop,

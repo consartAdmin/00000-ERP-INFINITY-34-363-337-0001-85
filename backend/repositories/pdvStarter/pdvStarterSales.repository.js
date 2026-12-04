@@ -27,6 +27,10 @@ function normalizeSale(payload) {
       barcode: cleanText(it.barcode, 100),
       unit: cleanText(it.unit, 10) || 'UN',
       unit_factor: Number(it.unit_factor) > 0 ? toQty(it.unit_factor) : 1,
+      // Grade escolhida no caixa (productsGrades); baixa só dos lotes dessa grade
+      product_grade_id: Number(it.product_grade_id) > 0 ? Number(it.product_grade_id) : null,
+      grade_id: Number(it.grade_id) > 0 ? Number(it.grade_id) : null,
+      grade_name: cleanText(it.grade_name, 120),
       quantity,
       unit_price: unitPrice,
       discount,
@@ -151,10 +155,12 @@ export async function createSale(payload, user) {
     for (const it of sale.items) {
       await client.query(
         `INSERT INTO ${TB_SALES_ITEMS}
-           (sale_id, item_number, product_code, description, barcode, unit, unit_factor, quantity, unit_price, discount, total)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+           (sale_id, item_number, product_code, description, barcode, unit, unit_factor, quantity, unit_price, discount, total,
+            product_grade_id, grade_id, grade_name)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
         [row.sale_id, it.item_number, it.product_code, it.description, it.barcode, it.unit,
-          it.unit_factor, it.quantity, it.unit_price, it.discount, it.total],
+          it.unit_factor, it.quantity, it.unit_price, it.discount, it.total,
+          it.product_grade_id, it.grade_id, it.grade_name],
       );
     }
 

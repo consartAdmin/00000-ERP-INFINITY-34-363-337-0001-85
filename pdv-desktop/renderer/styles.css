@@ -164,3 +164,10 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--ink);border
 .nfi{font-size:11px;color:var(--mut);margin-top:4px;white-space:nowrap}
 .nfi .envh{color:#b45309;font-weight:700}.nfi .envp{color:#15803d;font-weight:700}
 .btn.warn{border-color:#f59e0b;color:#b45309}
+/* Escolha da grade */
+.grades{max-height:420px;overflow:auto;padding:10px 16px;display:flex;flex-direction:column;gap:6px}
+.gr{display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid var(--ln);border-radius:10px;cursor:pointer}
+.gr:hover{border-color:#86efac}.gr.on{border-color:var(--g);background:#f0fdf4;box-shadow:0 0 0 2px rgba(22,163,74,.15)}
+.gr kbd{min-width:22px;text-align:center}.gr .gn{flex:1;display:flex;flex-direction:column}.gr .gn b{font-size:15px;font-weight:700}.gr .gn span{font-size:12px;color:var(--mut)}
+.gr .gs{font-size:12px;font-weight:600;color:var(--gd)}.gr .gs.zero{color:#dc2626}
+.gtag{font-style:normal;font-size:11px;font-weight:700;color:var(--gd);background:#dcfce7;border-radius:5px;padding:1px 7px;margin-left:6px;vertical-align:middle}
