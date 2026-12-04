@@ -2,7 +2,7 @@
 // ║ customersAttachments.schema.js                                     ║
 // ║ DDL de public."customersAttachments". Idempotente.                 ║
 // ║ Arquivo no GCS: customers/{customer_id}/{uuid}.{ext}               ║
-// ║ Depende de: public.customers (FK) — rodar DEPOIS dela.             ║
+// ║ customer_id = public."customersConsart" (sem FK: Consart ERP).      ║
 // ╚════════════════════════════════════════════════════════════════════╝
 
 export async function ensureCustomersAttachmentsTable(client) {
@@ -24,11 +24,7 @@ export async function ensureCustomersAttachmentsTable(client) {
       deleted_at       TIMESTAMP,
       deleted_by       INTEGER,
 
-      CONSTRAINT "customersAttachments_customer_id_fkey"
-        FOREIGN KEY (customer_id)
-        REFERENCES public.customers (customer_id)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE,
+      -- Sem FK: na Consart ERP o cliente fica em public."customersConsart".
 
       CONSTRAINT "customersAttachments_category_check"
         CHECK (category IN ('documento', 'contrato', 'comprovante', 'outros')),
