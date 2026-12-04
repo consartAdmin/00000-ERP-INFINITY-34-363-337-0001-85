@@ -60,13 +60,75 @@ export async function listCatalog({ limit = 2000, offset = 0 } = {}) {
     `SELECT COUNT(*)::int AS total FROM public.products WHERE COALESCE(is_active, true) = true`,
   );
 
+  const grades = await loadGrades(rows.map((r) => r.product_code));
+
   return {
     items: rows.map((r) => ({
       ...r,
       unit: r.barcodes?.find((b) => b.standard)?.unit || r.barcodes?.[0]?.unit || 'UN',
+      grades: grades.get(String(r.product_code).trim()) || [],
     })),
     total: countRows[0]?.total ?? rows.length,
     limit: lim,
     offset: off,
   };
+}
+
+/*
+ * Grades ativas de cada produto (productsGrades → grades). O caixa pede a grade
+ * ao vender um produto que tem grade. Estoque da grade = saldo livre dos lotes
+ * dela (no modo simples não há estoque por grade: fica null).
+ */
+async function queryGrades(codes, withLots) {
+  const lots = withLots
+    ? `LEFT JOIN LATERAL (
+          SELECT SUM(GREATEST(l.qty_on_hand - l.qty_reserved, 0)) AS qty
+            FROM public."productsStockLots" l
+           WHERE l.product_grade_id = pg.product_grade_id
+             AND (to_jsonb(l)->>'blocked_at') IS NULL
+        ) lt ON true`
+    : 'LEFT JOIN LATERAL (SELECT NULL::numeric AS qty) lt ON true';
+  const { rows } = await pool.query(
+    `
+      SELECT TRIM(pg.product_id) AS product_code,
+             pg.product_grade_id,
+             pg.grade_id,
+             g.grade,
+             g.description,
+             lt.qty::float AS stock_qty
+        FROM public."productsGrades" pg
+        JOIN public.grades g ON g.grade_id = pg.grade_id
+        ${lots}
+       WHERE TRIM(pg.product_id) = ANY($1::text[])
+         AND COALESCE(pg.is_active, true) = true
+       ORDER BY pg.product_id, g.grade
+      `,
+    [codes],
+  );
+  return rows;
+}
+
+async function loadGrades(productCodes) {
+  const out = new Map();
+  const codes = [...new Set(productCodes.map((c) => String(c || '').trim()).filter(Boolean))];
+  if (!codes.length) return out;
+
+  try {
+    const rows = await queryGrades(codes, true).catch(() => queryGrades(codes, false));
+    for (const r of rows) {
+      const list = out.get(r.product_code) || [];
+      list.push({
+        product_grade_id: r.product_grade_id,
+        grade_id: r.grade_id,
+        grade: r.grade,
+        description: r.description,
+        stock_qty: r.stock_qty,
+      });
+      out.set(r.product_code, list);
+    }
+  } catch (error) {
+    // Banco sem tabelas de grade/lote: o caixa vende sem pedir grade
+    console.warn('[pdvStarterCatalog] Grades não carregadas:', error.message);
+  }
+  return out;
 }
