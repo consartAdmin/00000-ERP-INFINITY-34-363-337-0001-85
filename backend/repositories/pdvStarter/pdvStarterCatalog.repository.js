@@ -90,18 +90,23 @@ async function queryGrades(codes, withLots) {
     : 'LEFT JOIN LATERAL (SELECT NULL::numeric AS qty) lt ON true';
   const { rows } = await pool.query(
     `
-      SELECT TRIM(pg.product_id) AS product_code,
+      SELECT TRIM(p.product_code) AS product_code,
              pg.product_grade_id,
              pg.grade_id,
              g.grade,
              g.description,
              lt.qty::float AS stock_qty
-        FROM public."productsGrades" pg
+        FROM public.products p
+        -- productsGrades.product_id guarda o id interno do produto (products.product_id);
+        -- registros antigos podem ter o SKU. Aceita os dois, como o getBySku das grades.
+        JOIN public."productsGrades" pg
+          ON TRIM(pg.product_id) = TRIM(p.product_id::text)
+          OR TRIM(pg.product_id) = TRIM(p.product_code)
         JOIN public.grades g ON g.grade_id = pg.grade_id
         ${lots}
-       WHERE TRIM(pg.product_id) = ANY($1::text[])
+       WHERE TRIM(p.product_code) = ANY($1::text[])
          AND COALESCE(pg.is_active, true) = true
-       ORDER BY pg.product_id, g.grade
+       ORDER BY p.product_code, g.grade, pg.product_grade_id
       `,
     [codes],
   );
@@ -117,6 +122,7 @@ async function loadGrades(productCodes) {
     const rows = await queryGrades(codes, true).catch(() => queryGrades(codes, false));
     for (const r of rows) {
       const list = out.get(r.product_code) || [];
+      if (list.some((g) => g.grade_id === r.grade_id)) continue; // mesma grade gravada pelo id e pelo SKU
       list.push({
         product_grade_id: r.product_grade_id,
         grade_id: r.grade_id,
