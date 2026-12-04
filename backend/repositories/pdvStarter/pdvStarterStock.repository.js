@@ -30,8 +30,9 @@ async function currentQty(client, productStockId) {
  * CHECK qty_on_hand >= 0): a venda fica com stock_status = 'PARCIAL' e a
  * quantidade sem lote em stock_details, para conferência no ERP.
  */
-async function consumeFromLots(client, productStockId, qty, options) {
-  const lots = await productsStockManager.listLotsFefo(productStockId, null, options);
+async function consumeFromLots(client, productStockId, qty, options, productGradeId = null) {
+  // Com grade: só os lotes da grade escolhida no caixa
+  const lots = await productsStockManager.listLotsFefo(productStockId, productGradeId || null, options);
   const used = [];
   let remaining = qty;
 
@@ -62,7 +63,11 @@ async function recordMovement(client, { sale, item, quantity, previous, next, lo
       item.unit || 'UN',
       lotCode,
       `Venda PDV ${sale.terminal || ''} nº ${sale.sale_id}`.trim(),
-      JSON.stringify({ source: 'pdvStarter', pdv_uuid: sale.pdv_uuid, session_id: sale.session_id, user_name: sale.operator_name || null }),
+      JSON.stringify({
+        source: 'pdvStarter', pdv_uuid: sale.pdv_uuid, session_id: sale.session_id, user_name: sale.operator_name || null,
+        ...(item.grade_id ? { grade_id: item.grade_id } : {}),
+        ...(item.product_grade_id ? { product_grade_id: item.product_grade_id } : {}),
+      }),
     ],
   );
 }
@@ -97,7 +102,7 @@ export async function debitSaleStock(client, sale, items) {
       continue;
     }
 
-    const { used, missing } = await consumeFromLots(client, stock.product_stock_id, item.quantity, options);
+    const { used, missing } = await consumeFromLots(client, stock.product_stock_id, item.quantity, options, item.product_grade_id);
     const next = await currentQty(client, stock.product_stock_id);
     const consumed = Math.round((item.quantity - missing) * 1000) / 1000;
     if (consumed > 0) {
@@ -114,6 +119,7 @@ export async function debitSaleStock(client, sale, items) {
       product_code: item.product_code,
       status: missing > 0 ? 'SEM_LOTE' : 'OK',
       mode: 'WITH_LOT',
+      ...(item.product_grade_id ? { product_grade_id: item.product_grade_id, grade: item.grade_name || null } : {}),
       lots: used,
       missing,
     });
@@ -124,7 +130,7 @@ export async function debitSaleStock(client, sale, items) {
 }
 
 /** Lote (e grade) que a venda usaria: 1º lote FEFO com saldo; sem saldo, o lote mais recente do produto. */
-async function suggestedLot(client, productStockId) {
+async function suggestedLot(client, productStockId, productGradeId = null) {
   try {
     await client.query('SAVEPOINT pdv_homolog_lot');
     const { rows } = await client.query(
@@ -132,9 +138,10 @@ async function suggestedLot(client, productStockId) {
          FROM public."productsStockLots" l
          LEFT JOIN public."productsGrades" pg ON pg.product_grade_id = l.product_grade_id
         WHERE l.product_stock_id = $1 AND (to_jsonb(l)->>'blocked_at') IS NULL
+          AND ($2::integer IS NULL OR l.product_grade_id = $2::integer)
         ORDER BY ((l.qty_on_hand - l.qty_reserved) > 0) DESC, l.expires_at NULLS LAST, l.lot_id DESC
         LIMIT 1`,
-      [productStockId],
+      [productStockId, productGradeId || null],
     );
     await client.query('RELEASE SAVEPOINT pdv_homolog_lot');
     return rows[0] || null;
@@ -157,7 +164,7 @@ export async function recordHomologationMovements(client, sale, items) {
       await client.query('SAVEPOINT pdv_homolog_mov');
       const stock = await loadStockRow(client, saleItem.product_code);
       const qty = stock?.product_stock_id ? await currentQty(client, stock.product_stock_id) : null;
-      const lot = stock?.product_stock_id ? await suggestedLot(client, stock.product_stock_id) : null;
+      const lot = stock?.product_stock_id ? await suggestedLot(client, stock.product_stock_id, saleItem.product_grade_id) : null;
       await client.query(
         `INSERT INTO public."productMovements" (
            product_code, movement_type, origin_module, origin_table, origin_id,
@@ -173,7 +180,8 @@ export async function recordHomologationMovements(client, sale, items) {
           `HOMOLOGAÇÃO: venda PDV ${sale.terminal || ''} nº ${sale.sale_id} (sem baixa de estoque)`.replace(/\s+/g, ' '),
           JSON.stringify({
             source: 'pdvStarter', homologation: true, pdv_uuid: sale.pdv_uuid, session_id: sale.session_id,
-            user_name: sale.operator_name || null, ...(lot?.grade_id ? { grade_id: lot.grade_id } : {}),
+            user_name: sale.operator_name || null,
+            ...(saleItem.grade_id || lot?.grade_id ? { grade_id: saleItem.grade_id || lot.grade_id } : {}),
           }),
         ],
       );

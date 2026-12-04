@@ -22,7 +22,7 @@ const RECEIPT_CSS = `
 
 function buildReceiptHtml(sale, config, nfceEnabled = false) {
   const lines = sale.items.map((it, i) => `
-    <tr><td colspan="3">${String(i + 1).padStart(3, '0')} ${receiptEsc(it.product_code)} ${receiptEsc(it.description)}</td></tr>
+    <tr><td colspan="3">${String(i + 1).padStart(3, '0')} ${receiptEsc(it.product_code)} ${receiptEsc(it.description)}${it.grade_name ? ` - ${receiptEsc(it.grade_name)}` : ''}</td></tr>
     <tr><td>${receiptMoney(it.quantity)} ${receiptEsc(it.unit)} x ${receiptMoney(it.unit_price)}</td>
         <td class="r">${it.discount ? '-' + receiptMoney(it.discount) : ''}</td>
         <td class="r">${receiptMoney(it.quantity * it.unit_price - (it.discount || 0))}</td></tr>`).join('');
@@ -66,7 +66,7 @@ function formatDoc(doc) {
 function buildDanfceHtml(sale, nfce, issuer, config) {
   const homolog = nfce.environment !== 'producao';
   const items = sale.items.map((it, i) => `
-    <tr><td colspan="4">${String(i + 1).padStart(3, '0')} ${receiptEsc(it.product_code)} ${receiptEsc(it.description)}</td></tr>
+    <tr><td colspan="4">${String(i + 1).padStart(3, '0')} ${receiptEsc(it.product_code)} ${receiptEsc(it.description)}${it.grade_name ? ` - ${receiptEsc(it.grade_name)}` : ''}</td></tr>
     <tr><td></td><td>${receiptMoney(it.quantity)} ${receiptEsc(it.unit)} x ${receiptMoney(it.unit_price)}</td><td class="r">${it.discount ? '-' + receiptMoney(it.discount) : ''}</td>
         <td class="r">${receiptMoney(it.quantity * it.unit_price - (it.discount || 0))}</td></tr>`).join('');
   const qty = sale.items.length;
