@@ -132,17 +132,21 @@ function cartTotals() {
   return { subtotal, itemDiscounts, discountTotal, total: round2(subtotal - discountTotal), units };
 }
 
-function addToCart(product, { quantity = 1, unit, factor = 1, barcode = null, grade } = {}) {
+function addToCart(product, { quantity = 1, unit, factor = 1, barcode = null, grade, unitChosen = false } = {}) {
   if (!product) return;
+  // Digitou o código (sem código de barras): com mais de uma unidade em productsBarCode, o operador escolhe.
+  // Pelo código de barras a unidade já vem dele.
+  const units = productUnits(product);
+  if (!barcode && !unit && !unitChosen && units.length > 1) return showUnitPicker(product, { quantity, grade });
   // Produto com grade (cor, tamanho…): o operador escolhe a grade antes de entrar no carrinho
   const grades = Array.isArray(product.grades) ? product.grades : [];
-  if (grades.length && !grade) return showGradePicker(product, { quantity, unit, factor, barcode });
+  if (grades.length && !grade) return showGradePicker(product, { quantity, unit, factor, barcode, unitChosen: true });
 
   const u = unit || product.unit || 'UN';
   const price = round2(Number(product.sale_price || 0) * factor);
   const gradeId = grade?.product_grade_id || null;
   const existing = state.cart.findIndex((it) => it.product_code === product.product_code && it.unit === u
-    && (it.product_grade_id || null) === gradeId && !it.discount);
+    && Number(it.unit_factor || 1) === Number(factor || 1) && (it.product_grade_id || null) === gradeId && !it.discount);
   if (existing >= 0) {
     state.cart[existing].quantity = Math.round((state.cart[existing].quantity + quantity) * 1000) / 1000;
     state.selected = existing;
@@ -168,44 +172,88 @@ function addToCart(product, { quantity = 1, unit, factor = 1, barcode = null, gr
 
 const gradeLabel = (g) => String(g?.grade || g?.description || '').trim();
 
-/* Escolha da grade: clique, número (1–9) ou setas + Enter. */
-function showGradePicker(product, opts) {
-  const grades = product.grades;
-  let index = 0;
-  const hasStock = grades.some((g) => g.stock_qty != null);
-  openModal(`${modalHead('Escolha a grade', `${esc(product.description)} · Cód. ${esc(product.product_code)}${opts.quantity !== 1 ? ` · Qtd ${num(opts.quantity)}` : ''}`)}
-    <div class="grades" id="grades">${grades.map((g, i) => {
-      const sub = g.description && g.description !== g.grade ? g.description : '';
-      const stock = g.stock_qty == null ? '' : `<span class="gs ${Number(g.stock_qty) > 0 ? '' : 'zero'}">Estoque ${num(g.stock_qty)}</span>`;
-      return `<div class="gr ${i === 0 ? 'on' : ''}" data-grade="${i}">${i < 9 ? `<kbd>${i + 1}</kbd>` : '<kbd></kbd>'}
-        <div class="gn"><b>${esc(g.grade || g.description)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>${stock}</div>`;
-    }).join('')}</div>
-    <div class="mf"><div class="btn" data-close>Cancelar <kbd>Esc</kbd></div><div class="sp"></div>
-      <span class="mut">${hasStock ? 'Estoque livre nos lotes da grade · ' : ''}${money(Number(product.sale_price || 0) * (opts.factor || 1))}</span>
-      <div class="btn pri big" id="gok">Adicionar <kbd>Enter</kbd></div></div>`, { width: 560 });
+/* Unidades do produto em productsBarCode (uma por unidade + fator), padrão primeiro. */
+function productUnits(product) {
+  const seen = new Map();
+  for (const b of product?.barcodes || []) {
+    const unit = String(b.unit || 'UN').toUpperCase();
+    const factor = Number(b.factor) > 0 ? Number(b.factor) : 1;
+    const key = `${unit}|${factor}`;
+    if (!seen.has(key)) seen.set(key, { unit, factor, barcode: b.barcode, standard: Boolean(b.standard) });
+    else if (b.standard) seen.get(key).standard = true;
+  }
+  return [...seen.values()].sort((x, y) => (y.standard - x.standard) || (x.factor - y.factor));
+}
 
-  const box = $('#grades');
+/*
+ * Modal de escolha (unidade ou grade): clique, número 1–9 ou setas + Enter.
+ * options: [{ title, sub, right, rightCls }]
+ */
+function choiceModal({ title, sub, options, footer = '', okLabel = 'Adicionar', start = 0, onPick }) {
+  let index = Math.max(0, Math.min(options.length - 1, start));
+  openModal(`${modalHead(title, sub)}
+    <div class="grades" id="choices">${options.map((o, i) => `<div class="gr ${i === index ? 'on' : ''}" data-choice="${i}">${i < 9 ? `<kbd>${i + 1}</kbd>` : '<kbd></kbd>'}
+        <div class="gn"><b>${esc(o.title)}</b>${o.sub ? `<span>${esc(o.sub)}</span>` : ''}</div>${o.right ? `<span class="gs ${o.rightCls || ''}">${esc(o.right)}</span>` : ''}</div>`).join('')}</div>
+    <div class="mf"><div class="btn" data-close>Cancelar <kbd>Esc</kbd></div><div class="sp"></div>
+      ${footer ? `<span class="mut">${footer}</span>` : ''}
+      <div class="btn pri big" id="chok">${okLabel} <kbd>Enter</kbd></div></div>`, { width: 560 });
+
+  const box = $('#choices');
   const pick = (i) => {
-    const g = grades[i];
-    if (!g) return;
+    if (!options[i]) return;
+    document.removeEventListener('keydown', onKey, true);
     $('#modal').innerHTML = '';
-    addToCart(product, { ...opts, grade: g });
-    focusSearch();
+    onPick(i);
+    if (!$('#modal').innerHTML) focusSearch();
   };
   const mark = (i) => {
-    index = (i + grades.length) % grades.length;
+    index = (i + options.length) % options.length;
     box.querySelectorAll('.gr').forEach((el, k) => el.classList.toggle('on', k === index));
     box.querySelector('.gr.on')?.scrollIntoView({ block: 'nearest' });
   };
-  box.querySelectorAll('[data-grade]').forEach((el) => el.addEventListener('click', () => pick(Number(el.dataset.grade))));
-  $('#gok').addEventListener('click', () => pick(index));
-  const onKey = (e) => {
-    if (!document.getElementById('grades')) return document.removeEventListener('keydown', onKey, true);
+  box.querySelectorAll('[data-choice]').forEach((el) => el.addEventListener('click', () => pick(Number(el.dataset.choice))));
+  $('#chok').addEventListener('click', () => pick(index));
+  function onKey(e) {
+    if (!box.isConnected) return document.removeEventListener('keydown', onKey, true);
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); mark(index + (e.key === 'ArrowDown' ? 1 : -1)); }
-    else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); document.removeEventListener('keydown', onKey, true); pick(index); }
-    else if (/^[1-9]$/.test(e.key) && grades[Number(e.key) - 1]) { e.preventDefault(); e.stopPropagation(); document.removeEventListener('keydown', onKey, true); pick(Number(e.key) - 1); }
-  };
+    else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); pick(index); }
+    else if (/^[1-9]$/.test(e.key) && options[Number(e.key) - 1]) { e.preventDefault(); e.stopPropagation(); pick(Number(e.key) - 1); }
+  }
   document.addEventListener('keydown', onKey, true);
+}
+
+function showUnitPicker(product, opts) {
+  const units = productUnits(product);
+  const base = Number(product.sale_price || 0);
+  choiceModal({
+    title: 'Escolha a unidade',
+    sub: `${esc(product.description)} · Cód. ${esc(product.product_code)}${opts.quantity !== 1 ? ` · Qtd ${num(opts.quantity)}` : ''}`,
+    options: units.map((u) => ({
+      title: u.factor > 1 ? `${u.unit} c/ ${num(u.factor)}` : u.unit,
+      sub: [u.standard ? 'Unidade padrão' : '', u.barcode ? `EAN ${u.barcode}` : ''].filter(Boolean).join(' · '),
+      right: money(base * u.factor),
+    })),
+    footer: 'Unidades do cadastro de códigos de barras',
+    onPick: (i) => addToCart(product, { ...opts, unit: units[i].unit, factor: units[i].factor, barcode: units[i].barcode || null, unitChosen: true }),
+  });
+}
+
+function showGradePicker(product, opts) {
+  const grades = product.grades;
+  const hasStock = grades.some((g) => g.stock_qty != null);
+  const unitInfo = (opts.factor || 1) > 1 ? ` · ${esc(opts.unit)} c/ ${num(opts.factor)}` : '';
+  choiceModal({
+    title: 'Escolha a grade',
+    sub: `${esc(product.description)} · Cód. ${esc(product.product_code)}${unitInfo}${opts.quantity !== 1 ? ` · Qtd ${num(opts.quantity)}` : ''}`,
+    options: grades.map((g) => ({
+      title: g.grade || g.description,
+      sub: g.description && g.description !== g.grade ? g.description : '',
+      right: g.stock_qty == null ? '' : `Estoque ${num(g.stock_qty)}`,
+      rightCls: g.stock_qty != null && !(Number(g.stock_qty) > 0) ? 'zero' : '',
+    })),
+    footer: `${hasStock ? 'Estoque livre nos lotes da grade · ' : ''}${money(Number(product.sale_price || 0) * (opts.factor || 1))}`,
+    onPick: (i) => addToCart(product, { ...opts, grade: grades[i] }),
+  });
 }
 
 function handleScan(raw) {
