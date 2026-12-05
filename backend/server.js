@@ -306,6 +306,9 @@ app.use(logisticaDemoProxy());
 app.use(logisticaDemoProxy(process.env.PRODNEX_URL, "/prodnex"));
 // /consart → CONSART ERP (backend-consart/, banco próprio; CONSART_URL vazio = desligado)
 app.use(logisticaDemoProxy(process.env.CONSART_URL, "/consart"));
+// /sodiminas → cliente 00002 Sodiminas (Cloud Run erp-infinity-00002, APP_BASE_PATH=/sodiminas;
+// SODIMINAS_URL vazio = desligado)
+app.use(logisticaDemoProxy(process.env.SODIMINAS_URL, "/sodiminas"));
 
 /* ╔══════════════════════════════════════════════════════════╗
    ║ Middlewares globais                                      ║
