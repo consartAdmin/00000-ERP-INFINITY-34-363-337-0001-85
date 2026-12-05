@@ -307,6 +307,12 @@ app.use(logisticaDemoProxy(process.env.PRODNEX_URL, "/prodnex"));
 // /consart → CONSART ERP (backend-consart/, banco próprio; CONSART_URL vazio = desligado)
 app.use(logisticaDemoProxy(process.env.CONSART_URL, "/consart"));
 
+// Caminho base (APP_BASE_PATH=/bh3supplys → erp.consart.com.br/bh3supplys, via ERP-CONSART-GATEWAY):
+// tira o prefixo e reescreve links. Fica depois dos encaminhamentos acima, para /prodnex,
+// /consart e /logistica-demo continuarem iguais. Vazio = atende na raiz, como sempre.
+import basePath from "./middleware/basePath.js";
+app.use(basePath());
+
 /* ╔══════════════════════════════════════════════════════════╗
    ║ Middlewares globais                                      ║
    ╚══════════════════════════════════════════════════════════╝ */
