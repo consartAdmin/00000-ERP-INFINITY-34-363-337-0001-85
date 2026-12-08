@@ -1,7 +1,7 @@
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ whatsappMessages.repository.js — histórico de mensagens do WhatsApp  ║
 // ║ Tabela: public."whatsappMessages" (criada sob demanda)               ║
-// ║ SQL de referência: docs/database/whatsappMessages/                   ║
+// ║ Estrutura descrita em docs/modules/whatsapp/README.md                ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import pool from '../../config/db.js';
