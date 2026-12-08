@@ -1,0 +1,282 @@
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║ budgetsWhatsappController.js — Enviar orçamento (PDF) por WhatsApp   ║
+// ║ CONSART ERP | ESM                                                    ║
+// ║ - GET  /api/budgets/:id/whatsapp-defaults → telefone, prévia, status ║
+// ║ - POST /api/budgets/:id/send-whatsapp     → envia o PDF              ║
+// ║ - PDF = o mesmo do "Baixar PDF" (buildBudgetPdfAttachment)           ║
+// ║ - mode "template" (padrão): modelo aprovado na Meta com cabeçalho de ║
+// ║   documento; funciona a qualquer momento.                            ║
+// ║ - mode "document": PDF com legenda livre; a Meta só entrega se o     ║
+// ║   cliente falou com o número nas últimas 24h.                        ║
+// ║ - Cada envio fica registrado em public."whatsappMessages".           ║
+// ║ Docs: docs/modules/whatsapp/README.md                                ║
+// ╚══════════════════════════════════════════════════════════════════════╝
+
+import pool from '../config/db.js';
+import enterpriseApi from '../repositories/enterprise/enterprise.index.js';
+import { buildBudgetPdfAttachment } from './budgetsController.js';
+import {
+  getWhatsAppConfig,
+  normalizePhone,
+  uploadMedia,
+  sendTemplate,
+  sendDocument,
+  WhatsAppApiError,
+} from '../services/whatsapp/whatsappCloudClient.js';
+import { insertMessage, listByBudget } from '../repositories/whatsappMessages/whatsappMessages.repository.js';
+
+const MAX_CAPTION = 1024;
+
+function safe(value) {
+  return String(value ?? '').trim();
+}
+
+function parseBudgetId(req) {
+  const id = Number(req.params.id);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function getUserId(req) {
+  const id = Number(req.user?.user_id ?? req.user?.id);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function fmtMoney(value) {
+  const n = Number(value);
+  return (Number.isFinite(n) ? n : 0).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  });
+}
+
+export function getBudgetTemplateConfig(env = process.env) {
+  return {
+    name: safe(env.WHATSAPP_BUDGET_TEMPLATE) || 'orcamento_enviado',
+    language: safe(env.WHATSAPP_TEMPLATE_LANG) || 'pt_BR',
+  };
+}
+
+async function loadBudgetWhatsappInfo(budgetId) {
+  const { rows } = await pool.query(
+    `
+      SELECT
+        b.budget_id,
+        b.customer_id,
+        b.customer_name,
+        b.total_amount,
+        COALESCE(
+          NULLIF(TRIM(c.mobile_number), ''),
+          NULLIF(TRIM(b.customer_phone), ''),
+          NULLIF(TRIM(c.phone_number), '')
+        ) AS default_phone
+      FROM public.budgets b
+      LEFT JOIN public.customers c
+        ON c.customer_id = b.customer_id
+      WHERE b.budget_id = $1
+      LIMIT 1
+    `,
+    [budgetId],
+  );
+
+  return rows[0] || null;
+}
+
+async function companyName() {
+  try {
+    const enterprise = await enterpriseApi.findActive();
+    return safe(enterprise?.trade_name || enterprise?.corporate_name);
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Variáveis do modelo, na ordem do texto aprovado na Meta:
+ * {{1}} cliente, {{2}} nº do orçamento, {{3}} valor, {{4}} empresa
+ */
+export function buildTemplateParams(info, company) {
+  return [
+    safe(info.customer_name) || 'cliente',
+    String(info.budget_id),
+    fmtMoney(info.total_amount),
+    company || 'nossa equipe',
+  ];
+}
+
+export function buildTemplatePreview(params) {
+  const [customer, number, total, company] = params;
+  return [
+    `Olá, ${customer}! Segue o orçamento nº ${number}, no valor de ${total}, enviado por ${company}.`,
+    'Se tiver qualquer dúvida, é só responder esta mensagem.',
+  ].join(' ');
+}
+
+function buildDefaultCaption(info, company) {
+  const customer = safe(info.customer_name) || 'cliente';
+  return [
+    `Olá, ${customer}!`,
+    `Segue o orçamento nº ${info.budget_id}, no valor de ${fmtMoney(info.total_amount)}.`,
+    'Ficamos à disposição para qualquer dúvida.',
+    company ? `\n${company}` : '',
+  ].join('\n').trim();
+}
+
+export async function getBudgetWhatsappDefaults(req, res) {
+  try {
+    const budgetId = parseBudgetId(req);
+    if (!budgetId) {
+      return res.status(400).json({ ok: false, error: 'Orçamento inválido.' });
+    }
+
+    const info = await loadBudgetWhatsappInfo(budgetId);
+    if (!info) {
+      return res.status(404).json({ ok: false, error: 'Orçamento não encontrado.' });
+    }
+
+    const company = await companyName();
+    const template = getBudgetTemplateConfig();
+    const params = buildTemplateParams(info, company);
+
+    let history = [];
+    try {
+      history = await listByBudget(budgetId, 5);
+    } catch (error) {
+      console.warn('[budgetsWhatsapp] histórico indisponível:', error?.message || error);
+    }
+
+    return res.json({
+      ok: true,
+      configured: getWhatsAppConfig().configured,
+      budget_id: info.budget_id,
+      customer_name: info.customer_name || '',
+      phone: info.default_phone || '',
+      template: template.name,
+      template_preview: buildTemplatePreview(params),
+      caption: buildDefaultCaption(info, company),
+      history,
+    });
+  } catch (error) {
+    console.error('[budgetsWhatsappController.getBudgetWhatsappDefaults] erro:', error);
+    return res.status(500).json({
+      ok: false,
+      error: 'Erro ao carregar os dados do WhatsApp.',
+      details: error?.message || String(error),
+    });
+  }
+}
+
+export async function sendBudgetWhatsapp(req, res) {
+  const budgetId = parseBudgetId(req);
+  if (!budgetId) {
+    return res.status(400).json({ ok: false, error: 'Orçamento inválido.' });
+  }
+
+  const config = getWhatsAppConfig();
+  if (!config.configured) {
+    return res.status(400).json({
+      ok: false,
+      error: 'WhatsApp ainda não configurado neste ERP (WHATSAPP_TOKEN e WHATSAPP_PHONE_NUMBER_ID).',
+    });
+  }
+
+  let info;
+  try {
+    info = await loadBudgetWhatsappInfo(budgetId);
+  } catch (error) {
+    console.error('[budgetsWhatsappController.sendBudgetWhatsapp] load:', error);
+    return res.status(500).json({ ok: false, error: 'Erro ao carregar o orçamento.' });
+  }
+  if (!info) {
+    return res.status(404).json({ ok: false, error: 'Orçamento não encontrado.' });
+  }
+
+  const to = normalizePhone(req.body?.to ?? info.default_phone);
+  if (!to) {
+    return res.status(400).json({
+      ok: false,
+      error: 'Informe um celular válido, com DDD (ex.: 31 99999-9999).',
+    });
+  }
+
+  const mode = req.body?.mode === 'document' ? 'document' : 'template';
+  const userId = getUserId(req);
+  const company = await companyName();
+  const template = getBudgetTemplateConfig();
+  const params = buildTemplateParams(info, company);
+  const caption = safe(req.body?.caption).slice(0, MAX_CAPTION) || buildDefaultCaption(info, company);
+
+  const logBase = {
+    phone_number_id: config.phoneNumberId,
+    to_phone: to,
+    message_type: mode,
+    template_name: mode === 'template' ? template.name : null,
+    body: mode === 'template' ? buildTemplatePreview(params) : caption,
+    customer_id: info.customer_id,
+    budget_id: budgetId,
+    user_id: userId,
+  };
+
+  try {
+    const pdf = await buildBudgetPdfAttachment(budgetId);
+    if (!pdf?.content?.length) {
+      return res.status(500).json({ ok: false, error: 'Não foi possível gerar o PDF do orçamento.' });
+    }
+    logBase.media_filename = pdf.filename;
+
+    const mediaId = await uploadMedia(
+      { buffer: pdf.content, filename: pdf.filename, mimeType: 'application/pdf' },
+      { config },
+    );
+
+    const result = mode === 'template'
+      ? await sendTemplate(
+        {
+          to,
+          templateName: template.name,
+          language: template.language,
+          mediaId,
+          filename: pdf.filename,
+          bodyParams: params,
+        },
+        { config },
+      )
+      : await sendDocument({ to, mediaId, filename: pdf.filename, caption }, { config });
+
+    await insertMessage({ ...logBase, wa_message_id: result.messageId, status: 'sent' })
+      .catch((error) => console.error('[budgetsWhatsapp] falha ao registrar envio:', error));
+
+    console.log('[budgets][send-whatsapp]', { budget_id: budgetId, to, mode, user_id: userId });
+
+    return res.json({
+      ok: true,
+      message: 'Orçamento enviado pelo WhatsApp.',
+      budget_id: budgetId,
+      to,
+      mode,
+      messageId: result.messageId,
+    });
+  } catch (error) {
+    const message = error?.message || String(error);
+    console.error('[budgetsWhatsappController.sendBudgetWhatsapp] erro:', message, error?.details || '');
+
+    await insertMessage({ ...logBase, status: 'failed', error_message: message })
+      .catch((logError) => console.error('[budgetsWhatsapp] falha ao registrar erro:', logError));
+
+    const isApi = error instanceof WhatsAppApiError;
+    return res.status(isApi ? 502 : 500).json({
+      ok: false,
+      error: isApi
+        ? 'O WhatsApp recusou o envio.'
+        : 'Erro ao enviar o orçamento pelo WhatsApp.',
+      details: message,
+      hint: isApi && /template|132001|132000/i.test(`${message} ${error.code}`)
+        ? `Confira se o modelo "${template.name}" (${template.language}) está aprovado no WhatsApp Manager.`
+        : undefined,
+    });
+  }
+}
+
+export default {
+  getBudgetWhatsappDefaults,
+  sendBudgetWhatsapp,
+};

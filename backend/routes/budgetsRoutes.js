@@ -30,6 +30,10 @@ import {
   getBudgetEmailDefaults,
   sendBudgetEmail,
 } from '../controllers/budgetsEmailController.js';
+import {
+  getBudgetWhatsappDefaults,
+  sendBudgetWhatsapp,
+} from '../controllers/budgetsWhatsappController.js';
 const router = Router();
 
 function setNoCache(res) {
@@ -70,6 +74,8 @@ router.get('/api/budgets/:id/pdf', requireAuth, noCache(getBudgetPdf));
 router.get('/api/budgets/:id/separation-pdf', requireAuth, noCache(getBudgetSeparationPdf));
 router.get('/api/budgets/:id/email-defaults', requireAuth, noCache(getBudgetEmailDefaults));
 router.post('/api/budgets/:id/send-email', requireAuth, noCache(sendBudgetEmail));
+router.get('/api/budgets/:id/whatsapp-defaults', requireAuth, noCache(getBudgetWhatsappDefaults));
+router.post('/api/budgets/:id/send-whatsapp', requireAuth, noCache(sendBudgetWhatsapp));
 
 router.get('/api/me/seller', requireAuth, getMySeller);
 router.post('/api/budgets/validate-stock-override', requireAuth, noCache(validateStockOverride));
