@@ -11,6 +11,7 @@ import { authHeaders, fetchSafe, handleAuthFail, toast } from './budgets.infra.j
 import { openEditor, closeEditor, activateTab } from './budgets.editor.js';
 import { openPdf, openSeparationPdf, transformToOrder, copyBudget } from './budgets.actions.js';
 import { openBudgetEmailModal } from './budgets.email.js';
+import { openBudgetWhatsappModal } from './budgets.whatsapp.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 
 import {
@@ -442,6 +443,23 @@ export function renderList() {
     aria-hidden="true"
   />
 </button>
+
+<button
+  type="button"
+  class="btn-icon-clean img-action"
+  data-act="whatsapp"
+  data-id="${escapeHtml(id)}"
+  data-status="${escapeHtml(status)}"
+  title="Enviar orçamento pelo WhatsApp"
+  aria-label="Enviar orçamento pelo WhatsApp"
+>
+  <img
+    src="/public/invoicesIssued/icons/whatsapp.svg"
+    alt=""
+    class="img-w-5 img-h-5"
+    aria-hidden="true"
+  />
+</button>
     </div>
   `;
     } else {
@@ -521,6 +539,23 @@ export function renderList() {
 >
   <img
     src="/public/invoicesIssued/icons/email.png"
+    alt=""
+    class="img-w-5 img-h-5"
+    aria-hidden="true"
+  />
+</button>
+
+<button
+  type="button"
+  class="btn-icon-clean img-action"
+  data-act="whatsapp"
+  data-id="${escapeHtml(id)}"
+  data-status="${escapeHtml(status)}"
+  title="Enviar orçamento pelo WhatsApp"
+  aria-label="Enviar orçamento pelo WhatsApp"
+>
+  <img
+    src="/public/invoicesIssued/icons/whatsapp.svg"
     alt=""
     class="img-w-5 img-h-5"
     aria-hidden="true"
@@ -684,6 +719,11 @@ async function onListAction(e) {
     // E-mail vale também para orçamento faturado/convertido
     if (act === 'email') {
       return await openBudgetEmailModal(id);
+    }
+
+    // WhatsApp também vale para orçamento faturado/convertido
+    if (act === 'whatsapp') {
+      return await openBudgetWhatsappModal(id);
     }
 
     // Separação vale também para orçamento faturado/convertido
