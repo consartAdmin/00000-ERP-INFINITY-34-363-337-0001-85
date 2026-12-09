@@ -39,6 +39,14 @@ export const promotionsApi = {
   update: (id, payload) => request(`${PROMO_API}/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   updateBatch: (ids, payload) => request(`${PROMO_API}/batch`, { method: 'PUT', body: JSON.stringify({ ids, ...payload }) }),
   end: (ids) => request(`${PROMO_API}/end`, { method: 'POST', body: JSON.stringify({ ids }) }),
+
+  // Campanhas
+  campaigns: (params) => request(`${PROMO_API}/campaigns?${qs(params)}`),
+  createCampaign: (payload) => request(`${PROMO_API}/campaigns`, { method: 'POST', body: JSON.stringify(payload) }),
+  updateCampaign: (id, payload) => request(`${PROMO_API}/campaigns/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  endCampaign: (id) => request(`${PROMO_API}/campaigns/${id}/end`, { method: 'POST', body: '{}' }),
+  reopenCampaign: (id) => request(`${PROMO_API}/campaigns/${id}/reopen`, { method: 'POST', body: '{}' }),
+  deleteCampaign: (id) => request(`${PROMO_API}/campaigns/${id}`, { method: 'DELETE' }),
 };
 
 // PDF / Excel da aba com os filtros da tela

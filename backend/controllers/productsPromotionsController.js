@@ -12,10 +12,16 @@
 // ║   PUT  /batch           alterar várias  { ids, ...campos }           ║
 // ║   PUT  /:id             alterar uma                                  ║
 // ║   POST /end             encerrar  { ids }                            ║
+// ║   GET  /campaigns       campanhas ?q&status&light=1                  ║
+// ║   POST /campaigns       criar  ·  PUT /campaigns/:id  alterar        ║
+// ║   POST /campaigns/:id/end  encerrar (e as promoções dela)            ║
+// ║   POST /campaigns/:id/reopen  reabrir · DELETE /campaigns/:id        ║
+// ║ Filtro campaign_id (número ou NONE) na lista, desempenho e export.   ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import promotionsRepo from '../repositories/productsPromotions/productsPromotions.repository.js';
 import insightsRepo from '../repositories/productsPromotions/productsPromotionsInsights.repository.js';
+import campaignsRepo from '../repositories/productsPromotions/productsPromotionsCampaigns.repository.js';
 
 function userId(req) {
   const id = Number(req.user?.user_id ?? req.user?.id ?? req.user?.usuario_id);
@@ -127,6 +133,63 @@ export async function end(req, res) {
 }
 
 // ----------------------------------------------------------------------
+// Campanhas
+// ----------------------------------------------------------------------
+
+export async function campaigns(req, res) {
+  try {
+    const query = req.query || {};
+    const light = query.light === '1' || query.light === 'true';
+    const out = await campaignsRepo.listCampaigns({ ...query, light });
+    return res.json({ ok: true, ...out });
+  } catch (err) {
+    return fail(res, err, 'campaigns');
+  }
+}
+
+export async function createCampaign(req, res) {
+  try {
+    const data = await campaignsRepo.createCampaign(req.body || {}, userId(req));
+    return res.status(201).json({ ok: true, data });
+  } catch (err) {
+    return fail(res, err, 'create-campaign');
+  }
+}
+
+export async function updateCampaign(req, res) {
+  try {
+    const out = await campaignsRepo.updateCampaign(req.params.id, req.body || {}, userId(req));
+    return res.json({ ok: true, data: out.campaign, promotions_updated: out.promotions_updated });
+  } catch (err) {
+    return fail(res, err, 'update-campaign');
+  }
+}
+
+export async function endCampaign(req, res) {
+  try {
+    return res.json({ ok: true, ...(await campaignsRepo.endCampaign(req.params.id, userId(req))) });
+  } catch (err) {
+    return fail(res, err, 'end-campaign');
+  }
+}
+
+export async function reopenCampaign(req, res) {
+  try {
+    return res.json({ ok: true, data: await campaignsRepo.reopenCampaign(req.params.id, userId(req)) });
+  } catch (err) {
+    return fail(res, err, 'reopen-campaign');
+  }
+}
+
+export async function deleteCampaign(req, res) {
+  try {
+    return res.json({ ok: true, ...(await campaignsRepo.deleteCampaign(req.params.id)) });
+  } catch (err) {
+    return fail(res, err, 'delete-campaign');
+  }
+}
+
+// ----------------------------------------------------------------------
 // Exportar PDF / Excel (mesmos filtros da tela)
 // ----------------------------------------------------------------------
 
@@ -167,6 +230,7 @@ async function buildListReport(query) {
       { key: 'product_code', label: 'SKU', w: 52, width: 12 },
       { key: 'description', label: 'Produto', width: 40 },
       { key: 'group_name', label: 'Grupo', w: 70, width: 18 },
+      { key: 'campaign_name', label: 'Campanha', w: 70, width: 18, format: (v) => v || '-' },
       { key: 'regular_price', label: 'Preço normal', w: 60, align: 'right', width: 14, format: brl },
       { key: 'promo_price', label: 'Preço promo', w: 60, align: 'right', bold: true, width: 14, format: brl },
       { key: 'discount_pct', label: 'Desc.', w: 38, align: 'right', width: 9, format: pct },
@@ -239,6 +303,7 @@ async function buildPerformanceReport(query) {
     columns: [
       { key: 'product_code', label: 'SKU', w: 52, width: 12 },
       { key: 'description', label: 'Produto', width: 40 },
+      { key: 'campaign_name', label: 'Campanha', w: 70, width: 18, format: (v) => v || '-' },
       { key: 'starts_at', label: 'Período', w: 104, align: 'center', width: 22, format: (v, r) => `${dateBR(v)} a ${dateBR(r.ends_at || r.win_end)}` },
       { key: 'per_day_before', label: 'Qtd/dia antes', w: 62, align: 'right', width: 14, format: qty },
       { key: 'per_day_promo', label: 'Qtd/dia promo', w: 62, align: 'right', width: 14, format: qty },
@@ -254,6 +319,45 @@ async function buildPerformanceReport(query) {
   };
 }
 
+const CAMPAIGN_STATUS_FILTER_LABEL = {
+  OPEN: 'Ativas e agendadas', ACTIVE: 'Ativas', ENDING: 'Terminando', SCHEDULED: 'Agendadas', ENDED: 'Encerradas', ALL: 'Todas',
+};
+
+async function buildCampaignsReport(query) {
+  const { data, summary } = await campaignsRepo.listCampaigns(query);
+  const discountText = (r) => {
+    if (!(r.discount_value > 0)) return '-';
+    return r.discount_type === 'FIXED' ? brl(r.discount_value) : pct(r.discount_value);
+  };
+  return {
+    slug: 'campanhas-promocao',
+    title: 'Campanhas de promoção',
+    subtitle: 'Período, produtos, vendido, lucro bruto e desconto concedido por campanha',
+    sheetName: 'Campanhas',
+    info: [['Situação', CAMPAIGN_STATUS_FILTER_LABEL[String(query.status || 'OPEN').toUpperCase()] || 'Ativas e agendadas']],
+    kpis: [
+      { label: 'Campanhas ativas', value: String(summary.active), hint: `${summary.scheduled} agendadas` },
+      { label: 'Faturado', value: brl(summary.sold_revenue), hint: `${summary.products_open} produtos em promoção` },
+      { label: 'Lucro bruto', value: brl(summary.gross_profit), hint: `Margem ${pct(summary.margin_pct)}` },
+      { label: 'Desconto concedido', value: brl(summary.discount_given), hint: 'Preço normal x vendido' },
+    ],
+    columns: [
+      { key: 'name', label: 'Campanha', width: 34, bold: true },
+      { key: 'starts_at', label: 'Período', w: 110, align: 'center', width: 24, format: (v, r) => `${dateBR(v)} a ${r.ends_at ? dateBR(r.ends_at) : 'sem data'}` },
+      { key: 'status', label: 'Situação', w: 60, align: 'center', width: 14, format: (v) => STATUS_LABEL[v] || v },
+      { key: 'discount_value', label: 'Desc. padr.', w: 60, align: 'right', width: 12, format: (v, r) => discountText(r) },
+      { key: 'products_open', label: 'Produtos', w: 56, align: 'right', width: 12, format: (v, r) => `${v} / ${r.products_total}` },
+      { key: 'sold_qty', label: 'Vendido', w: 50, align: 'right', width: 11, format: qty },
+      { key: 'sold_revenue', label: 'Faturado', w: 64, align: 'right', width: 14, format: brl },
+      { key: 'discount_given', label: 'Desconto', w: 60, align: 'right', width: 14, format: brl },
+      { key: 'gross_profit', label: 'Lucro bruto', w: 62, align: 'right', width: 14, format: brl },
+      { key: 'margin_pct', label: 'Margem', w: 44, align: 'right', width: 10, format: pct },
+    ],
+    rows: data,
+    emptyText: 'Nenhuma campanha encontrada com os filtros escolhidos.',
+  };
+}
+
 export async function exportReport(req, res) {
   try {
     const query = req.query || {};
@@ -263,10 +367,26 @@ export async function exportReport(req, res) {
       ? await buildSuggestionsReport(query)
       : tab === 'perf'
         ? await buildPerformanceReport(query)
-        : await buildListReport(query);
+        : tab === 'camp'
+          ? await buildCampaignsReport(query)
+          : await buildListReport(query);
 
     const term = String(query.q || '').trim();
     const info = [...report.info, ...(term ? [['Busca', term]] : [])];
+
+    // Filtro de campanha (lista e desempenho): título com o nome da campanha
+    const cid = String(query.campaign_id ?? '').trim().toUpperCase();
+    if ((tab === 'list' || tab === 'perf') && cid) {
+      if (cid === 'NONE') {
+        info.unshift(['Campanha', 'Sem campanha']);
+      } else {
+        const campaign = await campaignsRepo.getCampaign(cid);
+        if (campaign) {
+          info.unshift(['Campanha', `${campaign.name} (${dateBR(campaign.starts_at)} a ${campaign.ends_at ? dateBR(campaign.ends_at) : 'sem data'})`]);
+          report.title = `${report.title} · ${campaign.name}`;
+        }
+      }
+    }
     const today = new Date().toISOString().slice(0, 10);
 
     if (format === 'xlsx') {
@@ -316,4 +436,10 @@ export default {
   updateBatch,
   end,
   exportReport,
+  campaigns,
+  createCampaign,
+  updateCampaign,
+  endCampaign,
+  reopenCampaign,
+  deleteCampaign,
 };

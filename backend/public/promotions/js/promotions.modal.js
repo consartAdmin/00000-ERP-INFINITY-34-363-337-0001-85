@@ -4,6 +4,8 @@
 // ║   create  1 ou vários produtos (Nova promoção, Sugestões, Repetir)   ║
 // ║   edit    uma promoção (preço do item pode ser digitado)             ║
 // ║   batch   várias promoções com os mesmos campos                      ║
+// ║ Campo Campanha: escolher a campanha traz período e desconto padrão.  ║
+// ║ Modal Campanha: criar / alterar (openCampaignModal).                 ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 'use strict';
@@ -19,6 +21,7 @@ const $ = (sel) => document.querySelector(sel);
 
 const el = {
   title: $('#promoTitle'),
+  campaign: $('#promoCampaign'),
   type: $('#discountType'),
   value: $('#discountValue'),
   valueLabel: $('#discountValueLabel'),
@@ -37,7 +40,21 @@ const el = {
   setStaleDays: $('#setStaleDays'),
   setExpiringDays: $('#setExpiringDays'),
   btnSaveSettings: $('#btnSaveSettings'),
+  campTitle: $('#campaignTitle'),
+  campName: $('#campName'),
+  campStartsAt: $('#campStartsAt'),
+  campEndsAt: $('#campEndsAt'),
+  campType: $('#campDiscountType'),
+  campValue: $('#campDiscountValue'),
+  campValueLabel: $('#campDiscountValueLabel'),
+  campDescription: $('#campDescription'),
+  campApplyWrap: $('#campApplyWrap'),
+  campApplyDates: $('#campApplyDates'),
+  btnSaveCampaign: $('#btnSaveCampaign'),
 };
+
+// Campanha em edição (null = nova) e retorno depois de salvar
+const campaignForm = { current: null, onSaved: null };
 
 // mode, ids (promoções), items: [{ ...productsInfo, promo_price, overridden }]
 const modal = { mode: 'create', ids: [], items: [], onSaved: null };
@@ -132,6 +149,34 @@ async function loadItems(codes) {
   return (res.data || []).map((p) => ({ ...p, promo_price: null, overridden: false }));
 }
 
+function fillCampaignSelect(selected, mode) {
+  const current = selected === null || selected === undefined ? '' : String(selected);
+  const open = state.campaigns.filter((c) => c.status !== 'ENDED' || String(c.campaign_id) === current);
+  el.campaign.innerHTML = (mode === 'batch' ? '<option value="KEEP">Manter a campanha de cada uma</option>' : '')
+    + '<option value="">Sem campanha</option>'
+    + open.map((c) => `<option value="${c.campaign_id}">${esc(c.name)}${c.status === 'ENDED' ? ' (encerrada)' : ''}</option>`).join('');
+  el.campaign.value = mode === 'batch' && !current ? 'KEEP' : current;
+  if (el.campaign.value !== (mode === 'batch' && !current ? 'KEEP' : current)) el.campaign.value = '';
+}
+
+// Escolher a campanha traz o período e o desconto padrão dela
+function applyCampaignDefaults() {
+  const c = state.campaigns.find((x) => String(x.campaign_id) === el.campaign.value);
+  if (!c) return;
+  el.startsAt.value = c.starts_at && c.starts_at > todayIso() ? c.starts_at : todayIso();
+  el.endsAt.value = c.ends_at || '';
+  el.startsAt.dispatchEvent(new Event('change', { bubbles: true }));
+  el.endsAt.dispatchEvent(new Event('change', { bubbles: true }));
+  if (c.discount_value > 0) {
+    el.type.value = c.discount_type === 'FIXED' ? 'FIXED' : 'PERCENT';
+    el.value.value = formatInput(Number(c.discount_value)).replace(/,00$/, '');
+    modal.items.forEach((it) => { it.overridden = false; });
+    updateTypeLabel();
+  }
+  if (!el.reason.value) el.reason.value = 'CAMPAIGN';
+  renderItems();
+}
+
 function fillFields(f = {}) {
   el.type.value = f.discount_type === 'FIXED' ? 'FIXED' : 'PERCENT';
   el.value.value = f.discount_value ? formatInput(Number(f.discount_value)).replace(/,00$/, '') : '';
@@ -163,6 +208,8 @@ export async function openPromoModal({ mode = 'create', codes = [], ids = [], fi
   }
 
   fillFields(fields);
+  fillCampaignSelect(fields.campaign_id, mode);
+  if (mode === 'create' && fields.campaign_id && fields.useCampaignDefaults) applyCampaignDefaults();
   const n = modal.items.length;
   el.title.textContent = title || (mode === 'batch'
     ? `✏️ Alterar ${ids.length} ${ids.length === 1 ? 'promoção' : 'promoções'}`
@@ -186,6 +233,7 @@ function readFields() {
     ends_at: el.endsAt.value || null,
     reason: el.reason.value || null,
     notes: el.notes.value.trim() || null,
+    campaign_id: el.campaign.value || null,
   };
 }
 
@@ -276,6 +324,78 @@ export function openSettingsModal(onSaved) {
 }
 
 // ----------------------------------------------------------------------
+// Campanha (criar / alterar)
+// ----------------------------------------------------------------------
+
+function updateCampTypeLabel() {
+  el.campValueLabel.textContent = el.campType.value === 'FIXED' ? 'Preço fixo (R$) — opcional' : 'Desconto (%) — opcional';
+  el.campValue.placeholder = el.campType.value === 'FIXED' ? 'Ex.: 9,90' : 'Ex.: 20';
+}
+
+function setDate(input, value) {
+  input.value = value || '';
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+/**
+ * openCampaignModal({ campaign, onSaved })
+ * onSaved(campaign, { created }) — chamada depois de salvar
+ */
+export function openCampaignModal({ campaign = null, onSaved } = {}) {
+  campaignForm.current = campaign;
+  campaignForm.onSaved = onSaved;
+  el.campTitle.textContent = campaign ? `✏️ Alterar campanha — ${campaign.name}` : '🎯 Nova campanha';
+  el.campName.value = campaign?.name || '';
+  setDate(el.campStartsAt, campaign?.starts_at || todayIso());
+  setDate(el.campEndsAt, campaign ? (campaign.ends_at || '') : addDaysIso(todayIso(), 30));
+  el.campType.value = campaign?.discount_type === 'FIXED' ? 'FIXED' : 'PERCENT';
+  el.campValue.value = campaign?.discount_value > 0 ? formatInput(Number(campaign.discount_value)).replace(/,00$/, '') : '';
+  el.campDescription.value = campaign?.description || '';
+  el.campApplyWrap.hidden = !(campaign && campaign.products_open > 0);
+  el.campApplyDates.checked = true;
+  updateCampTypeLabel();
+  Modal.open('campaignModal', { focusSelector: '#campName' });
+}
+
+async function saveCampaign() {
+  const value = parseDecimal(el.campValue.value);
+  const payload = {
+    name: el.campName.value.trim(),
+    description: el.campDescription.value.trim() || null,
+    starts_at: el.campStartsAt.value,
+    ends_at: el.campEndsAt.value || null,
+    discount_type: el.campType.value,
+    discount_value: Number.isFinite(value) && value > 0 ? value : null,
+  };
+  if (!payload.name) {
+    showCenterModal({ variant: 'warning', title: 'Informe o nome', message: 'Dê um nome para a campanha, por exemplo "Black Friday 2026".' });
+    return;
+  }
+  const current = campaignForm.current;
+  el.btnSaveCampaign.disabled = true;
+  try {
+    let saved;
+    let extra = '';
+    if (current) {
+      const applyDates = !el.campApplyWrap.hidden && el.campApplyDates.checked;
+      const res = await promotionsApi.updateCampaign(current.campaign_id, { ...payload, apply_dates: applyDates });
+      saved = res.data;
+      if (applyDates && res.promotions_updated) {
+        extra = ` ${res.promotions_updated} ${res.promotions_updated === 1 ? 'promoção recebeu' : 'promoções receberam'} o novo período.`;
+      }
+    } else {
+      saved = (await promotionsApi.createCampaign(payload)).data;
+    }
+    Modal.close('campaignModal');
+    await campaignForm.onSaved?.(saved, { created: !current, message: extra });
+  } catch (err) {
+    showCenterModal({ variant: 'error', title: 'Não foi possível salvar', message: err.message });
+  } finally {
+    el.btnSaveCampaign.disabled = false;
+  }
+}
+
+// ----------------------------------------------------------------------
 // Eventos
 // ----------------------------------------------------------------------
 
@@ -283,6 +403,14 @@ export function setupModals() {
   Modal.setup();
   enhanceBrDateTime(el.startsAt);
   enhanceBrDateTime(el.endsAt);
+  enhanceBrDateTime(el.campStartsAt);
+  enhanceBrDateTime(el.campEndsAt);
+
+  el.campaign.addEventListener('change', () => {
+    if (modal.mode === 'create') applyCampaignDefaults();
+  });
+  el.campType.addEventListener('change', updateCampTypeLabel);
+  el.btnSaveCampaign.addEventListener('click', saveCampaign);
 
   el.type.addEventListener('change', () => {
     modal.items.forEach((it) => { it.overridden = false; });

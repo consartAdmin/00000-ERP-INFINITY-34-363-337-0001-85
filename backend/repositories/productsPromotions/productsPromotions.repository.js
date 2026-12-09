@@ -16,6 +16,7 @@ import pool from '../../config/db.js';
 import { VAREJO_PRICE_ID } from '../products/products.constants.js';
 import {
   DEFAULT_SETTINGS,
+  TB_CAMPAIGNS,
   TB_GROUPS,
   TB_PRICES,
   TB_PRODUCTS,
@@ -167,7 +168,7 @@ export async function syncPromotionalFlags(client = pool) {
 // Aba "Em promoção"
 // ----------------------------------------------------------------------
 
-export async function listPromotions({ q = '', group_id = null, status = 'OPEN' } = {}) {
+export async function listPromotions({ q = '', group_id = null, status = 'OPEN', campaign_id = null } = {}) {
   await ensurePromotionsSchema();
   const settings = await loadSettings();
   await syncPromotionalFlags();
@@ -186,6 +187,12 @@ export async function listPromotions({ q = '', group_id = null, status = 'OPEN' 
   if (Number.isInteger(gid) && gid > 0) {
     params.push(gid);
     where.push(`x.product_group_id = $${params.length}`);
+  }
+  const cid = String(campaign_id ?? '').trim().toUpperCase();
+  if (cid === 'NONE') where.push('x.campaign_id IS NULL');
+  else if (Number.isInteger(Number(cid)) && Number(cid) > 0) {
+    params.push(Number(cid));
+    where.push(`x.campaign_id = $${params.length}`);
   }
   if (st === 'OPEN') where.push(`x.status IN ('ACTIVE', 'ENDING', 'SCHEDULED', 'FLAGGED')`);
   else if (st !== 'ALL') where.push(`x.status = '${st}'`);
@@ -217,6 +224,7 @@ export async function listPromotions({ q = '', group_id = null, status = 'OPEN' 
         COALESCE(pr.regular_price, pp.sale_price) AS regular_price, pr.promo_price,
         pr.discount_type, pr.discount_value, pr.starts_at, pr.ends_at, pr.ended_at,
         pr.reason, pr.notes, pr.status, pr.created_at,
+        pr.campaign_id, cp.name AS campaign_name,
         CASE WHEN pr.ends_at IS NULL THEN NULL ELSE pr.ends_at - CURRENT_DATE END AS days_left,
         COALESCE(ps.stock_qty, 0) AS stock_qty,
         COALESCE(s.sold_qty, 0) AS sold_qty, COALESCE(s.sold_revenue, 0) AS sold_revenue
@@ -226,6 +234,7 @@ export async function listPromotions({ q = '', group_id = null, status = 'OPEN' 
       LEFT JOIN ${TB_STOCK} ps ON ps.product_stock_id = p.product_stock_id
       LEFT JOIN ${TB_PRICES} pp ON pp.product_code = p.product_code AND pp.price_id = ${VAREJO_PRICE_ID}
       LEFT JOIN sold s ON s.promotion_id = pr.promotion_id
+      LEFT JOIN ${TB_CAMPAIGNS} cp ON cp.campaign_id = pr.campaign_id
     ),
 
     -- Marcados como "Promocional" na Edição de Produtos sem promoção aberta
@@ -237,6 +246,7 @@ export async function listPromotions({ q = '', group_id = null, status = 'OPEN' 
         NULL::varchar AS discount_type, NULL::numeric AS discount_value,
         NULL::date AS starts_at, NULL::date AS ends_at, NULL::timestamp AS ended_at,
         NULL::varchar AS reason, NULL::text AS notes, 'FLAGGED' AS status, NULL::timestamp AS created_at,
+        NULL::bigint AS campaign_id, NULL::varchar AS campaign_name,
         NULL::int AS days_left,
         COALESCE(ps.stock_qty, 0) AS stock_qty, 0::numeric AS sold_qty, 0::numeric AS sold_revenue
       FROM ${TB_PRODUCTS} p
@@ -271,6 +281,7 @@ export async function listPromotions({ q = '', group_id = null, status = 'OPEN' 
     return {
       ...r,
       promotion_id: r.promotion_id === null ? null : Number(r.promotion_id),
+      campaign_id: r.campaign_id === null ? null : Number(r.campaign_id),
       starts_at: dateOnly(r.starts_at),
       ends_at: dateOnly(r.ends_at),
       regular_price: regular,
@@ -361,12 +372,30 @@ function readPromoFields(data = {}) {
   if (discount_type === 'PERCENT' && discount_value >= 100) throw badRequest('O desconto em % deve ser menor que 100.');
   if (ends_at && ends_at < starts_at) throw badRequest('A data de fim não pode ser antes do início.');
 
-  return { discount_type, discount_value, starts_at, ends_at, reason, notes };
+  // campaign_id: número = campanha, vazio = sem campanha, 'KEEP' = não mexe (alterar em lote)
+  const rawCampaign = String(data.campaign_id ?? '').trim().toUpperCase();
+  const campaign_id = rawCampaign === 'KEEP'
+    ? 'KEEP'
+    : (Number.isInteger(Number(rawCampaign)) && Number(rawCampaign) > 0 ? Number(rawCampaign) : null);
+
+  return { discount_type, discount_value, starts_at, ends_at, reason, notes, campaign_id };
+}
+
+async function checkCampaign(campaignId, client = pool) {
+  if (!campaignId || campaignId === 'KEEP') return;
+  const { rows } = await client.query(
+    `SELECT campaign_id, ended_at FROM ${TB_CAMPAIGNS} WHERE campaign_id = $1`,
+    [campaignId],
+  );
+  if (!rows.length) throw badRequest('Campanha não encontrada.');
+  if (rows[0].ended_at) throw badRequest('Esta campanha está encerrada. Escolha outra ou reabra a campanha.');
 }
 
 export async function createPromotions(data = {}, userId = null) {
   await ensurePromotionsSchema();
   const fields = readPromoFields(data);
+  if (fields.campaign_id === 'KEEP') fields.campaign_id = null;
+  await checkCampaign(fields.campaign_id);
 
   // items: [{ product_code, promo_price? }] — promo_price opcional por item
   const items = Array.isArray(data.items) && data.items.length
@@ -417,11 +446,11 @@ export async function createPromotions(data = {}, userId = null) {
       const { rows } = await client.query(
         `INSERT INTO ${TB_PROMOTIONS}
            (product_code, discount_type, discount_value, regular_price, promo_price,
-            starts_at, ends_at, reason, notes, user_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+            starts_at, ends_at, reason, notes, user_id, campaign_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          RETURNING promotion_id`,
         [r.product_code, r.discount_type, r.discount_value, r.regular_price, r.promo_price,
-          fields.starts_at, fields.ends_at, fields.reason, fields.notes, userId],
+          fields.starts_at, fields.ends_at, fields.reason, fields.notes, userId, fields.campaign_id],
       );
       created.push(Number(rows[0].promotion_id));
     }
@@ -442,6 +471,8 @@ export async function updatePromotions(ids = [], data = {}, userId = null) {
   const list = cleanIds(ids);
   if (!list.length) throw badRequest('Escolha pelo menos uma promoção.');
   const fields = readPromoFields(data);
+  await checkCampaign(fields.campaign_id);
+  const keepCampaign = fields.campaign_id === 'KEEP';
   const override = toNum(data.promo_price, NaN);
   const single = list.length === 1 && Number.isFinite(override) && override > 0;
 
@@ -468,10 +499,12 @@ export async function updatePromotions(ids = [], data = {}, userId = null) {
       await client.query(
         `UPDATE ${TB_PROMOTIONS}
             SET discount_type = $2, discount_value = $3, promo_price = $4, regular_price = COALESCE(regular_price, $5),
-                starts_at = $6, ends_at = $7, reason = $8, notes = $9, user_id = $10, updated_at = NOW()
+                starts_at = $6, ends_at = $7, reason = $8, notes = $9, user_id = $10, updated_at = NOW(),
+                campaign_id = CASE WHEN $11::boolean THEN campaign_id ELSE $12::bigint END
           WHERE promotion_id = $1`,
         [r.promotion_id, single ? 'FIXED' : fields.discount_type, single ? promo : fields.discount_value,
-          promo, regular, fields.starts_at, fields.ends_at, fields.reason, fields.notes, userId],
+          promo, regular, fields.starts_at, fields.ends_at, fields.reason, fields.notes, userId,
+          keepCampaign, keepCampaign ? null : fields.campaign_id],
       );
     }
     if (problems.length) throw badRequest(problems.slice(0, 8).join(' '));
@@ -517,6 +550,8 @@ export async function listGroups() {
   );
   return rows.map((r) => ({ product_group_id: Number(r.product_group_id), name: r.name }));
 }
+
+export { badRequest, cleanIds, isoDate, round2 };
 
 export default {
   REASONS,

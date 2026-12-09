@@ -11,7 +11,7 @@ import {
   brl, dateBR, dom, esc, kpi, pct, pill, qty, shortDate, signedPct, state,
 } from './promotions.state.js';
 
-const COLSPAN = { list: 14, sug: 12, perf: 10 };
+const COLSPAN = { list: 14, camp: 11, sug: 12, perf: 10 };
 const STATUS_ORDER = { ENDING: 1, ACTIVE: 2, SCHEDULED: 3, FLAGGED: 4, ENDED: 5 };
 const REASON_ORDER = { EXPIRING: 1, STALE: 2, ABOVE_MAX: 3, CURVE_C: 4 };
 const RESULT_ORDER = { GOOD: 1, WEAK: 2, NEW: 3, BAD: 4, WAITING: 5 };
@@ -50,7 +50,10 @@ function pageSlice(rows) {
 }
 
 function productCell(row) {
-  return `<td class="td-left" title="${esc(row.description)}"><b>${esc(row.product_code)}</b> · ${esc(row.description)}</td>`;
+  const campaign = row.campaign_name
+    ? ` ${pill('primary', `🎯 ${row.campaign_name}`, 'Campanha')}`
+    : '';
+  return `<td class="td-left" title="${esc(row.description)}"><b>${esc(row.product_code)}</b> · ${esc(row.description)}${campaign}</td>`;
 }
 
 function checkCell(tab, key) {
@@ -148,9 +151,46 @@ function perfRow(r) {
   </tr>`;
 }
 
-const ROW = { list: listRow, sug: sugRow, perf: perfRow };
+function campRow(c) {
+  const [tone, label] = STATUS_PILL[c.status] || ['', c.status];
+  const statusText = c.status === 'ENDING' && c.days_left !== null
+    ? (c.days_left === 0 ? 'Termina hoje' : `Termina em ${c.days_left} ${c.days_left === 1 ? 'dia' : 'dias'}`)
+    : label;
+  const open = c.status !== 'ENDED';
+  const discount = c.discount_value > 0
+    ? (c.discount_type === 'FIXED' ? brl(c.discount_value) : pct(c.discount_value, 0))
+    : '—';
+  const warn = c.below_min_margin
+    ? ` <span class="read-only-text__value--danger" title="${c.below_min_margin} abaixo da margem mínima">⚠</span>`
+    : '';
+  const icons = actionIconsHtml([
+    { action: 'view', title: 'Ver produtos da campanha', attrs: { 'data-act': 'camp-view', 'data-id': c.campaign_id } },
+    open && { action: 'add', title: 'Adicionar produtos', attrs: { 'data-act': 'camp-add', 'data-id': c.campaign_id } },
+    { action: 'edit', title: 'Alterar campanha', attrs: { 'data-act': 'camp-edit', 'data-id': c.campaign_id } },
+    { action: 'document', title: 'PDF dos produtos da campanha', attrs: { 'data-act': 'camp-pdf', 'data-id': c.campaign_id } },
+    open && { action: 'pause', title: 'Encerrar campanha', attrs: { 'data-act': 'camp-end', 'data-id': c.campaign_id } },
+    !open && { action: 'undo', title: 'Reabrir campanha', attrs: { 'data-act': 'camp-reopen', 'data-id': c.campaign_id } },
+    !c.products_total && { action: 'delete', title: 'Excluir campanha (sem produtos)', attrs: { 'data-act': 'camp-delete', 'data-id': c.campaign_id } },
+  ]);
+  return `<tr data-key="${esc(c.campaign_id)}">
+    <td class="td-left" title="${esc(c.description || c.name)}"><b>${esc(c.name)}</b>${c.description ? ` · ${esc(c.description)}` : ''}</td>
+    <td class="td-center">${dateBR(c.starts_at)} a ${c.ends_at ? dateBR(c.ends_at) : 'sem data'}</td>
+    <td class="td-center">${pill(tone, statusText)}</td>
+    <td class="td-right">${discount}</td>
+    <td class="td-right" title="Promoções abertas / produtos que já passaram pela campanha">${c.products_open} / ${c.products_total}${warn}</td>
+    <td class="td-right">${qty(c.sold_qty)}</td>
+    <td class="td-right">${brl(c.sold_revenue)}</td>
+    <td class="td-right">${brl(c.discount_given)}</td>
+    <td class="td-right">${brl(c.gross_profit)}</td>
+    <td class="td-right">${pct(c.margin_pct)}</td>
+    <td class="td-center">${icons}</td>
+  </tr>`;
+}
+
+const ROW = { list: listRow, camp: campRow, sug: sugRow, perf: perfRow };
 const EMPTY = {
   list: 'Nenhuma promoção encontrada. Use "Nova promoção" ou a aba Sugestões.',
+  camp: 'Nenhuma campanha. Use "Nova campanha" para juntar várias promoções (ex.: Black Friday).',
   sug: 'Nenhuma sugestão com os filtros escolhidos.',
   perf: 'Nenhuma promoção no período escolhido.',
 };
@@ -196,7 +236,9 @@ export function renderKpis() {
     dom.kpis.innerHTML = '';
     return;
   }
-  const current = tab === 'list' ? dom.statusFilter.value : tab === 'sug' ? dom.reasonFilter.value : '';
+  const current = tab === 'list' ? dom.statusFilter.value
+    : tab === 'sug' ? dom.reasonFilter.value
+      : tab === 'camp' ? dom.campStatusFilter.value : '';
   if (tab === 'list') {
     dom.kpis.innerHTML = [
       kpi('success', 'Ativas', String(s.active), { filter: 'ACTIVE', active: current === 'ACTIVE' }),
@@ -205,6 +247,15 @@ export function renderKpis() {
       s.flagged ? kpi('', 'Marcados sem preço', String(s.flagged), { filter: 'FLAGGED', active: current === 'FLAGGED', title: 'Marcados como Promocional na Edição de Produtos, sem preço promocional' }) : '',
       kpi('primary', 'Vendido em promoção', brl(s.sold_revenue), { title: 'Promoções ativas, desde o início de cada uma' }),
       kpi('primary', 'Margem média', pct(s.avg_margin_pct), { title: `Margem mínima: ${pct(state.settings.min_margin_pct, 0)}` }),
+    ].join('');
+  } else if (tab === 'camp') {
+    dom.kpis.innerHTML = [
+      kpi('success', 'Ativas', String(s.active), { filter: 'ACTIVE', active: current === 'ACTIVE' }),
+      kpi('info', 'Agendadas', String(s.scheduled), { filter: 'SCHEDULED', active: current === 'SCHEDULED' }),
+      kpi('warning', `Terminam em ${state.settings.ending_soon_days} dias`, String(s.ending), { filter: 'ENDING', active: current === 'ENDING' }),
+      kpi('primary', 'Faturado', brl(s.sold_revenue), { title: 'Campanhas da lista' }),
+      kpi('info', 'Lucro bruto', `${brl(s.gross_profit)} (${pct(s.margin_pct)})`),
+      kpi('warning', 'Desconto concedido', brl(s.discount_given)),
     ].join('');
   } else if (tab === 'sug') {
     dom.kpis.innerHTML = [
@@ -235,6 +286,10 @@ export function renderFooter() {
     pills.push(kpi('info', 'Selecionadas', String(n)));
     dom.btnBatchEdit.disabled = n === 0;
     dom.btnBatchEnd.disabled = n === 0;
+  } else if (tab === 'camp') {
+    pills.push(kpi('success', `${rows.length} ${rows.length === 1 ? 'campanha' : 'campanhas'}`, ''));
+    pills.push(kpi('info', 'Produtos em promoção', String(s?.products_open ?? 0)));
+    pills.push(kpi('primary', 'Faturado', brl(s?.sold_revenue)));
   } else if (tab === 'sug') {
     const n = state.selected.sug.size;
     pills.push(kpi('success', `${rows.length} ${rows.length === 1 ? 'sugestão' : 'sugestões'}`, ''));
