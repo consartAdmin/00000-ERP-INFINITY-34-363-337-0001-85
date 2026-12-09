@@ -44,6 +44,8 @@ const columns = [
   // 3º nível (Grupo → Subgrupo → Família). Coluna criada no boot por
   // ensureProductsFamiliesTable (ALTER TABLE ... ADD COLUMN IF NOT EXISTS).
   { name: 'product_family_id', type: 'INTEGER' },
+  // Produto promocional. Coluna criada no boot por ensureProductsFamiliesTable.
+  { name: 'is_promotional', type: 'BOOLEAN', notNull: true, default: 'FALSE' },
 ];
 
 // ----------------------------------------------------------------------
@@ -64,6 +66,7 @@ export const PRODUCTS_INSERT_COLUMNS = Object.freeze([
   'product_imagem_id',
   'is_active',
   'product_family_id',
+  'is_promotional',
 ]);
 
 export const PRODUCTS_UPDATE_COLUMNS = PRODUCTS_INSERT_COLUMNS;
@@ -99,6 +102,7 @@ Object.assign(inputMap, {
   manufacturer_id: ['manufacturer_id', 'fabricante_id'],
   product_imagem_id: ['product_imagem_id', 'product_image_id', 'imagem_id'],
   is_active: ['is_active', 'active', 'ativo'],
+  is_promotional: ['is_promotional', 'promotional', 'promocional'],
 });
 
 // ----------------------------------------------------------------------
@@ -271,10 +275,11 @@ function prepare(payload, insert) {
     }
   }
 
-  if (Object.prototype.hasOwnProperty.call(data, 'is_active')) {
-    data.is_active = normalizeBoolean(data.is_active);
-    if (typeof data.is_active !== 'boolean') {
-      errors.push({ field: 'is_active', message: 'is_active deve ser booleano' });
+  for (const field of ['is_active', 'is_promotional']) {
+    if (!Object.prototype.hasOwnProperty.call(data, field)) continue;
+    data[field] = normalizeBoolean(data[field]);
+    if (typeof data[field] !== 'boolean') {
+      errors.push({ field, message: `${field} deve ser booleano` });
     }
   }
 

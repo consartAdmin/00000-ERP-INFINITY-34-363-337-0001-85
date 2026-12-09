@@ -32,6 +32,7 @@ export function initDadosGeraisTab(ctx) {
   };
 
   const ACTIVE_SELECTOR = '#produtoAtivo';
+  const PROMO_SELECTOR = '#produtoPromocional';
 
   // Código de barras da unidade padrão (aba Unidades / productsBarCode).
   const standardBarcode = { value: '', hasStandard: false };
@@ -669,6 +670,7 @@ export function initDadosGeraisTab(ctx) {
           : true;
 
     setChecked(ACTIVE_SELECTOR, ativoFlag);
+    setChecked(PROMO_SELECTOR, p.is_promotional === true);
 
     if (p.cost_price != null) {
       setVal(FIELDS.cost_price, ctx.Num.formatBR(p.cost_price));
@@ -764,6 +766,7 @@ export function initDadosGeraisTab(ctx) {
       cost_price: n(getVal(FIELDS.cost_price)),
 
       is_active: getChecked(ACTIVE_SELECTOR, true),
+      is_promotional: getChecked(PROMO_SELECTOR, false),
     };
   }
 

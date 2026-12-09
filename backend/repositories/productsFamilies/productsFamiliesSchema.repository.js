@@ -1,6 +1,7 @@
 // ╔════════════════════════════════════════════════════════════════════╗
 // ║ productsFamiliesSchema.repository.js — garante a tabela            ║
-// ║ "productsFamilies" e a coluna products.product_family_id           ║
+// ║ "productsFamilies" e as colunas products.product_family_id e       ║
+// ║ products.is_promotional                                            ║
 // ║ Roda no boot do servidor (idempotente)                             ║
 // ╚════════════════════════════════════════════════════════════════════╝
 
@@ -36,6 +37,11 @@ export async function ensureProductsFamiliesTable() {
     `);
     await client.query(`
       CREATE INDEX IF NOT EXISTS idx_products_product_family_id ON public."products" (product_family_id);
+    `);
+
+    // Produto promocional (checkbox "Promocional" na Edição de Produtos)
+    await client.query(`
+      ALTER TABLE public."products" ADD COLUMN IF NOT EXISTS is_promotional BOOLEAN NOT NULL DEFAULT FALSE;
     `);
 
     await client.query('COMMIT');
