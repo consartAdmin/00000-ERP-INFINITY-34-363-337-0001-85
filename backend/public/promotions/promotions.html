@@ -1,0 +1,355 @@
+<!-- ╔════════════════════════════════════════════════════════════════════════════╗
+     ║ promotions.html — Painel de Promoções | CONSART ERP                        ║
+     ║ Path: backend/public/promotions/promotions.html                            ║
+     ║                                                                            ║
+     ║ Padrão CONSART: só /public/includes/css/style.css (design system).         ║
+     ║  - Abas: Em promoção · Sugestões · Desempenho (tab.css)                    ║
+     ║  - Lista: table-layout-integrated + sortableTable + table-footer           ║
+     ║  - Modais: modals.css + modal.js · Avisos: centerAlertModal.js             ║
+     ║  - PDF/Excel de cada aba pelos filtros da tela                             ║
+     ║ API: /api/promotions/*                                                     ║
+     ║ Nesta etapa a promoção não muda o preço do orçamento nem do PDV.           ║
+     ╚════════════════════════════════════════════════════════════════════════════╝ -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>PROMOÇÕES | CONSART ERP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
+  <link rel="stylesheet" href="/public/includes/css/style.css" />
+</head>
+
+<body class="consart-theme p-page pw-page--full ph-page--xr">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
+
+    <section class="table-layout-integrated table-max-height-700">
+
+      <!-- FILTROS + AÇÕES (div, não <header>: topGradientBar injeta o título) -->
+      <div class="table-layout-integrated__filter">
+        <div class="section section-column section-gap-2 section-p-0 section-border-none section-shadow-none section-transparent">
+
+          <div class="summary summary--between summary-gap-8">
+            <div class="fields-inline fields-inline-wrap fields-gap-3">
+              <div class="fields fields-h-6 fields-w-16 fields-font-3">
+                <label for="q">Buscar</label>
+                <input id="q" type="search" placeholder="Produto, SKU, grupo..." autocomplete="off" />
+              </div>
+
+              <div class="fields fields-h-6 fields-w-10 fields-font-3">
+                <label for="groupFilter">Grupo</label>
+                <select id="groupFilter">
+                  <option value="">Todos</option>
+                </select>
+              </div>
+
+              <div class="fields fields-h-6 fields-w-12 fields-font-3" data-tab-only="list">
+                <label for="statusFilter">Situação</label>
+                <select id="statusFilter">
+                  <option value="OPEN" selected>Ativas e agendadas</option>
+                  <option value="ACTIVE">Ativas</option>
+                  <option value="ENDING">Terminando</option>
+                  <option value="SCHEDULED">Agendadas</option>
+                  <option value="FLAGGED">Marcados sem preço</option>
+                  <option value="ENDED">Encerradas</option>
+                  <option value="ALL">Todas</option>
+                </select>
+              </div>
+
+              <div class="fields fields-h-6 fields-w-12 fields-font-3" data-tab-only="sug" hidden>
+                <label for="reasonFilter">Motivo</label>
+                <select id="reasonFilter">
+                  <option value="">Todos</option>
+                  <option value="EXPIRING">Lote perto do vencimento</option>
+                  <option value="STALE">Estoque parado</option>
+                  <option value="ABOVE_MAX">Acima do estoque máximo</option>
+                  <option value="CURVE_C">Curva C com estoque alto</option>
+                </select>
+              </div>
+
+              <div class="fields fields-h-6 fields-w-8 fields-font-3" data-tab-only="sug" hidden>
+                <label for="staleDays">Parado há mais de</label>
+                <select id="staleDays">
+                  <option value="30">30 dias</option>
+                  <option value="60">60 dias</option>
+                  <option value="90">90 dias</option>
+                  <option value="120">120 dias</option>
+                  <option value="180">180 dias</option>
+                  <option value="365">1 ano</option>
+                </select>
+              </div>
+
+              <div class="fields fields-h-6 fields-w-8 fields-font-3" data-tab-only="sug" hidden>
+                <label for="expiringDays">Vence em até</label>
+                <select id="expiringDays">
+                  <option value="15">15 dias</option>
+                  <option value="30">30 dias</option>
+                  <option value="60">60 dias</option>
+                  <option value="90">90 dias</option>
+                  <option value="180">180 dias</option>
+                </select>
+              </div>
+
+              <div class="fields fields-h-6 fields-w-16 fields-font-3" data-tab-only="perf" hidden>
+                <date-range-field id="periodFilter" class="drf-width-3 drf-height-3" label="Período"
+                  locale="pt-BR"></date-range-field>
+              </div>
+
+              <button id="btnSearch" type="button" class="btn btn-filter btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar Filtros</span></button>
+            </div>
+
+            <div class="btn-inline btn-gap-2">
+              <button id="btnSettings" type="button" class="btn btn-toolbar btn-sm" title="Margem mínima e regras das sugestões">⚙️ <span>Parâmetros</span></button>
+              <button id="btnExportPdf" type="button" class="btn btn-toolbar btn-sm" title="PDF da aba com os filtros da tela">
+                <img src="/iconsImagens/pdf.png" alt="" width="20" height="20" aria-hidden="true" /><span>Exportar PDF</span>
+              </button>
+              <button id="btnExportExcel" type="button" class="btn btn-toolbar btn-sm" title="Excel da aba com os filtros da tela">
+                <img src="/iconsImagens/excelIcons.png" alt="" width="20" height="20" aria-hidden="true" /><span>Exportar Excel</span>
+              </button>
+              <button id="btnNew" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova promoção</span></button>
+            </div>
+          </div>
+
+          <!-- Resumo da aba (summary-pill) -->
+          <div id="kpis" class="summary summary--inline summary--left summary-gap-8" aria-live="polite"></div>
+
+          <div class="tabs">
+            <nav class="tab-list" role="tablist" aria-label="Painel de Promoções">
+              <button class="tab is-active" id="tab-list" type="button" role="tab" data-tab="list" aria-selected="true" aria-controls="panel-list">🏷️ Em promoção</button>
+              <button class="tab" id="tab-sug" type="button" role="tab" data-tab="sug" aria-selected="false" aria-controls="panel-sug" tabindex="-1">💡 Sugestões</button>
+              <button class="tab" id="tab-perf" type="button" role="tab" data-tab="perf" aria-selected="false" aria-controls="panel-perf" tabindex="-1">📈 Desempenho</button>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- ABA: Em promoção -->
+      <div id="panel-list" class="table-scroll table-height-flex" role="tabpanel" aria-labelledby="tab-list" data-panel="list">
+        <table id="tableList" class="table table-zebra table-zebra-hover table-sticky-head table-row-h-20">
+          <thead>
+            <tr>
+              <th class="table-col-select table-col-w-1"><input type="checkbox" id="checkAllList" aria-label="Marcar todas"></th>
+              <th class="th-left table-sortable" data-sort-column="description" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Produto <span data-sort-icon>↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="group_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Grupo <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="regular_price" aria-sort="none" title="Preço normal (tabela Varejo)"><button type="button" class="table-sort-button" data-sort-button>Preço <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="promo_price" aria-sort="none" title="Preço promocional"><button type="button" class="table-sort-button" data-sort-button>Promo <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="discount_pct" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Desc. <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="margin_pct" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Margem <span data-sort-icon>↕</span></button></th>
+              <th class="table-sortable" data-sort-column="starts_at" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Início <span data-sort-icon>↕</span></button></th>
+              <th class="table-sortable" data-sort-column="ends_at" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Fim <span data-sort-icon>↕</span></button></th>
+              <th class="table-sortable" data-sort-column="status" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="stock_qty" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Estoque <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="sold_qty" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Vendido <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="sold_revenue" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Faturado <span data-sort-icon>↕</span></button></th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyList">
+            <tr><td colspan="14" class="td-center">Carregando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ABA: Sugestões -->
+      <div id="panel-sug" class="table-scroll table-height-flex" role="tabpanel" aria-labelledby="tab-sug" data-panel="sug" hidden>
+        <table id="tableSug" class="table table-zebra table-zebra-hover table-sticky-head table-row-h-20">
+          <thead>
+            <tr>
+              <th class="table-col-select table-col-w-1"><input type="checkbox" id="checkAllSug" aria-label="Marcar todas"></th>
+              <th class="th-left table-sortable" data-sort-column="description" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Produto <span data-sort-icon>↕</span></button></th>
+              <th class="table-sortable" data-sort-column="reason" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Motivo <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="stock_qty" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Estoque <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="stock_cost" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Custo parado <span data-sort-icon>↕</span></button></th>
+              <th class="table-sortable" data-sort-column="last_sale" aria-sort="none" title="Última venda (NF-e e PDV)"><button type="button" class="table-sort-button" data-sort-button>Últ. venda <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="days_without_sale" aria-sort="none" title="Dias sem venda"><button type="button" class="table-sort-button" data-sort-button>Dias s/ venda <span data-sort-icon>↕</span></button></th>
+              <th class="table-sortable" data-sort-column="next_expiry" aria-sort="none" title="Validade do lote mais próximo"><button type="button" class="table-sort-button" data-sort-button>Validade <span data-sort-icon>↕</span></button></th>
+              <th class="table-sortable" data-sort-column="curve" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Curva <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="regular_price" aria-sort="none" title="Preço normal (tabela Varejo)"><button type="button" class="table-sort-button" data-sort-button>Preço <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="suggested_discount_pct" aria-sort="none" title="Desconto sugerido (respeita a margem mínima)"><button type="button" class="table-sort-button" data-sort-button>Desc. sug. <span data-sort-icon>↕</span></button></th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbodySug"></tbody>
+        </table>
+      </div>
+
+      <!-- ABA: Desempenho -->
+      <div id="panel-perf" class="table-scroll table-height-flex" role="tabpanel" aria-labelledby="tab-perf" data-panel="perf" hidden>
+        <table id="tablePerf" class="table table-zebra table-zebra-hover table-sticky-head table-row-h-20">
+          <thead>
+            <tr>
+              <th class="th-left table-sortable" data-sort-column="description" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Produto <span data-sort-icon>↕</span></button></th>
+              <th class="table-sortable" data-sort-column="starts_at" aria-sort="none" title="Período da promoção"><button type="button" class="table-sort-button" data-sort-button>Período <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="per_day_before" aria-sort="none" title="Venda por dia no mesmo nº de dias antes da promoção"><button type="button" class="table-sort-button" data-sort-button>Qtd/dia antes <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="per_day_promo" aria-sort="none" title="Venda por dia durante a promoção"><button type="button" class="table-sort-button" data-sort-button>Qtd/dia promo <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="variation_pct" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Variação <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="revenue" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Faturado <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="discount_given" aria-sort="none" title="Desconto concedido (preço normal x vendido)"><button type="button" class="table-sort-button" data-sort-button>Desconto <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="gross_profit" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Lucro bruto <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="margin_pct" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Margem <span data-sort-icon>↕</span></button></th>
+              <th class="table-sortable" data-sort-column="result" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Resultado <span data-sort-icon>↕</span></button></th>
+            </tr>
+          </thead>
+          <tbody id="tbodyPerf"></tbody>
+        </table>
+      </div>
+
+      <footer class="table-footer">
+        <div class="table-footer__info table-footer__info--totals">
+          <div id="footInfo" class="summary summary--inline summary--left summary-gap-8"></div>
+          <div data-tab-only="list">
+            <div class="btn-inline btn-gap-2">
+              <button id="btnBatchEdit" type="button" class="btn btn-toolbar btn-sm" disabled>✏️ <span>Alterar selecionadas</span></button>
+              <button id="btnBatchEnd" type="button" class="btn btn-toolbar btn-sm" disabled>⏹ <span>Encerrar selecionadas</span></button>
+            </div>
+          </div>
+          <div data-tab-only="sug" hidden>
+            <div class="btn-inline btn-gap-2">
+              <button id="btnBatchPromo" type="button" class="btn btn-new btn-sm" disabled>🏷️ <span>Colocar selecionados em promoção</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="table-footer__pagination">
+          <button type="button" id="btnPrev" class="btn btn-clean btn-sm">Anterior</button>
+          <span id="pageInfo">Página 1 de 1</span>
+          <button type="button" id="btnNext" class="btn btn-new btn-sm">Próxima</button>
+        </div>
+        <div class="table-footer__page-size">
+          <label for="rowsPerPage">Mostrar</label>
+          <select id="rowsPerPage" class="table-footer__page-size-select">
+            <option value="20">20 linhas</option>
+            <option value="50" selected>50 linhas</option>
+            <option value="100">100 linhas</option>
+            <option value="500">500 linhas</option>
+          </select>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ═══════════════ Modal: Colocar em promoção / Alterar ═══════════════ -->
+  <div id="promoModal" class="modal" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close></div>
+    <div class="modal__dialog">
+      <section class="modal__panel modal-width-8" role="dialog" aria-modal="true" aria-labelledby="promoTitle">
+        <div class="modal__header modal-header-color-3">
+          <h2 id="promoTitle" class="modal__title">🏷️ Colocar em promoção</h2>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">&times;</button>
+        </div>
+        <div class="modal__body">
+          <form id="promoForm" class="modal-form-grid" autocomplete="off" novalidate>
+            <div class="fields fields-h-6 fields-font-3">
+              <label for="discountType">Tipo de desconto</label>
+              <select id="discountType">
+                <option value="PERCENT">Percentual (%)</option>
+                <option value="FIXED">Preço fixo (R$)</option>
+              </select>
+            </div>
+            <div class="fields fields-h-6 fields-font-3">
+              <label for="discountValue" id="discountValueLabel">Desconto (%)</label>
+              <input id="discountValue" type="text" inputmode="decimal" placeholder="Ex.: 15" />
+            </div>
+            <div class="fields fields-h-6 fields-font-3">
+              <label for="startsAt">Início</label>
+              <input id="startsAt" type="date" />
+            </div>
+            <div class="fields fields-h-6 fields-font-3">
+              <label for="endsAt">Fim (vazio = sem data)</label>
+              <input id="endsAt" type="date" />
+            </div>
+            <div class="fields fields-h-6 fields-font-3 modal-field--span-2">
+              <label for="promoReason">Motivo</label>
+              <select id="promoReason">
+                <option value="">Não informado</option>
+                <option value="STALE">Estoque parado</option>
+                <option value="EXPIRING">Lote perto do vencimento</option>
+                <option value="CURVE_C">Curva C</option>
+                <option value="ABOVE_MAX">Acima do estoque máximo</option>
+                <option value="CAMPAIGN">Campanha / sazonal</option>
+                <option value="OTHER">Outro</option>
+              </select>
+            </div>
+            <div class="fields fields-h-6 fields-font-3 modal-field--span-2">
+              <label for="promoNotes">Observação</label>
+              <input id="promoNotes" type="text" maxlength="500" placeholder="Ex.: queima de estoque de fim de ano" />
+            </div>
+          </form>
+
+          <div class="modal-divider modal-divider--soft"></div>
+
+          <div class="summary summary--between summary-gap-8">
+            <div id="promoItemsInfo" class="summary summary--inline summary--left summary-gap-8"></div>
+            <div id="addProductWrap"><button id="btnAddProduct" type="button" class="btn btn-toolbar btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Adicionar produto</span></button></div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="table table-zebra table-row-h-20">
+              <thead>
+                <tr>
+                  <th class="th-left">Produto</th>
+                  <th class="th-right">Custo</th>
+                  <th class="th-right">Preço normal</th>
+                  <th class="th-right">Preço promo</th>
+                  <th class="th-right">Desc.</th>
+                  <th class="th-right">Margem promo</th>
+                  <th class="th-right">Estoque</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="promoItems"></tbody>
+            </table>
+          </div>
+
+          <div id="promoWarnings" class="summary summary--inline summary--left summary-gap-8"></div>
+        </div>
+        <div class="modal__footer modal-footer-color-3">
+          <button type="button" class="btn btn-cancel btn-sm" data-modal-close>Cancelar</button>
+          <button id="btnSavePromo" type="button" class="btn btn-new btn-sm"><span>Salvar promoção</span></button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ═══════════════ Modal: Parâmetros ═══════════════ -->
+  <div id="settingsModal" class="modal" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close></div>
+    <div class="modal__dialog">
+      <section class="modal__panel modal-width-4" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="modal__header modal-header-color-3">
+          <h2 id="settingsTitle" class="modal__title">⚙️ Parâmetros das promoções</h2>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">&times;</button>
+        </div>
+        <div class="modal__body">
+          <div class="modal-form-grid">
+            <div class="fields fields-h-6 fields-font-3">
+              <label for="setMinMargin">Margem mínima (%)</label>
+              <input id="setMinMargin" type="number" min="0" max="95" step="0.5" />
+            </div>
+            <div class="fields fields-h-6 fields-font-3">
+              <label for="setEndingSoon">Avisar fim em até (dias)</label>
+              <input id="setEndingSoon" type="number" min="1" max="90" step="1" />
+            </div>
+            <div class="fields fields-h-6 fields-font-3">
+              <label for="setStaleDays">Estoque parado após (dias sem venda)</label>
+              <input id="setStaleDays" type="number" min="15" max="1095" step="1" />
+            </div>
+            <div class="fields fields-h-6 fields-font-3">
+              <label for="setExpiringDays">Lote perto do vencimento (dias)</label>
+              <input id="setExpiringDays" type="number" min="1" max="730" step="1" />
+            </div>
+          </div>
+        </div>
+        <div class="modal__footer modal-footer-color-3">
+          <button type="button" class="btn btn-cancel btn-sm" data-modal-close>Cancelar</button>
+          <button id="btnSaveSettings" type="button" class="btn btn-new btn-sm"><span>Salvar parâmetros</span></button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="/public/includes/js/core.js"></script>
+  <script type="module" src="/public/promotions/js/promotions.init.js?v=1"></script>
+</body>
+
+</html>
