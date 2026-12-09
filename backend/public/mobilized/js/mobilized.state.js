@@ -13,6 +13,7 @@ export const state = {
     } catch { return 'items'; }
   })(),
   groups: [],
+  standaloneItem: false, // Novo item direto no Grupo/Subgrupo (sem título)
   sortColumn: 'acquired_at', sortDirection: 'desc',
   selectedId: null, selectedRow: null, items: [], attachments: [], selectedItemsTotal: 0,
 };
@@ -24,7 +25,7 @@ export const dom = {
   cards: $('#mobilizedCards'), cardsWrap: $('#mobilizedCardsWrap'), tableWrap: $('#mobilizedTableWrap'),
   viewMode: $('#viewMode'), itemsView: $('#mobilizedItemsView'), itemsWrap: $('#mobilizedItemsWrap'),
   groupFilter: $('#groupFilter'), subgroupFilter: $('#subgroupFilter'), btnGroups: $('#btnGroups'),
-  btnQuickGroups: $('#btnQuickGroups'),
+  btnQuickGroups: $('#btnQuickGroups'), btnNewItem: $('#btnNewItem'), btnItemGroups: $('#btnItemGroups'),
   // modal grupos
   groupsModal: $('#groupsModal'), groupsBody: $('#groupsBody'), subgroupsBody: $('#subgroupsBody'),
   groupsCount: $('#groupsCount'), subgroupsCount: $('#subgroupsCount'), subgroupsTitle: $('#subgroupsTitle'),
@@ -67,6 +68,7 @@ export const itemFields = {
   model: $('#item_model'), serial_number: $('#item_serial_number'), nfe_ref: $('#item_nfe_ref'),
   quantity: $('#item_quantity'), unit: $('#item_unit'), unit_price: $('#item_unit_price'),
   total_value: $('#item_total_value'), notes: $('#item_notes'),
+  mobilized_group_id: $('#item_group_id'), mobilized_subgroup_id: $('#item_subgroup_id'),
 };
 
 export const itemImageFile = Object.assign(document.createElement('input'), {

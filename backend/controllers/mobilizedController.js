@@ -273,6 +273,27 @@ export async function removeGroup(req, res) {
   }
 }
 
+/**
+ * "Novo item" direto no Grupo/Subgrupo (sem título): o item vai para o
+ * mobilizado automático daquele Grupo/Subgrupo (criado se não existir).
+ */
+export async function addStandaloneItem(req, res) {
+  try {
+    const body = req.body || {};
+    const parent = await api.findOrCreateAutoParent(body.mobilized_group_id, body.mobilized_subgroup_id);
+    const row = await api.addMobilizedItem(parent.mobilized_id, {
+      ...body,
+      mobilized_group_id: parent.group_id,
+      mobilized_subgroup_id: parent.subgroup_id,
+    });
+    return ok(res, row);
+  } catch (err) {
+    console.error('[mobilized][addStandaloneItem] error', err);
+    const status = /required|invalid|empty|quantity|unit_price/i.test(err.message || '') ? 400 : 500;
+    return fail(res, status, err.message || 'Failed to add item');
+  }
+}
+
 /** Visão "Itens por grupo": todos os itens, um card por item. */
 export async function listItemsView(req, res) {
   try {

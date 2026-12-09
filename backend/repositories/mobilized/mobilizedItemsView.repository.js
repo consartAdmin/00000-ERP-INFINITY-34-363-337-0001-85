@@ -14,6 +14,8 @@ import { ensureMobilizedGroupsSchema } from './mobilizedGroups.repository.js';
  * group_id / subgroup_id aceitam "none" = sem grupo / sem subgrupo.
  */
 export function buildMobilizedWhere(filters = {}, params = [], { itemText = false } = {}) {
+  // na visão por item o Grupo/Subgrupo é o do item (alias i); na lista de mobilizados, o do título (m)
+  const ga = itemText ? 'i' : 'm';
   const where = [];
   if (filters.status) {
     params.push(safeStr(filters.status, 20));
@@ -48,15 +50,15 @@ export function buildMobilizedWhere(filters = {}, params = [], { itemText = fals
     const d = new Date(filters.to);
     if (!isNaN(d)) { params.push(d); where.push(`m.acquired_at <= $${params.length}`); }
   }
-  if (filters.group_id === 'none') where.push('m.mobilized_group_id IS NULL');
+  if (filters.group_id === 'none') where.push(`${ga}.mobilized_group_id IS NULL`);
   else if (asInt(filters.group_id)) {
     params.push(asInt(filters.group_id));
-    where.push(`m.mobilized_group_id = $${params.length}`);
+    where.push(`${ga}.mobilized_group_id = $${params.length}`);
   }
-  if (filters.subgroup_id === 'none') where.push('m.mobilized_subgroup_id IS NULL');
+  if (filters.subgroup_id === 'none') where.push(`${ga}.mobilized_subgroup_id IS NULL`);
   else if (asInt(filters.subgroup_id)) {
     params.push(asInt(filters.subgroup_id));
-    where.push(`m.mobilized_subgroup_id = $${params.length}`);
+    where.push(`${ga}.mobilized_subgroup_id = $${params.length}`);
   }
   return where.length ? ` WHERE ${where.join(' AND ')} ` : '';
 }
@@ -70,15 +72,15 @@ export async function listMobilizedItemsView(filters = {}) {
 
   const sql = `
     SELECT i.mobilized_item_id, i.mobilized_id, i.sku, i.description, i.model, i.serial_number, i.nfe_ref,
-           i.quantity, i.unit, i.unit_price, i.total_value,
+           i.quantity, i.unit, i.unit_price, i.total_value, i.notes,
            m.title AS mobilized_title, m.status, m.acquired_at,
-           m.mobilized_group_id, m.mobilized_subgroup_id,
+           i.mobilized_group_id, i.mobilized_subgroup_id,
            g.name AS group_name, sg.name AS subgroup_name,
            img.image_url
       FROM ${TB_I} i
       JOIN ${TB_M} m ON m.mobilized_id = i.mobilized_id
-      LEFT JOIN ${TB_G} g  ON g.mobilized_group_id  = m.mobilized_group_id
-      LEFT JOIN ${TB_G} sg ON sg.mobilized_group_id = m.mobilized_subgroup_id
+      LEFT JOIN ${TB_G} g  ON g.mobilized_group_id  = i.mobilized_group_id
+      LEFT JOIN ${TB_G} sg ON sg.mobilized_group_id = i.mobilized_subgroup_id
       -- foto enviada no próprio item (principal primeiro)
       LEFT JOIN LATERAL (
         SELECT a.public_url AS image_url
@@ -92,7 +94,7 @@ export async function listMobilizedItemsView(filters = {}) {
       ) img ON TRUE
     ${whereSql}
      ORDER BY LOWER(g.name) ASC NULLS LAST, LOWER(sg.name) ASC NULLS LAST,
-              LOWER(m.title) ASC, m.mobilized_id ASC, i.mobilized_item_id ASC
+              LOWER(i.description) ASC, i.mobilized_item_id ASC
      LIMIT ${limit} OFFSET ${offset};
   `;
 

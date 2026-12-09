@@ -5,7 +5,7 @@
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 import { Modal } from '/public/includes/js/modal.js';
 import { mobilizedApi } from './mobilized.api.js';
-import { dom, fields, state } from './mobilized.state.js';
+import { dom, fields, itemFields, state } from './mobilized.state.js';
 import { confirmCenter, escapeHtml, notify } from './mobilized.utils.js';
 
 let onGroupsChanged = () => { };
@@ -59,10 +59,31 @@ export function setEditorGroups(groupId = null, subgroupId = null) {
   fillEditorSubgroups(subgroupId);
 }
 
+/* ──────────────────────────────────────────────────────────────
+   Selects do modal do item (Grupo/Subgrupo de cada item)
+────────────────────────────────────────────────────────────── */
+export function fillItemSubgroups(selected = null) {
+  const groupId = itemFields.mobilized_group_id?.value || '';
+  fillSelect(itemFields.mobilized_subgroup_id, groupId ? subgroupsOf(groupId) : [], { emptyLabel: 'Sem subgrupo', keep: false });
+  if (itemFields.mobilized_subgroup_id) {
+    itemFields.mobilized_subgroup_id.disabled = !groupId;
+    if (selected != null) itemFields.mobilized_subgroup_id.value = String(selected || '');
+  }
+}
+
+export function setItemGroups(groupId = null, subgroupId = null) {
+  fillSelect(itemFields.mobilized_group_id, topGroups(), { emptyLabel: 'Sem grupo', keep: false });
+  if (itemFields.mobilized_group_id) itemFields.mobilized_group_id.value = groupId ? String(groupId) : '';
+  fillItemSubgroups(subgroupId);
+}
+
 function refreshEditorKeepingValues() {
   const groupId = fields.mobilized_group_id?.value || null;
   const subgroupId = fields.mobilized_subgroup_id?.value || null;
   setEditorGroups(byId(groupId) ? groupId : null, byId(subgroupId) ? subgroupId : null);
+  const itemGroupId = itemFields.mobilized_group_id?.value || null;
+  const itemSubgroupId = itemFields.mobilized_subgroup_id?.value || null;
+  setItemGroups(byId(itemGroupId) ? itemGroupId : null, byId(itemSubgroupId) ? itemSubgroupId : null);
 }
 
 /* ──────────────────────────────────────────────────────────────
@@ -100,7 +121,7 @@ function rowsHtml(list, emptyText) {
     return `
     <tr data-id="${group.mobilized_group_id}"${selected ? ' aria-selected="true"' : ''}>
       <td class="td-left">${selected ? `<b>${name} ›</b>` : name}</td>
-      <td>${Number(group.mobilized_count || 0)}</td>
+      <td>${Number(group.items_count || 0)}</td>
       <td>${actionIconsHtml([
         { action: 'edit', title: 'Renomear', attrs: { 'data-action': 'edit' } },
         { action: 'delete', title: 'Excluir', attrs: { 'data-action': 'delete' } },
@@ -175,11 +196,11 @@ async function saveLevel(level) {
 
 async function removeLevel(group) {
   const isGroup = !group.parent_id;
-  const count = Number(group.mobilized_count || 0);
+  const count = Number(group.items_count || 0);
   const message = [
     `Excluir ${isGroup ? 'o grupo' : 'o subgrupo'} "${group.name}"?`,
     isGroup && subgroupsOf(group.mobilized_group_id).length ? 'Os subgrupos dele também serão excluídos.' : '',
-    count ? `${count} mobilizado(s) ficarão sem ${isGroup ? 'grupo' : 'subgrupo'}.` : '',
+    count ? `${count} item(ns) ficarão sem ${isGroup ? 'grupo' : 'subgrupo'}.` : '',
   ].filter(Boolean).join(' ');
   const ok = await confirmCenter(message, { title: isGroup ? 'Excluir grupo' : 'Excluir subgrupo' });
   if (!ok) return;
@@ -229,4 +250,6 @@ export function bindGroups({ onChanged } = {}) {
   dom.btnGroups?.addEventListener('click', () => openGroupsModal());
   dom.btnQuickGroups?.addEventListener('click', () => openGroupsModal({ groupId: fields.mobilized_group_id?.value || null }));
   fields.mobilized_group_id?.addEventListener('change', () => fillEditorSubgroups(''));
+  itemFields.mobilized_group_id?.addEventListener('change', () => fillItemSubgroups(''));
+  dom.btnItemGroups?.addEventListener('click', () => openGroupsModal({ groupId: itemFields.mobilized_group_id?.value || null }));
 }

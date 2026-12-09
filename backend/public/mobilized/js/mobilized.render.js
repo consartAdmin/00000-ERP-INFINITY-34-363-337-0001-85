@@ -10,6 +10,7 @@ import {
 
 let handlers = {
   select: () => { }, pdf: () => { }, remove: () => { }, image: () => { }, openItem: () => { },
+  copyItemCard: () => { }, deleteItemCard: () => { },
   editItem: () => { }, copyItem: () => { }, deleteItem: () => { },
 };
 export const configureRender = (next) => { handlers = { ...handlers, ...next }; };
@@ -37,9 +38,10 @@ function renderFooter() {
   const summary = state.summary || {};
   const missing = Number(summary.items_missing_price || 0);
   if (dom.sumItems) {
-    dom.sumItems.textContent = state.viewMode === 'items'
-      ? plural(Number(summary.mobilized_count || 0), 'mobilizado', 'mobilizados')
-      : `Itens ${Number(summary.items_count || 0)}`;
+    const itemsMode = state.viewMode === 'items';
+    dom.sumItems.hidden = itemsMode;
+    dom.sumItems.style.display = itemsMode ? 'none' : '';
+    dom.sumItems.textContent = `Itens ${Number(summary.items_count || 0)}`;
   }
   if (dom.sumTotal) dom.sumTotal.textContent = `Total (filtro) ${formatBRL(summary.items_total)}`;
   if (dom.sumMissing) {
@@ -60,6 +62,9 @@ export function applyViewMode() {
   toggle(dom.itemsWrap, mode === 'items');
   toggle(dom.cardsWrap, mode === 'cards');
   toggle(dom.tableWrap, mode === 'list');
+  // Itens por grupo: "Novo item" (sem título); visões por mobilizado: "Novo Mobilizado"
+  toggle(dom.btnNewItem, mode === 'items');
+  toggle(dom.btnNew, mode !== 'items');
   if (dom.viewMode && dom.viewMode.value !== mode) dom.viewMode.value = mode;
 }
 
@@ -87,7 +92,7 @@ function itemCardHtml(row) {
     ${row.sku ? `<span class="kanban-card__group">SKU ${escapeHtml(row.sku)}</span>` : ''}
     <h4 class="kanban-card__title">${escapeHtml(row.description || '(sem descrição)')}</h4>
     ${meta.length ? `<div class="kanban-card__meta">${meta.map((text) => `<span>${escapeHtml(text)}</span>`).join('')}</div>` : ''}
-    <small title="Mobilizado (registro) deste item">📦 ${escapeHtml(row.mobilized_title || `#${row.mobilized_id}`)} · Qtd ${escapeHtml(qty)}</small>
+    <small>Qtd ${escapeHtml(qty)}</small>
     <div class="summary summary--between">
       ${statusPill(row.status)}
       <b>${escapeHtml(formatBRL(total))}</b>
@@ -95,8 +100,8 @@ function itemCardHtml(row) {
     ${price === 0 ? '<small title="Informe o valor unitário no item">⚠ sem valor unitário</small>' : ''}
     <div class="summary summary--right">${actionIconsHtml([
       { action: 'edit', title: 'Editar item', attrs: { 'data-action': 'item' } },
-      { action: 'view', title: 'Abrir mobilizado', attrs: { 'data-action': 'edit' } },
-      { action: 'document', title: 'Visualizar PDF do mobilizado', attrs: { 'data-action': 'pdf' } },
+      { action: 'copy', title: 'Duplicar item (mesmos dados, outro S/N)', attrs: { 'data-action': 'copy' } },
+      { action: 'delete', title: 'Excluir item', attrs: { 'data-action': 'delete' } },
     ])}</div>`;
 }
 
@@ -136,20 +141,20 @@ function renderItemsView() {
       const card = document.createElement('article');
       card.className = 'kanban-card';
       card.dataset.id = row.mobilized_item_id;
-      card.title = 'Clique para abrir o mobilizado deste item';
+      card.title = 'Clique para editar o item';
       card.innerHTML = itemCardHtml(row);
       card.addEventListener('click', (event) => {
         const button = event.target.closest('[data-action]');
-        const action = button?.dataset.action || 'edit';
+        const action = button?.dataset.action || 'item';
         if (button) event.stopPropagation();
         const parent = {
           mobilized_id: row.mobilized_id, title: row.mobilized_title,
           image_url: row.image_url, first_sku: row.sku,
         };
-        if (action === 'item') handlers.openItem(row);
-        else if (action === 'image') handlers.image(parent);
-        else if (action === 'pdf') handlers.pdf(row.mobilized_id);
-        else handlers.select(row.mobilized_id);
+        if (action === 'image') handlers.image(parent);
+        else if (action === 'copy') handlers.copyItemCard(row);
+        else if (action === 'delete') handlers.deleteItemCard(row);
+        else handlers.openItem(row);
       });
       loadRowThumb(card.querySelector('img'), { image_url: row.image_url, first_sku: row.sku });
       grid.append(card);

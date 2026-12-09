@@ -21,6 +21,7 @@ router.post('/groups', c.createGroup);
 router.put('/groups/:groupId', c.updateGroup);
 router.delete('/groups/:groupId', c.removeGroup);
 router.get('/items-view', c.listItemsView);
+router.post('/items', c.addStandaloneItem);
 
 /* PDF ALL — keep before parameterized routes */
 router.get('/pdf/all', c.downloadAllPdf);

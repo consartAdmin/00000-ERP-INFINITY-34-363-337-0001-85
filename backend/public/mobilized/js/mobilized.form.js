@@ -2,7 +2,7 @@
 
 import { DEFAULT_STATUS } from './mobilized.config.js';
 import { dom, fields, itemFields, state } from './mobilized.state.js';
-import { setEditorGroups } from './mobilized.groups.js';
+import { setEditorGroups, setItemGroups } from './mobilized.groups.js';
 import { formatBRL, formatDateBR, formatDateTime, parseDateTimeLocal, setDisabled, toNumber } from './mobilized.utils.js';
 
 // O <input type=datetime-local> pode estar com a máscara dd/mm/aaaa do
@@ -69,8 +69,16 @@ export function collectMobilized() {
     mobilized_subgroup_id: Number(fields.mobilized_subgroup_id?.value) || null,
   };
 }
-export function fillItem(row = null) {
-  Object.entries(itemFields).forEach(([key, field]) => { if (field) field.value = row?.[key] ?? ''; });
+export function fillItem(row = null, { groupId, subgroupId } = {}) {
+  Object.entries(itemFields).forEach(([key, field]) => {
+    if (!field || ['mobilized_group_id', 'mobilized_subgroup_id'].includes(key)) return;
+    field.value = row?.[key] ?? '';
+  });
+  // item existente: o grupo dele; item novo dentro de um mobilizado: o do mobilizado
+  const fallbackGroup = groupId !== undefined ? groupId : (Number(fields.mobilized_group_id?.value) || null);
+  const fallbackSub = subgroupId !== undefined ? subgroupId : (Number(fields.mobilized_subgroup_id?.value) || null);
+  const hasOwn = row && row.mobilized_item_id;
+  setItemGroups(hasOwn ? row.mobilized_group_id : fallbackGroup, hasOwn ? row.mobilized_subgroup_id : fallbackSub);
   itemFields.quantity.value = row?.quantity != null ? toNumber(row.quantity) : 1;
   itemFields.unit_price.value = row?.unit_price != null && row.unit_price !== '' ? toNumber(row.unit_price) : '';
   recalcItemTotal();
@@ -84,6 +92,8 @@ export function collectItem() {
     unit: itemFields.unit.value.trim() || null,
     unit_price: itemFields.unit_price.value !== '' ? unitPrice : null,
     notes: itemFields.notes.value.trim() || null,
+    mobilized_group_id: Number(itemFields.mobilized_group_id?.value) || null,
+    mobilized_subgroup_id: Number(itemFields.mobilized_subgroup_id?.value) || null,
   };
 }
 export function recalcItemTotal() {

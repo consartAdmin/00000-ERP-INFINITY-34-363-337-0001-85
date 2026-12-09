@@ -28,5 +28,6 @@ export {
   createMobilizedGroup,
   updateMobilizedGroup,
   deleteMobilizedGroup,
+  findOrCreateAutoParent,
 } from './mobilizedGroups.repository.js';
 export { listMobilizedItemsView } from './mobilizedItemsView.repository.js';

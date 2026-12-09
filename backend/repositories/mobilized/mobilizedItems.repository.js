@@ -6,6 +6,33 @@
 import { TB_I } from './mobilized.constants.js';
 import { asInt, asNumericStr, safeStr } from './mobilized.sanitizers.js';
 import { q } from './mobilized.utils.js';
+import { TB_M } from './mobilized.constants.js';
+import { ensureMobilizedGroupsSchema, resolveGroupPair } from './mobilizedGroups.repository.js';
+
+const hasGroupKeys = (data) => data && (data.mobilized_group_id !== undefined || data.mobilized_subgroup_id !== undefined);
+
+/**
+ * Grupo/Subgrupo do item: o informado no formulário ou, sem nada informado,
+ * o do mobilizado (título) ao qual o item pertence.
+ */
+async function applyItemGroups(itemId, data) {
+  await ensureMobilizedGroupsSchema();
+  if (hasGroupKeys(data)) {
+    const groups = await resolveGroupPair(data.mobilized_group_id, data.mobilized_subgroup_id);
+    const res = await q(
+      `UPDATE ${TB_I} SET mobilized_group_id = $1, mobilized_subgroup_id = $2 WHERE mobilized_item_id = $3 RETURNING *`,
+      [groups.group_id, groups.subgroup_id, itemId],
+    );
+    return res.rows[0] || null;
+  }
+  const res = await q(`
+    UPDATE ${TB_I} i
+       SET mobilized_group_id = m.mobilized_group_id, mobilized_subgroup_id = m.mobilized_subgroup_id
+      FROM ${TB_M} m
+     WHERE m.mobilized_id = i.mobilized_id AND i.mobilized_item_id = $1
+    RETURNING i.*`, [itemId]);
+  return res.rows[0] || null;
+}
 
 /* ──────────────────────────────────────────────────────────────
    Mobilized Items
@@ -124,7 +151,8 @@ export async function addMobilizedItem(mobilized_id, item = {}) {
       ];
 
   const res = await q(sql, params);
-  return res.rows[0];
+  const created = res.rows[0];
+  return (created && await applyItemGroups(created.mobilized_item_id, item)) || created;
 }
 
 export async function updateMobilizedItem(mobilized_item_id, patch = {}) {
@@ -171,6 +199,14 @@ export async function updateMobilizedItem(mobilized_item_id, patch = {}) {
 
   // ✅ (opcional) image_url (requer coluna no DB)
   if (patch.image_url !== undefined) add('image_url', safeStr(patch.image_url, 800) || null);
+
+  // Grupo / Subgrupo do item
+  if (hasGroupKeys(patch)) {
+    await ensureMobilizedGroupsSchema();
+    const groups = await resolveGroupPair(patch.mobilized_group_id, patch.mobilized_subgroup_id);
+    add('mobilized_group_id', groups.group_id);
+    add('mobilized_subgroup_id', groups.subgroup_id);
+  }
 
   if (!set.length) return await getMobilizedItemById(id);
 

@@ -19,6 +19,7 @@ async function request(url, options = {}, form = false) {
 export const mobilizedApi = {
   list: (query) => request(`${MOBILIZED_API}?${query}`),
   itemsView: (query) => request(`${MOBILIZED_API}/items-view?${query}`),
+  createStandaloneItem: (payload) => request(`${MOBILIZED_API}/items`, { method: 'POST', body: JSON.stringify(payload) }),
   listGroups: () => request(`${MOBILIZED_API}/groups`),
   createGroup: (payload) => request(`${MOBILIZED_API}/groups`, { method: 'POST', body: JSON.stringify(payload) }),
   updateGroup: (id, payload) => request(`${MOBILIZED_API}/groups/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),

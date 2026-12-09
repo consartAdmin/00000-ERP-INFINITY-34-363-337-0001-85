@@ -21,11 +21,12 @@ export function closeDetailsModal() {
   Modal.close(dom.detailsModal);
 }
 
-export function openItemModal(row = null, { copy = false } = {}) {
+export function openItemModal(row = null, { copy = false, groupId, subgroupId, title } = {}) {
   const data = row && copy ? { ...row, mobilized_item_id: '', serial_number: '' } : row;
-  fillItem(data);
+  // cópia mantém o Grupo/Subgrupo do item de origem
+  fillItem(data, copy && row ? { groupId: row.mobilized_group_id, subgroupId: row.mobilized_subgroup_id } : { groupId, subgroupId });
   if (dom.itemModalTitle) {
-    dom.itemModalTitle.textContent = copy ? 'Duplicar item' : (row ? 'Editar item' : 'Novo item');
+    dom.itemModalTitle.textContent = title || (copy ? 'Duplicar item' : (row ? 'Editar item' : 'Novo item'));
   }
   onItemImageRefresh();
   Modal.open(dom.itemModal, { focusSelector: copy ? '#item_serial_number' : '#item_description' });
