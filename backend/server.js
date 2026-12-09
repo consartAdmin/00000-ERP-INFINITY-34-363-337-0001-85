@@ -18,6 +18,7 @@ import { runZeroStockLots20261025 } from './services/oneTime/zeroStockLots202610
 import { runMenuVendasCompras20261109 } from './services/oneTime/menuVendasCompras20261109.js';
 import { runMenuConfiguracoes20261110 } from './services/oneTime/menuConfiguracoes20261110.js';
 import { runMenuRelatorios20261112 } from './services/oneTime/menuRelatorios20261112.js';
+import { runMenuPromocoes20261209 } from './services/oneTime/menuPromocoes20261209.js';
 import { ensureProductsFamiliesTable } from './repositories/productsFamilies/productsFamilies.index.js';
 import { ensureSessionTimeOutConfigTable } from './controllers/sessionTimeOutConfigController.js';
 import { queueErrorEmail, sendErrorEmail } from "./errorEmailReporter.js";
@@ -703,6 +704,12 @@ app.use('/api/products-boxes', productsBoxesRoutes);
    ╚══════════════════════════════════════════════════════════╝ */
 import mobilizedRoutes from './routes/mobilizedRoutes.js';
 app.use('/api/mobilized', mobilizedRoutes);
+
+/* ╔══════════════════════════════════════════════════════════╗
+   ║   ROTA: productsPromotionsRoutes (Painel de Promoções)   ║
+   ╚══════════════════════════════════════════════════════════╝ */
+import productsPromotionsRoutes from './routes/productsPromotionsRoutes.js';
+app.use('/api/promotions', productsPromotionsRoutes);
 
 import manufacturesOrdersRoutes from './routes/manufacturesOrdersRoutes.js';
 app.use('/api/manufactures-orders', manufacturesOrdersRoutes);
@@ -1718,6 +1725,8 @@ async function runStartupJobs() {
       { name: "menuConfiguracoes20261110", fn: async () => console.log("[boot] menuConfiguracoes20261110:", JSON.stringify(await runMenuConfiguracoes20261110())) },
       // Menu: Relatórios em 4 colunas (Vendas · Estoque e Compras · Financeiro · Contábil)
       { name: "menuRelatorios20261112", fn: async () => console.log("[boot] menuRelatorios20261112:", JSON.stringify(await runMenuRelatorios20261112())) },
+      // Menu: link "Promoções" (Painel de Promoções) em Vendas > Operação
+      { name: "menuPromocoes20261209", fn: async () => console.log("[boot] menuPromocoes20261209:", JSON.stringify(await runMenuPromocoes20261209())) },
    ];
 
    for (const job of jobs) {
