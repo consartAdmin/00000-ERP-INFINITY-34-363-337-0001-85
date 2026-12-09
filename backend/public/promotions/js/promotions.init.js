@@ -8,11 +8,11 @@
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { downloadExport, promotionsApi } from './promotions.api.js';
-import { openPromoModal, openSettingsModal, setupModals } from './promotions.modal.js';
+import { openCampaignModal, openPromoModal, openSettingsModal, setupModals } from './promotions.modal.js';
 import { renderFooter, renderKpis, renderMessage, renderTable, syncCheckAll } from './promotions.render.js';
 import { addDaysIso, dom, esc, state, todayIso } from './promotions.state.js';
 
-const TABS = ['list', 'sug', 'perf'];
+const TABS = ['list', 'camp', 'sug', 'perf'];
 
 // ----------------------------------------------------------------------
 // Filtros e carregamento
@@ -20,22 +20,23 @@ const TABS = ['list', 'sug', 'perf'];
 
 function params(tab = state.tab) {
   const base = { q: dom.q.value.trim(), group_id: dom.groupFilter.value };
-  if (tab === 'list') return { ...base, status: dom.statusFilter.value };
+  if (tab === 'list') return { ...base, status: dom.statusFilter.value, campaign_id: dom.campaignFilter.value };
+  if (tab === 'camp') return { q: base.q, status: dom.campStatusFilter.value };
   if (tab === 'sug') {
     return { ...base, reason: dom.reasonFilter.value, stale_days: dom.staleDays.value, expiring_days: dom.expiringDays.value };
   }
   const { startDate = '', endDate = '' } = dom.periodFilter?.value || {};
-  return { ...base, start: startDate, end: endDate };
+  return { ...base, start: startDate, end: endDate, campaign_id: dom.campaignFilter.value };
 }
 
 async function load(tab = state.tab) {
   renderMessage(tab, 'Carregando…');
   try {
-    const call = tab === 'list' ? promotionsApi.list : tab === 'sug' ? promotionsApi.suggestions : promotionsApi.performance;
+    const call = { list: promotionsApi.list, camp: promotionsApi.campaigns, sug: promotionsApi.suggestions, perf: promotionsApi.performance }[tab];
     const res = await call(params(tab));
     state.data[tab] = res.data || [];
     state.summary[tab] = res.summary || null;
-    if (res.settings && tab === 'list') state.settings = res.settings;
+    if (res.settings && (tab === 'list' || tab === 'camp')) state.settings = res.settings;
     state.loaded[tab] = true;
 
     // Seleção: mantém só o que ainda está na lista
@@ -76,6 +77,21 @@ async function loadGroups() {
   }
 }
 
+// Campanhas para o filtro e para o modal (todas, sem os totais)
+async function loadCampaigns() {
+  try {
+    const res = await promotionsApi.campaigns({ status: 'ALL', light: 1 });
+    state.campaigns = res.data || [];
+  } catch (err) {
+    console.warn('[promotions] campanhas', err);
+  }
+  const current = dom.campaignFilter.value;
+  const sorted = [...state.campaigns].sort((a, b) => (a.status === 'ENDED') - (b.status === 'ENDED') || a.name.localeCompare(b.name, 'pt-BR'));
+  dom.campaignFilter.innerHTML = '<option value="">Todas</option><option value="NONE">Sem campanha</option>'
+    + sorted.map((c) => `<option value="${c.campaign_id}">${esc(c.name)}${c.status === 'ENDED' ? ' (encerrada)' : ''}</option>`).join('');
+  dom.campaignFilter.value = [...dom.campaignFilter.options].some((o) => o.value === current) ? current : '';
+}
+
 async function loadSettings() {
   try {
     const res = await promotionsApi.getSettings();
@@ -106,7 +122,7 @@ function showTab(tab) {
     btn.tabIndex = on ? 0 : -1;
   });
   document.querySelectorAll('[data-panel]').forEach((panel) => { panel.hidden = panel.dataset.panel !== tab; });
-  document.querySelectorAll('[data-tab-only]').forEach((node) => { node.hidden = node.dataset.tabOnly !== tab; });
+  document.querySelectorAll('[data-tab-only]').forEach((node) => { node.hidden = !node.dataset.tabOnly.split(' ').includes(tab); });
   history.replaceState(null, '', `${location.pathname}?tab=${tab}`);
 
   renderKpis();
@@ -126,6 +142,7 @@ async function afterSave() {
   state.selected.list.clear();
   state.selected.sug.clear();
   TABS.forEach((t) => { state.loaded[t] = false; });
+  await loadCampaigns();
   await load(state.tab);
 }
 
@@ -161,7 +178,124 @@ function promoFieldsFrom(row) {
     ends_at: row.ends_at ? String(row.ends_at).slice(0, 10) : null,
     reason: row.reason,
     notes: row.notes,
+    campaign_id: row.campaign_id,
   };
+}
+
+// ----------------------------------------------------------------------
+// Campanhas
+// ----------------------------------------------------------------------
+
+function findCampaign(id) {
+  return state.data.camp.find((c) => c.campaign_id === id) || state.campaigns.find((c) => c.campaign_id === id);
+}
+
+// Abre "Colocar em promoção" já com a campanha (período e desconto dela)
+function addProductsToCampaign(campaign) {
+  openPromoModal({
+    mode: 'create',
+    codes: [],
+    fields: { campaign_id: campaign.campaign_id, reason: 'CAMPAIGN', useCampaignDefaults: true },
+    title: `🎯 Adicionar produtos — ${campaign.name}`,
+    onSaved: afterSave,
+  });
+}
+
+function showCampaignProducts(campaign) {
+  dom.campaignFilter.value = String(campaign.campaign_id);
+  dom.statusFilter.value = 'ALL';
+  state.loaded.list = false;
+  showTab('list');
+}
+
+async function onCampaignSaved(campaign, { created, message }) {
+  await afterSave();
+  if (!created) {
+    showCenterModal({ variant: 'success', title: 'Campanha salva', message: `Alterações salvas.${message || ''}` });
+    return;
+  }
+  const add = await showCenterModal({
+    variant: 'success',
+    title: 'Campanha criada',
+    message: `"${esc(campaign.name)}" foi criada. Quer adicionar os produtos agora?`,
+    buttons: [
+      { label: 'Depois', variant: 'cancel', action: () => false },
+      { label: 'Adicionar produtos', variant: 'primary', action: () => true },
+    ],
+  });
+  if (add === true) addProductsToCampaign(campaign);
+}
+
+async function confirmEndCampaign(campaign) {
+  const ok = await showCenterModal({
+    variant: 'warning',
+    title: `Encerrar a campanha "${esc(campaign.name)}"?`,
+    message: `<p>${campaign.products_open ? `As ${campaign.products_open} promoções abertas dela também terminam hoje.` : 'A campanha não tem promoções abertas.'}</p><p>Tudo fica no histórico e no Desempenho. Dá para reabrir depois.</p>`,
+    buttons: [
+      { label: 'Cancelar', variant: 'cancel', action: () => false },
+      { label: 'Encerrar', variant: 'danger', action: () => true },
+    ],
+  });
+  if (ok !== true) return;
+  try {
+    const res = await promotionsApi.endCampaign(campaign.campaign_id);
+    showCenterModal({ variant: 'success', title: 'Campanha encerrada', message: `${res.promotions_ended} ${res.promotions_ended === 1 ? 'promoção encerrada' : 'promoções encerradas'}.` });
+    await afterSave();
+  } catch (err) {
+    showCenterModal({ variant: 'error', title: 'Não foi possível encerrar', message: err.message });
+  }
+}
+
+async function reopenCampaign(campaign) {
+  try {
+    await promotionsApi.reopenCampaign(campaign.campaign_id);
+    showCenterModal({ variant: 'success', title: 'Campanha reaberta', message: 'Adicione os produtos de novo com "Adicionar produtos".' });
+    await afterSave();
+  } catch (err) {
+    showCenterModal({ variant: 'error', title: 'Não foi possível reabrir', message: err.message });
+  }
+}
+
+async function deleteCampaign(campaign) {
+  const ok = await showCenterModal({
+    variant: 'warning',
+    title: `Excluir a campanha "${esc(campaign.name)}"?`,
+    message: 'A campanha não tem produtos e será apagada.',
+    buttons: [
+      { label: 'Cancelar', variant: 'cancel', action: () => false },
+      { label: 'Excluir', variant: 'danger', action: () => true },
+    ],
+  });
+  if (ok !== true) return;
+  try {
+    await promotionsApi.deleteCampaign(campaign.campaign_id);
+    await afterSave();
+  } catch (err) {
+    showCenterModal({ variant: 'error', title: 'Não foi possível excluir', message: err.message });
+  }
+}
+
+async function campaignPdf(campaign) {
+  try {
+    await downloadExport(
+      { tab: 'list', format: 'pdf', status: 'ALL', campaign_id: campaign.campaign_id },
+      `campanha-${String(campaign.name).normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase()}-${todayIso()}.pdf`,
+    );
+  } catch (err) {
+    showCenterModal({ variant: 'error', title: 'Não foi possível exportar', message: err.message });
+  }
+}
+
+function onCampaignAction(act, id) {
+  const campaign = findCampaign(id);
+  if (!campaign) return;
+  if (act === 'camp-view') showCampaignProducts(campaign);
+  else if (act === 'camp-add') addProductsToCampaign(campaign);
+  else if (act === 'camp-edit') openCampaignModal({ campaign, onSaved: onCampaignSaved });
+  else if (act === 'camp-end') confirmEndCampaign(campaign);
+  else if (act === 'camp-reopen') reopenCampaign(campaign);
+  else if (act === 'camp-delete') deleteCampaign(campaign);
+  else if (act === 'camp-pdf') campaignPdf(campaign);
 }
 
 function openFromSuggestions(codes) {
@@ -191,6 +325,10 @@ function onTableClick(event) {
   const id = Number(btn.dataset.id);
   const code = btn.dataset.code;
 
+  if (act.startsWith('camp-')) {
+    onCampaignAction(act, id);
+    return;
+  }
   if (act === 'edit') {
     const row = state.data.list.find((r) => r.promotion_id === id);
     if (row) openPromoModal({ mode: 'edit', ids: [id], codes: [row.product_code], fields: promoFieldsFrom(row), onSaved: afterSave });
@@ -233,7 +371,7 @@ async function exportTab(format, button) {
   const original = label?.textContent;
   button.disabled = true;
   if (label) label.textContent = 'Gerando...';
-  const names = { list: 'promocoes', sug: 'sugestoes-promocao', perf: 'desempenho-promocoes' };
+  const names = { list: 'promocoes', camp: 'campanhas-promocao', sug: 'sugestoes-promocao', perf: 'desempenho-promocoes' };
   try {
     await downloadExport({ ...params(), tab: state.tab, format }, `${names[state.tab]}-${todayIso()}.${format}`);
   } catch (err) {
@@ -252,16 +390,16 @@ function bind() {
   document.querySelectorAll('.tab[data-tab]').forEach((btn) => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
   dom.btnSearch.addEventListener('click', reloadCurrent);
   dom.q.addEventListener('keydown', (e) => { if (e.key === 'Enter') reloadCurrent(); });
-  [dom.groupFilter, dom.statusFilter, dom.reasonFilter, dom.staleDays, dom.expiringDays].forEach((s) => s.addEventListener('change', reloadCurrent));
+  [dom.groupFilter, dom.statusFilter, dom.campaignFilter, dom.campStatusFilter, dom.reasonFilter, dom.staleDays, dom.expiringDays].forEach((s) => s.addEventListener('change', reloadCurrent));
   dom.periodFilter?.addEventListener('change', () => { if (state.tab === 'perf') reloadCurrent(); });
 
   // KPI clicável = filtro (clicar de novo limpa)
   dom.kpis.addEventListener('click', (event) => {
     const btn = event.target.closest('[data-kpi-filter]');
     if (!btn) return;
-    const select = state.tab === 'list' ? dom.statusFilter : dom.reasonFilter;
+    const select = state.tab === 'list' ? dom.statusFilter : state.tab === 'camp' ? dom.campStatusFilter : dom.reasonFilter;
     const value = btn.dataset.kpiFilter;
-    select.value = select.value === value ? (state.tab === 'list' ? 'OPEN' : '') : value;
+    select.value = select.value === value ? (state.tab === 'sug' ? '' : 'OPEN') : value;
     reloadCurrent();
   });
 
@@ -273,6 +411,7 @@ function bind() {
   dom.checkAll.sug.addEventListener('change', () => onCheckAll('sug'));
 
   dom.btnNew.addEventListener('click', () => openPromoModal({ mode: 'create', codes: [], fields: { reason: 'CAMPAIGN' }, onSaved: afterSave }));
+  dom.btnNewCampaign.addEventListener('click', () => openCampaignModal({ onSaved: onCampaignSaved }));
   dom.btnSettings.addEventListener('click', () => openSettingsModal(afterSave));
   dom.btnExportPdf.addEventListener('click', () => exportTab('pdf', dom.btnExportPdf));
   dom.btnExportExcel.addEventListener('click', () => exportTab('xlsx', dom.btnExportExcel));
@@ -325,7 +464,7 @@ async function init() {
     }
     setupModals();
     bind();
-    await Promise.all([loadGroups(), loadSettings()]);
+    await Promise.all([loadGroups(), loadSettings(), loadCampaigns()]);
     const tab = new URLSearchParams(location.search).get('tab');
     showTab(TABS.includes(tab) ? tab : 'list');
   } catch (err) {

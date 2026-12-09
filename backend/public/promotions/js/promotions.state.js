@@ -11,11 +11,14 @@ export const state = {
   page: 1,
   pageSize: 50,
   settings: { min_margin_pct: 10, stale_days: 90, expiring_days: 60, ending_soon_days: 7 },
-  data: { list: [], sug: [], perf: [] },
-  summary: { list: null, sug: null, perf: null },
-  loaded: { list: false, sug: false, perf: false },
+  data: { list: [], camp: [], sug: [], perf: [] },
+  summary: { list: null, camp: null, sug: null, perf: null },
+  loaded: { list: false, camp: false, sug: false, perf: false },
+  // Campanhas abertas e encerradas (selects do filtro e do modal)
+  campaigns: [],
   sort: {
     list: { column: '', direction: 'asc' },
+    camp: { column: '', direction: 'asc' },
     sug: { column: '', direction: 'asc' },
     perf: { column: '', direction: 'asc' },
   },
@@ -26,6 +29,9 @@ export const dom = {
   q: $('#q'),
   groupFilter: $('#groupFilter'),
   statusFilter: $('#statusFilter'),
+  campaignFilter: $('#campaignFilter'),
+  campStatusFilter: $('#campStatusFilter'),
+  btnNewCampaign: $('#btnNewCampaign'),
   reasonFilter: $('#reasonFilter'),
   staleDays: $('#staleDays'),
   expiringDays: $('#expiringDays'),
@@ -44,8 +50,8 @@ export const dom = {
   btnNext: $('#btnNext'),
   pageInfo: $('#pageInfo'),
   rowsPerPage: $('#rowsPerPage'),
-  tables: { list: $('#tableList'), sug: $('#tableSug'), perf: $('#tablePerf') },
-  tbodies: { list: $('#tbodyList'), sug: $('#tbodySug'), perf: $('#tbodyPerf') },
+  tables: { list: $('#tableList'), camp: $('#tableCamp'), sug: $('#tableSug'), perf: $('#tablePerf') },
+  tbodies: { list: $('#tbodyList'), camp: $('#tbodyCamp'), sug: $('#tbodySug'), perf: $('#tbodyPerf') },
   checkAll: { list: $('#checkAllList'), sug: $('#checkAllSug') },
 };
 

@@ -3,7 +3,8 @@
      ║ Path: backend/public/promotions/promotions.html                            ║
      ║                                                                            ║
      ║ Padrão CONSART: só /public/includes/css/style.css (design system).         ║
-     ║  - Abas: Em promoção · Sugestões · Desempenho (tab.css)                    ║
+     ║  - Abas: Em promoção · Campanhas · Sugestões · Desempenho (tab.css)        ║
+     ║  - Campanha = grupo de promoções (nome, período, desconto padrão)          ║
      ║  - Lista: table-layout-integrated + sortableTable + table-footer           ║
      ║  - Modais: modals.css + modal.js · Avisos: centerAlertModal.js             ║
      ║  - PDF/Excel de cada aba pelos filtros da tela                             ║
@@ -37,10 +38,30 @@
                 <input id="q" type="search" placeholder="Produto, SKU, grupo..." autocomplete="off" />
               </div>
 
-              <div class="fields fields-h-6 fields-w-10 fields-font-3">
+              <div class="fields fields-h-6 fields-w-10 fields-font-3" data-tab-only="list sug perf">
                 <label for="groupFilter">Grupo</label>
                 <select id="groupFilter">
                   <option value="">Todos</option>
+                </select>
+              </div>
+
+              <div class="fields fields-h-6 fields-w-14 fields-font-3" data-tab-only="list perf">
+                <label for="campaignFilter">Campanha</label>
+                <select id="campaignFilter">
+                  <option value="">Todas</option>
+                  <option value="NONE">Sem campanha</option>
+                </select>
+              </div>
+
+              <div class="fields fields-h-6 fields-w-12 fields-font-3" data-tab-only="camp" hidden>
+                <label for="campStatusFilter">Situação</label>
+                <select id="campStatusFilter">
+                  <option value="OPEN" selected>Ativas e agendadas</option>
+                  <option value="ACTIVE">Ativas</option>
+                  <option value="ENDING">Terminando</option>
+                  <option value="SCHEDULED">Agendadas</option>
+                  <option value="ENDED">Encerradas</option>
+                  <option value="ALL">Todas</option>
                 </select>
               </div>
 
@@ -107,7 +128,8 @@
               <button id="btnExportExcel" type="button" class="btn btn-toolbar btn-sm" title="Excel da aba com os filtros da tela">
                 <img src="/iconsImagens/excelIcons.png" alt="" width="20" height="20" aria-hidden="true" /><span>Exportar Excel</span>
               </button>
-              <button id="btnNew" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova promoção</span></button>
+              <div data-tab-only="list sug perf"><button id="btnNew" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova promoção</span></button></div>
+              <div data-tab-only="camp" hidden><button id="btnNewCampaign" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova campanha</span></button></div>
             </div>
           </div>
 
@@ -117,6 +139,7 @@
           <div class="tabs">
             <nav class="tab-list" role="tablist" aria-label="Painel de Promoções">
               <button class="tab is-active" id="tab-list" type="button" role="tab" data-tab="list" aria-selected="true" aria-controls="panel-list">🏷️ Em promoção</button>
+              <button class="tab" id="tab-camp" type="button" role="tab" data-tab="camp" aria-selected="false" aria-controls="panel-camp" tabindex="-1">🎯 Campanhas</button>
               <button class="tab" id="tab-sug" type="button" role="tab" data-tab="sug" aria-selected="false" aria-controls="panel-sug" tabindex="-1">💡 Sugestões</button>
               <button class="tab" id="tab-perf" type="button" role="tab" data-tab="perf" aria-selected="false" aria-controls="panel-perf" tabindex="-1">📈 Desempenho</button>
             </nav>
@@ -148,6 +171,28 @@
           <tbody id="tbodyList">
             <tr><td colspan="14" class="td-center">Carregando…</td></tr>
           </tbody>
+        </table>
+      </div>
+
+      <!-- ABA: Campanhas -->
+      <div id="panel-camp" class="table-scroll table-height-flex" role="tabpanel" aria-labelledby="tab-camp" data-panel="camp" hidden>
+        <table id="tableCamp" class="table table-zebra table-zebra-hover table-sticky-head table-row-h-20">
+          <thead>
+            <tr>
+              <th class="th-left table-sortable" data-sort-column="name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Campanha <span data-sort-icon>↕</span></button></th>
+              <th class="table-sortable" data-sort-column="starts_at" aria-sort="none" title="Período da campanha"><button type="button" class="table-sort-button" data-sort-button>Período <span data-sort-icon>↕</span></button></th>
+              <th class="table-sortable" data-sort-column="status" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="discount_value" aria-sort="none" title="Desconto sugerido ao adicionar produtos"><button type="button" class="table-sort-button" data-sort-button>Desc. padrão <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="products_open" aria-sort="none" title="Promoções abertas / produtos que já passaram pela campanha"><button type="button" class="table-sort-button" data-sort-button>Produtos <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="sold_qty" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Vendido <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="sold_revenue" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Faturado <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="discount_given" aria-sort="none" title="Desconto concedido (preço normal x vendido)"><button type="button" class="table-sort-button" data-sort-button>Desconto <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="gross_profit" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Lucro bruto <span data-sort-icon>↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="margin_pct" aria-sort="none" title="Margem do que foi vendido na campanha"><button type="button" class="table-sort-button" data-sort-button>Margem <span data-sort-icon>↕</span></button></th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyCamp"></tbody>
         </table>
       </div>
 
@@ -239,6 +284,12 @@
         </div>
         <div class="modal__body">
           <form id="promoForm" class="modal-form-grid" autocomplete="off" novalidate>
+            <div class="fields fields-h-6 fields-font-3 modal-field--span-2">
+              <label for="promoCampaign">Campanha</label>
+              <select id="promoCampaign">
+                <option value="">Sem campanha</option>
+              </select>
+            </div>
             <div class="fields fields-h-6 fields-font-3">
               <label for="discountType">Tipo de desconto</label>
               <select id="discountType">
@@ -311,6 +362,61 @@
     </div>
   </div>
 
+  <!-- ═══════════════ Modal: Campanha ═══════════════ -->
+  <div id="campaignModal" class="modal" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close></div>
+    <div class="modal__dialog">
+      <section class="modal__panel modal-width-5" role="dialog" aria-modal="true" aria-labelledby="campaignTitle">
+        <div class="modal__header modal-header-color-3">
+          <h2 id="campaignTitle" class="modal__title">🎯 Nova campanha</h2>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">&times;</button>
+        </div>
+        <div class="modal__body">
+          <form id="campaignForm" class="modal-form-grid" autocomplete="off" novalidate>
+            <div class="fields fields-h-6 fields-font-3 modal-field--span-2">
+              <label for="campName">Nome da campanha</label>
+              <input id="campName" type="text" maxlength="120" placeholder="Ex.: Black Friday 2026" />
+            </div>
+            <div class="fields fields-h-6 fields-font-3">
+              <label for="campStartsAt">Início</label>
+              <input id="campStartsAt" type="date" />
+            </div>
+            <div class="fields fields-h-6 fields-font-3">
+              <label for="campEndsAt">Fim (vazio = sem data)</label>
+              <input id="campEndsAt" type="date" />
+            </div>
+            <div class="fields fields-h-6 fields-font-3">
+              <label for="campDiscountType">Desconto padrão</label>
+              <select id="campDiscountType">
+                <option value="PERCENT">Percentual (%)</option>
+                <option value="FIXED">Preço fixo (R$)</option>
+              </select>
+            </div>
+            <div class="fields fields-h-6 fields-font-3">
+              <label for="campDiscountValue" id="campDiscountValueLabel">Desconto (%) — opcional</label>
+              <input id="campDiscountValue" type="text" inputmode="decimal" placeholder="Ex.: 20" />
+            </div>
+            <div class="fields fields-h-6 fields-font-3 modal-field--span-2">
+              <label for="campDescription">Descrição</label>
+              <input id="campDescription" type="text" maxlength="500" placeholder="Ex.: descontos de fim de ano nos produtos de limpeza" />
+            </div>
+          </form>
+          <div id="campApplyWrap" hidden>
+            <div class="modal-divider modal-divider--soft"></div>
+            <label class="checkbox" for="campApplyDates">
+              <input id="campApplyDates" type="checkbox" checked />
+              <span>Levar o novo período para as promoções abertas da campanha</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal__footer modal-footer-color-3">
+          <button type="button" class="btn btn-cancel btn-sm" data-modal-close>Cancelar</button>
+          <button id="btnSaveCampaign" type="button" class="btn btn-new btn-sm"><span>Salvar campanha</span></button>
+        </div>
+      </section>
+    </div>
+  </div>
+
   <!-- ═══════════════ Modal: Parâmetros ═══════════════ -->
   <div id="settingsModal" class="modal" aria-hidden="true">
     <div class="modal__backdrop" data-modal-close></div>
@@ -349,7 +455,7 @@
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/promotions/js/promotions.init.js?v=1"></script>
+  <script type="module" src="/public/promotions/js/promotions.init.js?v=2"></script>
 </body>
 
 </html>

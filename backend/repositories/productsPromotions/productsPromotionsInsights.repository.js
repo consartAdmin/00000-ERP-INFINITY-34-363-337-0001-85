@@ -16,6 +16,7 @@
 import pool from '../../config/db.js';
 import { VAREJO_PRICE_ID } from '../products/products.constants.js';
 import {
+  TB_CAMPAIGNS,
   TB_GROUPS,
   TB_LOTS,
   TB_PRICES,
@@ -279,7 +280,7 @@ function resultOf(variation, status) {
   return { key: 'BAD', label: 'Não vendeu mais' };
 }
 
-export async function listPerformance({ q = '', group_id = null, start, end } = {}) {
+export async function listPerformance({ q = '', group_id = null, start, end, campaign_id = null } = {}) {
   await ensurePromotionsSchema();
   const withPdv = await hasPdvSales();
   const today = todayIso();
@@ -288,6 +289,12 @@ export async function listPerformance({ q = '', group_id = null, start, end } = 
 
   const params = [startDate, endDate];
   const where = filtersSql(params, { q, group_id });
+  const cid = String(campaign_id ?? '').trim().toUpperCase();
+  if (cid === 'NONE') where.push('pd.campaign_id IS NULL');
+  else if (Number.isInteger(Number(cid)) && Number(cid) > 0) {
+    params.push(Number(cid));
+    where.push(`pd.campaign_id = $${params.length}`);
+  }
 
   const sql = `
     WITH
@@ -318,6 +325,7 @@ export async function listPerformance({ q = '', group_id = null, start, end } = 
     )
     SELECT pd.promotion_id, pd.product_code, p.description, g.name AS group_name,
            pd.starts_at, pd.ends_at, pd.ended_at, pd.win_end, pd.before_days, pd.reason,
+           pd.campaign_id, cp.name AS campaign_name,
            pd.promo_price, COALESCE(pd.regular_price, pp.sale_price) AS regular_price,
            COALESCE(p.cost_price, 0) AS cost_price,
            (pd.win_end - pd.starts_at + 1) AS promo_days,
@@ -330,6 +338,7 @@ export async function listPerformance({ q = '', group_id = null, start, end } = 
       LEFT JOIN ${TB_GROUPS} g ON g.product_group_id = p.product_group_id
       LEFT JOIN ${TB_PRICES} pp ON pp.product_code = p.product_code AND pp.price_id = ${VAREJO_PRICE_ID}
       LEFT JOIN agg a ON a.promotion_id = pd.promotion_id
+      LEFT JOIN ${TB_CAMPAIGNS} cp ON cp.campaign_id = pd.campaign_id
      ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
      ORDER BY pd.starts_at DESC, p.description
      LIMIT 5000
@@ -356,6 +365,8 @@ export async function listPerformance({ q = '', group_id = null, start, end } = 
       product_code: r.product_code,
       description: r.description,
       group_name: r.group_name,
+      campaign_id: r.campaign_id === null ? null : Number(r.campaign_id),
+      campaign_name: r.campaign_name,
       starts_at: dateOnly(r.starts_at),
       ends_at: dateOnly(r.ends_at),
       win_end: dateOnly(r.win_end),
