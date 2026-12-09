@@ -70,8 +70,12 @@ export function updatePaginationInfo() {
 }
 
 export function updateTotalInfo() {
+  const count = state.filteredBarcodes.length;
+  const text = `${count.toLocaleString('pt-BR')} ${count === 1 ? 'registro encontrado' : 'registros encontrados'}`;
+  const info = $('#apTableInfo');
+  if (info) info.textContent = text;
   const total = $('#totalRecords');
-  if (total) total.textContent = `${state.filteredBarcodes.length} registro(s)`;
+  if (total) total.textContent = text;
 }
 
 export function highlightRow(id) {

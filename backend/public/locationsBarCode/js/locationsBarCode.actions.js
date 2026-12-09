@@ -11,7 +11,10 @@ import {
   deactivateBarcode, generateBinBarcodes, getBarcode,
   listBarcodes, readBarcode,
 } from './locationsBarCode.api.js';
-import { applyFilters as filterRows, clearFilters as resetFilterValues } from './locationsBarCode.filters.js';
+import {
+  applyFilters as filterRows, clearFilters as resetFilterValues,
+  populateFilterSelects,
+} from './locationsBarCode.filters.js';
 import {
   clearScanner, readScannerValue, renderScannerResult, selectScanner,
 } from './locationsBarCode.form.js';
@@ -24,7 +27,8 @@ import {
   setTableError, setTableLoading,
 } from './locationsBarCode.render.js';
 import { state } from './locationsBarCode.state.js';
-import { safeRows } from './locationsBarCode.utils.js';
+import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+import { escapeHtml, safeRows } from './locationsBarCode.utils.js';
 import {
   validateRowsForPrint, validateScannedBarcode,
 } from './locationsBarCode.validation.js';
@@ -37,9 +41,9 @@ export async function loadBarcodes() {
   try {
     setTableLoading();
     state.cacheBarcodes = safeRows(await listBarcodes());
-    state.filteredBarcodes = [...state.cacheBarcodes];
     state.selectedIds.clear();
-    state.currentPage = 1;
+    populateFilterSelects();
+    filterRows();
     renderTable();
   } catch (error) {
     console.error('[locationsBarCode.load]', error);
@@ -53,12 +57,14 @@ export async function loadBarcodes() {
 ===================================================================== */
 
 export function applyFilters() {
+  populateFilterSelects();
   filterRows();
   renderTable();
 }
 
 export function clearFilters() {
   resetFilterValues();
+  populateFilterSelects();
   renderTable();
 }
 
@@ -95,7 +101,15 @@ export async function readScannerBarcode() {
 ===================================================================== */
 
 export async function generateBarcodes() {
-  if (!window.confirm('Gerar barcodes para todas as bandejas que ainda não possuem código?')) return;
+  const confirmed = await showCenterModal({
+    variant: 'warning',
+    title: 'Gerar barcodes',
+    message: 'Gerar barcodes para todas as bandejas que ainda não possuem código?',
+    okText: 'Sim, gerar',
+    closeText: 'Cancelar',
+    timeoutMs: null,
+  });
+  if (confirmed !== true) return;
   try {
     const response = await generateBinBarcodes();
     const total = response.generated ?? response.data?.length ?? 0;
@@ -140,7 +154,15 @@ export async function deactivateCurrentBarcode() {
     showFeedback('warning', 'Nenhum barcode', 'Nenhum barcode selecionado.');
     return;
   }
-  if (!window.confirm(`Desativar o barcode ${record.barcode}?`)) return;
+  const confirmed = await showCenterModal({
+    variant: 'warning',
+    title: 'Desativar barcode',
+    message: `Desativar o barcode <b>${escapeHtml(record.barcode)}</b>?`,
+    okText: 'Sim, desativar',
+    closeText: 'Cancelar',
+    timeoutMs: null,
+  });
+  if (confirmed !== true) return;
   try {
     await deactivateBarcode(record.id);
     showFeedback('success', 'Barcode desativado', 'Barcode desativado com sucesso.', 4200);
