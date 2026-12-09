@@ -22,3 +22,12 @@ export {
   setPrimaryMobilizedAttachment,
   deleteMobilizedAttachment,
 } from './mobilizedAttachments.repository.js';
+export {
+  ensureMobilizedGroupsSchema,
+  listMobilizedGroups,
+  createMobilizedGroup,
+  updateMobilizedGroup,
+  deleteMobilizedGroup,
+  findOrCreateAutoParent,
+} from './mobilizedGroups.repository.js';
+export { listMobilizedItemsView } from './mobilizedItemsView.repository.js';

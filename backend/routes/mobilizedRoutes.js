@@ -15,6 +15,14 @@ const router = Router();
 router.get('/', c.list);
 router.post('/', c.create);
 
+/* Grupos e Subgrupos + visão por item — antes das rotas com :id */
+router.get('/groups', c.listGroups);
+router.post('/groups', c.createGroup);
+router.put('/groups/:groupId', c.updateGroup);
+router.delete('/groups/:groupId', c.removeGroup);
+router.get('/items-view', c.listItemsView);
+router.post('/items', c.addStandaloneItem);
+
 /* PDF ALL — keep before parameterized routes */
 router.get('/pdf/all', c.downloadAllPdf);
 

@@ -10,6 +10,7 @@ import { applyViewMode, configureRender, renderImageGallery, renderItems, render
 import { dom, fields, itemFields, itemImageFile, state } from './mobilized.state.js';
 import { confirmCenter, imageCandidates, notify, setImageWithFallback } from './mobilized.utils.js';
 import { validateItem, validateMobilized } from './mobilized.validation.js';
+import { bindGroups, fillFilterSubgroups, loadGroups } from './mobilized.groups.js';
 
 /* ──────────────────────────────────────────────────────────────
    Filtros → querystring (lista e PDF da lista)
@@ -22,19 +23,26 @@ function filterQuery() {
   const { startDate = '', endDate = '' } = dom.periodFilter?.value || {};
   if (startDate) query.set('from', `${startDate}T00:00:00`);
   if (endDate) query.set('to', `${endDate}T23:59:59`);
+  if (dom.groupFilter?.value) query.set('group_id', dom.groupFilter.value);
+  if (dom.subgroupFilter?.value && !dom.subgroupFilter.disabled) query.set('subgroup_id', dom.subgroupFilter.value);
   return query;
 }
 
+let listRequest = 0;
 export async function loadList(reset = false) {
+  const requestId = ++listRequest;
   try {
     if (reset) state.offset = 0;
     const query = filterQuery();
     query.set('limit', state.limit);
     query.set('offset', state.offset);
-    query.set('orderBy', `${state.sortColumn} ${state.sortDirection}`);
-    const output = await mobilizedApi.list(query);
-    state.rows = output.data || [];
-    state.total = output.meta?.total ?? state.rows.length;
+    const itemsMode = state.viewMode === 'items';
+    if (!itemsMode) query.set('orderBy', `${state.sortColumn} ${state.sortDirection}`);
+    const output = itemsMode ? await mobilizedApi.itemsView(query) : await mobilizedApi.list(query);
+    if (requestId !== listRequest) return; // resposta antiga (trocou de visão/filtro no meio)
+    if (itemsMode) state.itemRows = output.data || [];
+    else state.rows = output.data || [];
+    state.total = output.meta?.total ?? (output.data || []).length;
     state.summary = output.meta?.summary || state.summary;
     renderList();
   } catch (error) { notify(error.message || 'Erro ao listar mobilizados.', 'error'); }
@@ -59,13 +67,51 @@ export async function loadItems(id) {
 export async function selectMobilized(id) {
   try {
     const row = (await mobilizedApi.get(id)).data;
-    if (!row) return notify('Registro não encontrado.', 'error');
+    if (!row) { notify('Registro não encontrado.', 'error'); return false; }
     fillEditor(row); await loadItems(id); openDetailsModal();
-  } catch (error) { notify(error.message || 'Erro ao carregar mobilizado.', 'error'); }
+    return true;
+  } catch (error) { notify(error.message || 'Erro ao carregar mobilizado.', 'error'); return false; }
+}
+
+// Card de item → abre direto o modal do item (sem o modal do mobilizado por trás).
+async function loadParentSilently(mobilizedId) {
+  const row = (await mobilizedApi.get(mobilizedId)).data;
+  if (!row) throw new Error('Registro não encontrado.');
+  fillEditor(row); await loadItems(mobilizedId);
+}
+
+async function openItemFromCard(row, { copy = false } = {}) {
+  try {
+    await loadParentSilently(row.mobilized_id);
+    const item = state.items.find((entry) => Number(entry.mobilized_item_id) === Number(row.mobilized_item_id));
+    if (!item) return notify('Item não encontrado.', 'error');
+    state.standaloneItem = false;
+    openItemModal(item, { copy });
+  } catch (error) { notify(error.message || 'Erro ao abrir o item.', 'error'); }
+}
+
+// "Novo item" direto no Grupo/Subgrupo: sem título; o backend guarda o item
+// no mobilizado automático daquele Grupo/Subgrupo.
+function newStandaloneItem() {
+  resetEditor(); renderItems(); renderTotals();
+  state.standaloneItem = true;
+  const groupId = Number(dom.groupFilter?.value) || null;
+  const subgroupId = Number(dom.subgroupFilter?.value) || null;
+  openItemModal(null, { groupId, subgroupId, title: 'Novo item' });
+}
+
+async function deleteItemFromCard(row) {
+  try {
+    await loadParentSilently(row.mobilized_id);
+    await deleteItem(row);
+  } catch (error) { notify(error.message || 'Erro ao excluir o item.', 'error'); }
 }
 
 export function newMobilized() {
-  prepareNew(); renderItems(); renderTotals(); openDetailsModal({ focusTitle: true });
+  // já nasce no Grupo/Subgrupo filtrado na tela
+  const groupId = Number(dom.groupFilter?.value) || null;
+  const subgroupId = Number(dom.subgroupFilter?.value) || null;
+  prepareNew({ groupId, subgroupId }); renderItems(); renderTotals(); openDetailsModal({ focusTitle: true });
 }
 
 export async function saveMobilized() {
@@ -75,6 +121,7 @@ export async function saveMobilized() {
     const id = Number(fields.mobilized_id.value) || null;
     const output = id ? await mobilizedApi.update(id, payload) : await mobilizedApi.create(payload);
     fillEditor(output.data); renderItems(); renderTotals();
+    await loadGroups(); // contagem de mobilizados por grupo no cadastro
     await loadList(!id);
     notify(id ? 'Mobilizado atualizado.' : 'Mobilizado criado. Agora adicione os itens.');
   } catch (error) { notify(error.message || 'Erro ao salvar mobilizado.', 'error'); }
@@ -97,13 +144,29 @@ async function removeMobilized(row) {
 }
 
 export async function saveItem() {
-  if (!state.selectedId) return notify('Salve o mobilizado primeiro.', 'warning');
   const payload = collectItem(); const validation = validateItem(payload);
   if (validation) return notify(validation, 'warning');
   const id = Number(itemFields.mobilized_item_id.value) || null;
+  if (state.standaloneItem && !id) {
+    try {
+      const created = (await mobilizedApi.createStandaloneItem(payload)).data;
+      // fica aberto como "Editar item" para já poder enviar a foto
+      const parent = (await mobilizedApi.get(created.mobilized_id)).data;
+      if (parent) fillEditor(parent);
+      await loadItems(created.mobilized_id);
+      state.standaloneItem = false;
+      itemFields.mobilized_item_id.value = created.mobilized_item_id;
+      if (dom.itemModalTitle) dom.itemModalTitle.textContent = 'Editar item';
+      await refreshItemImage();
+      await loadGroups(); await loadList(false);
+      notify('Item criado. Se quiser, envie a foto do item.');
+    } catch (error) { notify(error.message || 'Erro ao salvar item.', 'error'); }
+    return;
+  }
+  if (!state.selectedId) return notify('Salve o mobilizado primeiro.', 'warning');
   try {
     if (id) await mobilizedApi.updateItem(id, payload); else await mobilizedApi.createItem(state.selectedId, payload);
-    closeItemModal(); await loadItems(state.selectedId); await loadList(false);
+    closeItemModal(); await loadItems(state.selectedId); await loadGroups(); await loadList(false);
     notify(id ? 'Item atualizado.' : 'Item adicionado.');
   } catch (error) { notify(error.message || 'Erro ao salvar item.', 'error'); }
 }
@@ -245,6 +308,8 @@ async function openRowImages(row) {
 /* ──────────────────────────────────────────────────────────────
    Eventos
 ────────────────────────────────────────────────────────────── */
+export { loadGroups };
+
 export function setSort({ column, direction }) {
   state.sortColumn = column;
   state.sortDirection = direction;
@@ -257,28 +322,37 @@ export function bindActions() {
     pdf: openGeneratedPdf,
     remove: removeMobilized,
     image: openRowImages,
-    editItem: (item) => openItemModal(item),
-    copyItem: (item) => openItemModal(item, { copy: true }),
+    openItem: (row) => openItemFromCard(row),
+    copyItemCard: (row) => openItemFromCard(row, { copy: true }),
+    deleteItemCard: deleteItemFromCard,
+    editItem: (item) => { state.standaloneItem = false; openItemModal(item); },
+    copyItem: (item) => { state.standaloneItem = false; openItemModal(item, { copy: true }); },
     deleteItem,
   });
 
   dom.btnNew?.addEventListener('click', newMobilized);
-  dom.btnViewMode?.addEventListener('click', () => {
-    state.viewMode = state.viewMode === 'list' ? 'cards' : 'list';
-    try { localStorage.setItem('mobilized.viewMode', state.viewMode); } catch { /* sem storage */ }
-    applyViewMode();
+  dom.btnNewItem?.addEventListener('click', newStandaloneItem);
+  dom.viewMode?.addEventListener('change', () => {
+    state.viewMode = ['items', 'cards', 'list'].includes(dom.viewMode.value) ? dom.viewMode.value : 'items';
+    try { localStorage.setItem('mobilized.viewMode2', state.viewMode); } catch { /* sem storage */ }
+    loadList(true);
   });
+  bindGroups({ onChanged: () => loadList(false) });
+  dom.groupFilter?.addEventListener('change', () => { fillFilterSubgroups(); loadList(true); });
+  dom.subgroupFilter?.addEventListener('change', () => loadList(true));
   dom.btnImageOpenMobilized?.addEventListener('click', () => {
     const id = imageModalRowId;
     closeImageModal();
     if (id) selectMobilized(id);
   });
-  dom.btnRefresh?.addEventListener('click', () => loadList(false));
+  dom.btnRefresh?.addEventListener('click', async () => { await loadGroups(); loadList(false); });
   dom.btnSearch?.addEventListener('click', () => loadList(true));
   dom.btnClearFilters?.addEventListener('click', () => {
     if (dom.q) dom.q.value = '';
     if (dom.statusFilter) dom.statusFilter.value = '';
     if (dom.periodFilter) dom.periodFilter.value = { startDate: '', endDate: '' };
+    if (dom.groupFilter) dom.groupFilter.value = '';
+    fillFilterSubgroups();
     loadList(true);
   });
   dom.q?.addEventListener('keydown', (event) => { if (event.key === 'Enter') loadList(true); });
@@ -303,9 +377,11 @@ export function bindActions() {
   dom.btnSave?.addEventListener('click', (event) => { event.preventDefault(); saveMobilized(); });
   dom.form?.addEventListener('submit', (event) => { event.preventDefault(); saveMobilized(); });
   dom.btnDelete?.addEventListener('click', (event) => { event.preventDefault(); removeMobilized(state.selectedRow); });
-  dom.btnAddItem?.addEventListener('click', () => (state.selectedId
-    ? openItemModal()
-    : notify('Salve o mobilizado primeiro.', 'warning')));
+  dom.btnAddItem?.addEventListener('click', () => {
+    if (!state.selectedId) return notify('Salve o mobilizado primeiro.', 'warning');
+    state.standaloneItem = false;
+    openItemModal();
+  });
 
   dom.btnPdfDownload?.addEventListener('click', () => openGeneratedPdf(state.selectedId));
   dom.btnOpenPdf?.addEventListener('click', () => openPath(String(state.selectedRow?.pdf_path || '').trim()));

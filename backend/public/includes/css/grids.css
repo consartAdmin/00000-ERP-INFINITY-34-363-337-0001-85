@@ -95,6 +95,16 @@
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 }
 
+/* auto-fill: mesma largura de card mesmo quando a linha tem poucos itens
+   (o auto-fit acima estica 1-2 cards para a linha inteira) */
+.g-fill-sm {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+.g-fill-md {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
 /* ==================================================================
    SPANS
 ================================================================== */

@@ -2,7 +2,7 @@
 
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { enhanceBrDateTime } from '/public/includes/js/brDateTimeInput.js';
-import { bindActions, loadList, refreshItemImage, setSort } from './mobilized.actions.js';
+import { bindActions, loadGroups, loadList, refreshItemImage, setSort } from './mobilized.actions.js';
 import { resetEditor } from './mobilized.form.js';
 import { configureModal, exposeDetailsApi } from './mobilized.modal.js';
 import { renderItems, renderTotals } from './mobilized.render.js';
@@ -23,7 +23,8 @@ function init() {
       onSort: setSort,
     });
 
-    resetEditor(); renderItems(); renderTotals(); loadList(true);
+    resetEditor(); renderItems(); renderTotals();
+    loadGroups().finally(() => loadList(true));
   } catch (error) {
     console.error('[mobilized.init] Falha na inicialização:', error);
   }

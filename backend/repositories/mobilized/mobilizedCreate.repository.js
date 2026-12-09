@@ -6,6 +6,7 @@
 import { TB_M } from './mobilized.constants.js';
 import { now, asInt, asNumericStr, safeStr } from './mobilized.sanitizers.js';
 import { q } from './mobilized.utils.js';
+import { ensureMobilizedGroupsSchema, resolveGroupPair } from './mobilizedGroups.repository.js';
 
 /* ──────────────────────────────────────────────────────────────
    Mobilized (CRUD)
@@ -31,16 +32,22 @@ export async function createMobilized(data = {}) {
   const pdf_uploaded_at = data.pdf_uploaded_at ? new Date(data.pdf_uploaded_at) : null;
   const pdf_version = asInt(data.pdf_version) || 1;
 
+  // Grupo / Subgrupo (cadastro próprio do Mobilizado)
+  await ensureMobilizedGroupsSchema();
+  const groups = await resolveGroupPair(data.mobilized_group_id, data.mobilized_subgroup_id);
+
   const sql = `
     INSERT INTO ${TB_M} (
       external_ref, source_system, acquired_at,
       title, notes, status,
       pdf_storage, pdf_path, pdf_filename, pdf_mime, pdf_size_bytes, pdf_sha256, pdf_uploaded_at, pdf_version,
+      mobilized_group_id, mobilized_subgroup_id,
       created_at, updated_at
     ) VALUES (
       $1,$2,$3,
       $4,$5,$6,
       $7,$8,$9,$10,$11,$12,$13,$14,
+      $15,$16,
       NOW(), NOW()
     )
     RETURNING *;
@@ -51,6 +58,7 @@ export async function createMobilized(data = {}) {
     title, notes, status,
     pdf_storage, pdf_path, pdf_filename, pdf_mime,
     pdf_size_bytes, pdf_sha256, pdf_uploaded_at, pdf_version,
+    groups.group_id, groups.subgroup_id,
   ];
 
   const res = await q(sql, params);
