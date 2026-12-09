@@ -7,6 +7,8 @@
      ║  - Ações: actionIcons.js · Avisos/confirmações: centerAlertModal.js        ║
      ║  - Modais: modals.css + modal.js (Detalhes e Item)                         ║
      ║  - Datas: date-range-field (filtro) + brDateTimeInput (dd/mm/aaaa hh:mm)   ║
+     ║  - Visões: Itens por grupo (padrão) · Mobilizados em cards · Lista         ║
+     ║  - Grupos e Subgrupos: cadastro próprio (/api/mobilized/groups)            ║
      ║ API: /api/mobilized/*                                                      ║
      ╚════════════════════════════════════════════════════════════════════════════╝ -->
 <!DOCTYPE html>
@@ -32,9 +34,9 @@
       <div class="table-layout-integrated__filter">
         <div class="fields-inline fields-inline-wrap fields-gap-3">
 
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+          <div class="fields fields-h-6 fields-w-16 fields-font-3">
             <label for="q">Buscar</label>
-            <input id="q" type="search" placeholder="Título, notas, referência externa..." autocomplete="off" />
+            <input id="q" type="search" placeholder="Descrição, SKU, modelo, S/N, NF-e, título..." autocomplete="off" />
           </div>
 
           <div class="fields fields-h-6 fields-w-8 fields-font-3">
@@ -47,6 +49,29 @@
             </select>
           </div>
 
+          <div class="fields fields-h-6 fields-w-12 fields-font-3">
+            <label for="groupFilter">Grupo</label>
+            <select id="groupFilter">
+              <option value="">Todos</option>
+            </select>
+          </div>
+
+          <div class="fields fields-h-6 fields-w-12 fields-font-3">
+            <label for="subgroupFilter">Subgrupo</label>
+            <select id="subgroupFilter">
+              <option value="">Todos</option>
+            </select>
+          </div>
+
+          <div class="fields fields-h-6 fields-w-14 fields-font-3">
+            <label for="viewMode">Visão</label>
+            <select id="viewMode">
+              <option value="items">Itens por grupo</option>
+              <option value="cards">Mobilizados (cards)</option>
+              <option value="list">Mobilizados (lista)</option>
+            </select>
+          </div>
+
           <div class="fields fields-h-6 fields-w-16 fields-font-3">
             <date-range-field id="periodFilter" class="drf-width-3 drf-height-3" label="Data de aquisição"
               locale="pt-BR"></date-range-field>
@@ -56,7 +81,7 @@
           <button id="btnClearFilters" type="button" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
 
           <div class="btn-inline btn-gap-2 btn-position-right">
-            <button id="btnViewMode" type="button" class="btn btn-toolbar btn-sm" title="Alternar entre cards e lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Ver em lista</span></button>
+            <button id="btnGroups" type="button" class="btn btn-toolbar btn-sm" title="Cadastrar Grupos e Subgrupos do Mobilizado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3z"/></svg><span>Grupos</span></button>
             <button id="btnNew" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo Mobilizado</span></button>
             <button id="btnRefresh" type="button" class="btn btn-load btn-sm" title="Recarregar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Recarregar</span></button>
             <button id="btnPdfAll" type="button" class="btn btn-toolbar btn-sm"
@@ -68,7 +93,12 @@
         </div>
       </div>
 
-      <!-- CARDS (visão padrão: um quadrado por mobilizado, com a foto) -->
+      <!-- ITENS POR GRUPO (visão padrão: um card por item, em seções Grupo › Subgrupo) -->
+      <div id="mobilizedItemsWrap" class="table-scroll table-height-flex" data-table-settings="off">
+        <div id="mobilizedItemsView" class="kanban-column"></div>
+      </div>
+
+      <!-- CARDS (um quadrado por mobilizado, com a foto) -->
       <div id="mobilizedCardsWrap" class="table-scroll table-height-flex" data-table-settings="off">
         <div class="kanban-column">
           <div id="mobilizedCards" class="c-grid g-auto-sm gap-12"></div>
@@ -189,6 +219,27 @@
               <label for="notes">Notas</label>
               <input id="notes" type="text" placeholder="Observações gerais do mobilizado" />
             </div>
+
+            <div class="modal-divider modal-divider--soft modal-field--span-full"></div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="mobilized_group_id">Grupo</label>
+              <select id="mobilized_group_id">
+                <option value="">Sem grupo</option>
+              </select>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="mobilized_subgroup_id">Subgrupo</label>
+              <select id="mobilized_subgroup_id">
+                <option value="">Sem subgrupo</option>
+              </select>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="btnQuickGroups">Cadastro</label>
+              <button type="button" id="btnQuickGroups" class="btn btn-toolbar btn-sm" title="Criar ou renomear Grupos e Subgrupos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Grupo / Subgrupo</span></button>
+            </div>
           </div>
 
           <div class="modal-divider modal-divider--soft"></div>
@@ -296,6 +347,86 @@
   </div>
 
   <!-- ╭──────────────────────────────────────────────╮
+       │ MODAL — GRUPOS E SUBGRUPOS DO MOBILIZADO      │
+       ╰──────────────────────────────────────────────╯ -->
+  <div class="modal modal-width-8 modal-header-color-3 modal-footer-color-3" id="groupsModal" role="dialog"
+    aria-modal="true" aria-labelledby="groupsModalTitle" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="groupsModalTitle">Grupos e Subgrupos do Mobilizado</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
+
+        <div class="modal__body modal-section">
+          <div class="c-grid g-2 gap-12">
+            <!-- GRUPOS -->
+            <div>
+              <div class="summary summary--inline summary-gap-8">
+                <h4>Grupos</h4>
+                <div class="summary-pill" id="groupsCount">0</div>
+              </div>
+              <div class="fields-inline fields-gap-3">
+                <div class="fields fields-h-6 fields-w-20 fields-font-3">
+                  <label for="groupName">Novo grupo</label>
+                  <input id="groupName" type="text" maxlength="80" placeholder="Ex.: Equipamentos de informática" />
+                </div>
+                <button id="btnGroupSave" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Adicionar</span></button>
+                <button id="btnGroupCancel" type="button" class="btn btn-clean btn-sm" hidden><span>Cancelar</span></button>
+              </div>
+              <div class="table-scroll table-row-h-20" data-table-settings="off">
+                <table class="table table-zebra table-zebra-hover table-sticky-head">
+                  <thead>
+                    <tr>
+                      <th class="th-left">Grupo</th>
+                      <th class="table-col-w-3">Mobil.</th>
+                      <th class="table-col-w-4">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="groupsBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- SUBGRUPOS -->
+            <div>
+              <div class="summary summary--inline summary-gap-8">
+                <h4 id="subgroupsTitle">Subgrupos</h4>
+                <div class="summary-pill" id="subgroupsCount">0</div>
+              </div>
+              <div class="fields-inline fields-gap-3">
+                <div class="fields fields-h-6 fields-w-20 fields-font-3">
+                  <label for="subgroupName">Novo subgrupo</label>
+                  <input id="subgroupName" type="text" maxlength="80" placeholder="Selecione um grupo à esquerda" disabled />
+                </div>
+                <button id="btnSubgroupSave" type="button" class="btn btn-new btn-sm" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Adicionar</span></button>
+                <button id="btnSubgroupCancel" type="button" class="btn btn-clean btn-sm" hidden><span>Cancelar</span></button>
+              </div>
+              <div class="table-scroll table-row-h-20" data-table-settings="off">
+                <table class="table table-zebra table-zebra-hover table-sticky-head">
+                  <thead>
+                    <tr>
+                      <th class="th-left">Subgrupo</th>
+                      <th class="table-col-w-3">Mobil.</th>
+                      <th class="table-col-w-4">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="subgroupsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="modal__footer">
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Fechar</span></button>
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <!-- ╭──────────────────────────────────────────────╮
        │ MODAL — ITEM DO MOBILIZADO                    │
        ╰──────────────────────────────────────────────╯ -->
   <div class="modal modal-width-8 modal-header-color-3 modal-footer-color-3" id="itemModal" role="dialog"
@@ -390,7 +521,7 @@
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/mobilized/js/mobilized.init.js?v=5"></script>
+  <script type="module" src="/public/mobilized/js/mobilized.init.js?v=6"></script>
 </body>
 
 </html>

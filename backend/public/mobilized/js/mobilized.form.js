@@ -2,6 +2,7 @@
 
 import { DEFAULT_STATUS } from './mobilized.config.js';
 import { dom, fields, itemFields, state } from './mobilized.state.js';
+import { setEditorGroups } from './mobilized.groups.js';
 import { formatBRL, formatDateBR, formatDateTime, parseDateTimeLocal, setDisabled, toNumber } from './mobilized.utils.js';
 
 // O <input type=datetime-local> pode estar com a máscara dd/mm/aaaa do
@@ -33,21 +34,24 @@ export function resetEditor() {
   if (fields.mobilized_id) fields.mobilized_id.value = '';
   if (fields.status) fields.status.value = DEFAULT_STATUS;
   setDateValue(fields.acquired_at, '');
+  setEditorGroups(null, null);
   if (dom.detailsTitle) dom.detailsTitle.textContent = 'Novo mobilizado';
   [dom.btnSave, dom.btnDelete, dom.btnAddItem].forEach((button) => setDisabled(button, true));
   setPdfButtons(false); renderPdfInfo(null);
 }
-export function prepareNew() {
+export function prepareNew({ groupId = null, subgroupId = null } = {}) {
   resetEditor(); setDisabled(dom.btnSave, false);
   setDateValue(fields.acquired_at, formatDateTime(new Date()));
+  setEditorGroups(groupId, subgroupId);
 }
 export function fillEditor(row) {
   state.selectedRow = row; state.selectedId = row.mobilized_id;
   Object.entries(fields).forEach(([key, field]) => {
-    if (!field || key === 'acquired_at') return;
+    if (!field || ['acquired_at', 'mobilized_group_id', 'mobilized_subgroup_id'].includes(key)) return;
     field.value = row[key] ?? '';
   });
   setDateValue(fields.acquired_at, formatDateTime(row.acquired_at));
+  setEditorGroups(row.mobilized_group_id, row.mobilized_subgroup_id);
   fields.status.value ||= DEFAULT_STATUS;
   if (dom.detailsTitle) dom.detailsTitle.textContent = `Mobilizado — ${row.title || `#${row.mobilized_id}`}`;
   setDisabled(dom.btnSave, false); setDisabled(dom.btnDelete, false); setDisabled(dom.btnAddItem, false);
@@ -61,6 +65,8 @@ export function collectMobilized() {
     acquired_at: parseDateTimeLocal(fields.acquired_at.value),
     source_system: fields.source_system.value.trim() || null,
     external_ref: fields.external_ref.value.trim() || null, notes: fields.notes.value.trim() || null,
+    mobilized_group_id: Number(fields.mobilized_group_id?.value) || null,
+    mobilized_subgroup_id: Number(fields.mobilized_subgroup_id?.value) || null,
   };
 }
 export function fillItem(row = null) {

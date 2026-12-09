@@ -3,8 +3,10 @@
 // ║ Tabelas: public.mobilized, public."mobilizedItems"                 ║
 // ╚════════════════════════════════════════════════════════════════════╝
 
-import { TB_M, TB_I, TB_A } from './mobilized.constants.js';
-import { asInt, safeStr, parseLimit, parseOffset } from './mobilized.sanitizers.js';
+import { TB_M, TB_I, TB_A, TB_G } from './mobilized.constants.js';
+import { asInt, parseLimit, parseOffset } from './mobilized.sanitizers.js';
+import { ensureMobilizedGroupsSchema } from './mobilizedGroups.repository.js';
+import { buildMobilizedWhere } from './mobilizedItemsView.repository.js';
 import { parseOrder } from './mobilized.sql.js';
 import { q } from './mobilized.utils.js';
 
@@ -17,48 +19,13 @@ export async function getMobilizedById(mobilized_id) {
 }
 
 export async function listMobilized(filters = {}) {
-  const where = [];
+  await ensureMobilizedGroupsSchema();
   const params = [];
-
-  if (filters.status) {
-    params.push(safeStr(filters.status, 20));
-    where.push(`m.status = $${params.length}`);
-  }
-  if (filters.source_system) {
-    params.push(safeStr(filters.source_system, 60));
-    where.push(`m.source_system = $${params.length}`);
-  }
-  if (filters.external_ref) {
-    params.push(safeStr(filters.external_ref, 80));
-    where.push(`m.external_ref = $${params.length}`);
-  }
-  if (filters.q) {
-    const qtxt = safeStr(filters.q, 200);
-    if (qtxt) {
-      params.push(`%${qtxt}%`);
-      where.push(`(m.title ILIKE $${params.length} OR m.notes ILIKE $${params.length} OR m.external_ref ILIKE $${params.length})`);
-    }
-  }
-  if (filters.from) {
-    const d = new Date(filters.from);
-    if (!isNaN(d)) {
-      params.push(d);
-      where.push(`m.acquired_at >= $${params.length}`);
-    }
-  }
-  if (filters.to) {
-    const d = new Date(filters.to);
-    if (!isNaN(d)) {
-      params.push(d);
-      where.push(`m.acquired_at <= $${params.length}`);
-    }
-  }
+  const whereSql = buildMobilizedWhere(filters, params);
 
   const limit = parseLimit(filters.limit, 50, 200);
   const offset = parseOffset(filters.offset, 0);
   const orderSql = parseOrder(filters.orderBy);
-
-  const whereSql = where.length ? ` WHERE ${where.join(' AND ')} ` : '';
 
   // ✅ items_total: soma do total_value (gerado no DB = quantity * unit_price)
   // ✅ items_missing_price: itens sem valor unitário (total fica R$ 0,00)
@@ -69,8 +36,12 @@ export async function listMobilized(filters = {}) {
       COALESCE(agg.items_missing_price, 0)::int AS items_missing_price,
       img.image_url,
       COALESCE(img.images_count, 0)::int AS images_count,
-      sku.first_sku
+      sku.first_sku,
+      g.name AS group_name,
+      sg.name AS subgroup_name
     FROM ${TB_M} m
+    LEFT JOIN ${TB_G} g  ON g.mobilized_group_id  = m.mobilized_group_id
+    LEFT JOIN ${TB_G} sg ON sg.mobilized_group_id = m.mobilized_subgroup_id
     LEFT JOIN LATERAL (
       SELECT COUNT(*) AS items_count,
              SUM(i.total_value) AS items_total,

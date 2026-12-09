@@ -224,6 +224,69 @@ export async function remove(req, res) {
 }
 
 /* ──────────────────────────────────────────────────────────────
+   Grupos e Subgrupos (cadastro próprio do Mobilizado)
+────────────────────────────────────────────────────────────── */
+function groupErrorStatus(err) {
+  return /required|invalid|empty/i.test(err?.message || '') ? 400 : 500;
+}
+function groupErrorMessage(err, fallback) {
+  return String(err?.message || fallback).replace(/^invalid:\s*/i, '');
+}
+
+export async function listGroups(req, res) {
+  try {
+    return ok(res, await api.listMobilizedGroups());
+  } catch (err) {
+    console.error('[mobilized][listGroups] error', err);
+    return fail(res, 500, err.message || 'Failed to list groups');
+  }
+}
+
+export async function createGroup(req, res) {
+  try {
+    return ok(res, await api.createMobilizedGroup(req.body || {}));
+  } catch (err) {
+    console.error('[mobilized][createGroup] error', err);
+    return fail(res, groupErrorStatus(err), groupErrorMessage(err, 'Failed to create group'));
+  }
+}
+
+export async function updateGroup(req, res) {
+  try {
+    const row = await api.updateMobilizedGroup(req.params.groupId, req.body || {});
+    if (!row) return fail(res, 404, 'group not found');
+    return ok(res, row);
+  } catch (err) {
+    console.error('[mobilized][updateGroup] error', err);
+    return fail(res, groupErrorStatus(err), groupErrorMessage(err, 'Failed to update group'));
+  }
+}
+
+export async function removeGroup(req, res) {
+  try {
+    const out = await api.deleteMobilizedGroup(req.params.groupId);
+    if (!out) return fail(res, 404, 'group not found');
+    return ok(res, out);
+  } catch (err) {
+    console.error('[mobilized][removeGroup] error', err);
+    return fail(res, groupErrorStatus(err), groupErrorMessage(err, 'Failed to delete group'));
+  }
+}
+
+/** Visão "Itens por grupo": todos os itens, um card por item. */
+export async function listItemsView(req, res) {
+  try {
+    const result = await api.listMobilizedItemsView(req.query || {});
+    return ok(res, result.rows, {
+      total: result.total, limit: result.limit, offset: result.offset, summary: result.summary,
+    });
+  } catch (err) {
+    console.error('[mobilized][listItemsView] error', err);
+    return fail(res, 500, err.message || 'Failed to list mobilized items');
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────
    Mobilized Items
 ────────────────────────────────────────────────────────────── */
 export async function listItems(req, res) {
@@ -589,6 +652,8 @@ export async function downloadAllPdf(req, res) {
     const external_ref = req.query?.external_ref || '';
     const from = req.query?.from || '';
     const to = req.query?.to || '';
+    const group_id = req.query?.group_id || '';
+    const subgroup_id = req.query?.subgroup_id || '';
 
     // paginate internally to fetch all
     const limit = 200;
@@ -603,6 +668,8 @@ export async function downloadAllPdf(req, res) {
         external_ref,
         from,
         to,
+        group_id,
+        subgroup_id,
         limit,
         offset,
         orderBy: req.query?.orderBy || 'mobilized_id desc',

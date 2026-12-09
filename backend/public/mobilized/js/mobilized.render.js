@@ -9,7 +9,7 @@ import {
 } from './mobilized.utils.js';
 
 let handlers = {
-  select: () => { }, pdf: () => { }, remove: () => { }, image: () => { },
+  select: () => { }, pdf: () => { }, remove: () => { }, image: () => { }, openItem: () => { },
   editItem: () => { }, copyItem: () => { }, deleteItem: () => { },
 };
 export const configureRender = (next) => { handlers = { ...handlers, ...next }; };
@@ -25,14 +25,22 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 function renderFooter() {
   const totalPages = Math.max(1, Math.ceil(state.total / state.limit));
   const page = Math.min(totalPages, Math.floor(state.offset / state.limit) + 1);
-  if (dom.tableInfo) dom.tableInfo.textContent = `${plural(state.total, 'registro encontrado', 'registros encontrados')}`;
+  if (dom.tableInfo) {
+    dom.tableInfo.textContent = state.viewMode === 'items'
+      ? `${plural(state.total, 'item encontrado', 'itens encontrados')}`
+      : `${plural(state.total, 'registro encontrado', 'registros encontrados')}`;
+  }
   if (dom.pageInfo) dom.pageInfo.textContent = `Página ${page} de ${totalPages}`;
   if (dom.btnPrev) dom.btnPrev.disabled = page <= 1;
   if (dom.btnNext) dom.btnNext.disabled = page >= totalPages;
 
   const summary = state.summary || {};
   const missing = Number(summary.items_missing_price || 0);
-  if (dom.sumItems) dom.sumItems.textContent = `Itens ${Number(summary.items_count || 0)}`;
+  if (dom.sumItems) {
+    dom.sumItems.textContent = state.viewMode === 'items'
+      ? plural(Number(summary.mobilized_count || 0), 'mobilizado', 'mobilizados')
+      : `Itens ${Number(summary.items_count || 0)}`;
+  }
   if (dom.sumTotal) dom.sumTotal.textContent = `Total (filtro) ${formatBRL(summary.items_total)}`;
   if (dom.sumMissing) {
     dom.sumMissing.hidden = missing === 0;
@@ -41,17 +49,113 @@ function renderFooter() {
   }
 }
 
-const LIST_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>';
-const CARDS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>';
-
-// Visão Cards (padrão) x Lista: só troca qual bloco aparece; os dados são os mesmos.
+// Visões: Itens por grupo (padrão) · Mobilizados em cards · Mobilizados em lista.
 export function applyViewMode() {
-  const cards = state.viewMode !== 'list';
-  if (dom.cardsWrap) { dom.cardsWrap.hidden = !cards; dom.cardsWrap.style.display = cards ? '' : 'none'; }
-  if (dom.tableWrap) { dom.tableWrap.hidden = cards; dom.tableWrap.style.display = cards ? 'none' : ''; }
-  if (dom.btnViewMode) {
-    dom.btnViewMode.innerHTML = cards ? `${LIST_ICON}<span>Ver em lista</span>` : `${CARDS_ICON}<span>Ver em cards</span>`;
+  const mode = state.viewMode;
+  const toggle = (element, visible) => {
+    if (!element) return;
+    element.hidden = !visible;
+    element.style.display = visible ? '' : 'none';
+  };
+  toggle(dom.itemsWrap, mode === 'items');
+  toggle(dom.cardsWrap, mode === 'cards');
+  toggle(dom.tableWrap, mode === 'list');
+  if (dom.viewMode && dom.viewMode.value !== mode) dom.viewMode.value = mode;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   Visão "Itens por grupo": um card por item, em seções Grupo › Subgrupo
+────────────────────────────────────────────────────────────── */
+const sectionKey = (row) => `${row.mobilized_group_id || 0}|${row.mobilized_subgroup_id || 0}`;
+const sectionTitle = (row) => {
+  if (!row.group_name) return 'Sem grupo';
+  return row.subgroup_name ? `${row.group_name} › ${row.subgroup_name}` : `${row.group_name} › Sem subgrupo`;
+};
+
+function itemCardHtml(row) {
+  const quantity = toNumber(row.quantity);
+  const price = toNumber(row.unit_price);
+  const total = row.total_value == null || row.total_value === '' ? quantity * price : toNumber(row.total_value);
+  const meta = [
+    row.model ? `Modelo: ${row.model}` : '',
+    row.serial_number ? `S/N: ${row.serial_number}` : '',
+    row.nfe_ref ? `NF-e: ${row.nfe_ref}` : '',
+  ].filter(Boolean);
+  const qty = `${formatNumber(quantity, 4)} ${row.unit || 'UN'}`;
+  return `
+    <div class="summary summary--center"><img class="img" alt="Imagem do item" width="100%" height="150" loading="lazy"></div>
+    ${row.sku ? `<span class="kanban-card__group">SKU ${escapeHtml(row.sku)}</span>` : ''}
+    <h4 class="kanban-card__title">${escapeHtml(row.description || '(sem descrição)')}</h4>
+    ${meta.length ? `<div class="kanban-card__meta">${meta.map((text) => `<span>${escapeHtml(text)}</span>`).join('')}</div>` : ''}
+    <small title="Mobilizado (registro) deste item">📦 ${escapeHtml(row.mobilized_title || `#${row.mobilized_id}`)} · Qtd ${escapeHtml(qty)}</small>
+    <div class="summary summary--between">
+      ${statusPill(row.status)}
+      <b>${escapeHtml(formatBRL(total))}</b>
+    </div>
+    ${price === 0 ? '<small title="Informe o valor unitário no item">⚠ sem valor unitário</small>' : ''}
+    <div class="summary summary--right">${actionIconsHtml([
+      { action: 'edit', title: 'Editar item', attrs: { 'data-action': 'item' } },
+      { action: 'view', title: 'Abrir mobilizado', attrs: { 'data-action': 'edit' } },
+      { action: 'document', title: 'Visualizar PDF do mobilizado', attrs: { 'data-action': 'pdf' } },
+    ])}</div>`;
+}
+
+function renderItemsView() {
+  if (!dom.itemsView) return;
+  dom.itemsView.replaceChildren();
+  const rows = state.itemRows || [];
+  if (!rows.length) {
+    dom.itemsView.innerHTML = '<p class="kanban-card__description">Nenhum item encontrado. Ajuste os filtros ou cadastre itens nos mobilizados.</p>';
+    return;
   }
+  // agrupa mantendo a ordem do backend (Grupo › Subgrupo › Mobilizado › Item)
+  const sections = [];
+  rows.forEach((row) => {
+    const key = sectionKey(row);
+    let section = sections[sections.length - 1];
+    if (!section || section.key !== key) { section = { key, title: sectionTitle(row), rows: [] }; sections.push(section); }
+    section.rows.push(row);
+  });
+
+  sections.forEach((section, index) => {
+    if (index) {
+      const divider = document.createElement('div');
+      divider.className = 'modal-divider modal-divider--soft';
+      dom.itemsView.append(divider);
+    }
+    const total = section.rows.reduce((sum, row) => sum + toNumber(row.total_value), 0);
+    const header = document.createElement('div');
+    header.className = 'summary summary--inline summary-gap-8';
+    header.innerHTML = `
+      <h3>${escapeHtml(section.title)}</h3>
+      <div class="summary-pill">${escapeHtml(plural(section.rows.length, 'item', 'itens'))}</div>
+      <div class="summary-pill summary-pill--primary">${escapeHtml(formatBRL(total))}</div>`;
+    const grid = document.createElement('div');
+    grid.className = 'c-grid g-fill-sm gap-12';
+    section.rows.forEach((row) => {
+      const card = document.createElement('article');
+      card.className = 'kanban-card';
+      card.dataset.id = row.mobilized_item_id;
+      card.title = 'Clique para abrir o mobilizado deste item';
+      card.innerHTML = itemCardHtml(row);
+      card.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-action]');
+        const action = button?.dataset.action || 'edit';
+        if (button) event.stopPropagation();
+        const parent = {
+          mobilized_id: row.mobilized_id, title: row.mobilized_title,
+          image_url: row.image_url, first_sku: row.sku,
+        };
+        if (action === 'item') handlers.openItem(row);
+        else if (action === 'image') handlers.image(parent);
+        else if (action === 'pdf') handlers.pdf(row.mobilized_id);
+        else handlers.select(row.mobilized_id);
+      });
+      loadRowThumb(card.querySelector('img'), { image_url: row.image_url, first_sku: row.sku });
+      grid.append(card);
+    });
+    dom.itemsView.append(header, grid);
+  });
 }
 
 function renderCards() {
@@ -69,6 +173,7 @@ function renderCards() {
     const missing = Number(row.items_missing_price || 0);
     card.innerHTML = `
       <div class="summary summary--center"><img class="img" alt="Imagem do mobilizado" width="100%" height="150" loading="lazy"></div>
+      ${row.group_name ? `<span class="kanban-card__group">${escapeHtml([row.group_name, row.subgroup_name].filter(Boolean).join(' › '))}</span>` : ''}
       <h4 class="kanban-card__title">${escapeHtml(row.title || '(sem título)')}</h4>
       <div class="kanban-card__meta">
         <span>${escapeHtml(formatDateBR(row.acquired_at))}</span>
@@ -102,10 +207,11 @@ function handleRowClick(event, row) {
 
 export function renderList() {
   applyViewMode();
+  renderFooter();
+  if (state.viewMode === 'items') { renderItemsView(); return; }
   renderCards();
   if (!dom.list) return;
   dom.list.replaceChildren();
-  renderFooter();
 
   if (!state.rows.length) {
     dom.list.innerHTML = '<tr><td colspan="7" class="td-center">Nenhum mobilizado encontrado.</td></tr>';
@@ -122,7 +228,8 @@ export function renderList() {
     tr.innerHTML = `
       <td><img class="img img-w-8 img-h-8" alt="Imagem do mobilizado" width="32" height="32" loading="lazy"></td>
       <td>${escapeHtml(formatDateBR(row.acquired_at))}</td>
-      <td class="td-left">${escapeHtml(row.title || '(sem título)')}</td>
+      <td class="td-left">${escapeHtml(row.title || '(sem título)')}${row.group_name
+        ? `<br><small>${escapeHtml([row.group_name, row.subgroup_name].filter(Boolean).join(' › '))}</small>` : ''}</td>
       <td>${statusPill(row.status)}</td>
       <td>${escapeHtml(row.items_count ?? 0)}</td>
       <td class="td-right">${escapeHtml(total)}${missing

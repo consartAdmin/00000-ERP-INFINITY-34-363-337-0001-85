@@ -10,6 +10,7 @@ import { applyViewMode, configureRender, renderImageGallery, renderItems, render
 import { dom, fields, itemFields, itemImageFile, state } from './mobilized.state.js';
 import { confirmCenter, imageCandidates, notify, setImageWithFallback } from './mobilized.utils.js';
 import { validateItem, validateMobilized } from './mobilized.validation.js';
+import { bindGroups, fillFilterSubgroups, loadGroups } from './mobilized.groups.js';
 
 /* ──────────────────────────────────────────────────────────────
    Filtros → querystring (lista e PDF da lista)
@@ -22,19 +23,26 @@ function filterQuery() {
   const { startDate = '', endDate = '' } = dom.periodFilter?.value || {};
   if (startDate) query.set('from', `${startDate}T00:00:00`);
   if (endDate) query.set('to', `${endDate}T23:59:59`);
+  if (dom.groupFilter?.value) query.set('group_id', dom.groupFilter.value);
+  if (dom.subgroupFilter?.value && !dom.subgroupFilter.disabled) query.set('subgroup_id', dom.subgroupFilter.value);
   return query;
 }
 
+let listRequest = 0;
 export async function loadList(reset = false) {
+  const requestId = ++listRequest;
   try {
     if (reset) state.offset = 0;
     const query = filterQuery();
     query.set('limit', state.limit);
     query.set('offset', state.offset);
-    query.set('orderBy', `${state.sortColumn} ${state.sortDirection}`);
-    const output = await mobilizedApi.list(query);
-    state.rows = output.data || [];
-    state.total = output.meta?.total ?? state.rows.length;
+    const itemsMode = state.viewMode === 'items';
+    if (!itemsMode) query.set('orderBy', `${state.sortColumn} ${state.sortDirection}`);
+    const output = itemsMode ? await mobilizedApi.itemsView(query) : await mobilizedApi.list(query);
+    if (requestId !== listRequest) return; // resposta antiga (trocou de visão/filtro no meio)
+    if (itemsMode) state.itemRows = output.data || [];
+    else state.rows = output.data || [];
+    state.total = output.meta?.total ?? (output.data || []).length;
     state.summary = output.meta?.summary || state.summary;
     renderList();
   } catch (error) { notify(error.message || 'Erro ao listar mobilizados.', 'error'); }
@@ -59,13 +67,24 @@ export async function loadItems(id) {
 export async function selectMobilized(id) {
   try {
     const row = (await mobilizedApi.get(id)).data;
-    if (!row) return notify('Registro não encontrado.', 'error');
+    if (!row) { notify('Registro não encontrado.', 'error'); return false; }
     fillEditor(row); await loadItems(id); openDetailsModal();
-  } catch (error) { notify(error.message || 'Erro ao carregar mobilizado.', 'error'); }
+    return true;
+  } catch (error) { notify(error.message || 'Erro ao carregar mobilizado.', 'error'); return false; }
+}
+
+// Card de item → abre o mobilizado e já o modal do item por cima.
+async function openItemFromCard(row) {
+  if (!(await selectMobilized(row.mobilized_id))) return;
+  const item = state.items.find((entry) => Number(entry.mobilized_item_id) === Number(row.mobilized_item_id));
+  if (item) openItemModal(item);
 }
 
 export function newMobilized() {
-  prepareNew(); renderItems(); renderTotals(); openDetailsModal({ focusTitle: true });
+  // já nasce no Grupo/Subgrupo filtrado na tela
+  const groupId = Number(dom.groupFilter?.value) || null;
+  const subgroupId = Number(dom.subgroupFilter?.value) || null;
+  prepareNew({ groupId, subgroupId }); renderItems(); renderTotals(); openDetailsModal({ focusTitle: true });
 }
 
 export async function saveMobilized() {
@@ -75,6 +94,7 @@ export async function saveMobilized() {
     const id = Number(fields.mobilized_id.value) || null;
     const output = id ? await mobilizedApi.update(id, payload) : await mobilizedApi.create(payload);
     fillEditor(output.data); renderItems(); renderTotals();
+    await loadGroups(); // contagem de mobilizados por grupo no cadastro
     await loadList(!id);
     notify(id ? 'Mobilizado atualizado.' : 'Mobilizado criado. Agora adicione os itens.');
   } catch (error) { notify(error.message || 'Erro ao salvar mobilizado.', 'error'); }
@@ -245,6 +265,8 @@ async function openRowImages(row) {
 /* ──────────────────────────────────────────────────────────────
    Eventos
 ────────────────────────────────────────────────────────────── */
+export { loadGroups };
+
 export function setSort({ column, direction }) {
   state.sortColumn = column;
   state.sortDirection = direction;
@@ -257,28 +279,34 @@ export function bindActions() {
     pdf: openGeneratedPdf,
     remove: removeMobilized,
     image: openRowImages,
+    openItem: openItemFromCard,
     editItem: (item) => openItemModal(item),
     copyItem: (item) => openItemModal(item, { copy: true }),
     deleteItem,
   });
 
   dom.btnNew?.addEventListener('click', newMobilized);
-  dom.btnViewMode?.addEventListener('click', () => {
-    state.viewMode = state.viewMode === 'list' ? 'cards' : 'list';
-    try { localStorage.setItem('mobilized.viewMode', state.viewMode); } catch { /* sem storage */ }
-    applyViewMode();
+  dom.viewMode?.addEventListener('change', () => {
+    state.viewMode = ['items', 'cards', 'list'].includes(dom.viewMode.value) ? dom.viewMode.value : 'items';
+    try { localStorage.setItem('mobilized.viewMode2', state.viewMode); } catch { /* sem storage */ }
+    loadList(true);
   });
+  bindGroups({ onChanged: () => loadList(false) });
+  dom.groupFilter?.addEventListener('change', () => { fillFilterSubgroups(); loadList(true); });
+  dom.subgroupFilter?.addEventListener('change', () => loadList(true));
   dom.btnImageOpenMobilized?.addEventListener('click', () => {
     const id = imageModalRowId;
     closeImageModal();
     if (id) selectMobilized(id);
   });
-  dom.btnRefresh?.addEventListener('click', () => loadList(false));
+  dom.btnRefresh?.addEventListener('click', async () => { await loadGroups(); loadList(false); });
   dom.btnSearch?.addEventListener('click', () => loadList(true));
   dom.btnClearFilters?.addEventListener('click', () => {
     if (dom.q) dom.q.value = '';
     if (dom.statusFilter) dom.statusFilter.value = '';
     if (dom.periodFilter) dom.periodFilter.value = { startDate: '', endDate: '' };
+    if (dom.groupFilter) dom.groupFilter.value = '';
+    fillFilterSubgroups();
     loadList(true);
   });
   dom.q?.addEventListener('keydown', (event) => { if (event.key === 'Enter') loadList(true); });
