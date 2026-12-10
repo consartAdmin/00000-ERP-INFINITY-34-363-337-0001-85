@@ -45,7 +45,12 @@ function bindEvents() {
       readScannerBarcode();
     }
   });
-  ['#filterSearch', '#filterLocal', '#filterCorridor', '#filterShelf', '#filterBin']
+  // Local, Corredor, Prateleira e Bandeja são selects em cascata
+  ['#filterLocal', '#filterCorridor', '#filterShelf', '#filterBin']
+    .forEach((selector) => {
+      $(selector)?.addEventListener('change', applyFilters);
+    });
+  ['#filterSearch']
     .forEach((selector) => {
       const element = $(selector);
       if (!element) return;
