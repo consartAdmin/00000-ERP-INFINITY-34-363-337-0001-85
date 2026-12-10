@@ -14,12 +14,13 @@
 import { getWhatsAppConfig, parseGraphResponse } from '../services/whatsapp/whatsappCloudClient.js';
 
 const DEFAULT_APP_ID = '2318948002261274'; // consart-talk-integration (não é segredo)
+const DEFAULT_ES_CONFIG_ID = '1107009159027905'; // config "ERP Coexistencia" (não é segredo)
 
 function onboardingEnv(env = process.env) {
   return {
     appId: String(env.WHATSAPP_APP_ID || DEFAULT_APP_ID).trim(),
     appSecret: String(env.WHATSAPP_APP_SECRET || '').trim(),
-    configId: String(env.WHATSAPP_ES_CONFIG_ID || '').trim(),
+    configId: String(env.WHATSAPP_ES_CONFIG_ID || DEFAULT_ES_CONFIG_ID).trim(),
   };
 }
 
