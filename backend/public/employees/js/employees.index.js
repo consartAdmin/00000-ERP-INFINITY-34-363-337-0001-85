@@ -12,6 +12,7 @@ import { Modal } from '/public/includes/js/modal.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { state } from './employees.state.js';
 import { initCatalogPicker } from './employees.catalogPicker.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 async function boot() {
   Modal.setup();
@@ -36,5 +37,5 @@ async function boot() {
 
 boot().catch((e) => {
   console.error(e);
-  alert(`Falha ao iniciar: ${e.message}`);
+  uiAlert(`Falha ao iniciar: ${e.message}`);
 });

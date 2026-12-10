@@ -80,6 +80,7 @@
   <script src="/public/includes/menu.js"></script>
   <script src="/public/includes/sessionTimeout.js" defer></script>
 
+<script type="module" src="/public/includes/js/centerDialogs.js"></script>
 <script>
   const inpFiles  = document.getElementById('inpFiles');
   const filesList = document.getElementById('filesList');
@@ -151,7 +152,7 @@
   }
 
   async function onValidar(){
-    if (!currentFiles.length) { alert('Selecione ao menos 1 XML.'); return; }
+    if (!currentFiles.length) { uiAlert('Selecione ao menos 1 XML.'); return; }
 
     btnValidar.disabled = true;
     const prevLabel = btnValidar.textContent;

@@ -16,6 +16,7 @@ import {
   setSaving,
 } from './accessProfiles.state.js';
 import { $, getApiRows, showMessage } from './accessProfiles.utils.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 function readFilters() {
   return {
@@ -101,7 +102,7 @@ export async function removeProfile(id) {
   const profile = findRow(id);
   if (!profile) return;
 
-  if (!window.confirm(`Tem certeza que deseja excluir o perfil "${profile.name}"?`)) return;
+  if (!await uiConfirm(`Tem certeza que deseja excluir o perfil "${profile.name}"?`)) return;
 
   try {
     await deleteProfile(id);

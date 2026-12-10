@@ -72,8 +72,8 @@
     const pass = inpPass.value || '';
     const text = $('#txtToSign').value || '';
     const alg = $('#selAlgTxt').value;
-    if (!f) return alert('Selecione o PFX');
-    if (!text) return alert('Informe um texto');
+    if (!f) return uiAlert('Selecione o PFX');
+    if (!text) return uiAlert('Informe um texto');
 
     const fd = new FormData();
     fd.append('pfx', f);
@@ -83,7 +83,7 @@
 
     const res = await fetch(api.signText, { method:'POST', body: fd });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) return alert(data?.error || 'Falha na assinatura');
+    if (!res.ok) return uiAlert(data?.error || 'Falha na assinatura');
     $('#outTxtSig').textContent = data.signatureBase64 || '';
   }));
 
@@ -91,7 +91,7 @@
     const txt = $('#outTxtSig').textContent.trim();
     if (!txt) return;
     await navigator.clipboard.writeText(txt);
-    alert('Copiado!');
+    uiAlert('Copiado!');
   });
 
   $('#btnDownloadTxt').addEventListener('click', () => {
@@ -111,9 +111,9 @@
     const xml = $('#xmlToSign').value || '';
     const refId = $('#inpRefId').value || '';
     const alg = $('#selAlgXml').value;
-    if (!f) return alert('Selecione o PFX');
-    if (!xml) return alert('Cole um XML');
-    if (!refId) return alert('Informe o Reference Id (ex.: NFe123)');
+    if (!f) return uiAlert('Selecione o PFX');
+    if (!xml) return uiAlert('Cole um XML');
+    if (!refId) return uiAlert('Informe o Reference Id (ex.: NFe123)');
 
     const fd = new FormData();
     fd.append('pfx', f);
@@ -124,7 +124,7 @@
 
     const res = await fetch(api.signXml, { method:'POST', body: fd });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) return alert(data?.error || 'Falha na assinatura XML');
+    if (!res.ok) return uiAlert(data?.error || 'Falha na assinatura XML');
     $('#outXmlSig').textContent = data.signedXml || '';
   }));
 
@@ -132,7 +132,7 @@
     const txt = $('#outXmlSig').textContent.trim();
     if (!txt) return;
     await navigator.clipboard.writeText(txt);
-    alert('Copiado!');
+    uiAlert('Copiado!');
   });
 
   $('#btnDownloadXml').addEventListener('click', () => {

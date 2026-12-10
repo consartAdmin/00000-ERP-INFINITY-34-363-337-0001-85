@@ -11,6 +11,7 @@ import { renderEmployeesTable, renderDocsTable } from './employees.render.js';
 import { fillEmployeeForm, resetEmployeeForm, currentEmployeePayload } from './employees.form.js';
 import { refreshModalHeader, closeEmployeeModal } from './employees.view.js';
 import { loadEmployeeDocs, resetDocForm } from './employees.docs.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 export async function loadEmployees({
   q = state.lastQuery,
@@ -109,7 +110,7 @@ export async function saveEmployee() {
 export async function softInactivateSelected() {
   const id = state.selectedId;
   if (!id) return;
-  const ok = confirm('Inativar este colaborador? (soft delete)');
+  const ok = await uiConfirm('Inativar este colaborador? (soft delete)');
   if (!ok) return;
 
   await fetchJSON(`${API_EMP}/${encodeURIComponent(id)}`, { method: 'DELETE' });
@@ -123,7 +124,7 @@ export async function softInactivateSelected() {
 export async function hardDeleteSelected() {
   const id = state.selectedId;
   if (!id) return;
-  const ok = confirm('EXCLUIR (HARD) este colaborador? Isso remove também os documentos (cascade).');
+  const ok = await uiConfirm('EXCLUIR (HARD) este colaborador? Isso remove também os documentos (cascade).');
   if (!ok) return;
 
   await fetchJSON(`${API_EMP}/${encodeURIComponent(id)}?hard=true`, { method: 'DELETE' });

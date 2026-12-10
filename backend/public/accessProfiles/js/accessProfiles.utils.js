@@ -1,3 +1,4 @@
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ accessProfiles.utils.js                                             ║
 // ║ Utilitários do Cadastro de Perfis                                   ║
@@ -41,5 +42,5 @@ export function showMessage(message, type = 'info') {
     return alert.info('Cadastro de Perfis', message);
   }
 
-  window.alert(message);
+  uiAlert(message);
 }

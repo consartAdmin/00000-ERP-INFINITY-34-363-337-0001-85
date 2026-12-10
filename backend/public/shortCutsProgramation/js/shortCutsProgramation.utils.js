@@ -1,3 +1,4 @@
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ FILE: shortCutsProgramation.utils.js                                ║
 // ║ MODULE: Programming Shortcuts — Utilities                           ║
@@ -34,5 +35,5 @@ export function selectedText(selectElement) {
 
 export function showError(error, context = 'shortCutsProgramation') {
     console.error(`[${context}]`, error);
-    alert(error?.message || 'Ocorreu um erro inesperado.');
+    uiAlert(error?.message || 'Ocorreu um erro inesperado.');
 }

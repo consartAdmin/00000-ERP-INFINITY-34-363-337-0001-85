@@ -8,6 +8,7 @@
 // ║ - Toolbar + preview com Markdown leve                               ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 const API_BASE = (window.apiBase || window.API_BASE || window.location.origin).replace(/\/$/, '');
 
 const ROUTES = Object.freeze({
@@ -54,8 +55,8 @@ function setStatus(message, type = 'info') {
   els.statusArea.innerHTML = `<div class="${cls}">${message}</div>`;
 }
 
-function confirmDialog(msg) {
-  return window.confirm(msg || 'Tem certeza?');
+async function confirmDialog(msg) {
+  return uiConfirm(msg || 'Tem certeza?');
 }
 
 function showEditor(show) {
@@ -491,7 +492,7 @@ async function deleteProcess() {
   const id = els.procId.value ? Number(els.procId.value) : null;
   if (!id) return;
 
-  const ok = confirmDialog('Deseja realmente excluir este processo?');
+  const ok = await confirmDialog('Deseja realmente excluir este processo?');
   if (!ok) return;
 
   try {

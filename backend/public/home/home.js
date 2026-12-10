@@ -15,6 +15,7 @@
 
 import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearch.js';
 import { openCustomersModalSearch } from '/public/modalsSearch/customersModalSearch.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 ////////////////////////////////////////////////////////////////////////////////
 // 🔁 Navegação
@@ -223,13 +224,13 @@ function openShortcutProductSearch() {
           return;
         }
 
-        alert('Produto sem SKU para abrir edição.');
+        uiAlert('Produto sem SKU para abrir edição.');
       },
     });
   } catch (err) {
     console.error('[HOME][SHORTCUT_PRODUCT_SEARCH]', err);
 
-    alert('Erro ao abrir busca de produtos.');
+    uiAlert('Erro ao abrir busca de produtos.');
   }
 }
 
@@ -276,13 +277,13 @@ function openShortcutCustomerSearch() {
           return;
         }
 
-        alert('Cliente selecionado, mas sem ID/CNPJ para abrir.');
+        uiAlert('Cliente selecionado, mas sem ID/CNPJ para abrir.');
       },
     });
   } catch (err) {
     console.error('[HOME][SHORTCUT_CUSTOMER_SEARCH]', err);
 
-    alert('Erro ao abrir busca de clientes.');
+    uiAlert('Erro ao abrir busca de clientes.');
   }
 }
 

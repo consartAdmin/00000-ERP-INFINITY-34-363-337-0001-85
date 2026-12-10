@@ -17,6 +17,7 @@ import {
     moneyBR,
     fetchDashboard,
 } from './dashboardUtils.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 
 // ======================================================================
@@ -510,12 +511,12 @@ function bindPeriodFilter(root) {
 
     apply.addEventListener('click', async () => {
         if (!start.value || !end.value) {
-            window.alert('Informe a data inicial e a data final.');
+            uiAlert('Informe a data inicial e a data final.');
             return;
         }
 
         if (start.value > end.value) {
-            window.alert('A data inicial não pode ser maior que a data final.');
+            uiAlert('A data inicial não pode ser maior que a data final.');
             return;
         }
 
@@ -534,7 +535,7 @@ async function reloadSalesAnalytics(root, button) {
         await loadSalesAnalytics(root);
     } catch (error) {
         console.error('[dashboard][sales-analytics] Failed to apply period:', error);
-        window.alert('Não foi possível carregar o período selecionado.');
+        uiAlert('Não foi possível carregar o período selecionado.');
     } finally {
         button.disabled = false;
         button.textContent = 'Aplicar';

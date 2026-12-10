@@ -7,6 +7,7 @@
    ║ ✅ ESC / clique fora / botão X / cancelar                         ║
    ╚═══════════════════════════════════════════════════════════════════╝ */
 import sefazApi from './suppliers.sefazApi.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 const MODAL_STACK_KEY = '__consartModalStack__';
 const MODAL_CSS_ID = 'suppliers-modal-css-runtime';
@@ -580,13 +581,13 @@ export function openSuppliersModal(options = {}) {
       payload.address = buildLegacyAddress(payload);
 
       if (!payload.tax_id) {
-        alert('Informe o CNPJ/CPF do fornecedor.');
+        uiAlert('Informe o CNPJ/CPF do fornecedor.');
         fldTaxId.focus();
         return;
       }
 
       if (!payload.name) {
-        alert('Informe o nome do fornecedor.');
+        uiAlert('Informe o nome do fornecedor.');
         fldName.focus();
         return;
       }
@@ -608,7 +609,7 @@ export function openSuppliersModal(options = {}) {
         }
 
         if (!resp.ok || !json?.ok) {
-          alert(json?.error || 'Erro ao salvar fornecedor.');
+          uiAlert(json?.error || 'Erro ao salvar fornecedor.');
           return;
         }
 
@@ -618,7 +619,7 @@ export function openSuppliersModal(options = {}) {
         });
       } catch (err) {
         console.error('[suppliersModal] Erro ao cadastrar fornecedor:', err);
-        alert('Falha ao cadastrar fornecedor.');
+        uiAlert('Falha ao cadastrar fornecedor.');
       } finally {
         setButtonLoading(btnSave, false);
       }

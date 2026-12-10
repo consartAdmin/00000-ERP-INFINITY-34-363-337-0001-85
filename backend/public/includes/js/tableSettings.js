@@ -18,6 +18,7 @@
 
 import { apiFetch } from '/public/includes/js/apiFetch.js';
 import { Modal } from '/public/includes/js/modal.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 const PREFS_URL = '/api/user-table-preferences/';
 const CACHE_PREFIX = 'consart.tableSettings.v1.';
@@ -659,6 +660,8 @@ function ensureModal() {
   // captura: roda antes do Esc global do modal.js, que fecharia sem perguntar
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || !active || !modal.classList.contains('is-open')) return;
+    // ESC com o aviso central aberto: quem fecha é o próprio aviso
+    if (document.getElementById('center-modal-layer-consart')?.open) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     closeModal();
@@ -786,9 +789,9 @@ function renderModal() {
   }).join('');
 }
 
-function openModal(inst) {
+async function openModal(inst) {
   ensureModal();
-  if (active && active !== inst && modal.classList.contains('is-open') && !closeModal()) return;
+  if (active && active !== inst && modal.classList.contains('is-open') && !(await closeModal())) return;
 
   active = inst;
   renderModal();
@@ -798,10 +801,10 @@ function openModal(inst) {
 }
 
 /** Fecha o modal; com alterações não salvas, pergunta antes de descartar. */
-function closeModal() {
+async function closeModal() {
   if (!modal || !active) return true;
   if (active.dirty) {
-    if (!confirm('Há alterações não salvas na tabela. Descartar e fechar?')) return false;
+    if (!await uiConfirm('Há alterações não salvas na tabela. Descartar e fechar?')) return false;
     active.discard();
   }
   Modal.close(modal); // devolve o foco para a ⚙️

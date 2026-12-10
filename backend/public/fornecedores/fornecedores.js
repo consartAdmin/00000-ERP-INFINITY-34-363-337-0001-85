@@ -22,7 +22,7 @@ async function carregarFornecedores() {
     renderizarTabela();
   } catch (erro) {
     console.error('Erro ao carregar fornecedores:', erro);
-    alert('Erro ao carregar lista de fornecedores.');
+    uiAlert('Erro ao carregar lista de fornecedores.');
   }
 }
 
@@ -94,7 +94,7 @@ async function salvarFornecedor(event) {
     carregarFornecedores();
   } catch (erro) {
     console.error(erro);
-    alert('Erro ao salvar fornecedor.');
+    uiAlert('Erro ao salvar fornecedor.');
   }
 }
 
@@ -129,7 +129,7 @@ function editarFornecedor(id) {
 // 🗑️ Excluir fornecedor
 ////////////////////////////////////////////////////////////////////////////////
 async function excluirFornecedor(id) {
-  if (!confirm('Deseja realmente excluir este fornecedor?')) return;
+  if (!await uiConfirm('Deseja realmente excluir este fornecedor?')) return;
 
   try {
     const resposta = await fetch(`${url}/${id}`, { method: 'DELETE' });
@@ -137,7 +137,7 @@ async function excluirFornecedor(id) {
     carregarFornecedores();
   } catch (erro) {
     console.error(erro);
-    alert('Erro ao excluir fornecedor.');
+    uiAlert('Erro ao excluir fornecedor.');
   }
 }
 
