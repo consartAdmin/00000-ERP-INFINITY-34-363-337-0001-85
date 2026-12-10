@@ -167,6 +167,14 @@ export async function getBudgetWhatsappDefaults(req, res) {
   }
 }
 
+// Token recusado (code 190): mostra só começo/fim/tamanho para comparar com o .env
+function tokenHint(token) {
+  const fp = tokenFingerprint(token);
+  if (!fp) return 'O servidor está sem WHATSAPP_TOKEN.';
+  return `A Meta recusou o token do servidor (começa com ${fp.starts_with}…, termina com ${fp.ends_with}, `
+    + `${fp.length} caracteres). Compare com o token válido no ENV_FILE.`;
+}
+
 export async function sendBudgetWhatsapp(req, res) {
   const budgetId = parseBudgetId(req);
   if (!budgetId) {
@@ -274,9 +282,11 @@ export async function sendBudgetWhatsapp(req, res) {
         ? 'O WhatsApp recusou o envio.'
         : 'Erro ao enviar o orçamento pelo WhatsApp.',
       details: message,
-      hint: isApi && /template|132001|132000/i.test(`${message} ${error.code}`)
-        ? `Confira se o modelo "${template.name}" (${template.language}) está aprovado no WhatsApp Manager.`
-        : undefined,
+      hint: isApi && Number(error.code) === 190
+        ? tokenHint(config.token)
+        : isApi && /template|132001|132000/i.test(`${message} ${error.code}`)
+          ? `Confira se o modelo "${template.name}" (${template.language}) está aprovado no WhatsApp Manager.`
+          : undefined,
     });
   }
 }
