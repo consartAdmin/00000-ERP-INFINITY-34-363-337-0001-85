@@ -21,6 +21,8 @@ import {
   uploadMedia,
   sendTemplate,
   sendDocument,
+  checkPhoneNumber,
+  tokenFingerprint,
   WhatsAppApiError,
 } from '../services/whatsapp/whatsappCloudClient.js';
 import { insertMessage, listByBudget } from '../repositories/whatsappMessages/whatsappMessages.repository.js';
@@ -216,6 +218,7 @@ export async function sendBudgetWhatsapp(req, res) {
     user_id: userId,
   };
 
+  let step = 'geração do PDF';
   try {
     const pdf = await buildBudgetPdfAttachment(budgetId);
     if (!pdf?.content?.length) {
@@ -223,11 +226,13 @@ export async function sendBudgetWhatsapp(req, res) {
     }
     logBase.media_filename = pdf.filename;
 
+    step = 'upload do PDF';
     const mediaId = await uploadMedia(
       { buffer: pdf.content, filename: pdf.filename, mimeType: 'application/pdf' },
       { config },
     );
 
+    step = 'envio da mensagem';
     const result = mode === 'template'
       ? await sendTemplate(
         {
@@ -256,7 +261,7 @@ export async function sendBudgetWhatsapp(req, res) {
       messageId: result.messageId,
     });
   } catch (error) {
-    const message = error?.message || String(error);
+    const message = `${step}: ${error?.message || String(error)}`;
     console.error('[budgetsWhatsappController.sendBudgetWhatsapp] erro:', message, error?.details || '');
 
     await insertMessage({ ...logBase, status: 'failed', error_message: message })
@@ -276,7 +281,32 @@ export async function sendBudgetWhatsapp(req, res) {
   }
 }
 
+/**
+ * GET /api/whatsapp/health — diagnóstico (admin logado).
+ * Mostra qual token o servidor tem (só começo/fim) e se a Meta aceita
+ * esse token para o número configurado.
+ */
+export async function getWhatsappHealth(req, res) {
+  const config = getWhatsAppConfig();
+  const base = {
+    configured: config.configured,
+    api_version: config.apiVersion,
+    phone_number_id: config.phoneNumberId || null,
+    token: tokenFingerprint(config.token),
+    template: getBudgetTemplateConfig(),
+  };
+  if (!config.configured) return res.json({ ok: false, ...base, error: 'WhatsApp não configurado.' });
+
+  try {
+    const phone = await checkPhoneNumber({ config });
+    return res.json({ ok: true, ...base, phone });
+  } catch (error) {
+    return res.json({ ok: false, ...base, error: error?.message || String(error), meta: error?.details || null });
+  }
+}
+
 export default {
+  getWhatsappHealth,
   getBudgetWhatsappDefaults,
   sendBudgetWhatsapp,
 };

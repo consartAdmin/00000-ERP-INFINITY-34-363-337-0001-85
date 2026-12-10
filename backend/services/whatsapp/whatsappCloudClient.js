@@ -89,13 +89,36 @@ async function parseGraphResponse(response) {
   if (!response.ok || data?.error) {
     const err = data?.error || {};
     const detail = err.error_data?.details || err.error_user_msg || '';
+    const meta = [
+      err.code != null ? `code ${err.code}` : '',
+      err.error_subcode != null ? `subcode ${err.error_subcode}` : '',
+      err.type || '',
+      `HTTP ${response.status}`,
+      err.fbtrace_id ? `fbtrace ${err.fbtrace_id}` : '',
+    ].filter(Boolean).join(', ');
     throw new WhatsAppApiError(
-      [err.message || `Erro ${response.status} na API do WhatsApp`, detail].filter(Boolean).join(' — '),
+      [err.message || `Erro ${response.status} na API do WhatsApp`, detail].filter(Boolean).join(' — ') + ` [${meta}]`,
       { status: response.status, code: err.code ?? null, details: data },
     );
   }
 
   return data;
+}
+
+/** Resumo do token sem expor o valor (para conferir qual token o servidor usa). */
+export function tokenFingerprint(token) {
+  const t = String(token || '');
+  if (!t) return null;
+  return { length: t.length, starts_with: t.slice(0, 18), ends_with: t.slice(-4) };
+}
+
+/** Lê o número de telefone na Graph API: confirma token + permissão no número. */
+export async function checkPhoneNumber({ config = getWhatsAppConfig(), fetchImpl = fetch } = {}) {
+  assertConfigured(config);
+  const url = `${GRAPH_BASE}/${config.apiVersion}/${config.phoneNumberId}`
+    + '?fields=display_phone_number,verified_name,quality_rating';
+  const response = await fetchImpl(url, { headers: { Authorization: `Bearer ${config.token}` } });
+  return parseGraphResponse(response);
 }
 
 export async function uploadMedia(
@@ -198,6 +221,8 @@ export function sendDocument(
 
 export default {
   getWhatsAppConfig,
+  tokenFingerprint,
+  checkPhoneNumber,
   normalizePhone,
   uploadMedia,
   sendTemplate,
