@@ -41,7 +41,7 @@
   let LOCK_SALVAR = false;
 
   // Helpers genéricos
-  const toast = (m) => (window.mostrarToast ? mostrarToast(m) : alert(m));
+  const toast = (m) => (window.mostrarToast ? mostrarToast(m) : uiAlert(m));
   const fmt = (n) => Number(n||0).toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2});
 
   const debounce = (fn, ms=300) => {
@@ -449,7 +449,7 @@
     }
 
     if (act === 'del') {
-      if (!confirm('Confirma excluir este vínculo?')) return;
+      if (!await uiConfirm('Confirma excluir este vínculo?')) return;
       try {
         const r = await fetch(`${APIV}/vinculos/${id}`, { method:'DELETE' });
         const j = await r.json();

@@ -16,7 +16,7 @@
   async function carregarSequencia(){
     const r = await fetch('/api/paramfiscais/sequencia');
     const j = await r.json();
-    if (!j.ok) { alert(j.message || 'Falha ao carregar sequência'); return; }
+    if (!j.ok) { uiAlert(j.message || 'Falha ao carregar sequência'); return; }
     const s = j.data || {};
 
     $('#empresa_id').value       = s.empresa_id ?? 1;
@@ -45,16 +45,16 @@
       body: JSON.stringify(payload),
     });
     const j = await r.json();
-    if (!j.ok) { alert(j.message || 'Erro ao salvar sequência'); return; }
+    if (!j.ok) { uiAlert(j.message || 'Erro ao salvar sequência'); return; }
     await carregarSequencia();
-    alert('Sequência salva com sucesso.');
+    uiAlert('Sequência salva com sucesso.');
   }
 
   // ============= Ambiente =============
   async function carregarAmbiente(){
     const r = await fetch('/api/paramfiscais/ambiente');
     const j = await r.json();
-    if (!j.ok) { alert(j.message || 'Falha ao carregar ambiente'); return; }
+    if (!j.ok) { uiAlert(j.message || 'Falha ao carregar ambiente'); return; }
     const a = j.data || {};
 
     $('#empresa_id_amb').value = a.empresa_id ?? 1;
@@ -83,9 +83,9 @@
       body: JSON.stringify(payload),
     });
     const j = await r.json();
-    if (!j.ok) { alert(j.message || 'Erro ao salvar ambiente'); return; }
+    if (!j.ok) { uiAlert(j.message || 'Erro ao salvar ambiente'); return; }
     await carregarAmbiente();
-    alert('Ambiente salvo com sucesso.');
+    uiAlert('Ambiente salvo com sucesso.');
   }
 
   // Bind

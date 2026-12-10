@@ -7,6 +7,7 @@
 
 'use strict';
 
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 const API_BASE = '/api/customer-activity';
 
 const state = {
@@ -380,7 +381,7 @@ async function openCustomerDetails(customerId) {
 
 async function registerQuickFollowup(customerId) {
   try {
-    const confirmed = window.confirm(
+    const confirmed = await uiConfirm(
       `Registrar follow-up rápido do tipo "call" para o customer_id ${customerId}?`
     );
 
@@ -403,7 +404,7 @@ async function registerQuickFollowup(customerId) {
 
 async function handleRecalculate() {
   try {
-    const confirmed = window.confirm(
+    const confirmed = await uiConfirm(
       'Deseja recalcular os status de customerActivity agora?'
     );
     if (!confirmed) return;

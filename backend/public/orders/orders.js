@@ -8,6 +8,7 @@
 import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearch.js';
 import { openCustomersModalSearch } from '/public/modalsSearch/customersModalSearch.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 // =====================================================================
 // Helpers gerais
@@ -514,7 +515,7 @@ async function returnOrder(orderId) {
     return;
   }
 
-  const ok = window.confirm(
+  const ok = await uiConfirm(
     `Retornar o pedido #${id} para Orçamento?\n\n` +
     `Isso irá:\n` +
     `- Cancelar o pedido\n` +

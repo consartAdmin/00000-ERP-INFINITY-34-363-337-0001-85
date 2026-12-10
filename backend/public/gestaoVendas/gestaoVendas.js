@@ -163,7 +163,7 @@
         const tr = ev.currentTarget.closest('tr');
         const id = tr?.dataset?.id;
         if(!id) return;
-        if(!confirm('Excluir este registro?')) return;
+        if(!await uiConfirm('Excluir este registro?')) return;
         try{
           const r = await fetch(`${API}/${id}`, { method:'DELETE' });
           if(!r.ok) throw new Error(`HTTP ${r.status}`);

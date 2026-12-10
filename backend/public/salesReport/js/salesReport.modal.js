@@ -4,6 +4,7 @@ import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearc
 import { openCustomersModalSearch } from '/public/modalsSearch/customersModalSearch.js';
 import { openSellersModalSearch } from '/public/modalsSearch/sellersModalSearch.js';
 import { dom, state } from './salesReport.state.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 export async function setupAlertModal() {
   try {
@@ -19,7 +20,7 @@ export function showMessage({ variant = 'info', title = 'Info', message = '' }) 
     state.alertHandler({ variant, title, message, timeoutMs: 4500 });
     return;
   }
-  window.alert(`${title}\n\n${message}`);
+  uiAlert(`${title}\n\n${message}`);
 }
 
 function modalError(title, message, error) {

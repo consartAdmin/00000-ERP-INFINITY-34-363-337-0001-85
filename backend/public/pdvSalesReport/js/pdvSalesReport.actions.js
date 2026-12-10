@@ -4,6 +4,7 @@ import { showError } from './pdvSalesReport.modal.js';
 import { renderActiveTab, renderSummary, renderTabSelection } from './pdvSalesReport.render.js';
 import { getCurrentTab, setCurrentTab, setReportData } from './pdvSalesReport.state.js';
 import { isValidTab, validateFilters } from './pdvSalesReport.validation.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 export async function loadReport() {
   try {
@@ -186,7 +187,7 @@ export async function downloadXmls() {
   } catch (error) {
     console.error('[PDV XML] Erro:', error);
 
-    window.alert(
+    uiAlert(
       error instanceof Error
         ? error.message
         : 'Erro ao baixar os XMLs.'

@@ -20,6 +20,7 @@ import {
   markSignatureInvalid
 } from './nfeReceipts.render.js';
 import { askRefuseReason } from './nfeReceipts.modal.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 let signaturePad = null;
 
@@ -131,7 +132,7 @@ export async function submitReceipt(event) {
   if (state.isSubmitting) return;
 
   if (!state.identifier) {
-    alert('Busque a NF-e antes de confirmar.');
+    uiAlert('Busque a NF-e antes de confirmar.');
     return;
   }
 
@@ -140,7 +141,7 @@ export async function submitReceipt(event) {
 
   if (problem) {
     if (problem.field === 'signatureWrap') markSignatureInvalid();
-    alert(problem.message);
+    uiAlert(problem.message);
     focusField(problem.field);
     return;
   }
@@ -164,7 +165,7 @@ export async function submitReceipt(event) {
     renderReceipt(state.receipt);
   } catch (error) {
     console.error('[nfeReceipts] submitReceipt error:', error);
-    alert(friendlyError(error, 'Erro ao confirmar recebimento. Verifique a conexão e tente novamente.'));
+    uiAlert(friendlyError(error, 'Erro ao confirmar recebimento. Verifique a conexão e tente novamente.'));
   } finally {
     state.isSubmitting = false;
     renderSubmitting(false);
@@ -179,7 +180,7 @@ export async function refuseCurrentReceipt() {
   if (state.isSubmitting) return;
 
   if (!state.identifier) {
-    alert('Busque a NF-e antes de recusar.');
+    uiAlert('Busque a NF-e antes de recusar.');
     return;
   }
 
@@ -195,7 +196,7 @@ export async function refuseCurrentReceipt() {
     renderReceipt(state.receipt);
   } catch (error) {
     console.error('[nfeReceipts] refuseCurrentReceipt error:', error);
-    alert(friendlyError(error, 'Erro ao recusar recebimento. Verifique a conexão e tente novamente.'));
+    uiAlert(friendlyError(error, 'Erro ao recusar recebimento. Verifique a conexão e tente novamente.'));
   } finally {
     state.isSubmitting = false;
     renderSubmitting(false);

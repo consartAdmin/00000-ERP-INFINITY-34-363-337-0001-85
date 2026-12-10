@@ -3,6 +3,7 @@
 // ║ CONSART ERP | ESM                                                   ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 const API_BASE = '/api/orders-payments';
 
 const $ = (selector) => document.querySelector(selector);
@@ -225,12 +226,12 @@ function getPayload() {
 
 function validatePayload(payload) {
   if (!payload.order_id) {
-    alert('Informe o número do pedido.');
+    uiAlert('Informe o número do pedido.');
     return false;
   }
 
   if (!payload.amount || payload.amount <= 0) {
-    alert('Informe um valor maior que zero.');
+    uiAlert('Informe um valor maior que zero.');
     return false;
   }
 
@@ -262,12 +263,12 @@ async function savePayment(event) {
     await loadPayments();
   } catch (err) {
     console.error('[ordersPayments.savePayment]', err);
-    alert(err.message || 'Erro ao salvar pagamento.');
+    uiAlert(err.message || 'Erro ao salvar pagamento.');
   }
 }
 
 async function deletePayment(id) {
-  const confirmed = confirm(`Deseja realmente excluir o pagamento #${id}?`);
+  const confirmed = await uiConfirm(`Deseja realmente excluir o pagamento #${id}?`);
 
   if (!confirmed) return;
 
@@ -279,7 +280,7 @@ async function deletePayment(id) {
     await loadPayments();
   } catch (err) {
     console.error('[ordersPayments.deletePayment]', err);
-    alert(err.message || 'Erro ao excluir pagamento.');
+    uiAlert(err.message || 'Erro ao excluir pagamento.');
   }
 }
 

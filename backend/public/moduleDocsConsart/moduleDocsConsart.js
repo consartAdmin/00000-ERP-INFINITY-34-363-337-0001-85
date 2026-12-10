@@ -14,6 +14,7 @@ import { apiFetch, getAuthToken } from '/public/includes/js/apiFetch.js';
 import { Modal } from '/public/includes/js/modal.js';
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 const API = '/api/module-docs-consart';
 
@@ -131,7 +132,7 @@ async function loadList() {
     renderList(json.summary || {});
   } catch (error) {
     console.error('[moduleDocsConsart] lista:', error);
-    alert(`Erro ao carregar módulos: ${error.message}`);
+    uiAlert(`Erro ao carregar módulos: ${error.message}`);
   }
 }
 
@@ -208,7 +209,7 @@ function onListClick(event) {
 async function deleteModule(id) {
   const row = state.rows.find((r) => r.id === id);
   const label = row ? row.breadcrumb : `#${id}`;
-  if (!confirm(`Excluir "${label}" da documentação?\n\nO menu do sistema não muda; só sai daqui, junto com a descrição e as funções.`)) return;
+  if (!await uiConfirm(`Excluir "${label}" da documentação?\n\nO menu do sistema não muda; só sai daqui, junto com a descrição e as funções.`)) return;
   try {
     await apiFetch(`${API}/${id}`, { method: 'DELETE' });
     await loadModules();
@@ -216,12 +217,12 @@ async function deleteModule(id) {
   } catch (error) {
     if (row && /dentro dele/.test(error.message)) {
       // Itens de dentro podem estar escondidos (inativos ou fora da busca): oferece mostrar
-      if (confirm(`Não foi possível excluir: ${error.message}\n\nMostrar agora o que está dentro de "${row.name}"?`)) {
+      if (await uiConfirm(`Não foi possível excluir: ${error.message}\n\nMostrar agora o que está dentro de "${row.name}"?`)) {
         await showModuleItems(row);
       }
       return;
     }
-    alert(`Não foi possível excluir: ${error.message}`);
+    uiAlert(`Não foi possível excluir: ${error.message}`);
   }
 }
 
@@ -271,7 +272,7 @@ async function openEditor(id) {
     const [json] = await Promise.all([apiFetch(`${API}/${id}`), loadAllModules()]);
     fillForm(json.data);
   } catch (error) {
-    alert(`Erro ao abrir o módulo: ${error.message}`);
+    uiAlert(`Erro ao abrir o módulo: ${error.message}`);
     return;
   }
   if (!Modal.isOpen('doc-modal')) Modal.open('doc-modal', { focusSelector: '#df-description' });
@@ -311,7 +312,7 @@ async function saveDoc({ goNext = false } = {}) {
   try {
     tree = treeFields(current);
   } catch (error) {
-    alert(error.message);
+    uiAlert(error.message);
     return;
   }
 
@@ -351,7 +352,7 @@ async function saveDoc({ goNext = false } = {}) {
     if (latest && Modal.isOpen('doc-modal')) fillForm(latest);
   } catch (error) {
     // Mantém o que foi digitado para corrigir e salvar de novo
-    alert(`Erro ao salvar: ${error.message}`);
+    uiAlert(`Erro ao salvar: ${error.message}`);
   } finally {
     buttons.forEach((b) => { b.disabled = false; });
     if (Modal.isOpen('doc-modal')) {
@@ -378,7 +379,7 @@ async function openNew() {
   try {
     await loadAllModules();
   } catch (error) {
-    alert(`Erro ao carregar os módulos: ${error.message}`);
+    uiAlert(`Erro ao carregar os módulos: ${error.message}`);
     return;
   }
 
@@ -454,12 +455,12 @@ async function createModule() {
   let path = $('#nf-path').value.trim();
 
   if (!name) {
-    alert('Informe o nome do módulo.');
+    uiAlert('Informe o nome do módulo.');
     $('#nf-name').focus();
     return;
   }
   if (type === 'link' && !path) {
-    alert('Informe o endereço da tela (ex.: ../pasta/pagina.html).');
+    uiAlert('Informe o endereço da tela (ex.: ../pasta/pagina.html).');
     $('#nf-path').focus();
     return;
   }
@@ -484,7 +485,7 @@ async function createModule() {
     await loadList();
     if ($('#nf-document').checked && created?.id) await openEditor(Number(created.id));
   } catch (error) {
-    alert(`Erro ao criar: ${error.message}`);
+    uiAlert(`Erro ao criar: ${error.message}`);
   } finally {
     btn.disabled = false;
   }
@@ -492,7 +493,7 @@ async function createModule() {
 
 /** Traz do menu os itens que ainda não estão na documentação (o menu não muda) */
 async function importFromMenu() {
-  if (!confirm('Trazer para a documentação os itens do menu que ainda não estão aqui?\n\nO menu do sistema não muda. Itens que você excluiu da documentação não voltam.')) return;
+  if (!await uiConfirm('Trazer para a documentação os itens do menu que ainda não estão aqui?\n\nO menu do sistema não muda. Itens que você excluiu da documentação não voltam.')) return;
   const btn = $('#btnImport');
   btn.disabled = true;
   try {
@@ -500,11 +501,11 @@ async function importFromMenu() {
     const { added = 0, items = [] } = json.data || {};
     await loadModules();
     await loadList();
-    alert(added
+    uiAlert(added
       ? `${plural(added, 'item trazido', 'itens trazidos')} do menu:\n\n${items.slice(0, 20).join('\n')}${items.length > 20 ? '\n...' : ''}`
       : 'Nada novo: todos os itens do menu já estão na documentação.');
   } catch (error) {
-    alert(`Erro ao importar do menu: ${error.message}`);
+    uiAlert(`Erro ao importar do menu: ${error.message}`);
   } finally {
     btn.disabled = false;
   }
@@ -571,7 +572,7 @@ async function openSoftware() {
 async function saveSoftware() {
   const name = $('#sw-name').value.trim();
   if (!name) {
-    alert('Informe o nome do software.');
+    uiAlert('Informe o nome do software.');
     $('#sw-name').focus();
     return;
   }
@@ -589,7 +590,7 @@ async function saveSoftware() {
     await loadSoftware();
     renderList(currentSummary());
   } catch (error) {
-    alert(`Erro ao salvar o software: ${error.message}`);
+    uiAlert(`Erro ao salvar o software: ${error.message}`);
   } finally {
     btn.disabled = false;
   }
@@ -613,7 +614,7 @@ async function onSoftwareClick(event) {
   }
 
   const used = sw.modules_count ? `\n\nEle está marcado em ${plural(sw.modules_count, 'módulo', 'módulos')}; a marcação sai junto.` : '';
-  if (!confirm(`Excluir o software "${sw.name}"?${used}`)) return;
+  if (!await uiConfirm(`Excluir o software "${sw.name}"?${used}`)) return;
   try {
     await apiFetch(`${API}/software/${sw.id}`, { method: 'DELETE' });
     if (editingSoftwareId === sw.id) resetSoftwareForm();
@@ -621,7 +622,7 @@ async function onSoftwareClick(event) {
     await loadSoftware();
     await loadList();
   } catch (error) {
-    alert(`Não foi possível excluir: ${error.message}`);
+    uiAlert(`Não foi possível excluir: ${error.message}`);
   }
 }
 
@@ -669,7 +670,7 @@ async function downloadPdf() {
     Modal.close('pdf-modal');
   } catch (error) {
     console.error('[moduleDocsConsart] pdf:', error);
-    alert(`Erro ao gerar PDF: ${error.message}`);
+    uiAlert(`Erro ao gerar PDF: ${error.message}`);
   } finally {
     btn.disabled = false;
   }

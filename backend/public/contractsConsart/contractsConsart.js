@@ -19,6 +19,7 @@ import {
   openCrmSellerSearchModal,
 } from '/public/modalsSearch/crmConsartModalsSearch.js';
 import { openServicesConsartModalSearch } from '/public/modalsSearch/servicesConsartModalSearch.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 const API = '/api/contracts-consart';
 const API_PROPOSALS = '/api/proposals-services-consart';
@@ -208,7 +209,7 @@ async function loadList() {
     renderList(json);
   } catch (error) {
     console.error('[contractsConsart] lista:', error);
-    alert(`Erro ao carregar contratos: ${error.message}`);
+    uiAlert(`Erro ao carregar contratos: ${error.message}`);
   }
 }
 
@@ -261,12 +262,12 @@ async function onListClick(event) {
 
 async function deleteContract(id) {
   const row = state.rows.find((r) => Number(r.id) === id);
-  if (!confirm(`Excluir o contrato ${row?.number || id}? Essa ação não pode ser desfeita.`)) return;
+  if (!await uiConfirm(`Excluir o contrato ${row?.number || id}? Essa ação não pode ser desfeita.`)) return;
   try {
     await apiFetch(`${API}/${id}`, { method: 'DELETE' });
     await loadList();
   } catch (error) {
-    alert(`Erro ao excluir: ${error.message}`);
+    uiAlert(`Erro ao excluir: ${error.message}`);
   }
 }
 
@@ -276,7 +277,7 @@ async function duplicateContract(id) {
     await loadList();
     await openEditor(json.data.id);
   } catch (error) {
-    alert(`Erro ao duplicar: ${error.message}`);
+    uiAlert(`Erro ao duplicar: ${error.message}`);
   }
 }
 
@@ -287,11 +288,11 @@ async function duplicateContract(id) {
 async function createFromProposal(proposalId) {
   try {
     const json = await apiFetch(`${API}/from-proposal/${proposalId}`, { method: 'POST' });
-    if (json.existed) alert(`Essa proposta já tem o contrato ${json.data.number}. Abrindo o contrato existente.`);
+    if (json.existed) uiAlert(`Essa proposta já tem o contrato ${json.data.number}. Abrindo o contrato existente.`);
     await loadList();
     await openEditor(json.data.id);
   } catch (error) {
-    alert(`Erro ao gerar o contrato: ${error.message}`);
+    uiAlert(`Erro ao gerar o contrato: ${error.message}`);
   }
 }
 
@@ -427,7 +428,7 @@ async function downloadPdf(id) {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   } catch (error) {
     console.error('[contractsConsart] pdf:', error);
-    alert(`Erro ao gerar PDF: ${error.message}`);
+    uiAlert(`Erro ao gerar PDF: ${error.message}`);
   }
 }
 
@@ -529,7 +530,7 @@ async function openEditor(id = null) {
       const json = await apiFetch(`${API}/${id}`);
       fillForm(json.data);
     } catch (error) {
-      alert(`Erro ao abrir o contrato: ${error.message}`);
+      uiAlert(`Erro ao abrir o contrato: ${error.message}`);
       return;
     }
   } else {
@@ -729,7 +730,7 @@ function onClauseInput(event) {
   state.dirty = true;
 }
 
-function onClausesClick(event) {
+async function onClausesClick(event) {
   const card = event.target.closest('[data-clause]');
   if (!card) return;
   const index = Number(card.dataset.clause);
@@ -746,7 +747,7 @@ function onClausesClick(event) {
 
   if (event.target.closest('[data-del-clause]')) {
     const title = state.clauses[index].title || 'sem título';
-    if (!confirm(`Remover a cláusula "${title}"?`)) return;
+    if (!await uiConfirm(`Remover a cláusula "${title}"?`)) return;
     state.clauses.splice(index, 1);
     renderClauses();
     state.dirty = true;
@@ -761,8 +762,8 @@ function addClause() {
   titles[titles.length - 1]?.focus();
 }
 
-function resetClauses() {
-  if (state.clauses.length && !confirm('Trocar todas as cláusulas deste contrato pelo modelo padrão?')) return;
+async function resetClauses() {
+  if (state.clauses.length && !await uiConfirm('Trocar todas as cláusulas deste contrato pelo modelo padrão?')) return;
   state.clauses = state.template.clauses.map((cl) => ({ title: cl.title, body: cl.body }));
   renderClauses();
   state.dirty = true;
@@ -819,12 +820,12 @@ function buildPayload() {
 async function saveContract({ keepOpen = false } = {}) {
   const payload = buildPayload();
   if (!payload.customer_id) {
-    alert('Selecione o cliente (duplo clique no campo Cliente).');
+    uiAlert('Selecione o cliente (duplo clique no campo Cliente).');
     $('#cf-customer').focus();
     return null;
   }
   if (!payload.title.trim()) {
-    alert('Informe o título do contrato.');
+    uiAlert('Informe o título do contrato.');
     $('#cf-title').focus();
     return null;
   }
@@ -843,7 +844,7 @@ async function saveContract({ keepOpen = false } = {}) {
     else Modal.close('contract-modal');
     return json.data;
   } catch (error) {
-    alert(`Erro ao salvar: ${error.message}`);
+    uiAlert(`Erro ao salvar: ${error.message}`);
     return null;
   } finally {
     btn.disabled = false;
@@ -862,7 +863,7 @@ async function pdfFromEditor() {
 
 async function duplicateFromEditor() {
   if (!state.editingId) return;
-  if (state.dirty && !confirm('Há alterações não salvas. Duplicar mesmo assim (a cópia usa a versão salva)?')) return;
+  if (state.dirty && !await uiConfirm('Há alterações não salvas. Duplicar mesmo assim (a cópia usa a versão salva)?')) return;
   Modal.close('contract-modal');
   await duplicateContract(state.editingId);
 }
@@ -989,7 +990,7 @@ function openRepresentativesModal(key) {
   const p = party(key);
   const listUrl = cfg.url();
   if (!listUrl) {
-    alert('Selecione o cliente primeiro (duplo clique no campo Cliente).');
+    uiAlert('Selecione o cliente primeiro (duplo clique no campo Cliente).');
     return;
   }
   const overlay = document.createElement('div');
@@ -1094,7 +1095,7 @@ function openRepresentativesModal(key) {
   async function save() {
     const payload = Object.fromEntries(Object.entries(fields).map(([k, sel]) => [k, q(sel).value]));
     if (!payload.name.trim() || !payload.role.trim()) {
-      alert('Informe o nome e o cargo do representante.');
+      uiAlert('Informe o nome e o cargo do representante.');
       return;
     }
     const btn = q('[data-save]');
@@ -1107,7 +1108,7 @@ function openRepresentativesModal(key) {
       await reload();
       clearForm();
     } catch (error) {
-      alert(`Erro ao salvar o representante: ${error.message}`);
+      uiAlert(`Erro ao salvar o representante: ${error.message}`);
     } finally {
       btn.disabled = false;
     }
@@ -1125,12 +1126,12 @@ function openRepresentativesModal(key) {
     }
     if (del) {
       const r = p.reps[Number(del.dataset.del)];
-      if (!confirm(`Excluir o representante ${r.name}? Contratos já salvos mantêm os dados dele.`)) return;
+      if (!await uiConfirm(`Excluir o representante ${r.name}? Contratos já salvos mantêm os dados dele.`)) return;
       try {
         await apiFetch(`${API}/representatives/${r.id}`, { method: 'DELETE' });
         await reload();
       } catch (error) {
-        alert(`Erro ao excluir: ${error.message}`);
+        uiAlert(`Erro ao excluir: ${error.message}`);
       }
     }
   });

@@ -15,6 +15,7 @@ import {
   openCrmSellerSearchModal,
 } from '/public/modalsSearch/crmConsartModalsSearch.js';
 import { openServicesConsartModalSearch } from '/public/modalsSearch/servicesConsartModalSearch.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 const API = '/api/proposals-consart';
 
@@ -170,7 +171,7 @@ async function loadList() {
     renderList(json);
   } catch (error) {
     console.error('[proposalsConsart] lista:', error);
-    alert(`Erro ao carregar propostas: ${error.message}`);
+    uiAlert(`Erro ao carregar propostas: ${error.message}`);
   }
 }
 
@@ -223,12 +224,12 @@ async function onListClick(event) {
 
 async function deleteProposal(id) {
   const row = state.rows.find((r) => r.id === id);
-  if (!confirm(`Excluir a proposta ${row?.number || id}? Essa ação não pode ser desfeita.`)) return;
+  if (!await uiConfirm(`Excluir a proposta ${row?.number || id}? Essa ação não pode ser desfeita.`)) return;
   try {
     await apiFetch(`${API}/${id}`, { method: 'DELETE' });
     await loadList();
   } catch (error) {
-    alert(`Erro ao excluir: ${error.message}`);
+    uiAlert(`Erro ao excluir: ${error.message}`);
   }
 }
 
@@ -238,7 +239,7 @@ async function duplicateProposal(id) {
     await loadList();
     await openEditor(json.data.id);
   } catch (error) {
-    alert(`Erro ao duplicar: ${error.message}`);
+    uiAlert(`Erro ao duplicar: ${error.message}`);
   }
 }
 
@@ -273,7 +274,7 @@ async function downloadPdf(id) {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   } catch (error) {
     console.error('[proposalsConsart] pdf:', error);
-    alert(`Erro ao gerar PDF: ${error.message}`);
+    uiAlert(`Erro ao gerar PDF: ${error.message}`);
   }
 }
 
@@ -345,7 +346,7 @@ async function openEditor(id = null) {
       const json = await apiFetch(`${API}/${id}`);
       fillForm(json.data);
     } catch (error) {
-      alert(`Erro ao abrir a proposta: ${error.message}`);
+      uiAlert(`Erro ao abrir a proposta: ${error.message}`);
       return;
     }
   } else {
@@ -487,12 +488,12 @@ function buildPayload() {
 async function saveProposal({ keepOpen = false } = {}) {
   const payload = buildPayload();
   if (!payload.customer_id) {
-    alert('Selecione o cliente (duplo clique no campo Cliente).');
+    uiAlert('Selecione o cliente (duplo clique no campo Cliente).');
     $('#pf-customer').focus();
     return null;
   }
   if (!payload.title.trim()) {
-    alert('Informe o título da proposta.');
+    uiAlert('Informe o título da proposta.');
     $('#pf-title').focus();
     return null;
   }
@@ -511,7 +512,7 @@ async function saveProposal({ keepOpen = false } = {}) {
     else Modal.close('proposal-modal');
     return json.data;
   } catch (error) {
-    alert(`Erro ao salvar: ${error.message}`);
+    uiAlert(`Erro ao salvar: ${error.message}`);
     return null;
   } finally {
     btn.disabled = false;
@@ -530,7 +531,7 @@ async function pdfFromEditor() {
 
 async function duplicateFromEditor() {
   if (!state.editingId) return;
-  if (state.dirty && !confirm('Há alterações não salvas. Duplicar mesmo assim (a cópia usa a versão salva)?')) return;
+  if (state.dirty && !await uiConfirm('Há alterações não salvas. Duplicar mesmo assim (a cópia usa a versão salva)?')) return;
   Modal.close('proposal-modal');
   await duplicateProposal(state.editingId);
 }

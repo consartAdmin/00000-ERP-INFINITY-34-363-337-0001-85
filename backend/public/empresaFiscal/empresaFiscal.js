@@ -200,12 +200,12 @@ async function editarEmpresa(id) {
     $('razao_social')?.focus();
   } catch (erro) {
     console.error('❌ Erro ao buscar empresa fiscal:', erro);
-    alert('Erro ao editar.');
+    uiAlert('Erro ao editar.');
   }
 }
 
 async function excluirEmpresa(id) {
-  if (!confirm('Tem certeza que deseja excluir?')) return;
+  if (!await uiConfirm('Tem certeza que deseja excluir?')) return;
   try {
     await axios.delete(`${API}/${id}`);
     if (Number($('id')?.value) === Number(id)) {
@@ -216,7 +216,7 @@ async function excluirEmpresa(id) {
     await carregarEmpresaFiscal();
   } catch (erro) {
     console.error('❌ Erro ao excluir empresa fiscal:', erro);
-    alert('Erro ao excluir.');
+    uiAlert('Erro ao excluir.');
   }
 }
 
@@ -232,7 +232,7 @@ function configurarSubmit() {
     const erro = validarPayload(payload);
     if (erro) {
       if (erroBox) erroBox.textContent = erro;
-      else alert(erro);
+      else uiAlert(erro);
       return;
     }
 
@@ -240,11 +240,11 @@ function configurarSubmit() {
       if (payload.id) {
         const { data } = await axios.put(`${API}/${payload.id}`, payload);
         fillForm(data);
-        alert('✅ Informações atualizadas com sucesso!');
+        uiAlert('✅ Informações atualizadas com sucesso!');
       } else {
         const { data } = await axios.post(API, payload);
         fillForm(data);
-        alert('✅ Empresa cadastrada com sucesso!');
+        uiAlert('✅ Empresa cadastrada com sucesso!');
       }
       await carregarEmpresas();
     } catch (err) {
@@ -255,7 +255,7 @@ function configurarSubmit() {
         'Erro ao salvar.';
       console.error('❌ Erro ao salvar empresa fiscal:', err);
       if (erroBox) erroBox.textContent = `❌ ${msg}`;
-      else alert(msg);
+      else uiAlert(msg);
     }
   });
 }

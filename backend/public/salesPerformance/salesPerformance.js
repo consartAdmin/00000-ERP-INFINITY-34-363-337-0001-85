@@ -138,7 +138,7 @@
     const responsavel = document.getElementById('filtroResponsavel')?.value || '';
 
     if (!inicio || !fim) {
-      alert('Por favor, selecione as datas de início e fim.');
+      uiAlert('Por favor, selecione as datas de início e fim.');
       return;
     }
 
@@ -174,7 +174,7 @@
       notificarDashboard(movimentacoes, { inicio, fim, responsavel });
     } catch (erro) {
       console.error('[ERRO BUSCA MOVIMENTAÇÕES]', erro);
-      alert('Erro ao carregar movimentações.');
+      uiAlert('Erro ao carregar movimentações.');
 
       state.movimentacoes = [];
       state.metricas = calcularMetricas([]);
@@ -720,7 +720,7 @@
 
     } catch (err) {
       console.error('[salesPerformance][PDF]', err);
-      alert('Erro ao gerar PDF.');
+      uiAlert('Erro ao gerar PDF.');
     }
   }
 

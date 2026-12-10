@@ -9,6 +9,7 @@
 
 import { apiFetch } from '/public/includes/js/apiFetch.js';
 import { ROUTES } from './customersList.config.js';
+import { uiPrompt } from '/public/includes/js/centerDialogs.js';
 
 // Senha configurada em Configurações › Senhas dos Módulos (CUSTOMERS / EXPORT).
 // Se a consulta falhar, pede a chave por segurança.
@@ -27,7 +28,7 @@ export async function askExportKey(typeLabel) {
     return { status: 'not_required', key: '' };
   }
 
-  const value = window.prompt(
+  const value = await uiPrompt(
     `Digite a chave para exportar ${typeLabel}:`,
     ''
   );

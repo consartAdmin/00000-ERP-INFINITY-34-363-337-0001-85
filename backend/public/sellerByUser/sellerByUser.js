@@ -10,6 +10,7 @@
 // comente os imports abaixo.
 import { openUsersModalSearch } from '/public/modalsSearch/usersModalSearch.js';
 import { openSellersModalSearch } from '/public/modalsSearch/sellersModalSearch.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -395,7 +396,7 @@ async function onRowAction(ev) {
     }
 
     if (act === 'del') {
-      const okDel = confirm(`Excluir vínculo ID ${id}? Essa ação não pode ser desfeita.`);
+      const okDel = await uiConfirm(`Excluir vínculo ID ${id}? Essa ação não pode ser desfeita.`);
       if (!okDel) return;
 
       await api.remove(id);

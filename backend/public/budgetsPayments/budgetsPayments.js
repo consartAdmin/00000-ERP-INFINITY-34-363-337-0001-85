@@ -4,6 +4,7 @@
 // ║ CONSART ERP | ESM                                                   ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 const API_BASE = window.location.origin;
 
 const API_PAYMENTS = `${API_BASE}/api/budgets-payments`;
@@ -71,7 +72,7 @@ function toast(message, type = 'info') {
     return;
   }
 
-  alert(message);
+  uiAlert(message);
 }
 
 /*
@@ -429,7 +430,7 @@ async function savePayment(event) {
 }
 
 async function deletePayment(id, button) {
-  const confirmed = confirm(`Excluir o pagamento ID ${id}?`);
+  const confirmed = await uiConfirm(`Excluir o pagamento ID ${id}?`);
   if (!confirmed) return;
 
   const restore = setLoading(button, '...');
@@ -452,7 +453,7 @@ async function deletePayment(id, button) {
 async function deleteAllPayments() {
   const budgetId = requireBudgetId();
 
-  const confirmed = confirm(`Remover TODOS os pagamentos do orçamento ${budgetId}?`);
+  const confirmed = await uiConfirm(`Remover TODOS os pagamentos do orçamento ${budgetId}?`);
   if (!confirmed) return;
 
   const button = $('btnDeleteAllPayments');

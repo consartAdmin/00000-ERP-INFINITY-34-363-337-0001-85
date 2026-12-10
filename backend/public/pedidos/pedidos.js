@@ -81,7 +81,7 @@
       renderizarTabela(lista);
     } catch (err) {
       console.error('❌ Erro ao buscar pedidos:', err);
-      alert('Erro ao buscar pedidos.');
+      uiAlert('Erro ao buscar pedidos.');
       if (els.pagInfo) els.pagInfo.textContent = '—';
       renderizarTabela([]); // limpa tabela
     }
@@ -160,15 +160,15 @@
   });
 
 async function excluirPedidoUI(id, btn) {
-  if (!id || !Number.isFinite(id)) return alert('ID inválido.');
+  if (!id || !Number.isFinite(id)) return uiAlert('ID inválido.');
 
   const numero = btn.dataset.num || '';
-  const motivo = prompt(
+  const motivo = await uiPrompt(
     `Excluir DEFINITIVAMENTE o pedido ${numero ? '#' + numero + ' (ID ' + id + ')' : '#' + id}?\n` +
     `Opcional: informe um motivo:`,
     ''
   );
-  const ok = confirm('Confirma a exclusão definitiva? Esta ação não poderá ser desfeita.');
+  const ok = await uiConfirm('Confirma a exclusão definitiva? Esta ação não poderá ser desfeita.');
   if (!ok) return;
 
   const old = btn.textContent;
@@ -195,9 +195,9 @@ async function excluirPedidoUI(id, btn) {
 
     if (!res.ok) {
       if (res.status === 409) {
-        alert(data.mensagem || 'Não é possível excluir: pedido já faturado.');
+        uiAlert(data.mensagem || 'Não é possível excluir: pedido já faturado.');
       } else {
-        alert('Falha ao excluir: ' + (data.mensagem || data.erro || `HTTP ${res.status}`));
+        uiAlert('Falha ao excluir: ' + (data.mensagem || data.erro || `HTTP ${res.status}`));
       }
       return;
     }
@@ -213,7 +213,7 @@ async function excluirPedidoUI(id, btn) {
 
   } catch (e) {
     console.error('Erro ao excluir pedido', e);
-    alert('Erro de rede ao excluir pedido.');
+    uiAlert('Erro de rede ao excluir pedido.');
   } finally {
     btn.disabled = false; btn.textContent = old;
   }
