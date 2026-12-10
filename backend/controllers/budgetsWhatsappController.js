@@ -276,11 +276,15 @@ export async function sendBudgetWhatsapp(req, res) {
       .catch((logError) => console.error('[budgetsWhatsapp] falha ao registrar erro:', logError));
 
     const isApi = error instanceof WhatsAppApiError;
+    const fp = tokenFingerprint(config.token);
+    const tokenRejected = isApi && Number(error.code) === 190;
     return res.status(isApi ? 502 : 500).json({
       ok: false,
-      error: isApi
-        ? 'O WhatsApp recusou o envio.'
-        : 'Erro ao enviar o orçamento pelo WhatsApp.',
+      error: tokenRejected
+        ? `Token recusado: ${fp?.starts_with || '-'}…${fp?.ends_with || '-'} (${fp?.length || 0} car.)`
+        : isApi
+          ? 'O WhatsApp recusou o envio.'
+          : 'Erro ao enviar o orçamento pelo WhatsApp.',
       details: message,
       hint: isApi && Number(error.code) === 190
         ? tokenHint(config.token)
