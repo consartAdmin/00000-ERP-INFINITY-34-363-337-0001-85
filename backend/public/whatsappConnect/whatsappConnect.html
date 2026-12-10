@@ -1,0 +1,158 @@
+<!-- ╔══════════════════════════════════════════════════════════════════════╗
+     ║ whatsappConnect.html — Conectar o número do WhatsApp Business app   ║
+     ║ ao ERP (coexistência) pelo Embedded Signup da Meta. Só admin.       ║
+     ╚══════════════════════════════════════════════════════════════════════╝ -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
+  <title>CONECTAR WHATSAPP | CONSART ERP</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f4f6fb; color: #1f2937; margin: 0; padding: 24px; }
+    .card { max-width: 640px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 4px 18px rgba(0,0,0,.06); }
+    h1 { font-size: 20px; margin: 0 0 6px; }
+    p.sub { color: #6b7280; margin: 0 0 18px; font-size: 14px; }
+    ol { padding-left: 20px; font-size: 14px; line-height: 1.6; }
+    label { display: block; font-size: 13px; color: #374151; margin: 14px 0 4px; }
+    input { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
+    button { margin-top: 18px; background: #1877f2; color: #fff; border: 0; border-radius: 8px; padding: 11px 18px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    #log { margin-top: 18px; font-size: 13px; white-space: pre-wrap; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; min-height: 40px; }
+    .ok { color: #047857; } .err { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Conectar WhatsApp ao ERP</h1>
+    <p class="sub">Liga o número que já usa o app WhatsApp Business ao ERP, sem desligar o app (coexistência).</p>
+    <ol>
+      <li>Tenha o celular com o app WhatsApp Business desse número em mãos.</li>
+      <li>Clique em <b>Conectar com o Facebook</b> e escolha a opção de conectar o app WhatsApp Business existente.</li>
+      <li>No celular, leia o QR code que a Meta mostrar e aceite compartilhar o histórico.</li>
+    </ol>
+    <label for="configId">ID da configuração (Login do Facebook para Empresas)</label>
+    <input id="configId" placeholder="ex.: 1234567890123456" inputmode="numeric" />
+    <button id="btnConnect" disabled>Conectar com o Facebook</button>
+    <div id="log">Carregando…</div>
+  </div>
+
+  <script type="module">
+    import { getAuthToken } from '/public/includes/js/apiFetch.js';
+
+    const API = window.location.origin;
+    const logEl = document.getElementById('log');
+    const btn = document.getElementById('btnConnect');
+    const cfgInput = document.getElementById('configId');
+    const session = { code: null, info: null, sent: false };
+
+    const log = (msg, cls = '') => {
+      const line = document.createElement('div');
+      if (cls) line.className = cls;
+      line.textContent = msg;
+      logEl.appendChild(line);
+    };
+
+    async function api(path, options = {}) {
+      const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+      const token = getAuthToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(`${API}${path}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function finish() {
+      if (session.sent || !session.info) return;
+      if (!session.code) { log('Aguardando o código de autorização…'); return; }
+      session.sent = true;
+      log(`Número conectado. WABA ${session.info.waba_id}, Phone Number ID ${session.info.phone_number_id}. Finalizando no ERP…`);
+      try {
+        const out = await api('/api/whatsapp/onboarding/complete', {
+          method: 'POST',
+          body: JSON.stringify({ code: session.code, ...session.info }),
+        });
+        for (const s of out.steps || []) {
+          log(`${s.ok ? '✓' : (s.skipped ? '–' : '✗')} ${s.step}${s.error ? `: ${s.error}` : ''}`, s.ok ? 'ok' : (s.skipped ? '' : 'err'));
+        }
+        log(`Phone Number ID: ${out.phone_number_id}  |  WABA ID: ${out.waba_id}`, 'ok');
+        log('Envie esses dois números para o suporte para ativar o envio de orçamentos por esse número.');
+      } catch (e) {
+        log(`Erro ao finalizar: ${e.message}`, 'err');
+      }
+    }
+
+    window.addEventListener('message', (event) => {
+      if (!/^https:\/\/([a-z0-9-]+\.)?facebook\.com$/.test(event.origin)) return;
+      let data;
+      try { data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data; } catch { return; }
+      if (data?.type !== 'WA_EMBEDDED_SIGNUP') return;
+      if (data.event === 'CANCEL') {
+        log(`Fluxo cancelado${data.data?.current_step ? ` na etapa ${data.data.current_step}` : ''}.`, 'err');
+        return;
+      }
+      if (data.event === 'ERROR') {
+        log(`Erro da Meta: ${data.data?.error_message || JSON.stringify(data.data)}`, 'err');
+        return;
+      }
+      if (data.data?.waba_id && data.data?.phone_number_id) {
+        session.info = {
+          waba_id: String(data.data.waba_id),
+          phone_number_id: String(data.data.phone_number_id),
+          business_id: data.data.business_id ? String(data.data.business_id) : null,
+        };
+        log(`Evento da Meta: ${data.event}`);
+        finish();
+      }
+    });
+
+    async function boot() {
+      let cfg;
+      try {
+        cfg = await api('/api/whatsapp/onboarding/config');
+      } catch (e) {
+        logEl.textContent = '';
+        log(`Não foi possível carregar a configuração (precisa estar logado como admin): ${e.message}`, 'err');
+        return;
+      }
+      if (cfg.config_id) cfgInput.value = cfg.config_id;
+      if (!cfg.can_exchange_code) log('Aviso: WHATSAPP_APP_SECRET não está no servidor; o ERP usará o token do usuário do sistema.');
+
+      window.fbAsyncInit = () => {
+        FB.init({ appId: cfg.app_id, autoLogAppEvents: true, xfbml: false, version: cfg.api_version || 'v25.0' });
+        logEl.textContent = '';
+        log('Pronto para conectar.');
+        btn.disabled = false;
+      };
+      const s = document.createElement('script');
+      s.src = 'https://connect.facebook.net/pt_BR/sdk.js';
+      s.async = true; s.defer = true; s.crossOrigin = 'anonymous';
+      s.onerror = () => log('Não foi possível carregar o SDK do Facebook (bloqueador de anúncios?).', 'err');
+      document.head.appendChild(s);
+    }
+
+    btn.addEventListener('click', () => {
+      const configId = cfgInput.value.trim();
+      if (!/^\d+$/.test(configId)) { log('Informe o ID da configuração (só números).', 'err'); return; }
+      Object.assign(session, { code: null, info: null, sent: false });
+      FB.login((response) => {
+        if (response?.authResponse?.code) {
+          session.code = response.authResponse.code;
+          finish();
+        } else {
+          log('Login não concluído.', 'err');
+        }
+      }, {
+        config_id: configId,
+        response_type: 'code',
+        override_default_response_type: true,
+        extras: { setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3' },
+      });
+    });
+
+    boot();
+  </script>
+</body>
+</html>

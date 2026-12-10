@@ -81,7 +81,7 @@ function assertConfigured(config) {
   }
 }
 
-async function parseGraphResponse(response) {
+export async function parseGraphResponse(response) {
   const raw = await response.text().catch(() => '');
   let data = {};
   try { data = raw ? JSON.parse(raw) : {}; } catch { data = { raw }; }
