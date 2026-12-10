@@ -7,6 +7,7 @@
 
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearch.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 const API_BASE =
   (typeof window !== 'undefined' && (window.getApiBase?.() || window.apiBase || window.API_BASE)) ||
@@ -172,7 +173,7 @@ async function saveKey(e) {
 
 async function deleteKey(id) {
   if (!id) return;
-  const yes = confirm(`Excluir o registro #${id}?`);
+  const yes = await uiConfirm(`Excluir o registro #${id}?`);
   if (!yes) return;
 
   await api(ROUTES.del(id), { method: 'DELETE' });

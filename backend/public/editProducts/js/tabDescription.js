@@ -1,3 +1,4 @@
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ tabDescription.js — Aba Descrição do Produto                       ║
 // ║ CONSART ERP                                                         ║
@@ -163,7 +164,7 @@ function showMessage(message, type = 'success') {
 
     if (type === 'error') {
         console.error(`[DESCRIPTION] ${message}`);
-        window.alert(message);
+        uiAlert(message);
         return;
     }
 

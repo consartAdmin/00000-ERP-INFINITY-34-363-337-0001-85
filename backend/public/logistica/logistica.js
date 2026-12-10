@@ -74,7 +74,7 @@
 
     carregarEntregas().catch((e) => {
       console.error('Erro ao carregar entregas:', e);
-      alert('❌ Erro ao carregar entregas. Verifique a API/rota.');
+      uiAlert('❌ Erro ao carregar entregas. Verifique a API/rota.');
     });
 
     if (form) form.addEventListener('submit', salvarEntrega);
@@ -98,7 +98,7 @@
     };
 
     if (!payload.cliente_nome || !payload.endereco || !payload.cidade || !payload.uf || !payload.data_prevista) {
-      alert('⚠️ Preencha todos os campos obrigatórios.');
+      uiAlert('⚠️ Preencha todos os campos obrigatórios.');
       return;
     }
 
@@ -114,10 +114,10 @@
       document.getElementById('btnCancelar').style.display = 'none';
       await carregarEntregas();
 
-      alert(`✅ Entrega ${metodo === 'POST' ? 'cadastrada' : 'atualizada'} com sucesso!`);
+      uiAlert(`✅ Entrega ${metodo === 'POST' ? 'cadastrada' : 'atualizada'} com sucesso!`);
     } catch (err) {
       console.error('[ERRO] salvarEntrega:', err);
-      alert('❌ Erro ao salvar entrega.');
+      uiAlert('❌ Erro ao salvar entrega.');
     }
   }
 
@@ -212,19 +212,19 @@ function renderizarTabela(dados) {
       await carregarEntregas();
     } catch (err) {
       console.error('[ERRO] atualizarStatus:', err);
-      alert('❌ Erro ao atualizar status');
+      uiAlert('❌ Erro ao atualizar status');
     }
   };
 
   window.remover = async function remover(id) {
-    if (!confirm('Deseja remover esta entrega/coleta?')) return;
+    if (!await uiConfirm('Deseja remover esta entrega/coleta?')) return;
     try {
       await httpJSON(`${BASE}/${id}`, 'DELETE');
-      alert('Removido com sucesso!');
+      uiAlert('Removido com sucesso!');
       await carregarEntregas();
     } catch (err) {
       console.error('[ERRO] remover:', err);
-      alert('Erro ao remover.');
+      uiAlert('Erro ao remover.');
     }
   };
 
@@ -245,7 +245,7 @@ function renderizarTabela(dados) {
     const hoje = new Date().toISOString().split('T')[0];
     const pontosHoje = dadosLogistica.filter(e => ymd(e.data_prevista) === hoje && e.status !== 'Entregue');
 
-    if (pontosHoje.length === 0) return alert('⚠️ Nenhuma entrega/coleta para hoje.');
+    if (pontosHoje.length === 0) return uiAlert('⚠️ Nenhuma entrega/coleta para hoje.');
 
     const mapa = L.map('mapaRota').setView([-19.9191, -43.9386], 12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -280,13 +280,13 @@ function renderizarTabela(dados) {
 
   window.gerarPDF = function gerarPDF() {
     const data = document.getElementById('filtroData').value; // YYYY-MM-DD
-    if (!data) return alert('⚠️ Selecione uma data para gerar o PDF.');
+    if (!data) return uiAlert('⚠️ Selecione uma data para gerar o PDF.');
     window.open(`${BASE}/pdf/${encodeURIComponent(data)}`, '_blank');
   };
 
   window.abrirModalEdicao = function abrirModalEdicao(id) {
     const entrega = dadosLogistica.find(e => e.id === id);
-    if (!entrega) return alert('Entrega não encontrada');
+    if (!entrega) return uiAlert('Entrega não encontrada');
 
     document.getElementById('editId').value = entrega.id;
     document.getElementById('editCliente').value = entrega.cliente_nome || '';
@@ -324,10 +324,10 @@ function renderizarTabela(dados) {
       await httpJSON(`${BASE}/${id}`, 'PUT', payload);
       fecharModalEdicao();
       await carregarEntregas();
-      alert('✅ Entrega atualizada com sucesso!');
+      uiAlert('✅ Entrega atualizada com sucesso!');
     } catch (err) {
       console.error('[ERRO] salvarEdicaoEntrega:', err);
-      alert('❌ Erro ao salvar edição.');
+      uiAlert('❌ Erro ao salvar edição.');
     }
   }
 

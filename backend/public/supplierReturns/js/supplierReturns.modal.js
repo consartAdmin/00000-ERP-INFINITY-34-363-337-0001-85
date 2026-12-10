@@ -1,3 +1,4 @@
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ supplierReturns.modal.js — Diálogos de confirmação e alerta          ║
 // ║ CONSART ERP | Devolução ao Fornecedor                                ║
@@ -7,7 +8,7 @@
 'use strict';
 
 export function confirmAction(message) {
-  return window.confirm(message);
+  return uiConfirm(message);
 }
 
 export function showAlert(message) {

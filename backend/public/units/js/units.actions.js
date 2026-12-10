@@ -7,6 +7,7 @@ import { listUnits, createUnit, updateUnit, deleteUnit } from './units.api.js';
 import { getFormData, validateForm, setFormMessage } from './units.form.js';
 import { openNewUnitModal, openEditUnitModal, closeUnitModal } from './units.modal.js';
 import { renderTable, renderError } from './units.render.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 function normalizeText(value) {
   return String(value ?? '').trim().toLocaleLowerCase('pt-BR');
@@ -169,7 +170,7 @@ export async function handleDeleteById(id) {
   const row = state.rows.find((item) => getRowId(item) === numericId);
 
   if (!row) {
-    window.alert('Unidade não encontrada. Atualize a lista e tente novamente.');
+    uiAlert('Unidade não encontrada. Atualize a lista e tente novamente.');
     return;
   }
 
@@ -177,7 +178,7 @@ export async function handleDeleteById(id) {
   const description = String(row?.description || '').trim();
   const label = description ? `${unitName} — ${description}` : unitName;
 
-  const confirmed = window.confirm(
+  const confirmed = await uiConfirm(
     `Deseja realmente excluir a unidade "${label}"?\n\n` +
     'Se esta unidade estiver sendo utilizada por produtos, o sistema poderá impedir a exclusão.'
   );
@@ -198,7 +199,7 @@ export async function handleDeleteById(id) {
         ? 'Não foi possível excluir esta unidade porque ela está sendo utilizada em outros registros.'
         : err?.message || 'Não foi possível excluir a unidade.';
 
-    window.alert(message);
+    uiAlert(message);
   } finally {
     setState({ deleting: false });
   }

@@ -6,6 +6,7 @@
 
 /* global Quagga */
 
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 const API_BASE =
   (window.API_BASE || window.apiBase || window.location.origin).replace(/\/$/, '');
 
@@ -291,12 +292,12 @@ function openCameraModal(mode) {
   lastCodeTs = 0;
 
   if (!cameraModal || !cameraViewport) {
-    alert('Elemento de câmera não encontrado na página.');
+    uiAlert('Elemento de câmera não encontrado na página.');
     return;
   }
 
   if (typeof Quagga === 'undefined') {
-    alert('Leitor de código de barras não pôde ser carregado (QuaggaJS).');
+    uiAlert('Leitor de código de barras não pôde ser carregado (QuaggaJS).');
     return;
   }
 
@@ -356,7 +357,7 @@ function startScanner() {
       if (err) {
         console.error('[BlindCheck] Erro init Quagga:', err);
         scanning = false;
-        alert('Erro ao iniciar o leitor: ' + (err.message || err));
+        uiAlert('Erro ao iniciar o leitor: ' + (err.message || err));
         closeCameraModal();
         return;
       }

@@ -7,6 +7,7 @@
   ║ ✅ NOVO: Suporta modal externo via CustomEvent "plx:orderPicked"      ║
   ╚══════════════════════════════════════════════════════════════════════╝*/
 
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 const API_BASE = window.apiBase || location.origin;
 const API = `${API_BASE}/api/products-logistics`;
 
@@ -488,7 +489,7 @@ async function editByCode(code) {
 }
 
 async function delByCode(code) {
-  const ok = confirm(`Excluir logística do produto ${code}?`);
+  const ok = await uiConfirm(`Excluir logística do produto ${code}?`);
   if (!ok) return;
   await apiFetch(API, `/${encodeURIComponent(code)}`, { method: 'DELETE' });
   await load();
@@ -897,7 +898,7 @@ els.tbody.addEventListener('click', async (ev) => {
     if (act === 'edit') await editByCode(code);
     if (act === 'del') await delByCode(code);
   } catch (err) {
-    alert(err.message);
+    uiAlert(err.message);
   }
 });
 
@@ -964,7 +965,7 @@ els.btnImportOrderItems.addEventListener('click', async () => {
     await importOrderItems();
   } catch (err) {
     els.importMeta.textContent = `❌ ${err.message}`;
-    alert(err.message);
+    uiAlert(err.message);
   }
 });
 
@@ -983,7 +984,7 @@ els.orderTbody.addEventListener('click', async (ev) => {
   const found = findOrderById(orderId);
 
   if (!found) {
-    alert('Pedido não encontrado na lista.');
+    uiAlert('Pedido não encontrado na lista.');
     return;
   }
 
@@ -1048,7 +1049,7 @@ if (hasOrderItemsModal()) {
     }
 
   } catch (err) {
-    alert(err.message);
+    uiAlert(err.message);
   }
 });
 }

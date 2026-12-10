@@ -13,6 +13,7 @@ import { getAuthToken } from '/public/includes/js/apiFetch.js';
 import { openSuppliersModalSearch } from '/public/modalsSearch/suppliersModalSearch.js';
 import { Modal } from '/public/includes/js/modal.js';
 import { openTripRentabilityModal } from './deliveryTripsRentabilityModal.js';
+import { uiAlert, uiConfirm, uiPrompt } from '/public/includes/js/centerDialogs.js';
 
 const API = '/api/delivery-trips';
 
@@ -119,7 +120,7 @@ function notifyError(err) {
   if (code === 'ALREADY_SCHEDULED' && det) {
     msg = `${det.document} já está agendado na rota nº ${det.trip_id} (${fmtDate(det.trip_date)}).`;
   }
-  alert(msg);
+  uiAlert(msg);
 }
 
 /**
@@ -290,7 +291,7 @@ $('tripsTableBody').addEventListener('click', async (ev) => {
     } else if (btn.dataset.act === 'print') {
       printTrip(await api(`/${id}`));
     } else if (btn.dataset.act === 'delete') {
-      if (!confirm(`Excluir a rota nº ${id}? As paradas também serão excluídas.`)) return;
+      if (!await uiConfirm(`Excluir a rota nº ${id}? As paradas também serão excluídas.`)) return;
       await api(`/${id}`, { method: 'DELETE' });
       if (String(state.currentTrip?.trip_id) === String(id)) resetTripForm();
       await loadTrips();
@@ -431,16 +432,16 @@ $('tripActions').addEventListener('click', async (ev) => {
   const next = btn.dataset.status;
   const body = { status: next };
   if (next === 'EM_ROTA' && t.status === 'PLANEJADA') {
-    const km = prompt('KM de saída do veículo (opcional):', t.start_km ?? '');
+    const km = await uiPrompt('KM de saída do veículo (opcional):', t.start_km ?? '');
     if (km === null) return;
     if (km !== '') body.start_km = km;
   }
   if (next === 'CONCLUIDA') {
-    const km = prompt('KM de chegada do veículo (opcional):', t.end_km ?? '');
+    const km = await uiPrompt('KM de chegada do veículo (opcional):', t.end_km ?? '');
     if (km === null) return;
     if (km !== '') body.end_km = km;
   }
-  if (next === 'CANCELADA' && !confirm('Cancelar esta rota? Os documentos voltam a ficar disponíveis para outras rotas.')) return;
+  if (next === 'CANCELADA' && !await uiConfirm('Cancelar esta rota? Os documentos voltam a ficar disponíveis para outras rotas.')) return;
 
   try {
     // Salva o cabeçalho antes de iniciar, para não perder motorista/veículo recém-selecionados
@@ -550,20 +551,20 @@ $('stopsTableBody').addEventListener('click', async (ev) => {
       openEditStop(t.stops.find((s) => String(s.stop_id) === stopId));
       return;
     } else if (act === 'done') {
-      const who = prompt('Recebido por / responsável (opcional):', '');
+      const who = await uiPrompt('Recebido por / responsável (opcional):', '');
       if (who === null) return;
       setTrip(await api(`/stops/${stopId}/status`, { method: 'PATCH', body: { status: 'CONCLUIDA', received_by: who } }));
     } else if (act === 'fail') {
-      const reason = prompt('Motivo (ex: cliente ausente, endereço não encontrado):', '');
+      const reason = await uiPrompt('Motivo (ex: cliente ausente, endereço não encontrado):', '');
       if (reason === null) return;
       setTrip(await api(`/stops/${stopId}/status`, { method: 'PATCH', body: { status: 'FALHOU', failure_reason: reason } }));
     } else if (act === 'reopen') {
       setTrip(await api(`/stops/${stopId}/status`, { method: 'PATCH', body: { status: 'PENDENTE' } }));
     } else if (act === 'cancel') {
-      if (!confirm('Cancelar esta parada? O documento fica livre para outra rota.')) return;
+      if (!await uiConfirm('Cancelar esta parada? O documento fica livre para outra rota.')) return;
       setTrip(await api(`/stops/${stopId}/status`, { method: 'PATCH', body: { status: 'CANCELADA' } }));
     } else if (act === 'remove') {
-      if (!confirm('Remover esta parada da rota?')) return;
+      if (!await uiConfirm('Remover esta parada da rota?')) return;
       setTrip(await api(`/stops/${stopId}`, { method: 'DELETE' }));
     }
     if (['cancel', 'remove', 'reopen', 'fail'].includes(act) && state.sources.length) await searchSources();
@@ -697,7 +698,7 @@ async function addStopsToTrip(stops) {
     return await run(false);
   } catch (e) {
     if (e.message === 'ALREADY_SCHEDULED' && e.details) {
-      const ok = confirm(`${e.details.document} já está agendado na rota nº ${e.details.trip_id} (${fmtDate(e.details.trip_date)}).\n\nAdicionar mesmo assim?`);
+      const ok = await uiConfirm(`${e.details.document} já está agendado na rota nº ${e.details.trip_id} (${fmtDate(e.details.trip_date)}).\n\nAdicionar mesmo assim?`);
       if (ok) return run(true);
       return null;
     }
@@ -706,8 +707,8 @@ async function addStopsToTrip(stops) {
 }
 
 $('btnAddSelected').addEventListener('click', async () => {
-  if (!state.selectedSources.size) { alert('Selecione ao menos um documento.'); return; }
-  if (!$('trip_date').value) { alert(ERROR_MESSAGES.TRIP_DATE_REQUIRED); return; }
+  if (!state.selectedSources.size) { uiAlert('Selecione ao menos um documento.'); return; }
+  if (!$('trip_date').value) { uiAlert(ERROR_MESSAGES.TRIP_DATE_REQUIRED); return; }
   const source_type = $('srcType').value;
   const movement_type = $('srcMovement').value;
   const stops = state.sources
@@ -803,7 +804,7 @@ $('btnMsPickCustomer').addEventListener('click', async () => {
 
 $('formManualStop').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  if (!$('trip_date').value) { alert(ERROR_MESSAGES.TRIP_DATE_REQUIRED); return; }
+  if (!$('trip_date').value) { uiAlert(ERROR_MESSAGES.TRIP_DATE_REQUIRED); return; }
   const stop = {
     source_type: 'AVULSO',
     movement_type: $('ms_movement').value,
@@ -845,7 +846,7 @@ function printTrip(t) {
     </tr>`).join('');
 
   const w = window.open('', '_blank');
-  if (!w) { alert('Permita pop-ups para imprimir o romaneio.'); return; }
+  if (!w) { uiAlert('Permita pop-ups para imprimir o romaneio.'); return; }
   w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
     <title>Romaneio Rota ${t.trip_id}</title>
     <style>
@@ -959,7 +960,7 @@ $('driversTableBody').addEventListener('click', async (ev) => {
       $('driverFormTitle').textContent = `👤 Editando: ${d.full_name}`;
       Modal.open('driverModal', { focusSelector: '#driver_cnh_number' });
     } else if (btn.dataset.act === 'delete') {
-      if (!confirm(`Excluir o motorista ${d.full_name}? (o funcionário não é excluído)`)) return;
+      if (!await uiConfirm(`Excluir o motorista ${d.full_name}? (o funcionário não é excluído)`)) return;
       await api(`/drivers/${id}`, { method: 'DELETE' });
       await Promise.all([loadDrivers(), resetDriverForm()]);
     }
@@ -1043,7 +1044,7 @@ $('vehiclesTableBody').addEventListener('click', async (ev) => {
       $('vehicleFormTitle').textContent = `🚐 Editando: ${v.plate}`;
       Modal.open('vehicleModal', { focusSelector: '#vehicle_description' });
     } else if (btn.dataset.act === 'delete') {
-      if (!confirm(`Excluir o veículo ${v.plate}?`)) return;
+      if (!await uiConfirm(`Excluir o veículo ${v.plate}?`)) return;
       await api(`/vehicles/${id}`, { method: 'DELETE' });
       resetVehicleForm();
       await loadVehicles();

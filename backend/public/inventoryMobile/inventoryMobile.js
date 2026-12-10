@@ -12,6 +12,7 @@
 
 'use strict';
 
+import { uiPrompt } from '/public/includes/js/centerDialogs.js';
 const API_BASE = '';
 
 let scanner = null;
@@ -584,11 +585,11 @@ async function createLotForCurrentProduct() {
     return;
   }
 
-  const lotCode = prompt('Código do lote:', 'LOTE PADRÃO');
+  const lotCode = await uiPrompt('Código do lote:', 'LOTE PADRÃO');
 
   if (!lotCode) return;
 
-  const expiresAt = prompt('Validade (AAAA-MM-DD) opcional:', '') || null;
+  const expiresAt = await uiPrompt('Validade (AAAA-MM-DD) opcional:', '') || null;
 
   try {
     await fetchJson(`${API_BASE}/api/productsStockLots`, {

@@ -46,6 +46,7 @@ import {
 } from './deliveryLabels.utils.js';
 import { validateLabelData } from './deliveryLabels.validation.js';
 import { initializeLabelSettings } from './deliveryLabels.settings.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 let elements;
 
@@ -118,7 +119,7 @@ async function saveLabel(event) {
   const validation = validateLabelData(data);
 
   if (!validation.valid) {
-    window.alert(validation.message);
+    uiAlert(validation.message);
     return;
   }
 
@@ -200,7 +201,7 @@ async function importSelected() {
   const selected = deliveryLabelsState.selectedSource;
 
   if (!selected?.id) {
-    window.alert(`Busque e selecione um(a) ${IMPORT_SOURCES[currentSource()].noun} primeiro.`);
+    uiAlert(`Busque e selecione um(a) ${IMPORT_SOURCES[currentSource()].noun} primeiro.`);
     return;
   }
 
@@ -215,7 +216,7 @@ async function importSelected() {
 
 function printIds(ids) {
   if (!ids.length) {
-    window.alert('Selecione pelo menos uma etiqueta para imprimir.');
+    uiAlert('Selecione pelo menos uma etiqueta para imprimir.');
     return;
   }
 
@@ -227,7 +228,7 @@ function printSelected() {
 }
 
 async function removeLabel(id) {
-  if (!window.confirm(`Deseja excluir a etiqueta #${id}?`)) return;
+  if (!await uiConfirm(`Deseja excluir a etiqueta #${id}?`)) return;
 
   try {
     await deleteDeliveryLabel(id);

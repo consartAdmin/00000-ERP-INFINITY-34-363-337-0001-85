@@ -16,6 +16,7 @@ import {
   openManufacturesOrderModal,
   closeManufacturesOrderModal,
 } from './manufacturesOrderModal.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 const API_BASE = '/api/manufactures-orders';
 
@@ -755,7 +756,7 @@ window.editManufactureOrder = async id => {
 };
 
 window.deleteManufactureOrder = async id => {
-  const confirmed = confirm('Deseja realmente excluir este pedido?');
+  const confirmed = await uiConfirm('Deseja realmente excluir este pedido?');
   if (!confirmed) return;
 
   try {

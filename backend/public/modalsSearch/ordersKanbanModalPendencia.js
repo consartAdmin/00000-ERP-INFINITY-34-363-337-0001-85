@@ -1,3 +1,4 @@
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ ordersKanbanModalPendencia.js — Modal Pendências (CONSART ERP | ESM) ║
 // ║ Path: /public/modalsSearch/ordersKanbanModalPendencia.js             ║
@@ -352,7 +353,7 @@ function renderLists({ pendentes, concluidas }, apiRoot, cardId, toastError, onC
       ev.stopPropagation();
       const id = Number(btn.dataset.id);
 
-      const ok = confirm('Deseja realmente excluir esta pendência?');
+      const ok = await uiConfirm('Deseja realmente excluir esta pendência?');
       if (!ok) return;
 
       try {

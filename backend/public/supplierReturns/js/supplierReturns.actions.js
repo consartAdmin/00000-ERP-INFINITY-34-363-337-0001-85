@@ -146,7 +146,7 @@ export async function emitSupplierReturnNfe(id, button = null) {
     return;
   }
 
-  if (!confirmAction(`Emitir NF-e de devolução da operação #${id}?`)) return;
+  if (!(await confirmAction(`Emitir NF-e de devolução da operação #${id}?`))) return;
 
   try {
     setLoading(button, true, 'Emitindo...');
@@ -204,7 +204,7 @@ export function openDownload(id, type) {
 }
 
 export async function deleteReturn(id) {
-  if (!confirmAction(`Excluir devolução #${id}?`)) return;
+  if (!(await confirmAction(`Excluir devolução #${id}?`))) return;
 
   try {
     await deleteReturnRequest(id);

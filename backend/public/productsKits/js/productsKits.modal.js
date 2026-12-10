@@ -1,3 +1,4 @@
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ FILE: productsKits.modal.js                                         ║
 // ║ MODULE: Products Kits — Messages and Confirmation                   ║
@@ -8,13 +9,13 @@
 
 export function showMessage(message, type = 'info') {
   if (type === 'error') {
-    window.alert(`Erro: ${message}`);
+    uiAlert(`Erro: ${message}`);
     return;
   }
 
-  window.alert(message);
+  uiAlert(message);
 }
 
 export function confirmDeactivateKit() {
-  return window.confirm('Deseja realmente inativar este kit?');
+  return uiConfirm('Deseja realmente inativar este kit?');
 }

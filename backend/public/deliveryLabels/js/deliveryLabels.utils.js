@@ -4,6 +4,7 @@
 // ╚══════════════════════════════════════════════════════════════╝
 
 import { DELIVERY_STATUS_LABELS } from './deliveryLabels.config.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 export function escapeHtml(value) {
   return String(value ?? '')
@@ -25,7 +26,7 @@ export function toPositiveInteger(value, fallback = 1) {
 
 export function reportError(context, error, userMessage) {
   console.error(`[deliveryLabels] ${context}:`, error);
-  window.alert(`${userMessage}: ${error?.message || 'Erro desconhecido.'}`);
+  uiAlert(`${userMessage}: ${error?.message || 'Erro desconhecido.'}`);
 }
 
 export function getField(id) {

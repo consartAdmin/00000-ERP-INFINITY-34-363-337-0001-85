@@ -36,7 +36,7 @@ export async function handleDeleteManufacturer(id, tradeName) {
   const message = tradeName
     ? `Deseja realmente excluir o fabricante "${tradeName}" (ID ${id})?`
     : `Deseja realmente excluir o fabricante ID ${id}?`;
-  if (!confirmDelete(message)) return;
+  if (!(await confirmDelete(message))) return;
   const result = await apiDelete(id);
   if (!result.ok) {
     showMessage(`Erro ao excluir fabricante: ${result.error}`);

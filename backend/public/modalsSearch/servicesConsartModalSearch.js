@@ -10,6 +10,7 @@
 
 import { Modal } from '/public/includes/js/modal.js';
 import { apiFetch } from '/public/includes/js/apiFetch.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 const API = '/api/services-consart';
 const STYLE_ID = 'services-consart-search-styles';
@@ -294,7 +295,7 @@ export function openServicesConsartModalSearch({ onPick, initialQuery = '' } = {
       });
       pick(json.data);
     } catch (error) {
-      alert(`Erro ao cadastrar o serviço: ${error.message}`);
+      uiAlert(`Erro ao cadastrar o serviço: ${error.message}`);
     } finally {
       btn.disabled = false;
     }
