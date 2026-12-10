@@ -23,6 +23,7 @@ import {
   deactivateAttachmentRequest,
 } from './accountReleases.api.js';
 import { buildCustomerPrefix, reloadCustomerAttachmentsWithCurrentFilter } from './accountReleases.customer.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 export function getCategoryLabel(category) {
   const key = String(category || '').trim().toLowerCase();
@@ -269,7 +270,7 @@ export async function addAttachmentConfirm() {
 
 export async function deactivateAttachment(id) {
   if (!id) return;
-  if (!confirm('Disable this attachment?')) return;
+  if (!await uiConfirm('Deseja desativar este anexo?')) return;
 
   await deactivateAttachmentRequest(id);
   showToast('Attachment disabled ✅');

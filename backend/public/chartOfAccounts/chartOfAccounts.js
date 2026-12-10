@@ -8,6 +8,7 @@
 'use strict';
 
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 const API_BASE = '/api/chart-of-accounts';
 
@@ -79,8 +80,8 @@ function showToast(message, type = 'info') {
   console.log(`[${type}] ${message}`);
 }
 
-function confirmAction(message) {
-  return window.confirm(message);
+async function confirmAction(message) {
+  return uiConfirm(message);
 }
 
 async function fetchJson(url, options = {}) {
@@ -443,7 +444,7 @@ function syncFiltersFromDom() {
 }
 
 async function handleDelete(id) {
-  const ok = confirmAction(
+  const ok = await confirmAction(
     'Deseja realmente excluir esta conta?\n\nSe exclusão física não estiver habilitada no backend, a conta poderá apenas ser inativada.'
   );
   if (!ok) return;
@@ -465,7 +466,7 @@ async function handleToggle(id, currentlyActive) {
   const nextActive = !currentlyActive;
   const actionLabel = nextActive ? 'ativar' : 'inativar';
 
-  const ok = confirmAction(`Deseja ${actionLabel} esta conta?`);
+  const ok = await confirmAction(`Deseja ${actionLabel} esta conta?`);
   if (!ok) return;
 
   try {

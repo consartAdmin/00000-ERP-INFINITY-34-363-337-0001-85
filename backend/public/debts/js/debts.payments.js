@@ -30,6 +30,7 @@ import {
   hasPaymentCashFiles,
   uploadPaymentCashFiles
 } from './debts.paymentCash.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 /* ──────────────────────────────────────────────────────────────────────
  * Installments state
@@ -698,7 +699,7 @@ async function submitPaymentUpdate(debtId) {
  * ────────────────────────────────────────────────────────────────────── */
 
 export async function deletePayment(paymentId) {
-  const ok = window.confirm('Deseja realmente excluir este pagamento? A movimentação dele no caixa (e os anexos) também será excluída.');
+  const ok = await uiConfirm('Deseja realmente excluir este pagamento? A movimentação dele no caixa (e os anexos) também será excluída.');
   if (!ok) return;
 
   try {

@@ -8,6 +8,7 @@ import * as api from './accountsPayable.api.js';
 import { populateBankAccountSelect } from './accountsPayable.modal.js';
 import { state } from './accountsPayable.state.js';
 import { formatDate, formatMoney, qs, toInt } from './accountsPayable.utils.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 const MODAL_ID = 'apBatchPayModal';
 const CLOSED_STATUS = new Set(['PAID', 'CANCELLED']);
@@ -198,14 +199,14 @@ export async function openBatchPayModal(ids, onDone) {
     records = await loadRecords(ids);
   } catch (error) {
     console.error('[accountsPayable] batch pay load:', error);
-    alert('Erro ao carregar os títulos selecionados.');
+    uiAlert('Erro ao carregar os títulos selecionados.');
     return;
   }
 
   const open = records.filter((record) =>
     !CLOSED_STATUS.has(String(record.status || 'PENDING').toUpperCase()) && balanceOf(record) > 0);
   if (!open.length) {
-    alert('Os títulos selecionados já estão pagos ou cancelados.');
+    uiAlert('Os títulos selecionados já estão pagos ou cancelados.');
     return;
   }
 
@@ -237,8 +238,8 @@ export async function openBatchPayModal(ids, onDone) {
     const bank = qs('#apBatchPayBank', root);
     const docType = qs('#apBatchPayDocType', root);
     const date = qs('#apBatchPayDate', root).value;
-    if (!date) return alert('Informe a data do pagamento.');
-    if (!bank.value) return alert('Informe a Conta Bancária (obrigatória).');
+    if (!date) return uiAlert('Informe a data do pagamento.');
+    if (!bank.value) return uiAlert('Informe a Conta Bancária (obrigatória).');
 
     const option = bank.options[bank.selectedIndex];
     const choice = {
@@ -253,7 +254,7 @@ export async function openBatchPayModal(ids, onDone) {
     };
 
     const total = open.reduce((sum, record) => sum + balanceOf(record), 0);
-    if (!confirm(`Confirmar a baixa de ${open.length} título(s), total ${formatMoney(total)}?`)) return;
+    if (!await uiConfirm(`Confirmar a baixa de ${open.length} título(s), total ${formatMoney(total)}?`)) return;
 
     busy = true;
     const submit = qs('#apBatchPaySubmit', root);
@@ -276,7 +277,7 @@ export async function openBatchPayModal(ids, onDone) {
     busy = false;
     close();
     await onDone(done);
-    alert(
+    uiAlert(
       `${done} título(s) baixado(s).` +
       (failures.length ? `\n\nNão foi possível baixar ${failures.length}:\n${failures.slice(0, 10).join('\n')}` : '')
     );

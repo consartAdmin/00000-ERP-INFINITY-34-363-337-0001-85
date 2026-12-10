@@ -12,6 +12,7 @@ import {
   populateBankAccountSelect,
 } from '/public/cashMoviments/js/cashMoviments.bankAccounts.js';
 import { openChartAccountsModalSearch } from '/public/modalsSearch/chartAccountsModalSearch.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 const ALLOWED_FILES = /\.(pdf|xml|png|jpe?g|webp)$/i;
 
@@ -75,7 +76,7 @@ function addFiles(fileList) {
   const valid = files.filter((file) => ALLOWED_FILES.test(file.name));
 
   if (valid.length < files.length) {
-    window.alert('Formato não permitido. Use PDF, XML, PNG, JPG, JPEG ou WEBP.');
+    uiAlert('Formato não permitido. Use PDF, XML, PNG, JPG, JPEG ou WEBP.');
   }
 
   selectedFiles = [...selectedFiles, ...valid];

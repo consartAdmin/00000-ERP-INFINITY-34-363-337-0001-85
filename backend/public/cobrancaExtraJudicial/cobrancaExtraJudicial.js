@@ -82,6 +82,6 @@ el('btnCopiar').addEventListener('click', async e=>{
   e.preventDefault();
   calcular();
   await navigator.clipboard.writeText(documento.textContent);
-  alert('Texto copiado!');
+  uiAlert('Texto copiado!');
 });
 el('btnImprimir').addEventListener('click', e=>{e.preventDefault(); calcular(); window.print();});

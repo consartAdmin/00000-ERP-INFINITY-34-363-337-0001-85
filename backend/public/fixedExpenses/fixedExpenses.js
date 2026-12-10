@@ -1,4 +1,6 @@
 // fixedExpenses.js — Frontend (sem cliente) — FINAL COMPLETE
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
+
 (() => {
   'use strict';
 
@@ -251,7 +253,7 @@
     el.tbBody.querySelectorAll('[data-del]').forEach(b => {
       b.onclick = async () => {
         const id = b.dataset.del;
-        if (!confirm('Excluir?')) return;
+        if (!await uiConfirm('Excluir?')) return;
         await jpost(`${API}/${id}`, 'DELETE');
         toast.ok('Removido');
         loadList();

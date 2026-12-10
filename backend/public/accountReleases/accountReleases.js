@@ -13,6 +13,7 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import { openCustomersModalSearch } from '/public/modalsSearch/customersModalSearch.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 /* --------------------------------------------------------------------- */
 /* API BASE                                                              */
@@ -836,7 +837,7 @@ async function saveRelease() {
 async function deleteRelease() {
   const id = $('fReleaseId')?.value ? Number($('fReleaseId').value) : null;
   if (!id) return;
-  if (!confirm('Delete this release?')) return;
+  if (!await uiConfirm('Deseja excluir este lançamento?')) return;
 
   await fetchJSON(`${API}/${encodeURIComponent(id)}`, { method: 'DELETE' });
   showToast('Release deleted ✅');
@@ -994,7 +995,7 @@ async function addAttachmentConfirm() {
 
 async function deactivateAttachment(id) {
   if (!id) return;
-  if (!confirm('Disable this attachment?')) return;
+  if (!await uiConfirm('Deseja desativar este anexo?')) return;
 
   await fetchJSON(`${API}/attachments/${encodeURIComponent(id)}/deactivate`, { method: 'POST' });
   showToast('Attachment disabled ✅');
