@@ -33,7 +33,9 @@ import {
 import {
   getBudgetWhatsappDefaults,
   sendBudgetWhatsapp,
+  getWhatsappHealth,
 } from '../controllers/budgetsWhatsappController.js';
+import { requireAdmin } from '../middleware/requireAdmin.js';
 const router = Router();
 
 function setNoCache(res) {
@@ -76,6 +78,7 @@ router.get('/api/budgets/:id/email-defaults', requireAuth, noCache(getBudgetEmai
 router.post('/api/budgets/:id/send-email', requireAuth, noCache(sendBudgetEmail));
 router.get('/api/budgets/:id/whatsapp-defaults', requireAuth, noCache(getBudgetWhatsappDefaults));
 router.post('/api/budgets/:id/send-whatsapp', requireAuth, noCache(sendBudgetWhatsapp));
+router.get('/api/whatsapp/health', requireAuth, requireAdmin, noCache(getWhatsappHealth));
 
 router.get('/api/me/seller', requireAuth, getMySeller);
 router.post('/api/budgets/validate-stock-override', requireAuth, noCache(validateStockOverride));

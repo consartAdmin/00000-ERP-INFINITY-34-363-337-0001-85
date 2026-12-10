@@ -7,6 +7,7 @@ import {
   uploadMedia,
   sendTemplate,
   getWhatsAppConfig,
+  tokenFingerprint,
   WhatsAppApiError,
 } from './whatsappCloudClient.js';
 
@@ -78,7 +79,7 @@ test('erro da Graph API vira WhatsAppApiError com a mensagem da Meta', async () 
 
   await assert.rejects(
     sendTemplate({ to: '1', templateName: 'x', language: 'pt_BR' }, { config, fetchImpl }),
-    (err) => err instanceof WhatsAppApiError && err.code === 132001 && /Template name/.test(err.message),
+    (err) => err instanceof WhatsAppApiError && err.code === 132001 && /Template name/.test(err.message) && /code 132001/.test(err.message),
   );
 });
 
@@ -88,4 +89,12 @@ test('sem configuração não chama a API', async () => {
     sendTemplate({ to: '1', templateName: 'x', language: 'pt_BR' }, { config: empty, fetchImpl: () => assert.fail() }),
     (err) => err.code === 'NOT_CONFIGURED',
   );
+});
+
+test('tokenFingerprint não expõe o token', () => {
+  const fp = tokenFingerprint('EAAg9EiftaRoBTIQ5Nxxxxxxxxxxxxxxxxxxx1234');
+  assert.equal(fp.starts_with, 'EAAg9EiftaRoBTIQ5N');
+  assert.equal(fp.ends_with, '1234');
+  assert.equal(fp.length, 41);
+  assert.equal(tokenFingerprint(''), null);
 });
