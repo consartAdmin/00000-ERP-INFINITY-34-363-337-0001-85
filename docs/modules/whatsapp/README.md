@@ -68,3 +68,15 @@ Se mudar o nome do modelo, ajuste `WHATSAPP_BUDGET_TEMPLATE`.
 - Webhook (`/api/webhooks/whatsapp`): status entregue/lido e mensagens recebidas.
 - Caixa de entrada com vários atendentes no mesmo número (atribuir/transferir conversa).
 - Nota fiscal emitida e lembretes de pagamento.
+
+## Conectar o número do app WhatsApp Business (coexistência)
+
+Página só para admin: `/public/whatsappConnect/whatsappConnect.html`.
+
+1. No app da Meta, crie uma configuração do **Login do Facebook para Empresas** com o modelo *WhatsApp Embedded Signup* e anote o ID dela (`WHATSAPP_ES_CONFIG_ID`).
+2. Em Configurações > Básico, informe o domínio `erp.consart.com.br`, e no Login do Facebook para Empresas, os domínios permitidos para o SDK JavaScript.
+3. Abra a página, clique em **Conectar com o Facebook** e escolha conectar o app WhatsApp Business existente. Leia o QR code no celular.
+4. O ERP troca o code (com `WHATSAPP_APP_SECRET`) ou usa o `WHATSAPP_TOKEN`, inscreve o app na WABA (`subscribed_apps`) e pede a sincronização de contatos e histórico (`smb_app_data`, até 24 h após conectar).
+5. Atribua a nova WABA ao usuário do sistema, recrie o modelo `orcamento_enviado` nela e atualize `WHATSAPP_PHONE_NUMBER_ID`.
+
+O deploy (`modo=completo`) aplica `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET` e `WHATSAPP_ES_CONFIG_ID` de secrets próprios do GitHub, quando existirem, por cima do ENV_FILE.
