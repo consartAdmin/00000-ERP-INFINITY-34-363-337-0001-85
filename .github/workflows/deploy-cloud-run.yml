@@ -102,6 +102,20 @@ jobs:
           printf '%s\n' "$ENV_CONTENT" | tr -d '\r' | grep -v '^[[:space:]]*DEPLOY_ACCOUNT[[:space:]]*=' > .env
           echo ".env montado ($(grep -c '' .env) linhas)."
 
+      - name: Aplicar WHATSAPP_TOKEN do secret próprio (se existir)
+        env:
+          WA_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+        run: |
+          if [ -z "$WA_TOKEN" ] || [ ! -f .env ]; then
+            echo "Secret WHATSAPP_TOKEN ausente: mantém o valor do ENV_FILE."
+            exit 0
+          fi
+          # remove qualquer linha WHATSAPP_TOKEN do ENV_FILE e usa a do secret
+          grep -v '^[[:space:]]*WHATSAPP_TOKEN[[:space:]]*=' .env > .env.tmp || true
+          mv .env.tmp .env
+          printf 'WHATSAPP_TOKEN=%s\n' "$(printf '%s' "$WA_TOKEN" | tr -d '\r\n ')" >> .env
+          echo "WHATSAPP_TOKEN aplicado a partir do secret WHATSAPP_TOKEN."
+
       - name: Montar .env dos projetos (modo completo)
         if: ${{ inputs.modo == 'completo' }}
         env:
