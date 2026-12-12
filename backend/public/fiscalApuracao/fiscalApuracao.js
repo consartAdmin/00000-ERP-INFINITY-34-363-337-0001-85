@@ -8,6 +8,7 @@
 
 'use strict';
 
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 const API_BASE = `${window.location.origin}/api`;
 
 const XML_IMPORT_MODES = {
@@ -1247,7 +1248,7 @@ async function handleDeleteApuracaoClick() {
       throw new Error('Selecione uma apuração primeiro.');
     }
 
-    const confirmed = window.confirm('Deseja realmente excluir esta apuração?');
+    const confirmed = await uiConfirm('Deseja realmente excluir esta apuração?');
     if (!confirmed) return;
 
     setButtonLoading(dom.btnDeleteApuracao, 'Excluindo...', true);

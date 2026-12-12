@@ -10,6 +10,7 @@ import { apiFetch } from '/public/includes/js/apiFetch.js';
 import { Modal } from '/public/includes/js/modal.js';
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 const API = '/api/services-consart';
 
@@ -91,7 +92,7 @@ async function loadList() {
     renderList(json);
   } catch (error) {
     console.error('[servicesConsart] lista:', error);
-    alert(`Erro ao carregar serviços: ${error.message}`);
+    uiAlert(`Erro ao carregar serviços: ${error.message}`);
   }
 }
 
@@ -134,12 +135,12 @@ async function onListClick(event) {
 async function deleteService(id) {
   const row = state.rows.find((r) => Number(r.id) === id);
   const label = row ? `${row.code} - ${row.description}` : id;
-  if (!confirm(`Excluir o serviço ${label}?\nAs propostas já feitas não mudam. Para só esconder da busca, deixe-o Inativo.`)) return;
+  if (!await uiConfirm(`Excluir o serviço ${label}?\nAs propostas já feitas não mudam. Para só esconder da busca, deixe-o Inativo.`)) return;
   try {
     await apiFetch(`${API}/${id}`, { method: 'DELETE' });
     await loadList();
   } catch (error) {
-    alert(`Erro ao excluir: ${error.message}`);
+    uiAlert(`Erro ao excluir: ${error.message}`);
   }
 }
 
@@ -166,7 +167,7 @@ async function openEditor(id = null) {
       const json = await apiFetch(`${API}/${id}`);
       fillForm(json.data);
     } catch (error) {
-      alert(`Erro ao abrir o serviço: ${error.message}`);
+      uiAlert(`Erro ao abrir o serviço: ${error.message}`);
       return;
     }
   } else {
@@ -188,7 +189,7 @@ async function saveService() {
   };
 
   if (!payload.description.trim()) {
-    alert('Informe a descrição do serviço.');
+    uiAlert('Informe a descrição do serviço.');
     $('#sf-description').focus();
     return;
   }
@@ -205,7 +206,7 @@ async function saveService() {
     await loadCategories();
     await loadList();
   } catch (error) {
-    alert(`Erro ao salvar: ${error.message}`);
+    uiAlert(`Erro ao salvar: ${error.message}`);
   } finally {
     btn.disabled = false;
   }

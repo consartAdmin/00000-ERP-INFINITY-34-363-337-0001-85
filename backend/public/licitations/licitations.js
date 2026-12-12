@@ -5,6 +5,7 @@
 
 'use strict';
 
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 const API_BASE = '/api/licitations';
 
 const state = {
@@ -616,7 +617,7 @@ async function saveLicitation(event) {
 }
 
 async function deleteLicitation(id) {
-  const confirmed = window.confirm(
+  const confirmed = await uiConfirm(
     'Deseja realmente excluir este item de licitação?',
   );
 

@@ -25,7 +25,7 @@ carregarUnidadesDisponiveis();
 /* ───────────────────────────── Leitura XML ───────────────────────────── */
 function lerXML(event) {
   const file = event.target.files[0];
-  if (!file) return alert('Selecione um arquivo XML válido.');
+  if (!file) return uiAlert('Selecione um arquivo XML válido.');
 
   const reader = new FileReader();
   reader.onload = (e) => {
@@ -37,7 +37,7 @@ function lerXML(event) {
       preencherDuplicatas(xml);
     } catch (erro) {
       console.error('[ERRO#XML] Falha ao processar o XML:', erro);
-      alert('Erro ao ler o arquivo XML. Verifique o formato.');
+      uiAlert('Erro ao ler o arquivo XML. Verifique o formato.');
     }
   };
   reader.readAsText(file);
@@ -432,14 +432,14 @@ async function salvarNotaFiscal() {
 
     if (!res.ok) {
       console.error('[API /entradas/importar] HTTP', res.status, payload);
-      alert(`Erro ao salvar a nota fiscal.\nHTTP ${res.status}\n` +
+      uiAlert(`Erro ao salvar a nota fiscal.\nHTTP ${res.status}\n` +
             (payload?.erro || payload?.message || payload?.raw || 'Sem detalhes.'));
       return;
     }
 
-    alert(payload?.mensagem || '✅ Nota fiscal salva com sucesso!');
+    uiAlert(payload?.mensagem || '✅ Nota fiscal salva com sucesso!');
   } catch (err) {
     console.error('[ERRO#SALVAR] Falha ao salvar nota:', err);
-    alert(`Erro ao salvar a nota fiscal no sistema.\n${err?.message || ''}`);
+    uiAlert(`Erro ao salvar a nota fiscal no sistema.\n${err?.message || ''}`);
   }
 }

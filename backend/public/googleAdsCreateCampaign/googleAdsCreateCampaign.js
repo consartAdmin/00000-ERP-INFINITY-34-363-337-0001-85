@@ -4,6 +4,7 @@
 // ║ CONSART ERP (ESM)                                            ║
 // ╚══════════════════════════════════════════════════════════════╝
 
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 const API_BASE = (window.apiBase || window.API_BASE || window.location.origin).replace(/\/$/, '');
 
 /* ------------------------------------------------------------------ */
@@ -263,7 +264,7 @@ async function handleCreateCampaignClick() {
       '✅ Campanha, grupo, palavras-chave e anúncio criados com sucesso!',
       'ok'
     );
-    alert('Campanha criada com sucesso no Google Ads!');
+    uiAlert('Campanha criada com sucesso no Google Ads!');
 
   } catch (err) {
     console.error('[googleAdsCreateCampaign] erro no fluxo:', err);

@@ -6,6 +6,7 @@
 // ║ - Sem barra de busca/filtros (removidos do HTML)                     ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 const API = '/api/counter-panel/customers';
 const API_COMP = '/api/counter-panel/customers/competences';
 const API_ENV = '/api/env';
@@ -550,7 +551,7 @@ async function downloadDoc(id) {
           if (t) msg = t;
         }
       } catch {}
-      alert(msg);
+      uiAlert(msg);
       await loadFiles();
       return;
     }
@@ -560,7 +561,7 @@ async function downloadDoc(id) {
     if (ct.includes('application/json')) {
       const j = await r.json();
       if (!j?.ok) {
-        alert(j?.error || 'Falha no download');
+        uiAlert(j?.error || 'Falha no download');
         await loadFiles();
         return;
       }
@@ -572,7 +573,7 @@ async function downloadDoc(id) {
         return;
       }
 
-      alert('Resposta inválida: não retornou url.');
+      uiAlert('Resposta inválida: não retornou url.');
       await loadFiles();
       return;
     }
@@ -589,7 +590,7 @@ async function downloadDoc(id) {
 
   } catch (e) {
     console.error('[COUNTER_PANEL][DOWNLOAD]', e);
-    alert('Falha ao baixar (rede indisponível ou erro inesperado).');
+    uiAlert('Falha ao baixar (rede indisponível ou erro inesperado).');
   }
 
   await loadFiles();

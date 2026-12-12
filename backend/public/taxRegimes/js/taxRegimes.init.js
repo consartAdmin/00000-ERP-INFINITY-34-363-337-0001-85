@@ -15,6 +15,7 @@ import {
   updateTaxRegime,
 } from './taxRegimes.api.js';
 import { renderBrackets, renderTable } from './taxRegimes.render.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 const NUMERIC_FIELDS = [
   'rbt12',
@@ -215,7 +216,7 @@ async function toggleRow(row) {
   const activate = !row.is_active;
   const verb = activate ? 'ativar' : 'desativar';
 
-  if (!window.confirm(`Deseja ${verb} o regime "${row.regime_label}" (ID ${row.tax_regime_id})?`)) return;
+  if (!await uiConfirm(`Deseja ${verb} o regime "${row.regime_label}" (ID ${row.tax_regime_id})?`)) return;
 
   try {
     await setTaxRegimeActive(row.tax_regime_id, activate);

@@ -33,7 +33,7 @@ async function carregarClientePorID(id) {
     const cliente = await res.json();
     preencherFormulario(cliente);
   } catch (err) {
-    alert(`Erro ao carregar cliente: ${err.message}`);
+    uiAlert(`Erro ao carregar cliente: ${err.message}`);
   }
 }
 

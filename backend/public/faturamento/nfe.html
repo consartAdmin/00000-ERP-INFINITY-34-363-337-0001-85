@@ -367,6 +367,7 @@
   </script>
 
   <!-- 📦 Importações modularizadas -->
+<script type="module" src="/public/includes/js/centerDialogs.js"></script>
 <script type="module" src="nfe.js?v=hf1"></script>
 
   <!-- ╔══════════════════════════════════════════════════════╗
@@ -405,7 +406,7 @@
 
   /** 🔽 Força o download via rota /api/nfe/danfe/download/:ref */
   function triggerDanfeDownload(ref){
-    if (!ref) { alert('Número da NF-e não disponível para download.'); return; }
+    if (!ref) { uiAlert('Número da NF-e não disponível para download.'); return; }
     const url = `/api/nfe/danfe/download/${encodeURIComponent(String(ref))}?t=${Date.now()}`;
     // navegar para a URL com attachment → o navegador baixa
     window.location.href = url;
@@ -451,7 +452,7 @@ async function ensureDanfeGenerated({numero, serie, chave}){
           await ensureDanfeGenerated({numero: currentNumero, serie: currentSerie, chave: currentChaveNFe});
           triggerDanfeDownload(currentNumero || currentChaveNFe);
         } catch (e) {
-          alert(e?.message || 'Falha ao preparar o download do DANFE.');
+          uiAlert(e?.message || 'Falha ao preparar o download do DANFE.');
         }
       });
     }
@@ -464,7 +465,7 @@ async function ensureDanfeGenerated({numero, serie, chave}){
           await navigator.clipboard.writeText(chave);
           btnCopiar.textContent = 'Copiado!'; setTimeout(()=> btnCopiar.textContent = 'Copiar chave', 1200);
         } catch {
-          alert('Não foi possível copiar a chave.');
+          uiAlert('Não foi possível copiar a chave.');
         }
       });
     }
@@ -498,7 +499,7 @@ async function ensureDanfeGenerated({numero, serie, chave}){
             await ensureDanfeGenerated({numero: currentNumero, serie: currentSerie, chave: currentChaveNFe});
             triggerDanfeDownload(currentNumero || currentChaveNFe);
           } catch (e) {
-            alert(e?.message || 'Falha ao preparar o download do DANFE.');
+            uiAlert(e?.message || 'Falha ao preparar o download do DANFE.');
           }
         };
         $openDn.classList.remove('hidden');

@@ -24,6 +24,7 @@ import {
   openCrmCustomerSearchModal,
   openCrmSellerSearchModal
 } from '/public/modalsSearch/crmConsartModalsSearch.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 /* --------------------------------------------------------------------- */
 /* Estado interno                                                        */
@@ -613,7 +614,7 @@ function buildPayloadFromModal() {
   const stageCode = String(dom.modalStageSelect?.value || '').trim();
 
   if (!stageCode) {
-    alert('Selecione uma coluna para o card.');
+    uiAlert('Selecione uma coluna para o card.');
     return null;
   }
 
@@ -678,7 +679,7 @@ export async function saveDealFromModal() {
       const id = EDIT_DEAL_ID;
 
       if (!id) {
-        alert('Não foi possível identificar o card para edição.');
+        uiAlert('Não foi possível identificar o card para edição.');
         return;
       }
 
@@ -686,7 +687,7 @@ export async function saveDealFromModal() {
 
       if (!updated?.ok) {
         console.error('[CRM] Erro ao editar card:', updated?.error, updated);
-        alert('Erro ao salvar alterações do card.');
+        uiAlert('Erro ao salvar alterações do card.');
         return;
       }
 
@@ -699,7 +700,7 @@ export async function saveDealFromModal() {
 
     if (!created?.ok) {
       console.error('[CRM] Erro ao criar card:', created?.error, created);
-      alert('Erro ao criar card.');
+      uiAlert('Erro ao criar card.');
       return;
     }
 
@@ -707,7 +708,7 @@ export async function saveDealFromModal() {
     await refreshBoardAfterSave();
   } catch (error) {
     console.error('[CRM] Exceção ao salvar card:', error);
-    alert('Erro inesperado ao salvar card.');
+    uiAlert('Erro inesperado ao salvar card.');
   } finally {
     IS_SAVING = false;
     setSaveButtonLoading(false);

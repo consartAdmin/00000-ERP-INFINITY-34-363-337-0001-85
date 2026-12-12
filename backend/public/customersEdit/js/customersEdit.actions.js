@@ -16,6 +16,7 @@ import {
   readFinancialDefaults,
 } from '/public/includes/js/customerFinancialDefaults.js';
 import { initCustomerQuickAdd } from './customersEdit.quickAdd.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 // ---------------------------------------------------------------------
 // API BASE & ROTAS
@@ -783,7 +784,7 @@ async function syncCustomerWithAsaas() {
   }
 
   if (input.value.trim()) {
-    const confirmed = window.confirm(
+    const confirmed = await uiConfirm(
       'Este cliente já possui um ASAAS ID.\n' +
       'Deseja sincronizá-lo novamente?'
     );

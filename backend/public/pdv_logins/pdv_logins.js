@@ -5,6 +5,7 @@
 
 'use strict';
 
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 const API_URL = '/api/pdv-logins';
 
 const state = {
@@ -235,7 +236,7 @@ async function saveUser(event) {
 
 async function changeStatus(user) {
     const action = user.active ? 'desativar' : 'ativar';
-    if (!window.confirm(`Deseja ${action} o usuário ${user.username}?`)) return;
+    if (!await uiConfirm(`Deseja ${action} o usuário ${user.username}?`)) return;
 
     try {
         await request(`${API_URL}/${user.id}/status`, {

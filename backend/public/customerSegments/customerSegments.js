@@ -6,6 +6,7 @@
 
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { createActionIcons } from '/public/includes/js/actionIcons.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 // ---------------------------------------------------------------------
 // API base
@@ -354,7 +355,7 @@ async function handleDeleteSegment(id, isActive) {
     ? 'Remover DEFINITIVAMENTE este segmento? Esta ação não poderá ser desfeita.'
     : 'Desativar este segmento? Você poderá reativar editando depois.';
 
-  const confirmed = window.confirm(confirmMsg);
+  const confirmed = await uiConfirm(confirmMsg);
   if (!confirmed) return;
 
   const url = `${ROUTES.segmentById(id)}?hard=${isHard ? 'true' : 'false'}`;

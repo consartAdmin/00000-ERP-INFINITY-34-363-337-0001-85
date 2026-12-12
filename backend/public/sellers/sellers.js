@@ -21,6 +21,7 @@
 // 1. CONFIGURAÇÃO DA API
 // ---------------------------------------------------------------------------
 
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 const API_BASE = String(
   window.apiBase ||
   window.API_BASE ||
@@ -1021,7 +1022,7 @@ async function handleSave() {
     validateForm();
 
   if (!validation.ok) {
-    alert(validation.message);
+    uiAlert(validation.message);
 
     validation.element?.focus();
 
@@ -1093,7 +1094,7 @@ async function handleSave() {
       error
     );
 
-    alert(
+    uiAlert(
       error.message ||
       'Erro inesperado ao salvar vendedor.'
     );
@@ -1255,7 +1256,7 @@ async function handleDelete(id) {
     seller.name ||
     `#${sellerId}`;
 
-  const confirmed = confirm(
+  const confirmed = await uiConfirm(
     `Deseja desativar o vendedor "${sellerName}"?`
   );
 
@@ -1301,7 +1302,7 @@ async function handleDelete(id) {
       error
     );
 
-    alert(
+    uiAlert(
       error.message ||
       'Erro inesperado ao desativar vendedor.'
     );

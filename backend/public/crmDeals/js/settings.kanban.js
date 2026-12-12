@@ -17,6 +17,7 @@
 
 import { apiFetch } from '/public/includes/js/apiFetch.js';
 import { Modal } from '/public/includes/js/modal.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 const PREFS_URL = '/api/user-table-preferences/';
 const CACHE_PREFIX = 'consart.kanbanSettings.v1.';
@@ -244,6 +245,8 @@ function ensureModal() {
   // captura: roda antes do Esc global do modal.js, que fecharia sem perguntar
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || !modal.classList.contains('is-open')) return;
+    // ESC com o aviso central aberto: quem fecha é o próprio aviso
+    if (document.getElementById('center-modal-layer-consart')?.open) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     closeModal();
@@ -349,9 +352,9 @@ function openModal() {
   inst.trigger?.setAttribute('aria-expanded', 'true');
 }
 
-function closeModal() {
+async function closeModal() {
   if (inst.dirty) {
-    if (!confirm('Há alterações não salvas no Kanban. Descartar e fechar?')) return;
+    if (!await uiConfirm('Há alterações não salvas no Kanban. Descartar e fechar?')) return;
     inst.prefs = clone(inst.savedPrefs);
     inst.dirty = false;
     applyStyles();

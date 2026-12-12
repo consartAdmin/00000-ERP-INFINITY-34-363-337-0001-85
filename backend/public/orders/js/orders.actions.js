@@ -8,6 +8,7 @@ import { openOrderDetailsModal } from './orders.modal.js';
 import { closeEditorPedido } from './orders.form.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { openOrderNfePreview } from './orders.nfePreview.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ FILE: orders.tabs.js                                                 ║
@@ -938,7 +939,7 @@ export async function returnOrder(orderId) {
     return;
   }
 
-  const ok = window.confirm(
+  const ok = await uiConfirm(
     `Retornar o pedido #${id} para Orçamento?\n\n` +
     `Isso irá:\n` +
     `- Cancelar o pedido\n` +

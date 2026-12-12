@@ -5,6 +5,7 @@
 // ║ - segment_code / subsegment_code são gerados no backend             ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 const API_SEGMENTS = '/api/customer-segments';
 const API_SUBSEGMENTS = '/api/customer-subsegments';
 
@@ -287,7 +288,7 @@ function renderSegments() {
     btnDel.textContent = 'Excluir';
     btnDel.addEventListener('click', async (e) => {
       e.stopPropagation();
-      if (!confirm(`Remover segmento "${seg.segment_name}"?`)) return;
+      if (!await uiConfirm(`Remover segmento "${seg.segment_name}"?`)) return;
       try {
         await apiDeleteSegment(seg.segment_id);
         showToast('Segmento removido.', 'success');
@@ -375,7 +376,7 @@ function renderSubsegments() {
     btnDel.textContent = 'Excluir';
     btnDel.addEventListener('click', async (e) => {
       e.stopPropagation();
-      if (!confirm(`Remover subsegmento "${sub.subsegment_name}"?`)) return;
+      if (!await uiConfirm(`Remover subsegmento "${sub.subsegment_name}"?`)) return;
       try {
         await apiDeleteSubsegment(sub.subsegment_id);
         showToast('Subsegmento removido.', 'success');

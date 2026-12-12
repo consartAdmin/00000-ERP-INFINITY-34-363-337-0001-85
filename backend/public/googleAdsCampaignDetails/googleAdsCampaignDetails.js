@@ -8,6 +8,7 @@
 // ║   - append de eventos mais antigos                                   ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 const API_BASE =
   (typeof window !== 'undefined' && (window.getApiBase?.() || window.apiBase || window.API_BASE)) ||
   (typeof window !== 'undefined' ? window.location.origin : '');
@@ -732,7 +733,7 @@ function bindEvents() {
   el('btnDebugClose')?.addEventListener('click', () => { if (debugCard) debugCard.hidden = true; });
 
   el('btnPdf')?.addEventListener('click', () => {
-    alert('PDF: em breve. (Você já tem a base completa; dá para gerar PDF com esse payload.)');
+    uiAlert('PDF: em breve. (Você já tem a base completa; dá para gerar PDF com esse payload.)');
   });
 
   // ✅ botão: carregar eventos anteriores (append)
@@ -800,5 +801,5 @@ async function init() {
 
 init().catch((e) => {
   console.error(e);
-  alert(`Erro: ${String(e?.message || e)}`);
+  uiAlert(`Erro: ${String(e?.message || e)}`);
 });

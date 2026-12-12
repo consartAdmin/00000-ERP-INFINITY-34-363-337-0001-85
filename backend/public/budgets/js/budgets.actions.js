@@ -38,6 +38,7 @@ import {
 import {
   canTransformBudgetToOrder,
 } from './budgets.nfeIssuanceMode.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 let __savingBudget = false;
 
@@ -1768,10 +1769,9 @@ function pickItemsToCopy(budgetId, items, withLot = false) {
   const subtitle = $('#copyBudgetModalSubtitle');
 
   if (!modal || !body || !selectAll || !confirmBtn) {
-    const ok = window.confirm(`Deseja copiar o orçamento #${budgetId}?`);
-    return Promise.resolve(ok
+    return uiConfirm(`Deseja copiar o orçamento #${budgetId}?`).then((ok) => (ok
       ? items.map((it) => ({ budget_item_id: Number(it.budget_item_id), quantity: Number(it.quantity || 0), lot_id: null }))
-      : null);
+      : null));
   }
 
   if (title) title.textContent = `Copiar orçamento #${budgetId}`;

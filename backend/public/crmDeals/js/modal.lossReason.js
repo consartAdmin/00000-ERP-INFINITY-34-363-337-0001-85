@@ -16,6 +16,7 @@ import { state, setLossReasons } from './state.js';
 import { loadLossReasons } from './loaders.js';
 import { apiCreateLossReason } from './api.js';
 import { Modal } from '/public/includes/js/modal.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 export {
   ensureLossReasonModalBindings,
@@ -105,7 +106,7 @@ function confirmLossReasonModal() {
   const note = String(dom.modalLossReasonNotes?.value || '').trim();
 
   if (!Number.isFinite(lossReasonId) || lossReasonId <= 0) {
-    alert('Selecione um motivo da perda.');
+    uiAlert('Selecione um motivo da perda.');
     dom.modalLossReasonSelect?.focus();
     return;
   }

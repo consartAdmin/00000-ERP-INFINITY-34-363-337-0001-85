@@ -221,6 +221,7 @@
   <script src="/public/includes/menu.js"></script>
   <script src="/public/includes/sessionTimeout.js" defer></script>
   <script src="/public/config/apiBase.js"></script>
+  <script type="module" src="/public/includes/js/centerDialogs.js"></script>
   <script src="editClients.js"></script>
 
   <!-- 🔧 Botão “Gerar ID” usando a rota correta: /api/integracoes/asaas/clientes/:id/sync -->
@@ -243,7 +244,7 @@
       btn.addEventListener('click', async () => {
         const atual = (input.value || '').trim();
         if (atual) {
-          const ok = confirm('Este cliente já possui um ASAAS ID.\nDeseja gerar/vincular novamente?');
+          const ok = await uiConfirm('Este cliente já possui um ASAAS ID.\nDeseja gerar/vincular novamente?');
           if (!ok) return;
         }
 
@@ -265,7 +266,7 @@
 
           if (!res.ok) {
             console.error('Falha ao sincronizar Asaas:', res.status, text);
-            alert(`Falha (${res.status}) ao gerar/vincular ASAAS ID.`);
+            uiAlert(`Falha (${res.status}) ao gerar/vincular ASAAS ID.`);
             return;
           }
 
@@ -284,14 +285,14 @@
 
           if (!novoId) {
             console.warn('Resposta sem asaas_id claro:', js || text);
-            alert('Operação concluída, mas não encontrei o ASAAS ID na resposta.');
+            uiAlert('Operação concluída, mas não encontrei o ASAAS ID na resposta.');
           } else {
             input.value = novoId;
-            alert('ASAAS ID gerado e vinculado com sucesso!');
+            uiAlert('ASAAS ID gerado e vinculado com sucesso!');
           }
         } catch (err) {
           console.error(err);
-          alert('Erro de rede ao gerar/vincular ASAAS ID.');
+          uiAlert('Erro de rede ao gerar/vincular ASAAS ID.');
         } finally {
           btn.disabled = false;
           btn.textContent = oldTxt;

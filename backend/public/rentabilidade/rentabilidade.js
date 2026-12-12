@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
 async function buscarRentabilidade() {
   const orcamentoId = document.getElementById('orcamentoId').value.trim();
   if (!orcamentoId) {
-    alert('Informe o número do orçamento.');
+    uiAlert('Informe o número do orçamento.');
     return;
   }
 
@@ -20,7 +20,7 @@ async function buscarRentabilidade() {
     preencherTabela(dados);
   } catch (erro) {
     console.error('[RENTABILIDADE] Erro:', erro);
-    alert('Erro ao buscar rentabilidade. Verifique o console.');
+    uiAlert('Erro ao buscar rentabilidade. Verifique o console.');
   }
 }
 

@@ -269,7 +269,7 @@ async function saveTraining() {
 async function removeTraining() {
     const training = state.editing;
     if (!training?.training_id) return;
-    if (!confirmAction(`Excluir o treinamento "${training.title}"?`)) return;
+    if (!(await confirmAction(`Excluir o treinamento "${training.title}"?`))) return;
 
     await deleteTraining(training.training_id);
     closeTrainingModal();
@@ -318,7 +318,7 @@ async function confirmComplete() {
     openTrainingModal(updated);
     reloadCurrentView();
 
-    if (confirmAction('Treinamento concluído! Deseja enviar o relatório por e-mail aos participantes?')) {
+    if (await confirmAction('Treinamento concluído! Deseja enviar o relatório por e-mail aos participantes?')) {
         openEmailModal();
     }
 }

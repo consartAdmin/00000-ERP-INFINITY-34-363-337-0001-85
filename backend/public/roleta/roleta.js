@@ -217,7 +217,7 @@
     } catch (err) {
       spinning = false;
       spinBtn.disabled = false;
-      alert(err.message || 'Erro ao girar');
+      uiAlert(err.message || 'Erro ao girar');
       resultEl.innerText = 'Falha ao girar.';
     }
   }

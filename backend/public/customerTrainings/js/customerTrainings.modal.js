@@ -7,13 +7,14 @@
 import { DEFAULTS, els, STATUS_LABELS } from './customerTrainings.config.js';
 import { setEditing, state } from './customerTrainings.state.js';
 import { customerLabel, escapeHtml } from './customerTrainings.utils.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 export function showMessage(message) {
-    alert(message);
+    uiAlert(message);
 }
 
 export function confirmAction(message) {
-    return confirm(message);
+    return uiConfirm(message);
 }
 
 function openModalEl(modal) {

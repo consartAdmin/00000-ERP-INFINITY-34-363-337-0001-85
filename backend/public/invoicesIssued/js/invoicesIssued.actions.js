@@ -69,6 +69,7 @@ import {
   initNfeCancellation,
   openNfeCancellation,
 } from '/public/includes/js/nfeCancellation.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 async function loadKpis() {
   try {
@@ -197,7 +198,7 @@ async function handleDownloadAll(invoiceId, button) {
   } catch (error) {
     console.error('[INVOICES][DOWNLOAD_ALL]', error);
     showSyncStatus(error?.message || 'Erro ao baixar os documentos.', 'error');
-    window.alert(error?.message || 'Erro ao baixar os documentos.');
+    uiAlert(error?.message || 'Erro ao baixar os documentos.');
   } finally {
     button.disabled = false;
     button.removeAttribute('aria-busy');
@@ -642,7 +643,7 @@ async function handleOpenEmailModal(invoiceId) {
       err
     );
 
-    alert(
+    uiAlert(
       err?.message ||
       'Erro ao abrir modal de e-mail.'
     );
@@ -851,7 +852,7 @@ async function handleTableClick(event) {
         'error'
       );
 
-      alert(
+      uiAlert(
         err?.message ||
         'Erro ao sincronizar NF-e.'
       );
@@ -1129,7 +1130,7 @@ async function handleTableClick(event) {
         'error'
       );
 
-      window.alert(
+      uiAlert(
         message
       );
 
@@ -1205,7 +1206,7 @@ async function handleTableClick(event) {
         err
       );
 
-      alert(
+      uiAlert(
         `Erro ao abrir nota: ${err?.message || 'erro desconhecido'
         }`
       );

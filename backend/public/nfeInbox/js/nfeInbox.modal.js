@@ -5,6 +5,7 @@
 
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { formatDate, formatMoney, getManifestLabel, parseMoney } from './nfeInbox.utils.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 export function notify(message, type = 'info', title) {
   const variant = String(type || 'info').toLowerCase();
@@ -19,7 +20,7 @@ export function notify(message, type = 'info', title) {
   } catch (error) {
     console.error('[nfeInbox] Falha ao abrir o modal central:', error);
   }
-  window.alert(String(message ?? ''));
+  uiAlert(String(message ?? ''));
 }
 
 export function createModalManager(dom) {

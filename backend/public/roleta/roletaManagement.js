@@ -100,7 +100,7 @@
     const is_active = !!$('cActive').checked;
 
     if (!name) {
-      alert('Informe o nome da campanha.');
+      uiAlert('Informe o nome da campanha.');
       return;
     }
 
@@ -109,7 +109,7 @@
       body: JSON.stringify({ name, description, starts_at, ends_at, max_spins_per_customer, is_active })
     });
 
-    alert(`Campanha criada: ID ${data.id}`);
+    uiAlert(`Campanha criada: ID ${data.id}`);
     $('cName').value = '';
     $('cDesc').value = '';
     $('cStartsAt').value = '';
@@ -124,7 +124,7 @@
   // ========================= Campaign Products =========================
   async function loadCampaignProducts() {
     if (!selectedCampaignId) {
-      alert('Selecione uma campanha primeiro (aba Campanhas).');
+      uiAlert('Selecione uma campanha primeiro (aba Campanhas).');
       return;
     }
     const data = await apiJson(`${API}/admin/campaigns/${selectedCampaignId}/products`, { method:'GET' });
@@ -149,7 +149,7 @@
 
     tbody.querySelectorAll('button[data-del]').forEach(btn => {
       btn.addEventListener('click', async () => {
-        if (!confirm('Remover este produto da campanha?')) return;
+        if (!await uiConfirm('Remover este produto da campanha?')) return;
         await apiJson(`${API}/admin/campaign-products/${btn.dataset.del}`, { method:'DELETE' });
         await loadCampaignProducts();
       });
@@ -158,7 +158,7 @@
 
   async function addProductToCampaign() {
     if (!selectedCampaignId) {
-      alert('Selecione uma campanha primeiro (aba Campanhas).');
+      uiAlert('Selecione uma campanha primeiro (aba Campanhas).');
       return;
     }
 
@@ -167,7 +167,7 @@
     const is_active = !!$('pActive').checked;
 
     if (!product_code) {
-      alert('Informe o SKU (product_code).');
+      uiAlert('Informe o SKU (product_code).');
       return;
     }
 
@@ -186,12 +186,12 @@
   // ========================= Tokens =========================
   async function generateToken() {
     if (!selectedCampaignId) {
-      alert('Selecione uma campanha primeiro (aba Campanhas).');
+      uiAlert('Selecione uma campanha primeiro (aba Campanhas).');
       return;
     }
     const customer_id = $('tCustomerId').value.trim();
     if (!customer_id) {
-      alert('Informe o customer_id.');
+      uiAlert('Informe o customer_id.');
       return;
     }
 
@@ -207,24 +207,24 @@
     $('lastLink').innerText = absolute;
 
     try { await navigator.clipboard.writeText(absolute); } catch {}
-    alert('Token gerado! Link (copiado se permitido):\n' + absolute);
+    uiAlert('Token gerado! Link (copiado se permitido):\n' + absolute);
 
     await loadTokens();
   }
 
   async function copyLastLink() {
-    if (!lastLink) { alert('Nenhum link gerado ainda.'); return; }
+    if (!lastLink) { uiAlert('Nenhum link gerado ainda.'); return; }
     try {
       await navigator.clipboard.writeText(lastLink);
-      alert('Link copiado!');
+      uiAlert('Link copiado!');
     } catch {
-      alert('Não consegui copiar automaticamente. Copie manualmente:\n' + lastLink);
+      uiAlert('Não consegui copiar automaticamente. Copie manualmente:\n' + lastLink);
     }
   }
 
   async function loadTokens() {
     if (!selectedCampaignId) {
-      alert('Selecione uma campanha primeiro (aba Campanhas).');
+      uiAlert('Selecione uma campanha primeiro (aba Campanhas).');
       return;
     }
     const q = $('tSearch').value.trim();
@@ -254,9 +254,9 @@
         const link = btn.dataset.copy;
         try {
           await navigator.clipboard.writeText(link);
-          alert('Link copiado!');
+          uiAlert('Link copiado!');
         } catch {
-          alert('Copie manualmente:\n' + link);
+          uiAlert('Copie manualmente:\n' + link);
         }
       });
     });
@@ -265,7 +265,7 @@
   // ========================= Spins =========================
   async function loadSpins() {
     if (!selectedCampaignId) {
-      alert('Selecione uma campanha primeiro (aba Campanhas).');
+      uiAlert('Selecione uma campanha primeiro (aba Campanhas).');
       return;
     }
     const customer_id = $('sCustomerId').value.trim();

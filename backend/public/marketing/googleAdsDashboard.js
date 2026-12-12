@@ -6,6 +6,7 @@
 // ║ - KPIs + tabela + filtros + modal                                   ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 const API_BASE = (window.apiBase || window.API_BASE || window.location.origin).replace(/\/$/, '');
 const API_URL = `${API_BASE}/api/marketing/google-ads`;
 
@@ -663,7 +664,7 @@ async function loadRows() {
     render();
   } catch (err) {
     console.error('[googleAdsDashboard] loadRows error:', err);
-    alert(`Erro ao carregar os registros.\n\n${err.message}`);
+    uiAlert(`Erro ao carregar os registros.\n\n${err.message}`);
   } finally {
     els.refreshBtn.disabled = false;
     els.refreshBtn.textContent = '🔄 Atualizar';
@@ -693,7 +694,7 @@ async function saveForm(event) {
     await loadRows();
   } catch (err) {
     console.error('[googleAdsDashboard] saveForm error:', err);
-    alert(`Erro ao salvar.\n\n${err.message}`);
+    uiAlert(`Erro ao salvar.\n\n${err.message}`);
   } finally {
     els.formSaveBtn.disabled = false;
     els.formSaveBtn.textContent = els.formId.value ? 'Salvar alterações' : 'Salvar lançamento';
@@ -703,7 +704,7 @@ async function saveForm(event) {
 async function deleteRow(id) {
   if (!id) return;
 
-  const ok = confirm('Deseja realmente excluir este lançamento?');
+  const ok = await uiConfirm('Deseja realmente excluir este lançamento?');
   if (!ok) return;
 
   try {
@@ -713,7 +714,7 @@ async function deleteRow(id) {
     await loadRows();
   } catch (err) {
     console.error('[googleAdsDashboard] deleteRow error:', err);
-    alert(`Erro ao excluir.\n\n${err.message}`);
+    uiAlert(`Erro ao excluir.\n\n${err.message}`);
   }
 }
 

@@ -63,6 +63,7 @@ import {
   normalizeNfeStatusCode,
   validateCancellationForm,
 } from './cancelarNfe.validation.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 // ======================================================================
 // NORMALIZAÇÃO DA NF-e
@@ -682,7 +683,7 @@ export async function cancelarNfe() {
     state.nfeSelecionada?.nfe_number ||
     '';
 
-  const confirmed = window.confirm(
+  const confirmed = await uiConfirm(
     numero
       ? `Confirma o cancelamento da NF-e ${numero}?\n\nEssa operação pode ser irreversível.`
       : 'Confirma o cancelamento desta NF-e?\n\nEssa operação pode ser irreversível.'
