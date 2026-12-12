@@ -440,6 +440,25 @@ if ($PROJETOS_SEL.Count -gt 0 -and (ConvertTo-Mi $MEMORY) -lt 2048) {
 
 # Antes do build: falta de .env de um projeto aborta sem gastar o Cloud Build
 if ($PROJETOS_SEL.Count -gt 0) { Add-EnvProjetos $APPENV $PROJETOS_SEL }
+
+# Integrações gravadas direto no serviço pelo workflow "Configurar Meta Ads"
+# (META_*, WHATSAPP_*, GOOGLE_ADS_*, com ou sem prefixo CONSART__) não estão
+# no .env: sem isto o --env-vars-file do modo completo as apaga e a tela
+# Marketing Digital para de sincronizar. Mantém o valor atual do serviço.
+$INTEGRACOES_REGEX = '^([A-Z]+__)?(META_ACCESS_TOKEN|META_AD_ACCOUNT_ID|META_GRAPH_VERSION|WHATSAPP_VERIFY_TOKEN|WHATSAPP_APP_SECRET|GOOGLE_ADS_[A-Z_]+)$'
+if ($live) {
+  $mantidas = @()
+  foreach ($e in @($live.spec.template.spec.containers[0].env)) {
+    if (-not $e -or -not $e.name -or $e.valueFrom) { continue }
+    if ($e.name -cnotmatch $INTEGRACOES_REGEX) { continue }
+    if ($APPENV.Contains($e.name)) { continue }
+    $APPENV[$e.name] = [string]$e.value
+    $mantidas += $e.name
+  }
+  if ($mantidas.Count -gt 0) {
+    Write-Host "[INTEGRAÇÕES] $($mantidas.Count) variáveis mantidas do serviço: $($mantidas -join ', ')" -ForegroundColor Yellow
+  }
+}
 if (-not $TIMEOUT)             { $TIMEOUT = "300" }
 if (-not $PORT)                { $PORT = "8080" }
 if (-not $CONCURRENCY)         { $CONCURRENCY = "80" }
