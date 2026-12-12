@@ -85,9 +85,7 @@ export function renderSummary() {
 // ═══════════════════════════════════════════════════════════════════
 
 export function filteredRows() {
-  const campaign = els.fltCampaign.value;
-  const channel = els.fltChannel.value;
-  const status = els.fltStatus.value;
+  const { campaign, channel, status } = state.filters;
 
   return state.rows.filter((r) => (!campaign || r.campaignName === campaign)
     && (!channel || r.channel === channel)
@@ -98,16 +96,20 @@ export function filteredRows() {
 export function renderFilterOptions() {
   const slug = state.platform;
 
-  const keep = (select, options, firstLabel) => {
-    const current = select.value;
+  // Mantém o que está aplicado; senão, o que estava escolhido (ainda não aplicado)
+  const keep = (select, options, firstLabel, applied) => {
+    const current = applied || select.value;
     select.innerHTML = `<option value="">${firstLabel}</option>`
       + options.map(([v, l]) => `<option value="${escapeHtml(v)}">${escapeHtml(l)}</option>`).join('');
     select.value = options.some(([v]) => v === current) ? current : '';
   };
 
-  const campaigns = [...new Set(state.rows.map((r) => r.campaignName))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  keep(els.fltCampaign, campaigns.map((c) => [c, c]), 'Todas as campanhas');
-  keep(els.fltChannel, Object.entries(CHANNELS[slug]), 'Todos');
+  // A campanha aplicada continua na lista mesmo sem lançamentos no período novo
+  const names = state.rows.map((r) => r.campaignName);
+  if (state.filters.campaign) names.push(state.filters.campaign);
+  const campaigns = [...new Set(names)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  keep(els.fltCampaign, campaigns.map((c) => [c, c]), 'Todas as campanhas', state.filters.campaign);
+  keep(els.fltChannel, Object.entries(CHANNELS[slug]), 'Todos', state.filters.channel);
 }
 
 export function renderPlatform() {

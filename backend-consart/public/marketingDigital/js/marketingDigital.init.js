@@ -7,7 +7,7 @@ import {
   deleteEntry, disconnectGoogle, fetchEntries, fetchIntegrations, fetchMetaAds, fetchSummary, saveEntry,
   startGoogleOauth, syncGoogle, syncMeta,
 } from './marketingDigital.api.js';
-import { initBudget, showBudgetBox } from './marketingDigital.budget.js';
+import { initBudget, setBudgetFilter, showBudgetBox } from './marketingDigital.budget.js';
 import { bindEls, CHANNELS, els, PLATFORMS, state } from './marketingDigital.config.js';
 import {
   filteredRows, isApi, renderCampaigns, renderFilterOptions, renderPlatform, renderSummary,
@@ -59,6 +59,43 @@ async function reloadAll() {
     notify.error(`Erro ao carregar os dados.\n${err.message}`);
   } finally {
     els.btnReload.disabled = false;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FILTROS DA ABA (Campanha / Canal / Status) — valem só depois do Aplicar
+// ═══════════════════════════════════════════════════════════════════
+
+/** Destaca o Aplicar quando os selects estão diferentes do que está na tela. */
+function markPendingFilters() {
+  const f = state.filters;
+  const pending = els.fltCampaign.value !== f.campaign
+    || els.fltChannel.value !== f.channel
+    || els.fltStatus.value !== f.status;
+  els.btnApplyFilters.classList.toggle('btn-primary', pending);
+  els.btnApplyFilters.classList.toggle('btn-secondary', !pending);
+}
+
+function applyFilters() {
+  state.filters = {
+    campaign: els.fltCampaign.value,
+    channel: els.fltChannel.value,
+    status: els.fltStatus.value,
+  };
+  setBudgetFilter({ campaign: state.filters.campaign, status: state.filters.status });
+  renderPlatform();
+  markPendingFilters();
+}
+
+function clearFilters({ render = true } = {}) {
+  els.fltCampaign.value = '';
+  els.fltChannel.value = '';
+  els.fltStatus.value = '';
+  if (render) applyFilters();
+  else {
+    state.filters = { campaign: '', channel: '', status: '' };
+    setBudgetFilter();
+    markPendingFilters();
   }
 }
 
@@ -296,9 +333,7 @@ async function selectTab(slug) {
     tab.setAttribute('aria-selected', String(active));
   });
 
-  els.fltCampaign.value = '';
-  els.fltChannel.value = '';
-  els.fltStatus.value = '';
+  clearFilters({ render: false });
 
   renderSyncBox();
   try {
@@ -461,13 +496,9 @@ function bindEvents() {
     if (tab) selectTab(tab.dataset.platform);
   });
 
-  [els.fltCampaign, els.fltChannel, els.fltStatus].forEach((s) => s.addEventListener('change', renderPlatform));
-  els.btnClearFilters.addEventListener('click', () => {
-    els.fltCampaign.value = '';
-    els.fltChannel.value = '';
-    els.fltStatus.value = '';
-    renderPlatform();
-  });
+  els.btnApplyFilters.addEventListener('click', applyFilters);
+  els.btnClearFilters.addEventListener('click', () => clearFilters());
+  [els.fltCampaign, els.fltChannel, els.fltStatus].forEach((s) => s.addEventListener('change', markPendingFilters));
 
   els.entriesBody.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-action]');
