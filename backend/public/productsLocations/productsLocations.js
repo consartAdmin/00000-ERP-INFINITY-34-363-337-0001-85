@@ -10,6 +10,7 @@
 import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearch.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { uiAlert, uiPrompt } from '/public/includes/js/centerDialogs.js';
 
 // ---------------------------------------------------------------------
 // Helper definitivo: utiliza a função global getApiBase() do apiBase.js
@@ -711,7 +712,7 @@ function handleBinChange() {
 /* --------------------------------------------------------------------- */
 
 async function quickAddLocal() {
-  const name = prompt('Nome do local (ex: DEPÓSITO CENTRAL):');
+  const name = await uiPrompt('Nome do local (ex: DEPÓSITO CENTRAL):');
   if (!name) return;
 
   try {
@@ -724,13 +725,13 @@ async function quickAddLocal() {
     }
   } catch (err) {
     console.error('[localizacoes] quickAddLocal error:', err);
-    alert('Erro ao criar local.');
+    uiAlert('Erro ao criar local.');
   }
 }
 
 async function quickAddCorridor() {
   const localId = $('#localSelect')?.value || null;
-  const name = prompt('Nome do corredor (ex: A1, B3):');
+  const name = await uiPrompt('Nome do corredor (ex: A1, B3):');
   if (!name) return;
 
   try {
@@ -747,13 +748,13 @@ async function quickAddCorridor() {
     }
   } catch (err) {
     console.error('[localizacoes] quickAddCorridor error:', err);
-    alert('Erro ao criar corredor.');
+    uiAlert('Erro ao criar corredor.');
   }
 }
 
 async function quickAddShelf() {
   const corridorId = $('#corridorSelect')?.value || null;
-  const name = prompt('Nome da prateleira (ex: 3, 4B):');
+  const name = await uiPrompt('Nome da prateleira (ex: 3, 4B):');
   if (!name) return;
 
   try {
@@ -770,13 +771,13 @@ async function quickAddShelf() {
     }
   } catch (err) {
     console.error('[localizacoes] quickAddShelf error:', err);
-    alert('Erro ao criar prateleira.');
+    uiAlert('Erro ao criar prateleira.');
   }
 }
 
 async function quickAddBin() {
   const shelfId = $('#shelfSelect')?.value || null;
-  const name = prompt('Nome do bin (ex: B, C, 7B):');
+  const name = await uiPrompt('Nome do bin (ex: B, C, 7B):');
   if (!name) return;
 
   try {
@@ -793,13 +794,13 @@ async function quickAddBin() {
     }
   } catch (err) {
     console.error('[localizacoes] quickAddBin error:', err);
-    alert('Erro ao criar bin.');
+    uiAlert('Erro ao criar bin.');
   }
 }
 
 async function quickAddPosition() {
   const binId = $('#binSelect')?.value || null;
-  const name = prompt('Nome da posição (ex: 7, 7A):');
+  const name = await uiPrompt('Nome da posição (ex: 7, 7A):');
   if (!name) return;
 
   try {
@@ -816,7 +817,7 @@ async function quickAddPosition() {
     }
   } catch (err) {
     console.error('[localizacoes] quickAddPosition error:', err);
-    alert('Erro ao criar posição.');
+    uiAlert('Erro ao criar posição.');
   }
 }
 
@@ -864,7 +865,7 @@ async function loadLocations() {
   } catch (err) {
     if (reqId !== __locReqSeq) return;
     console.error('[localizacoes] loadLocations error:', err);
-    alert('Error loading locations.');
+    uiAlert('Error loading locations.');
   }
 }
 
@@ -970,7 +971,7 @@ async function setPrimaryLocation(loc, btn) {
     await loadLocations();
   } catch (err) {
     console.error('[localizacoes] setPrimaryLocation error:', err);
-    alert('Não foi possível definir a localização principal.');
+    uiAlert('Não foi possível definir a localização principal.');
     if (btn) btn.disabled = false;
   }
 }
@@ -1003,7 +1004,7 @@ async function handleSaveLocation(evt) {
   const notes = $('#notes')?.value.trim() || '';
 
   if (!product_code) {
-    alert('Product code is required.');
+    uiAlert('Product code is required.');
     $('#productCode')?.focus();
     return;
   }
@@ -1017,7 +1018,7 @@ async function handleSaveLocation(evt) {
   const store_id = localSelect?.value ? Number(localSelect.value) : null;
 
   if (!store_id || !corridorSelect?.value || !shelfSelect?.value) {
-    alert('Selecione Local, Corredor e Prateleira (tabelas auxiliares).');
+    uiAlert('Selecione Local, Corredor e Prateleira (tabelas auxiliares).');
     return;
   }
 
@@ -1060,7 +1061,7 @@ async function handleSaveLocation(evt) {
     await loadLocations();
   } catch (err) {
     console.error('[localizacoes] handleSaveLocation error:', err);
-    alert('Error saving location.');
+    uiAlert('Error saving location.');
   }
 }
 

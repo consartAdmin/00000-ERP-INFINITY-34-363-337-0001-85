@@ -4,6 +4,7 @@ import { loadProductsLmRef, removeProductLmRef, saveProductLmRef } from './produ
 import { renderLoading, renderProductsLmRef } from './productsLmRef.render.js';
 import { productsLmRefState, setProductsLmRefState } from './productsLmRef.state.js';
 import { debounce, showMessage } from './productsLmRef.utils.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 export async function refreshProductsLmRef() {
   setProductsLmRefState({ loading: true });
@@ -52,7 +53,7 @@ async function handleTableClick(event) {
     }
   }
 
-  if (button.dataset.action === 'delete' && window.confirm('Delete this product reference?')) {
+  if (button.dataset.action === 'delete' && await uiConfirm('Deseja excluir esta referência do produto?')) {
     try {
       await removeProductLmRef(id);
       showMessage('Product reference deleted.');

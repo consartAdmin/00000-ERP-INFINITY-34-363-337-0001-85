@@ -15,6 +15,7 @@ import {
   isModalOpen,
   showModal
 } from './deliveryLabels.modal.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 const PREVIEW_DEBOUNCE_MS = 450;
 
@@ -190,7 +191,7 @@ async function submitSettings(event) {
     const result = await saveLabelSettings(readForm());
     fillForm(result.settings || {});
     closeSettingsModal();
-    window.alert('Configuração da etiqueta salva.');
+    uiAlert('Configuração da etiqueta salva.');
   } catch (error) {
     reportError('submitSettings', error, 'Erro ao salvar configuração da etiqueta');
   }

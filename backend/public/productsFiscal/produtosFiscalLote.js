@@ -27,7 +27,7 @@ async function carregarGrupos() {
     console.log(`✅ [GRUPOS] ${grupos.length} grupo(s) carregado(s)`);
   } catch (err) {
     console.error('❌ [ERRO] ao carregar grupos:', err);
-    alert('Erro ao carregar grupos. Verifique sua conexão.');
+    uiAlert('Erro ao carregar grupos. Verifique sua conexão.');
   }
 }
 
@@ -56,7 +56,7 @@ function configurarSelectGrupo() {
       console.log(`✅ [SUBGRUPOS] ${subgrupos.length} subgrupo(s) carregado(s) para grupo ${grupoId}`);
     } catch (err) {
       console.error(`❌ [ERRO] ao carregar subgrupos para grupo ${grupoId}:`, err);
-      alert('Erro ao carregar subgrupos. Tente novamente.');
+      uiAlert('Erro ao carregar subgrupos. Tente novamente.');
     }
   });
 }
@@ -79,7 +79,7 @@ async function carregarClassificacoesFiscais() {
     console.log(`✅ [CLASSIFICAÇÕES] ${classificacoes.length} classificação(ões) carregada(s)`);
   } catch (err) {
     console.error('❌ [ERRO] ao carregar classificações fiscais:', err);
-    alert('Erro ao carregar classificações fiscais. Verifique a conexão.');
+    uiAlert('Erro ao carregar classificações fiscais. Verifique a conexão.');
   }
 }
 
@@ -114,7 +114,7 @@ function configurarSelectClassificacao() {
       }
     } catch (err) {
       console.error(`❌ [ERRO] ao carregar perfil fiscal da classificação ${classificacaoId}:`, err);
-      alert('Erro ao carregar perfil fiscal vinculado.');
+      uiAlert('Erro ao carregar perfil fiscal vinculado.');
     }
   });
 }
@@ -130,7 +130,7 @@ function configurarBotaoAplicar() {
     const perfil_fiscal_id = document.getElementById('perfil_fiscal_id').value;
 
     if (!classificacao_fiscal_id || !perfil_fiscal_id) {
-      alert('⚠️ Preencha a Classificação Fiscal e Perfil Fiscal antes de aplicar.');
+      uiAlert('⚠️ Preencha a Classificação Fiscal e Perfil Fiscal antes de aplicar.');
       return;
     }
 
@@ -158,7 +158,7 @@ function configurarBotaoAplicar() {
       }
 
       console.log('✅ [SUCESSO] Backend retornou:', json);
-      alert(json.mensagem);
+      uiAlert(json.mensagem);
 
       // Exibe mensagem
       const resultado = document.getElementById('resultado');
@@ -181,7 +181,7 @@ function configurarBotaoAplicar() {
 
     } catch (err) {
       console.error('❌ [FALHA NA REQUISIÇÃO]', err);
-      alert(`❌ ${err.message || 'Erro inesperado ao aplicar alterações em lote.'}`);
+      uiAlert(`❌ ${err.message || 'Erro inesperado ao aplicar alterações em lote.'}`);
     }
   });
 }

@@ -8,6 +8,7 @@ import {
 } from './grades.render.js';
 import { elements, state } from './grades.state.js';
 import { showToast } from './grades.utils.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 export async function loadGrades() {
   elements.inputBusca.disabled = true;
@@ -86,7 +87,7 @@ export async function removeGrade(id) {
     (item) => String(item.grade_id) === String(id),
   );
   const gradeName = row?.grade ? ` “${row.grade}”` : '';
-  const confirmed = confirm(
+  const confirmed = await uiConfirm(
     `Deseja realmente excluir a grade${gradeName}?`,
   );
 

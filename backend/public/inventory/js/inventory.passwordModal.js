@@ -1,3 +1,4 @@
+import { uiPrompt } from '/public/includes/js/centerDialogs.js';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ inventory.passwordModal.js — Password modal                        ║
 // ║ CONSART ERP | Inventário                                            ║
@@ -27,11 +28,9 @@ export function askPasswordModal({
     !cancelButton ||
     !confirmButton
   ) {
-    const password = window.prompt(subtitle);
-
-    return Promise.resolve(
+    return uiPrompt(subtitle, '', { type: 'password' }).then((password) => (
       password === null ? null : String(password).trim()
-    );
+    ));
   }
 
   if (typeof cancelActiveModal === 'function') {

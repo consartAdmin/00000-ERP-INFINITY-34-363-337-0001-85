@@ -1,3 +1,4 @@
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 export {
   openManufacturerModal,
   closeManufacturerModal,
@@ -6,9 +7,9 @@ export {
 } from './modalManufacturers.js';
 
 export function showMessage(message) {
-  window.alert(message);
+  uiAlert(message);
 }
 
 export function confirmDelete(message) {
-  return window.confirm(message);
+  return uiConfirm(message);
 }

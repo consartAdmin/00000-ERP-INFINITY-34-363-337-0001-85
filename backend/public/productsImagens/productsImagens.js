@@ -12,6 +12,7 @@
 'use strict';
 
 import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearch.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 const API_BASE =
   (window.API_BASE || window.apiBase || window.location.origin || '').replace(/\/$/, '');
@@ -142,7 +143,7 @@ function toast(message, type = 'info') {
     type === 'warning' ? '⚠️' : 'ℹ️';
 
   log(`${type.toUpperCase()}: ${message}`);
-  window.alert(`${prefix} ${message}`);
+  uiAlert(`${prefix} ${message}`);
 }
 
 function setLoading(flag) {
@@ -1002,7 +1003,7 @@ async function removeImage(id) {
     return;
   }
 
-  const ok = window.confirm(`Deseja realmente excluir a imagem ID ${id}?`);
+  const ok = await uiConfirm(`Deseja realmente excluir a imagem ID ${id}?`);
   if (!ok) return;
 
   setLoading(true);

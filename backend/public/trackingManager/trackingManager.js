@@ -3,6 +3,7 @@
 // ║ Front-end para /api/tracking/*                       ║
 // ╚══════════════════════════════════════════════════════╝
 
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 const API_BASE = (window.apiBase || window.API_BASE || window.location.origin)
   .replace(/\/$/, "");
 
@@ -180,7 +181,7 @@ async function saveTrackingConfig() {
     btn.textContent = "✔ Salvo com sucesso";
   } catch (err) {
     console.error("[saveTrackingConfig] erro:", err);
-    alert("Erro ao salvar configurações de trackeamento:\n" + err.message);
+    uiAlert("Erro ao salvar configurações de trackeamento:\n" + err.message);
     btn.textContent = "⚠ Erro ao salvar";
   } finally {
     setTimeout(() => {

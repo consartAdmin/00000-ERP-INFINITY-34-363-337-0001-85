@@ -78,7 +78,7 @@ export async function editKit(id) {
 }
 
 export async function deactivateKit(id) {
-  if (!confirmDeactivateKit()) return;
+  if (!(await confirmDeactivateKit())) return;
 
   try {
     await deactivateKitById(id);

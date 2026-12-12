@@ -15,6 +15,7 @@
 
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { Modal } from '/public/includes/js/modal.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 /* ──────────────────────────────────────────────────────────────
    API BASE (padrão CONSART) + ROUTES
@@ -59,7 +60,7 @@ function confirmCenterModal({
   cancelText = 'Cancelar',
 } = {}) {
   const modal = document.getElementById('gsbConfirmModal');
-  if (!modal) return Promise.resolve(window.confirm(String(title)));
+  if (!modal) return uiConfirm(String(title));
 
   Modal.setup();
 

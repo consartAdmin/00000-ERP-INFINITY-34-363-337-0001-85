@@ -10,6 +10,7 @@
 
 import { openCustomersModalSearch } from '/public/modalsSearch/customersModalSearch.js';
 import { openSuppliersModalSearch } from '/public/modalsSearch/suppliersModalSearch.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 // ==========================================================
 // API BASE
@@ -389,7 +390,7 @@ async function pickStopLinkedByType() {
   const type = toText(els.linked_type.value || 'other');
 
   if (type === 'other') {
-    alert('Para vínculo avulso, preencha manualmente o nome e os demais campos.');
+    uiAlert('Para vínculo avulso, preencha manualmente o nome e os demais campos.');
     return;
   }
 
@@ -615,7 +616,7 @@ async function saveRoute(ev) {
   };
 
   if (!body.name) {
-    alert('Informe o nome da rota.');
+    uiAlert('Informe o nome da rota.');
     els.name.focus();
     return null;
   }
@@ -648,7 +649,7 @@ async function saveRoute(ev) {
 }
 
 async function deleteRoute(id) {
-  if (!confirm('Excluir rota?')) return;
+  if (!await uiConfirm('Excluir rota?')) return;
 
   await fetchJSON(`${state.routeApi}/${id}`, { method: 'DELETE' });
 
@@ -667,7 +668,7 @@ async function deleteRoute(id) {
 async function toggleRoute(id, currentActive) {
   const next = !currentActive;
   const msg = next ? 'Ativar rota?' : 'Desativar rota?';
-  if (!confirm(msg)) return;
+  if (!await uiConfirm(msg)) return;
 
   await fetchJSON(`${state.routeApi}/${id}/active`, {
     method: 'PATCH',
@@ -838,7 +839,7 @@ async function saveStop(ev) {
   ev?.preventDefault?.();
 
   if (!state.currentRouteId) {
-    alert('Salve ou selecione uma rota antes de cadastrar paradas.');
+    uiAlert('Salve ou selecione uma rota antes de cadastrar paradas.');
     return;
   }
 
@@ -846,33 +847,33 @@ async function saveStop(ev) {
   const stopId = toText(els.stop_id.value);
 
   if (!body.route_id) {
-    alert('Rota inválida.');
+    uiAlert('Rota inválida.');
     return;
   }
 
   if (!body.movement_type) {
-    alert('Selecione o movimento.');
+    uiAlert('Selecione o movimento.');
     return;
   }
 
   if (!body.linked_type) {
-    alert('Selecione o vínculo.');
+    uiAlert('Selecione o vínculo.');
     return;
   }
 
   if (!body.name && body.linked_type === 'other') {
-    alert('Informe o nome da parada avulsa.');
+    uiAlert('Informe o nome da parada avulsa.');
     els.stop_name.focus();
     return;
   }
 
   if (body.linked_type === 'customer' && !body.customer_id) {
-    alert('Selecione um cliente para esta parada.');
+    uiAlert('Selecione um cliente para esta parada.');
     return;
   }
 
   if (body.linked_type === 'supplier' && !body.supplier_id) {
-    alert('Selecione um fornecedor para esta parada.');
+    uiAlert('Selecione um fornecedor para esta parada.');
     return;
   }
 
@@ -900,7 +901,7 @@ async function editStop(stopId) {
 }
 
 async function deleteStop(stopId) {
-  if (!confirm('Excluir parada?')) return;
+  if (!await uiConfirm('Excluir parada?')) return;
   await fetchJSON(`${state.stopApi}/${stopId}`, { method: 'DELETE' });
   if (Number(els.stop_id.value) === Number(stopId)) {
     resetStopForm();
@@ -1078,7 +1079,7 @@ els.btnGoStops.addEventListener('click', async () => {
   try {
     const routeId = Number(els.route_id.value || state.currentRouteId);
     if (!routeId) {
-      alert('Salve a rota antes de acessar as paradas.');
+      uiAlert('Salve a rota antes de acessar as paradas.');
       return;
     }
     await openStopsByRouteId(routeId);
@@ -1168,7 +1169,7 @@ refreshStopsPanelState();
 
 loadRoutes().catch((e) => {
   console.error('[deliveryRoutes] init failed:', e);
-  alert(
+  uiAlert(
     (e?.message || 'Falha ao carregar rotas.') +
     `\n\nAPI_BASE usado: ${API_BASE}\nEndpoint de rotas: ${state.routeApi}\nEndpoint de paradas: ${state.stopApi}`
   );

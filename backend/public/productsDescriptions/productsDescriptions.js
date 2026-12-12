@@ -8,6 +8,7 @@
 'use strict';
 
 import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearch.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 // Helper base (usa window.getApiBase se existir)
 function getApiBase() {
@@ -232,7 +233,7 @@ async function load() {
     render(rows);
   } catch (err) {
     console.error(err);
-    alert(err.message);
+    uiAlert(err.message);
   }
 }
 
@@ -247,7 +248,7 @@ async function edit(id) {
     description.focus();
   } catch (err) {
     console.error(err);
-    alert(err.message);
+    uiAlert(err.message);
   }
 }
 
@@ -287,14 +288,14 @@ async function onSave() {
     load();
   } catch (err) {
     console.error(err);
-    alert(err.message);
+    uiAlert(err.message);
   }
 }
 
 async function onDeactivate() {
   try {
     const id = product_description_id.value;
-    if (!id) return alert('Selecione um registro para desativar (Editar).');
+    if (!id) return uiAlert('Selecione um registro para desativar (Editar).');
 
     await apiFetch(`${API}/${id}/deactivate`, { method: 'PATCH' });
 
@@ -302,16 +303,16 @@ async function onDeactivate() {
     load();
   } catch (err) {
     console.error(err);
-    alert(err.message);
+    uiAlert(err.message);
   }
 }
 
 async function onDelete() {
   try {
     const id = product_description_id.value;
-    if (!id) return alert('Selecione um registro para excluir (Editar).');
+    if (!id) return uiAlert('Selecione um registro para excluir (Editar).');
 
-    const ok = confirm('Excluir definitivamente este registro?');
+    const ok = await uiConfirm('Excluir definitivamente este registro?');
     if (!ok) return;
 
     await apiFetch(`${API}/${id}`, { method: 'DELETE' });
@@ -320,20 +321,20 @@ async function onDelete() {
     load();
   } catch (err) {
     console.error(err);
-    alert(err.message);
+    uiAlert(err.message);
   }
 }
 
 // ações na tabela
 async function deactivateRow(id) {
-  const ok = confirm('Desativar este registro?');
+  const ok = await uiConfirm('Desativar este registro?');
   if (!ok) return;
   await apiFetch(`${API}/${id}/deactivate`, { method: 'PATCH' });
   load();
 }
 
 async function deleteRow(id) {
-  const ok = confirm('Excluir definitivamente este registro?');
+  const ok = await uiConfirm('Excluir definitivamente este registro?');
   if (!ok) return;
   await apiFetch(`${API}/${id}`, { method: 'DELETE' });
   load();

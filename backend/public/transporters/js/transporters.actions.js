@@ -33,6 +33,7 @@ import {
 import { renderAttachments, renderTransportersTable } from './transporters.render.js';
 import { asArray, normalizeState, onlyDigits } from './transporters.utils.js';
 import { validateTransporter } from './transporters.validation.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 let lastCnpjLookup = '';
 let activeCnpjLookupToken = 0;
@@ -191,7 +192,7 @@ export async function saveTransporter() {
 }
 
 export async function deleteTransporter(id) {
-  const confirmed = window.confirm('Deseja realmente excluir esta transportadora?');
+  const confirmed = await uiConfirm('Deseja realmente excluir esta transportadora?');
   if (!confirmed) return;
 
   await removeTransporter(id);
@@ -216,7 +217,7 @@ export async function handleTableClick(event) {
     }
   } catch (error) {
     console.error('[transporters.handleTableClick]', error);
-    alert(error.message || 'Erro ao executar a ação.');
+    uiAlert(error.message || 'Erro ao executar a ação.');
   }
 }
 
@@ -275,7 +276,7 @@ export async function uploadAttachments(files = []) {
 export async function deleteAttachment(attachmentId) {
   if (!state.editingId || !attachmentId) return;
 
-  const confirmed = window.confirm('Deseja realmente excluir este anexo?');
+  const confirmed = await uiConfirm('Deseja realmente excluir este anexo?');
   if (!confirmed) return;
 
   try {
@@ -315,5 +316,5 @@ export function normalizeSearchStateInput() {
 
 export function handleLoadError(error) {
   console.error('[transporters.loadTransporters]', error);
-  alert(error.message || 'Erro ao carregar as transportadoras.');
+  uiAlert(error.message || 'Erro ao carregar as transportadoras.');
 }

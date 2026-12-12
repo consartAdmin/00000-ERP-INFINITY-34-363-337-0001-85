@@ -5,6 +5,7 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import { state } from './units.state.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 function apiOrigin() {
   const base = String(window.apiBase || window.API_BASE || '').replace(/\/+$/, '');
@@ -40,7 +41,7 @@ export async function exportUnits(format, button) {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   } catch (error) {
     console.error('[units.export]', error);
-    window.alert(`Não foi possível exportar: ${error.message}`);
+    uiAlert(`Não foi possível exportar: ${error.message}`);
   } finally {
     if (button) button.disabled = false;
     if (label) label.textContent = original;
