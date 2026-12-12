@@ -59,6 +59,7 @@ export const state = {
   integrations: { meta: { configured: false } },
   ads: { key: null, rows: null, loading: false, error: '' }, // anúncios do Meta no período
   expanded: new Set(), // campanhas abertas na tabela "Por campanha"
+  filters: { campaign: '', channel: '', status: '' }, // aplicados pelo botão Aplicar
 };
 
 const $ = (id) => document.getElementById(id);
@@ -70,7 +71,7 @@ export function bindEls() {
     'btnReload', 'btnNewEntry',
     'fltPeriod', 'fltDateFrom', 'fltDateTo',
     'summaryCards', 'summaryBody',
-    'mdTabs', 'fltCampaign', 'fltChannel', 'fltStatus', 'btnClearFilters',
+    'mdTabs', 'fltCampaign', 'fltChannel', 'fltStatus', 'btnClearFilters', 'btnApplyFilters',
     'platformCards', 'campaignBody', 'entriesBody', 'entriesTotal',
     'entryModal', 'entryModalTitle', 'entryForm', 'fId', 'fPlatform', 'fCampaign', 'campaignList',
     'fDate', 'fChannel', 'fStatus', 'fCost', 'fImpressions', 'fReach', 'fClicks', 'fLeads',

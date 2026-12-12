@@ -16,7 +16,24 @@ const budget = {
   data: null,     // { account, campaigns, settings, activeDailyTotal }
   editing: null,  // item aberto no modal
   loaded: false,
+  filter: { campaign: '', status: '' }, // Campanha/Status aplicados na aba Meta
 };
+
+// Status da tela (lançamentos) → status do Meta (orçamentos)
+const FILTER_STATUS = { ENABLED: 'ACTIVE', PAUSED: 'PAUSED' };
+
+function matchStatus(item) {
+  const s = budget.filter.status;
+  if (!s) return true;
+  const want = FILTER_STATUS[s];
+  return want ? item.status === want : !['ACTIVE', 'PAUSED'].includes(item.status);
+}
+
+/** Aplica os filtros Campanha/Status da aba na tabela de orçamentos. */
+export function setBudgetFilter({ campaign = '', status = '' } = {}) {
+  budget.filter = { campaign, status };
+  if (budget.data) renderTable();
+}
 
 const notify = {
   error: (msg) => (window.Alert?.error ? window.Alert.error('Marketing Digital', msg) : alert(msg)),
@@ -144,10 +161,16 @@ function renderTable() {
     el.budgetBody.innerHTML = '<tr><td colspan="7" class="md-empty">Nenhuma campanha na conta.</td></tr>';
     return;
   }
+  const { campaign } = budget.filter;
+  const visible = rows.filter((c) => (!campaign || c.name === campaign) && matchStatus(c));
+  if (!visible.length) {
+    el.budgetBody.innerHTML = '<tr><td colspan="7" class="md-empty">Nenhuma campanha com esses filtros.</td></tr>';
+    return;
+  }
   // Ativas primeiro
-  const sorted = [...rows].sort((a, b) => (a.status === 'ACTIVE' ? 0 : 1) - (b.status === 'ACTIVE' ? 0 : 1));
+  const sorted = [...visible].sort((a, b) => (a.status === 'ACTIVE' ? 0 : 1) - (b.status === 'ACTIVE' ? 0 : 1));
   el.budgetBody.innerHTML = sorted
-    .map((c) => itemRow(c) + (c.adsets || []).map((a) => itemRow(a, true)).join(''))
+    .map((c) => itemRow(c) + (c.adsets || []).filter(matchStatus).map((a) => itemRow(a, true)).join(''))
     .join('');
 }
 
