@@ -1,3 +1,4 @@
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ nfeCancellation.js — Include reutilizável de cancelamento de NF-e  ║
 // ║ CONSART ERP | ESM                                                   ║
@@ -176,7 +177,7 @@ function emitToast(message, type = 'info') {
 }
 
 function terminalAlert(title, message) {
-    window.alert(
+    uiAlert(
         `${normalizeText(title) || 'Cancelamento de NF-e'}\n\n` +
         `${normalizeText(message) || 'Processamento finalizado.'}`
     );
@@ -1471,7 +1472,7 @@ async function executeCancellation() {
         validateReason(reason);
 
         const confirmed =
-            window.confirm(
+            await uiConfirm(
                 invoice?.nfe_number
                     ? `Confirma o cancelamento da NF-e ${invoice.nfe_number}?\n\nEssa operação pode ser irreversível.`
                     : 'Confirma o cancelamento desta NF-e?\n\nEssa operação pode ser irreversível.'

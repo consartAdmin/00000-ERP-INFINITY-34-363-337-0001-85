@@ -188,47 +188,6 @@
   margin-bottom: 4px;
 }
 
-/* Confirm modal (mesmo padrão do productsFiscalBatch) */
-.csb-confirm-overlay{
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, .45);
-  z-index: 9999;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-}
-.csb-confirm-card{
-  width: min(560px, 95vw);
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid rgba(148,163,184,.35);
-  box-shadow: 0 20px 60px rgba(0,0,0,.18);
-  overflow: hidden;
-}
-.csb-confirm-head{
-  padding: 14px 16px;
-  border-bottom: 1px solid rgba(148,163,184,.22);
-}
-.csb-confirm-title{
-  font-weight: 800;
-  font-size: 15px;
-  color: #0f172a;
-}
-.csb-confirm-body{
-  padding: 14px 16px;
-  font-size: 14px;
-  color: #0f172a;
-  line-height: 1.45;
-}
-.csb-confirm-foot{
-  padding: 14px 16px;
-  border-top: 1px solid rgba(148,163,184,.22);
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
 /* Responsivo */
 @media (max-width: 960px){
   .csb-panel{ min-height: 420px; }

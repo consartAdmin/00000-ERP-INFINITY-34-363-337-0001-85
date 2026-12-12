@@ -12,6 +12,7 @@ import { state } from './employees.state.js';
 import { fetchJSON, API_DOCS_BY_EMP, API_DOC_BY_ID, API_SIGN_READ, API_SIGN_UPLOAD, API_CONFIRM, putToSignedUrl } from './employees.api.js';
 import { safeStr, sanitizeFileName, downloadFromUrlSmart, toast } from './employees.utils.js';
 import { renderDocsTable, normalizeDocRow } from './employees.render.js';
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 function setDocEditMode(editing) {
   el.docForm.classList.toggle('is-editing', editing);
@@ -190,7 +191,7 @@ export async function saveDocument() {
 }
 
 export async function deleteDocument(documentId) {
-  const ok = confirm('Excluir este documento?');
+  const ok = await uiConfirm('Excluir este documento?');
   if (!ok) return;
 
   await fetchJSON(API_DOC_BY_ID(documentId), { method: 'DELETE' });

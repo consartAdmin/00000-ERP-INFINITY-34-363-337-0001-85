@@ -9,6 +9,7 @@ import { openEmployeeModal, setModalTab } from './employees.view.js';
 import { resetDocForm, saveDocument, loadEmployeeDocs, openDocSmart, downloadDocSmart, loadDocByIdToForm, deleteDocument } from './employees.docs.js';
 import { openReportsModal, generateReport } from './employees.reports.js';
 import { loadEmployees, selectEmployee, clearSelection, saveEmployee, softInactivateSelected, hardDeleteSelected } from './employees.core.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 export function bindEvents() {
   // abas internas do modal
@@ -19,7 +20,7 @@ export function bindEvents() {
 
   // fechar o modal (X, Cancelar, Esc, fundo) descarta alterações não salvas
   el.employeeModal.addEventListener('modal:close', () => {
-    clearSelection().catch(e => alert(e.message));
+    clearSelection().catch(e => uiAlert(e.message));
   });
 
   // search (sempre volta para a página 1)
@@ -31,22 +32,22 @@ export function bindEvents() {
     });
   };
 
-  el.btnSearchEmployees.addEventListener('click', () => doSearch().catch(e => alert(e.message)));
+  el.btnSearchEmployees.addEventListener('click', () => doSearch().catch(e => uiAlert(e.message)));
   el.employeesSearch.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Enter') { ev.preventDefault(); doSearch().catch(e => alert(e.message)); }
+    if (ev.key === 'Enter') { ev.preventDefault(); doSearch().catch(e => uiAlert(e.message)); }
   });
-  el.employeesShowInactive.addEventListener('change', () => doSearch().catch(e => alert(e.message)));
+  el.employeesShowInactive.addEventListener('change', () => doSearch().catch(e => uiAlert(e.message)));
 
   // pagination
   el.btnPreviousPage.addEventListener('click', () => {
-    if (state.page > 1) loadEmployees({ page: state.page - 1 }).catch(e => alert(e.message));
+    if (state.page > 1) loadEmployees({ page: state.page - 1 }).catch(e => uiAlert(e.message));
   });
   el.btnNextPage.addEventListener('click', () => {
-    loadEmployees({ page: state.page + 1 }).catch(e => alert(e.message));
+    loadEmployees({ page: state.page + 1 }).catch(e => uiAlert(e.message));
   });
   el.empRowsPerPage.addEventListener('change', () => {
     state.pageSize = Number(el.empRowsPerPage.value) || 50;
-    loadEmployees({ page: 1 }).catch(e => alert(e.message));
+    loadEmployees({ page: 1 }).catch(e => uiAlert(e.message));
   });
 
   // new
@@ -56,7 +57,7 @@ export function bindEvents() {
   });
 
   // relatórios
-  el.btnReports.addEventListener('click', () => openReportsModal().catch(e => alert(e.message)));
+  el.btnReports.addEventListener('click', () => openReportsModal().catch(e => uiAlert(e.message)));
   el.reportsForm.addEventListener('submit', (ev) => {
     ev.preventDefault();
     generateReport();
@@ -74,22 +75,22 @@ export function bindEvents() {
       await selectEmployee(id);
       openEmployeeModal(btnDocs ? 'docs' : 'dados');
     } catch (e) {
-      alert(e.message);
+      uiAlert(e.message);
     }
   });
 
   // form submit
   el.form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    try { await saveEmployee(); } catch (e) { alert(e.message); }
+    try { await saveEmployee(); } catch (e) { uiAlert(e.message); }
   });
 
   // inactivate/hard delete
   el.btnInactivateEmployee.addEventListener('click', async () => {
-    try { await softInactivateSelected(); } catch (e) { alert(e.message); }
+    try { await softInactivateSelected(); } catch (e) { uiAlert(e.message); }
   });
   el.btnHardDeleteEmployee.addEventListener('click', async () => {
-    try { await hardDeleteSelected(); } catch (e) { alert(e.message); }
+    try { await hardDeleteSelected(); } catch (e) { uiAlert(e.message); }
   });
 
   // docs reload
@@ -98,7 +99,7 @@ export function bindEvents() {
       if (!state.selectedId) return;
       await loadEmployeeDocs(state.selectedId);
     } catch (e) {
-      alert(e.message);
+      uiAlert(e.message);
     }
   });
 
@@ -111,7 +112,7 @@ export function bindEvents() {
   // doc form submit
   el.docForm.addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    try { await saveDocument(); } catch (e) { alert(e.message); }
+    try { await saveDocument(); } catch (e) { uiAlert(e.message); }
   });
 
   // doc clear
@@ -154,7 +155,7 @@ export function bindEvents() {
         return;
       }
     } catch (e) {
-      alert(e.message);
+      uiAlert(e.message);
     }
   });
 }

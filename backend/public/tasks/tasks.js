@@ -9,6 +9,7 @@
 'use strict';
 
 import { ensureTasksNewModal } from './modal/tasksNewModal.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 const API_URL = '/api/tasks';
 const TASK_GROUPS_URL = '/api/task-groups';
@@ -134,7 +135,7 @@ async function loadTasks() {
     renderAll();
   } catch (error) {
     console.error('[tasks] loadTasks error:', error);
-    alert('Erro ao carregar tarefas.');
+    uiAlert('Erro ao carregar tarefas.');
   }
 }
 
@@ -370,7 +371,7 @@ async function saveTask(event) {
   };
 
   if (!payload.title) {
-    alert('Informe o título da tarefa.');
+    uiAlert('Informe o título da tarefa.');
     return;
   }
 
@@ -395,7 +396,7 @@ async function saveTask(event) {
     await loadTasks();
   } catch (error) {
     console.error('[tasks] saveTask error:', error);
-    alert(error.message);
+    uiAlert(error.message);
   }
 }
 
@@ -412,7 +413,7 @@ async function deleteCurrentTask() {
 }
 
 async function finishTaskById(id) {
-  if (!confirm('Deseja finalizar esta tarefa?')) return;
+  if (!await uiConfirm('Deseja finalizar esta tarefa?')) return;
 
   try {
     const res = await fetch(`${API_URL}/${id}/finish`, {
@@ -428,12 +429,12 @@ async function finishTaskById(id) {
     await loadTasks();
   } catch (error) {
     console.error('[tasks] finishTaskById error:', error);
-    alert(error.message);
+    uiAlert(error.message);
   }
 }
 
 async function deleteTaskById(id) {
-  if (!confirm('Deseja excluir esta tarefa?')) return;
+  if (!await uiConfirm('Deseja excluir esta tarefa?')) return;
 
   try {
     const res = await fetch(`${API_URL}/${id}`, {
@@ -449,7 +450,7 @@ async function deleteTaskById(id) {
     await loadTasks();
   } catch (error) {
     console.error('[tasks] deleteTaskById error:', error);
-    alert(error.message);
+    uiAlert(error.message);
   }
 }
 

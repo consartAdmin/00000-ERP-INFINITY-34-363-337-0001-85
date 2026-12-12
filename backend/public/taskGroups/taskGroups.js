@@ -6,6 +6,7 @@
 
 'use strict';
 
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 const API_URL = '/api/task-groups';
 
 let groups = [];
@@ -57,7 +58,7 @@ async function loadGroups() {
     renderTable();
   } catch (error) {
     console.error('[taskGroups] loadGroups error:', error);
-    alert(error.message || 'Erro ao carregar grupos.');
+    uiAlert(error.message || 'Erro ao carregar grupos.');
   }
 }
 
@@ -196,7 +197,7 @@ async function saveGroup(event) {
   };
 
   if (!payload.name) {
-    alert('Informe o nome do grupo.');
+    uiAlert('Informe o nome do grupo.');
     return;
   }
 
@@ -221,7 +222,7 @@ async function saveGroup(event) {
     await loadGroups();
   } catch (error) {
     console.error('[taskGroups] saveGroup error:', error);
-    alert(error.message || 'Erro ao salvar grupo.');
+    uiAlert(error.message || 'Erro ao salvar grupo.');
   }
 }
 
@@ -238,7 +239,7 @@ async function restoreCurrentGroup() {
 }
 
 async function inactivateGroupById(id) {
-  if (!confirm('Deseja inativar este grupo?')) return;
+  if (!await uiConfirm('Deseja inativar este grupo?')) return;
 
   try {
     const res = await fetch(`${API_URL}/${id}`, {
@@ -254,12 +255,12 @@ async function inactivateGroupById(id) {
     await loadGroups();
   } catch (error) {
     console.error('[taskGroups] inactivateGroupById error:', error);
-    alert(error.message || 'Erro ao inativar grupo.');
+    uiAlert(error.message || 'Erro ao inativar grupo.');
   }
 }
 
 async function restoreGroupById(id) {
-  if (!confirm('Deseja reativar este grupo?')) return;
+  if (!await uiConfirm('Deseja reativar este grupo?')) return;
 
   try {
     const res = await fetch(`${API_URL}/${id}/restore`, {
@@ -275,7 +276,7 @@ async function restoreGroupById(id) {
     await loadGroups();
   } catch (error) {
     console.error('[taskGroups] restoreGroupById error:', error);
-    alert(error.message || 'Erro ao reativar grupo.');
+    uiAlert(error.message || 'Erro ao reativar grupo.');
   }
 }
 

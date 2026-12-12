@@ -11,6 +11,7 @@
 'use strict';
 
 import { createEmailAccountsModal } from '/public/emailAccounts/emailAccountsModal.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 /* ============================================================================
  * CONFIG
@@ -583,7 +584,7 @@ async function viewAccount(id) {
       `Unread: ${account.unread_count ?? account.unread ?? '—'}`,
     ];
 
-    window.alert(lines.join('\n'));
+    uiAlert(lines.join('\n'));
   } catch (err) {
     console.error('[emailAccounts] viewAccount error:', err);
     showFeedback(`Erro ao visualizar conta: ${err.message}`, 'error');
@@ -591,7 +592,7 @@ async function viewAccount(id) {
 }
 
 async function deactivateAccount(id) {
-  const confirmed = window.confirm(`Deseja desativar a conta #${id}?`);
+  const confirmed = await uiConfirm(`Deseja desativar a conta #${id}?`);
   if (!confirmed) return;
 
   try {

@@ -7,6 +7,7 @@
 // ║ Fluxo legado (sem arquivo): POST /:id/documents (metadados)        ║
 // ╚════════════════════════════════════════════════════════════════════╝
 
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 const API_EMP = '/api/employees';
 
 const qs = (s, el = document) => el.querySelector(s);
@@ -251,7 +252,7 @@ function fillDocForm(raw) {
 ========================= */
 async function saveDoc() {
   const employeeId = Number(el.employee_id.value);
-  if (!employeeId) return alert('Colaborador inválido.');
+  if (!employeeId) return uiAlert('Colaborador inválido.');
 
   const file = el.file_pick.files?.[0];
 
@@ -305,7 +306,7 @@ async function openDocSmart({ gcsPath, url }) {
 }
 
 async function deleteDoc(employeeDocumentId) {
-  if (!confirm(`Excluir documento #${employeeDocumentId}?`)) return;
+  if (!await uiConfirm(`Excluir documento #${employeeDocumentId}?`)) return;
 
   await fetch(
     `${API_EMP}/${state.selectedEmployee.employee_id}/documents/${employeeDocumentId}`,
@@ -320,7 +321,7 @@ async function deleteDoc(employeeDocumentId) {
 ========================= */
 el.docForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  saveDoc().catch((e) => alert(e.message));
+  saveDoc().catch((e) => uiAlert(e.message));
 });
 
 el.docsTbody.addEventListener('click', (e) => {

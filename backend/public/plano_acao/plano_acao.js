@@ -9,6 +9,7 @@
 // ======================================================================
 // Config
 // ======================================================================
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 const API_BASE =
   (typeof window !== 'undefined' && (window.apiBase || window.API_BASE)) ||
   (typeof window !== 'undefined' ? window.location.origin : '');
@@ -246,7 +247,7 @@ async function load() {
     state.lastReqId = err?.payload?.reqId || null;
     renderMeta();
     renderRows([]);
-    alert(err.message || 'Erro ao carregar dados.');
+    uiAlert(err.message || 'Erro ao carregar dados.');
   } finally {
     setLoading(false);
   }
@@ -337,7 +338,7 @@ async function saveForm(e) {
     await load();
   } catch (err) {
     console.error(err);
-    alert(err.message || 'Erro ao salvar.');
+    uiAlert(err.message || 'Erro ao salvar.');
   }
 }
 
@@ -347,7 +348,7 @@ async function openEditById(id) {
 }
 
 async function removeById(id) {
-  const ok = confirm(`Excluir registro #${id}?`);
+  const ok = await uiConfirm(`Excluir registro #${id}?`);
   if (!ok) return;
   await jfetch(`${API}/${id}`, { method: 'DELETE' });
   await load();
@@ -473,7 +474,7 @@ tbody?.addEventListener('click', async (e) => {
     if (act === 'del') await removeById(id);
   } catch (err) {
     console.error(err);
-    alert(err.message || 'Erro na ação.');
+    uiAlert(err.message || 'Erro na ação.');
   }
 });
 

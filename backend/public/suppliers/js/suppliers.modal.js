@@ -5,6 +5,7 @@ import { fillSupplierForm, resetSupplierForm } from './suppliers.form.js';
 import { renderAttachments } from './suppliers.render.js';
 import { qs, showToast } from './suppliers.utils.js';
 import { syncSupplierSubcategories } from './suppliers.financial.js';
+import { uiPrompt } from '/public/includes/js/centerDialogs.js';
 
 export function showSupplierModal(visible) {
   const modal = qs('#supplierModalBackdrop'); if (!modal) return;
@@ -20,7 +21,7 @@ export async function openNewSupplierModal() {
 }
 async function authorizeEdit() {
   if (!EDIT_SUPPLIER_PASSWORD_ENABLED) return true;
-  const password = window.prompt('Informe a senha para editar o fornecedor:');
+  const password = await uiPrompt('Informe a senha para editar o fornecedor:');
   if (password === null) return false;
   if (String(password).trim() !== EDIT_SUPPLIER_PASSWORD) {
     await showToast('Senha inválida para edição de fornecedor.', 'error'); return false;

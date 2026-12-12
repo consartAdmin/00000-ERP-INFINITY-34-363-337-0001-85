@@ -1,3 +1,4 @@
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ usersProfile.utils.js                                               ║
 // ║ Utilitários do módulo Perfis de Usuários                            ║
@@ -51,5 +52,5 @@ export function showMessage(message, type = 'info') {
     return alert.info('Perfis de Usuários', message);
   }
 
-  window.alert(message);
+  uiAlert(message);
 }

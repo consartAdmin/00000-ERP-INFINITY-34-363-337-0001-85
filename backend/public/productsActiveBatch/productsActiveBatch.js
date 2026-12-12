@@ -100,43 +100,23 @@ async function safeJson(url, options = {}) {
   return res.json();
 }
 
-function confirmCenterModal({
+// Confirmação no modal central do design system (centerAlertModal).
+// message aceita HTML montado aqui no módulo (não passar texto do usuário sem escapar).
+async function confirmCenterModal({
   title = 'Confirmar ação',
   message = 'Deseja continuar?',
   confirmText = 'Confirmar',
   cancelText = 'Cancelar',
 } = {}) {
-  return new Promise((resolve) => {
-    const overlay = document.createElement('div');
-    overlay.className = 'pab-confirm-overlay';
-    overlay.innerHTML = `
-      <div class="pab-confirm-card" role="dialog" aria-modal="true" aria-label="${title}">
-        <div class="btn btn-toolbar btn-sm">
-          <div class="btn btn-toolbar btn-sm">${title}</div>
-        </div>
-        <div class="pab-confirm-body">${message}</div>
-        <div class="pab-confirm-foot">
-          <button type="button" class="btn btn-toolbar btn-sm" data-act="cancel">${cancelText}</button>
-          <button type="button" class="btn btn-toolbar btn-sm" data-act="ok">${confirmText}</button>
-        </div>
-      </div>
-    `;
-
-    const cleanup = (val) => {
-      document.removeEventListener('keydown', onEsc);
-      overlay.remove();
-      resolve(val);
-    };
-
-    const onEsc = (e) => { if (e.key === 'Escape') cleanup(false); };
-
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) cleanup(false); });
-    overlay.querySelector('[data-act="cancel"]').addEventListener('click', () => cleanup(false));
-    overlay.querySelector('[data-act="ok"]').addEventListener('click', () => cleanup(true));
-
-    document.addEventListener('keydown', onEsc);
-    document.body.appendChild(overlay);
+  const result = await showCenterModal({
+    variant: 'warning',
+    title,
+    message,
+    okText: confirmText,
+    closeText: cancelText,
+    timeoutMs: null,
   });
+  return result === true;
 }
 
 function normalizeProduct(row) {

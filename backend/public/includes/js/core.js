@@ -35,6 +35,8 @@ import '/public/includes/js/tableSettings.js';
 import '/public/includes/js/tableActionIcons.js';
 
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+// alert/confirm/prompt do design system: window.uiAlert / uiConfirm / uiPrompt
+import '/public/includes/js/centerDialogs.js';
 
 // (opcional, mas recomendado) helper padronizado:
 window.Alert = {
