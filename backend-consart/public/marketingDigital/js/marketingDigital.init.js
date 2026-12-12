@@ -78,8 +78,10 @@ function renderSyncBox() {
 
   // Google: mostra a caixa quando o app OAuth existe (para conectar) ou já conectado
   const googleVisible = google && (g.appConfigured || g.connected);
-  els.syncBox.classList.toggle('hidden', !((meta && metaOn) || googleVisible));
-  els.btnSyncMeta.classList.toggle('hidden', !meta);
+  // Meta sem token no servidor: mostra o aviso em vez de esconder a caixa,
+  // senão a tela fica parada sem dizer que a importação não roda mais.
+  els.syncBox.classList.toggle('hidden', !(meta || googleVisible));
+  els.btnSyncMeta.classList.toggle('hidden', !(meta && metaOn));
   els.btnSyncGoogle.classList.toggle('hidden', !(google && g.configured));
   els.btnConnectGoogle.classList.toggle('hidden', !(google && g.appConfigured && !g.connected));
   els.btnDisconnectGoogle.classList.toggle('hidden', !(google && g.connected && g.via === 'erp'));
@@ -94,6 +96,9 @@ function renderSyncBox() {
   if (google && g.connected && !g.configured) info = 'Conta Google conectada';
   if (google && !g.connected) info = 'Conta Google não conectada';
   if (google && g.email) info += ` · ${g.email}`;
+  if (meta && !metaOn) {
+    info = '⚠ Integração com o Meta desligada no servidor: campanhas novas e gastos não são importados. Rode o workflow "Configurar Meta Ads (Cloud Run)" no GitHub.';
+  }
   els.syncInfo.textContent = info;
 }
 
