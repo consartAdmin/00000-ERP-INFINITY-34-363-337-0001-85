@@ -23,6 +23,7 @@ import { recarregarLista } from './cashMoviments.list.js';
 import {
   showCenterModal,
 } from '/public/includes/js/centerAlertModal.js?v=7';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 /* =========================================================================
    PAYLOAD DO CADASTRO
 ============================================================================ */
@@ -290,7 +291,7 @@ export async function onCreateSubmit(dom, e) {
       !payload.tipo_movimentacao ||
       !payload.conta_caixa
     ) {
-      alert('Preencha Data/Hora, Tipo e Conta.');
+      uiAlert('Preencha Data/Hora, Tipo e Conta.');
       return;
     }
 
@@ -401,7 +402,7 @@ export async function onCreateSubmit(dom, e) {
      * somente o upload do anexo falhou.
      */
     if (movimentacaoCriada) {
-      alert(
+      uiAlert(
         `A movimentação ${movId ? `nº ${movId} ` : ''}` +
         `foi registrada, mas ocorreu um erro no anexo.\n\n` +
         `${erro?.message || erro}`
@@ -412,7 +413,7 @@ export async function onCreateSubmit(dom, e) {
        */
       await recarregarLista(dom).catch(LE);
     } else {
-      alert(
+      uiAlert(
         `Erro ao registrar movimentação.\n\n` +
         `${erro?.message || erro}`
       );

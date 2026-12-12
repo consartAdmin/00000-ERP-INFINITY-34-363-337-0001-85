@@ -3,6 +3,8 @@
 // ║ CONSART ERP | Frontend                                              ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { uiAlert, uiPrompt } from '/public/includes/js/centerDialogs.js';
+
 const API = '/api/dre-gerencial';
 
 const $ = (sel) => document.querySelector(sel);
@@ -370,13 +372,13 @@ function limparFiltrosLancamentos() {
 }
 
 async function novaDespesa() {
-  const description = prompt('Descrição da despesa:');
+  const description = await uiPrompt('Descrição da despesa:');
   if (!description) return;
 
-  const subcategoria = prompt('Subcategoria: Ex.: C.M.V, Cloud, Folha, Aluguel');
+  const subcategoria = await uiPrompt('Subcategoria: Ex.: C.M.V, Cloud, Folha, Aluguel');
   if (!subcategoria) return;
 
-  const amountRaw = prompt('Valor da despesa: Ex.: 1500,00');
+  const amountRaw = await uiPrompt('Valor da despesa: Ex.: 1500,00');
   if (!amountRaw) return;
 
   const amount = parseMoneyBR(amountRaw);
@@ -406,7 +408,7 @@ async function carregarTudo() {
     ]);
   } catch (err) {
     console.error('[dreGerencial] error:', err);
-    alert(`Erro ao carregar DRE: ${err.message}`);
+    uiAlert(`Erro ao carregar DRE: ${err.message}`);
   }
 }
 

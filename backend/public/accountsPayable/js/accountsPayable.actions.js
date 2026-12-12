@@ -10,6 +10,7 @@ import { qs, toFloat, toInt } from './accountsPayable.utils.js';
 import { validatePayment } from './accountsPayable.validation.js';
 import { clearSelection, getSelectedIds } from './accountsPayable.selection.js';
 import { openBatchPayModal } from './accountsPayable.batchPay.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 export async function loadList() {
   try {
@@ -20,7 +21,7 @@ export async function loadList() {
     renderPagination();
   } catch (error) {
     console.error('[accountsPayable] loadList:', error);
-    alert('Erro ao carregar contas a pagar. Veja o console para detalhes.');
+    uiAlert('Erro ao carregar contas a pagar. Veja o console para detalhes.');
   }
 }
 
@@ -45,7 +46,7 @@ export async function downloadAccounts(format) {
     await api.downloadExport(format, buildExportParams());
   } catch (error) {
     console.error(`[accountsPayable] export ${format}:`, error);
-    alert(`Erro ao baixar o arquivo ${format === 'pdf' ? 'PDF' : 'Excel'}.`);
+    uiAlert(`Erro ao baixar o arquivo ${format === 'pdf' ? 'PDF' : 'Excel'}.`);
   } finally {
     if (button) {
       button.disabled = false;
@@ -62,16 +63,16 @@ export async function editAccount(id) {
   try { openAccountForm(await api.getAccount(id), loadList); }
   catch (error) {
     console.error('[accountsPayable] edit:', error);
-    alert('Erro ao carregar registro para edição.');
+    uiAlert('Erro ao carregar registro para edição.');
   }
 }
 
 export async function deleteAccount(id) {
-  if (!confirm(`Deseja realmente excluir a conta a pagar #${id}?`)) return;
+  if (!await uiConfirm(`Deseja realmente excluir a conta a pagar #${id}?`)) return;
   try { await api.removeAccount(id); await loadList(); }
   catch (error) {
     console.error('[accountsPayable] delete:', error);
-    alert(error?.message || 'Erro ao excluir registro.');
+    uiAlert(error?.message || 'Erro ao excluir registro.');
   }
 }
 
@@ -85,19 +86,19 @@ export function paySelectedAccounts() {
 export async function deleteSelectedAccounts() {
   const ids = getSelectedIds();
   if (!ids.length) return;
-  if (!confirm(`Deseja realmente excluir ${ids.length} conta(s) a pagar selecionada(s)?`)) return;
+  if (!await uiConfirm(`Deseja realmente excluir ${ids.length} conta(s) a pagar selecionada(s)?`)) return;
   try {
     const { deleted = 0, skipped = [] } = await api.removeAccounts(ids);
     clearSelection();
     await loadList();
     const skippedDebt = skipped.filter((item) => item.reason === 'DEBT').length;
-    alert(
+    uiAlert(
       `${deleted} conta(s) excluída(s).` +
       (skippedDebt ? `\n${skippedDebt} título(s) de Compromisso Financeiro não foram excluídos (exclua pelo Compromisso).` : '')
     );
   } catch (error) {
     console.error('[accountsPayable] delete batch:', error);
-    alert(error?.message || 'Erro ao excluir os registros selecionados.');
+    uiAlert(error?.message || 'Erro ao excluir os registros selecionados.');
   }
 }
 
@@ -122,7 +123,7 @@ export async function submitPayment(event) {
   event.preventDefault();
   const accountId = toInt(qs('#pay_account_id')?.value);
   const record = state.items.find((item) => Number(item.id) === accountId);
-  if (!record) return alert('Conta não encontrada na lista atual.');
+  if (!record) return uiAlert('Conta não encontrada na lista atual.');
   const amount = toFloat(qs('#pay_valor_original')?.value) ?? 0;
   const cashSelect = qs('#pay_conta_caixa');
   const bankAccountId = toInt(cashSelect?.value);
@@ -131,7 +132,7 @@ export async function submitPayment(event) {
       cashSelect.options[cashSelect.selectedIndex].text.trim()
     : '';
   const error = validatePayment({ accountId, cashAccount, amount });
-  if (error) return alert(error);
+  if (error) return uiAlert(error);
 
   const paidAt = qs('#pay_data_hora')?.value || new Date().toISOString();
   const fine = toFloat(qs('#pay_multa')?.value) ?? 0;
@@ -203,7 +204,7 @@ export async function submitPayment(event) {
     await loadList();
   } catch (error) {
     console.error('[accountsPayable] payment:', error);
-    alert(error.message || 'Erro inesperado ao registrar o pagamento.');
+    uiAlert(error.message || 'Erro inesperado ao registrar o pagamento.');
   } finally {
     const progress = qs('#pay_anexoProgress');
     if (progress) { progress.style.display = 'none'; progress.value = 0; }

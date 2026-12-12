@@ -12,6 +12,7 @@
 
 import { Modal } from '/public/includes/js/modal.js';
 import { createCashCategoryPair } from '/public/includes/js/cashCategorySelects.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 const BATCH_MODAL_ID = 'expenseBatchModal';
 const PAYABLE_MODAL_ID = 'expensePayableModal';
@@ -131,16 +132,16 @@ export function createExpensesSelection({ api, apiFetch, onChanged = async () =>
     if (!ids.length) return;
     const n = ids.length;
     const label = n === 1 ? '1 despesa marcada' : `${n} despesas marcadas`;
-    if (!confirm(`Excluir ${label} (total ${moneyBR(totalSelected())})?`)) return;
+    if (!await uiConfirm(`Excluir ${label} (total ${moneyBR(totalSelected())})?`)) return;
 
     el.btnDelete.disabled = true;
     try {
       const data = await apiFetch(`${api}/batch-delete`, { method: 'POST', body: JSON.stringify({ ids }) });
       forget(data?.ids || ids);
       await onChanged();
-      alert(`${data?.deleted ?? ids.length} despesa(s) excluída(s).`);
+      uiAlert(`${data?.deleted ?? ids.length} despesa(s) excluída(s).`);
     } catch (err) {
-      alert(err.message || String(err));
+      uiAlert(err.message || String(err));
     } finally {
       refresh();
     }
@@ -184,7 +185,7 @@ export function createExpensesSelection({ api, apiFetch, onChanged = async () =>
   async function sendPayable(event) {
     event.preventDefault();
     const parcels = parcelsValue();
-    if (!parcels) return alert(`Informe a quantidade de parcelas (1 a ${MAX_PARCELS}).`);
+    if (!parcels) return uiAlert(`Informe a quantidade de parcelas (1 a ${MAX_PARCELS}).`);
     const ids = [...selected.keys()];
 
     el.payableSend.disabled = true;
@@ -211,9 +212,9 @@ export function createExpensesSelection({ api, apiFetch, onChanged = async () =>
       }
       Modal.close(PAYABLE_MODAL_ID);
       await onChanged();
-      alert(lines.join('\n') || 'Nada para enviar.');
+      uiAlert(lines.join('\n') || 'Nada para enviar.');
     } catch (err) {
-      alert(err.message || String(err));
+      uiAlert(err.message || String(err));
     } finally {
       el.payableSend.disabled = false;
       refresh();
@@ -242,16 +243,16 @@ export function createExpensesSelection({ api, apiFetch, onChanged = async () =>
     event.preventDefault();
     const ids = [...selected.keys()];
     const changes = readChanges();
-    if (!Object.keys(changes).length) return alert('Preencha pelo menos um campo para alterar.');
+    if (!Object.keys(changes).length) return uiAlert('Preencha pelo menos um campo para alterar.');
 
     el.btnSave.disabled = true;
     try {
       const data = await apiFetch(`${api}/batch-update`, { method: 'POST', body: JSON.stringify({ ids, changes }) });
       Modal.close(BATCH_MODAL_ID);
       await onChanged();
-      alert(`${data?.updated ?? ids.length} despesa(s) alterada(s).`);
+      uiAlert(`${data?.updated ?? ids.length} despesa(s) alterada(s).`);
     } catch (err) {
-      alert(err.message || String(err));
+      uiAlert(err.message || String(err));
     } finally {
       el.btnSave.disabled = false;
     }
