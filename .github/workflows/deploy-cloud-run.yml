@@ -108,9 +108,10 @@ jobs:
           WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
           WHATSAPP_APP_SECRET: ${{ secrets.WHATSAPP_APP_SECRET }}
           WHATSAPP_ES_CONFIG_ID: ${{ secrets.WHATSAPP_ES_CONFIG_ID }}
+          WHATSAPP_VERIFY_TOKEN: ${{ secrets.WHATSAPP_VERIFY_TOKEN }}
         run: |
           [ -f .env ] || { echo "Sem .env: etapa ignorada."; exit 0; }
-          for chave in WHATSAPP_TOKEN WHATSAPP_PHONE_NUMBER_ID WHATSAPP_APP_SECRET WHATSAPP_ES_CONFIG_ID; do
+          for chave in WHATSAPP_TOKEN WHATSAPP_PHONE_NUMBER_ID WHATSAPP_APP_SECRET WHATSAPP_ES_CONFIG_ID WHATSAPP_VERIFY_TOKEN; do
             valor="$(printenv "$chave" | tr -d '\r\n ' || true)"
             if [ -z "$valor" ]; then
               echo "Secret $chave ausente: mantém o valor do ENV_FILE."
