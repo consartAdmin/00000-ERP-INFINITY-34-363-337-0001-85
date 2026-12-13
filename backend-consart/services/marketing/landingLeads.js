@@ -17,6 +17,14 @@ const INTERESTS = {
   inventario: 'Inventário',
   expedicao: 'Conferência cega na expedição',
   todos: 'Recebimento, inventário e expedição',
+  // landing de recursos do site (consart.com.br/recursos/)
+  geral: 'ERP completo',
+  coletor: 'App Coletor',
+  impostos: 'Projeção de Impostos',
+  separacao: 'Separação de Pedidos',
+  bancos: 'Integração com Bancos',
+  whatsapp: 'Integração com WhatsApp',
+  precos: 'Múltiplas Tabelas de Preços',
 };
 
 /** Valida e normaliza o corpo do formulário. Devolve { lead } ou { error }. */
@@ -62,7 +70,7 @@ function dealNotes(l) {
     l.company ? `Empresa: ${l.company}` : '',
     `WhatsApp: ${l.phone}`,
     l.email ? `E-mail: ${l.email}` : '',
-    l.interest ? `Quer conferir com o celular: ${l.interest}` : '',
+    l.interest ? `Interesse: ${l.interest}` : '',
     '',
     t.utm_campaign ? `Campanha: ${t.utm_campaign}` : '',
     t.utm_term ? `Palavra-chave: ${t.utm_term}` : '',
