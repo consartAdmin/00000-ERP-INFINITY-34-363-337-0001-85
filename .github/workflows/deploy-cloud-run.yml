@@ -122,6 +122,15 @@ jobs:
             mv .env.tmp .env
             printf '%s=%s\n' "$chave" "$valor" >> .env
             echo "$chave aplicado a partir do secret $chave."
+            # O webhook do projeto consart lê CONSART__<chave>, que tem prioridade
+            # e senão seria mantido do serviço com o valor antigo (deploy.ps1).
+            case "$chave" in
+              WHATSAPP_VERIFY_TOKEN|WHATSAPP_APP_SECRET)
+                grep -v "^[[:space:]]*CONSART__$chave[[:space:]]*=" .env > .env.tmp || true
+                mv .env.tmp .env
+                printf 'CONSART__%s=%s\n' "$chave" "$valor" >> .env
+                echo "CONSART__$chave aplicado a partir do secret $chave." ;;
+            esac
           done
 
       - name: Montar .env dos projetos (modo completo)
