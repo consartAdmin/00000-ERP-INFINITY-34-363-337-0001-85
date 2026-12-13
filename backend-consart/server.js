@@ -1167,6 +1167,10 @@ app.use('/api/marketing/whatsapp', marketingWhatsappRoutes);
 import marketingGoogleOauthRoutes from './routes/marketingGoogleOauthRoutes.js';
 app.use('/api/marketing/google-ads/oauth', marketingGoogleOauthRoutes);
 
+// Formulário das landing pages (público, sem JWT): também antes de /api/marketing
+import marketingLandingRoutes from './routes/marketingLandingRoutes.js';
+app.use('/api/marketing/landing', marketingLandingRoutes);
+
 import marketingAdsRoutes from './routes/marketingAdsRoutes.js';
 app.use('/api/marketing', marketingAdsRoutes);
 

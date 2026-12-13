@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coletor pelo celular | Consart Infinity</title>
+<meta name="description" content="Confira recebimento, inventário e expedição com a câmera do celular. Sem comprar coletor de dados. Fale com a Consart pelo WhatsApp.">
+<meta name="robots" content="index,follow">
+<meta property="og:title" content="Confira mercadorias com a câmera do celular | Consart">
+<meta property="og:description" content="Recebimento, inventário e conferência cega na expedição pelo celular, sem coletor de dados.">
+<meta property="og:type" content="website">
+<link rel="icon" href="consart-logo.png">
+
+<script>
+/* ╔════════════════════════════════════════════════════════════════════╗
+   ║ CONFIGURAÇÃO DA LANDING PAGE — preencha com os dados do Google Ads ║
+   ║ Google Ads > Metas > Conversões > (conversão) > Configurar a tag > ║
+   ║ "Instalar a tag você mesmo": o ID é o AW-XXXXXXXXX e o rótulo é o  ║
+   ║ texto depois da barra em send_to ('AW-123/AbCdEf' → 'AbCdEf').     ║
+   ║ Enquanto o ID estiver vazio, nenhuma tag do Google é carregada.    ║
+   ╚════════════════════════════════════════════════════════════════════╝ */
+window.LP_CONFIG = {
+  landing: 'coletor',
+  googleAdsId: '',            // ex.: 'AW-123456789'
+  leadFormLabel: '',          // rótulo da conversão "Formulário enviado"
+  whatsappLabel: '',          // rótulo da conversão "Clique no WhatsApp"
+  ga4Id: '',                  // opcional: 'G-XXXXXXX'
+  whatsappNumber: '553189230220',
+  whatsappText: 'Olá! Vim pelo site e quero conhecer o Coletor pelo celular da Consart.',
+  leadEndpoint: '../../api/marketing/landing/lead'
+};
+</script>
+<script>
+/* Tag do Google (gtag.js), só carrega com o ID configurado */
+(function () {
+  var c = window.LP_CONFIG;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  var id = c.googleAdsId || c.ga4Id;
+  if (!id) return;
+  var s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+  document.head.appendChild(s);
+  gtag('js', new Date());
+  if (c.googleAdsId) gtag('config', c.googleAdsId, { allow_enhanced_conversions: true });
+  if (c.ga4Id) gtag('config', c.ga4Id);
+})();
+</script>
+
+<style>
+  :root {
+    --gold: #d4a53a;
+    --gold-dark: #a87b1c;
+    --gold-soft: #fbf3df;
+    --ink: #14181f;
+    --ink-2: #1e2430;
+    --text: #2b313b;
+    --muted: #5d6573;
+    --line: #e6e8ec;
+    --bg: #ffffff;
+    --bg-alt: #f6f7f9;
+    --wa: #1fa855;
+    --wa-dark: #178a45;
+    --radius: 14px;
+    --shadow: 0 10px 30px rgba(20, 24, 31, .08);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  h1, h2, h3 { color: var(--ink); line-height: 1.2; margin: 0 0 .5em; text-wrap: balance; }
+  h1 { font-size: clamp(2rem, 4.4vw, 3.1rem); letter-spacing: -.02em; }
+  h2 { font-size: clamp(1.55rem, 3vw, 2.15rem); letter-spacing: -.01em; }
+  h3 { font-size: 1.15rem; }
+  p { margin: 0 0 1em; }
+  .eyebrow {
+    display: inline-block; font-size: .8rem; font-weight: 700; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--gold-dark); margin-bottom: .8rem;
+  }
+
+  /* Botões */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
+    padding: .95rem 1.4rem; border-radius: 10px; font-weight: 700; font-size: 1rem;
+    text-decoration: none; border: 0; cursor: pointer; transition: background .15s, transform .15s;
+    min-height: 52px;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-wa { background: var(--wa); color: #fff; }
+  .btn-wa:hover { background: var(--wa-dark); }
+  .btn-gold { background: var(--gold); color: var(--ink); }
+  .btn-gold:hover { background: #e0b44c; }
+  .btn-ghost { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.35); }
+  .btn-ghost:hover { border-color: #fff; }
+  .btn svg { width: 22px; height: 22px; flex: none; }
+
+  /* Topo */
+  header.top { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  header.top img { height: 46px; width: auto; }
+  header.top .btn { padding: .55rem 1rem; min-height: 42px; font-size: .92rem; }
+
+  /* Hero */
+  .hero { background: radial-gradient(1200px 500px at 80% -10%, #2a3242 0%, var(--ink) 60%); color: #d9dde4; padding: 64px 0 72px; }
+  .hero .wrap { display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: center; }
+  .hero h1 { color: #fff; }
+  .hero h1 em { font-style: normal; color: var(--gold); }
+  .hero .lead { font-size: 1.15rem; color: #c3c9d3; max-width: 34em; }
+  .hero .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin: 1.6rem 0 1.2rem; }
+  .hero .checks { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: .95rem; }
+  .hero .checks li::before { content: "✓"; color: var(--gold); font-weight: 800; margin-right: .45rem; }
+
+  /* Celular ilustrativo */
+  .phone {
+    width: 260px; margin: 0 auto; aspect-ratio: 9 / 18.5; border-radius: 38px; padding: 12px;
+    background: #0b0e13; box-shadow: 0 30px 60px rgba(0,0,0,.45), inset 0 0 0 2px #2c3340;
+  }
+  .screen { height: 100%; border-radius: 28px; background: #f3f4f6; overflow: hidden; display: flex; flex-direction: column; }
+  .screen .bar { background: var(--ink-2); color: #fff; font-size: .8rem; font-weight: 700; padding: 14px 14px 10px; }
+  .screen .bar small { display: block; color: var(--gold); font-weight: 600; font-size: .7rem; }
+  .viewfinder { position: relative; margin: 14px; height: 42%; border-radius: 14px; background: linear-gradient(160deg, #3b4352, #262c37); overflow: hidden; }
+  .viewfinder .box { position: absolute; inset: 18% 12%; background: #fff; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .barcode { width: 78%; height: 60%; background: repeating-linear-gradient(90deg, #111 0 2px, transparent 2px 4px, #111 4px 7px, transparent 7px 9px, #111 9px 10px, transparent 10px 13px); }
+  .scanline { position: absolute; left: 8%; right: 8%; height: 2px; background: #ff3b3b; box-shadow: 0 0 10px #ff3b3b; top: 50%; animation: scan 2.2s ease-in-out infinite; }
+  @keyframes scan { 0%,100% { top: 25%; } 50% { top: 75%; } }
+  @media (prefers-reduced-motion: reduce) { .scanline { animation: none; } }
+  .corner { position: absolute; width: 22px; height: 22px; border: 3px solid var(--gold); }
+  .c1 { top: 10px; left: 10px; border-right: 0; border-bottom: 0; }
+  .c2 { top: 10px; right: 10px; border-left: 0; border-bottom: 0; }
+  .c3 { bottom: 10px; left: 10px; border-right: 0; border-top: 0; }
+  .c4 { bottom: 10px; right: 10px; border-left: 0; border-top: 0; }
+  .items { padding: 0 14px; display: grid; gap: 8px; font-size: .74rem; color: var(--muted); }
+  .item { background: #fff; border-radius: 10px; padding: 9px 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .item b { color: var(--ink); font-weight: 700; }
+  .ok { color: var(--wa); font-weight: 800; }
+  .pend { color: #b7791f; font-weight: 800; }
+
+  /* Seções */
+  section { padding: 72px 0; }
+  .alt { background: var(--bg-alt); }
+  .center { text-align: center; }
+  .sub { color: var(--muted); font-size: 1.08rem; max-width: 40em; }
+  .center .sub { margin-left: auto; margin-right: auto; }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 36px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; box-shadow: var(--shadow); }
+  .card .ico { width: 46px; height: 46px; border-radius: 12px; background: var(--gold-soft); color: var(--gold-dark); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; margin-bottom: 14px; }
+  .card p { color: var(--muted); margin: 0; }
+
+  .pain { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+  .pain ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .pain li { background: #fff; border: 1px solid var(--line); border-left: 4px solid #d9534f; border-radius: 10px; padding: 14px 16px; }
+  .pain li.good { border-left-color: var(--wa); }
+
+  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 36px; }
+  .step { position: relative; padding: 26px 24px 24px; border-radius: var(--radius); background: var(--ink); color: #c3c9d3; }
+  .step::before { counter-increment: s; content: counter(s); display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: var(--gold); color: var(--ink); font-weight: 800; margin-bottom: 14px; }
+  .step h3 { color: #fff; }
+  .step p { margin: 0; }
+
+  /* Formulário */
+  .form-sec .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  form.lead { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 28px; box-shadow: var(--shadow); }
+  .field { margin-bottom: 14px; }
+  label { display: block; font-weight: 600; font-size: .92rem; color: var(--ink); margin-bottom: 6px; }
+  label span { color: var(--muted); font-weight: 400; }
+  input, select {
+    width: 100%; font: inherit; font-size: 1rem; padding: .8rem .9rem; border-radius: 10px;
+    border: 1.5px solid #d4d8df; background: #fff; color: var(--ink); min-height: 50px;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,165,58,.2); }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  form.lead .btn { width: 100%; margin-top: 6px; }
+  .legal { font-size: .8rem; color: var(--muted); margin: 12px 0 0; }
+  .msg { display: none; margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: .95rem; }
+  .msg.err { display: block; background: #fdecec; color: #9b2c2c; }
+  .thanks { display: none; text-align: center; padding: 10px 0; }
+  .thanks .big { font-size: 2.6rem; }
+  .side-list { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid; gap: 10px; }
+  .side-list li::before { content: "✓"; color: var(--wa); font-weight: 800; margin-right: .5rem; }
+
+  /* FAQ */
+  .faq { max-width: 780px; margin: 32px auto 0; }
+  details { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 700; color: var(--ink); list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--gold-dark); font-size: 1.3rem; line-height: 1; }
+  details[open] summary::after { content: "–"; }
+  details p { margin: 10px 0 0; color: var(--muted); }
+
+  .final { background: var(--ink); color: #c3c9d3; text-align: center; }
+  .final h2 { color: #fff; }
+  .final .ctas { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 24px; }
+
+  footer { background: #0d1015; color: #8a92a0; font-size: .85rem; padding: 26px 0 90px; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+
+  /* WhatsApp flutuante no celular */
+  .wa-float {
+    position: fixed; right: 16px; bottom: 16px; z-index: 30; width: 60px; height: 60px; border-radius: 50%;
+    background: var(--wa); color: #fff; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.25);
+  }
+  .wa-float svg { width: 32px; height: 32px; }
+
+  @media (max-width: 900px) {
+    .hero { padding: 40px 0 48px; }
+    .hero .wrap, .pain, .form-sec .wrap { grid-template-columns: 1fr; gap: 32px; }
+    .phone { width: 220px; }
+    .grid-3, .steps { grid-template-columns: 1fr; }
+    section { padding: 52px 0; }
+    header.top .btn span { display: none; }
+    .hero .ctas .btn { flex: 1 1 100%; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="wa" viewBox="0 0 32 32"><path fill="currentColor" d="M16.04 3C9.4 3 4 8.36 4 14.97c0 2.12.56 4.18 1.62 6L4 29l8.25-1.6a12.1 12.1 0 0 0 3.79.6C22.67 28 28 22.64 28 16.03 28 9.4 22.67 3 16.04 3Zm0 22.6c-1.2 0-2.4-.2-3.54-.6l-.5-.17-4.9.95.98-4.73-.2-.53a9.6 9.6 0 0 1-1.42-5.03c0-5.3 4.33-9.6 9.6-9.6 5.27 0 9.56 4.3 9.56 9.6 0 5.3-4.3 10.1-9.58 10.1Zm5.25-7.2c-.29-.15-1.7-.84-1.97-.93-.26-.1-.45-.15-.65.14-.19.29-.74.93-.9 1.12-.17.2-.34.22-.62.07a7.8 7.8 0 0 1-2.3-1.42 8.7 8.7 0 0 1-1.6-1.99c-.17-.29 0-.44.12-.59.13-.13.29-.34.43-.5.15-.17.2-.29.29-.48.1-.2.05-.36-.02-.5-.07-.15-.65-1.56-.89-2.14-.23-.56-.47-.48-.65-.49h-.55c-.2 0-.5.07-.77.36-.26.29-1 .98-1 2.4 0 1.4 1.03 2.77 1.17 2.96.15.2 2.03 3.1 4.92 4.34.69.3 1.22.47 1.64.6.69.22 1.32.19 1.81.12.55-.08 1.7-.7 1.94-1.37.24-.67.24-1.25.17-1.37-.07-.12-.26-.2-.55-.34Z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <img src="consart-logo.png" alt="Consart Infinity" width="480" height="152">
+    <a class="btn btn-wa js-wa" href="#" data-wa-origin="topo"><svg><use href="#wa"/></svg><span>Falar no WhatsApp</span></a>
+  </div>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow">Coletor pelo celular · Consart Infinity</span>
+        <h1>Sua distribuidora ainda depende de coletores? <em>Confira mercadorias com a câmera do celular.</em></h1>
+        <p class="lead">Recebimento, inventário e conferência cega na expedição direto no smartphone da equipe. Sem comprar coletor de dados, sem esperar aparelho livre.</p>
+        <div class="ctas">
+          <a class="btn btn-wa js-wa" href="#" data-wa-origin="hero"><svg><use href="#wa"/></svg>Quero ver funcionando</a>
+          <a class="btn btn-ghost" href="#contato">Prefiro que me liguem</a>
+        </div>
+        <ul class="checks">
+          <li>Sem hardware extra</li>
+          <li>Android e iPhone</li>
+          <li>Integrado ao ERP Consart</li>
+        </ul>
+      </div>
+      <div aria-hidden="true">
+        <div class="phone">
+          <div class="screen">
+            <div class="bar"><small>CONFERÊNCIA</small>Recebimento NF 4821</div>
+            <div class="viewfinder">
+              <div class="box"><div class="barcode"></div></div>
+              <div class="scanline"></div>
+              <i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i>
+            </div>
+            <div class="items">
+              <div class="item"><span><b>Arroz 5kg</b><br>24 de 24 cx</span><span class="ok">✓</span></div>
+              <div class="item"><span><b>Óleo 900ml</b><br>40 de 40 cx</span><span class="ok">✓</span></div>
+              <div class="item"><span><b>Feijão 1kg</b><br>18 de 30 cx</span><span class="pend">!</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOR -->
+  <section>
+    <div class="wrap pain">
+      <div>
+        <span class="eyebrow">O problema</span>
+        <h2>Coletor de dados é caro, quebra e nunca tem para todo mundo</h2>
+        <p class="sub">Cada aparelho a mais é investimento, manutenção e bateria para controlar. Quando falta coletor, a conferência volta para o papel e o erro aparece só depois, no cliente ou no estoque.</p>
+      </div>
+      <ul>
+        <li>Fila para usar os poucos coletores no recebimento</li>
+        <li>Inventário que para a operação por dias</li>
+        <li>Pedido saindo com item trocado ou faltando</li>
+        <li class="good">Com a Consart, cada conferente usa o celular que já tem no bolso</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- USOS -->
+  <section class="alt">
+    <div class="wrap center">
+      <span class="eyebrow">Onde usar</span>
+      <h2>Três conferências, um só app no celular</h2>
+      <p class="sub">A câmera lê o código de barras do produto e o sistema confere na hora contra o que era esperado.</p>
+      <div class="grid-3" style="text-align:left">
+        <div class="card">
+          <div class="ico">📥</div>
+          <h3>Recebimento</h3>
+          <p>Confira a mercadoria que chegou contra a nota do fornecedor e veja na hora o que veio a mais, a menos ou errado.</p>
+        </div>
+        <div class="card">
+          <div class="ico">📦</div>
+          <h3>Inventário</h3>
+          <p>Coloque mais gente contando ao mesmo tempo, cada um com o próprio celular, e feche a contagem mais rápido.</p>
+        </div>
+        <div class="card">
+          <div class="ico">🚚</div>
+          <h3>Conferência cega na expedição</h3>
+          <p>O conferente bipa o que separou sem ver o pedido, e o sistema aponta a divergência antes do caminhão sair.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMO FUNCIONA -->
+  <section>
+    <div class="wrap center">
+      <span class="eyebrow">Como funciona</span>
+      <h2>Do bolso do conferente para o estoque</h2>
+      <div class="steps" style="text-align:left">
+        <div class="step"><h3>Abra no celular</h3><p>O conferente entra com o próprio usuário pelo smartphone. Não precisa de aparelho dedicado.</p></div>
+        <div class="step"><h3>Aponte a câmera</h3><p>A câmera lê o código de barras de cada produto, e a quantidade vai sendo somada na tela.</p></div>
+        <div class="step"><h3>Veja as divergências</h3><p>O sistema compara com a nota, o pedido ou o estoque e mostra o que não bate na hora.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FORMULÁRIO -->
+  <section class="alt form-sec" id="contato">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow">Fale com a Consart</span>
+        <h2>Veja o Coletor funcionando na sua operação</h2>
+        <p class="sub">Deixe seu contato e um especialista chama você no WhatsApp para mostrar como fica no seu recebimento, inventário ou expedição.</p>
+        <ul class="side-list">
+          <li>Demonstração pelo celular, sem compromisso</li>
+          <li>Conversa com quem entende de distribuidora</li>
+          <li>Resposta pelo WhatsApp em horário comercial</li>
+        </ul>
+        <p style="margin-top:1.6rem">Prefere agora? <a class="js-wa" href="#" data-wa-origin="form-lateral" style="color:var(--wa-dark);font-weight:700">Chame no WhatsApp (31) 8923-0220</a></p>
+      </div>
+
+      <form class="lead" id="leadForm" novalidate>
+        <div id="formBody">
+          <div class="field">
+            <label for="f-name">Seu nome</label>
+            <input id="f-name" name="name" autocomplete="name" required maxlength="150">
+          </div>
+          <div class="field">
+            <label for="f-company">Empresa</label>
+            <input id="f-company" name="company" autocomplete="organization" maxlength="150">
+          </div>
+          <div class="field">
+            <label for="f-phone">WhatsApp com DDD</label>
+            <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(31) 9 9999-9999" required maxlength="20">
+          </div>
+          <div class="field">
+            <label for="f-email">E-mail <span>(opcional)</span></label>
+            <input id="f-email" name="email" type="email" autocomplete="email" maxlength="150">
+          </div>
+          <div class="field">
+            <label for="f-interest">O que você quer conferir pelo celular?</label>
+            <select id="f-interest" name="interest">
+              <option value="todos">Recebimento, inventário e expedição</option>
+              <option value="recebimento">Recebimento de mercadorias</option>
+              <option value="inventario">Inventário</option>
+              <option value="expedicao">Conferência cega na expedição</option>
+            </select>
+          </div>
+          <div class="hp" aria-hidden="true">
+            <label for="f-website">Não preencha</label>
+            <input id="f-website" name="website" tabindex="-1" autocomplete="off">
+          </div>
+          <button class="btn btn-gold" type="submit" id="f-submit">Quero uma demonstração</button>
+          <div class="msg" id="f-msg" role="alert"></div>
+          <p class="legal">Usamos seus dados só para entrar em contato sobre a Consart. Você pode pedir a exclusão a qualquer momento.</p>
+        </div>
+        <div class="thanks" id="thanks">
+          <div class="big">✅</div>
+          <h3>Recebemos seu contato!</h3>
+          <p>Um especialista da Consart vai chamar você no WhatsApp. Se quiser adiantar, mande uma mensagem agora:</p>
+          <a class="btn btn-wa js-wa" href="#" data-wa-origin="obrigado"><svg><use href="#wa"/></svg>Abrir o WhatsApp</a>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section>
+    <div class="wrap center">
+      <span class="eyebrow">Dúvidas comuns</span>
+      <h2>Perguntas frequentes</h2>
+      <div class="faq" style="text-align:left">
+        <details>
+          <summary>Preciso comprar algum aparelho?</summary>
+          <p>Não. A ideia é justamente usar o smartphone que a equipe já tem, com a câmera lendo o código de barras no lugar do coletor de dados.</p>
+        </details>
+        <details>
+          <summary>Funciona em Android e iPhone?</summary>
+          <p>Sim. Basta um celular com câmera e acesso à internet.</p>
+        </details>
+        <details>
+          <summary>Que códigos a câmera lê?</summary>
+          <p>Os códigos de barras usados nas embalagens dos produtos, como o EAN. Na demonstração testamos com os produtos da sua operação.</p>
+        </details>
+        <details>
+          <summary>Já tenho coletores. Posso usar os dois?</summary>
+          <p>Pode. Muitas operações começam colocando o celular onde falta aparelho e mantêm os coletores que já têm.</p>
+        </details>
+        <details>
+          <summary>Como faço para ver funcionando?</summary>
+          <p>Chame no WhatsApp ou preencha o formulário acima. Um especialista marca uma demonstração com você.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA FINAL -->
+  <section class="final">
+    <div class="wrap">
+      <h2>Pare de comprar coletor. Use o celular.</h2>
+      <p class="sub" style="color:#c3c9d3;margin:0 auto">Fale com a Consart e veja a conferência pela câmera do celular na sua distribuidora.</p>
+      <div class="ctas">
+        <a class="btn btn-wa js-wa" href="#" data-wa-origin="final"><svg><use href="#wa"/></svg>Falar no WhatsApp</a>
+        <a class="btn btn-ghost" href="#contato">Deixar meu contato</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="year"></span> Consart · ERP para distribuidoras</span>
+    <span>WhatsApp (31) 8923-0220</span>
+  </div>
+</footer>
+
+<a class="wa-float js-wa" href="#" data-wa-origin="flutuante" aria-label="Falar no WhatsApp"><svg><use href="#wa"/></svg></a>
+
+<script>
+(function () {
+  var C = window.LP_CONFIG;
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  /* Guarda gclid e UTMs da primeira visita (90 dias), para mandar junto com o lead */
+  var KEY = 'lp_tracking';
+  var params = new URLSearchParams(location.search);
+  var fields = ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+  var tracking = {};
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && Date.now() - saved.at < 90 * 864e5) tracking = saved.data || {};
+  } catch (e) {}
+  var fresh = {};
+  fields.forEach(function (k) { var v = params.get(k); if (v) fresh[k] = v; });
+  if (Object.keys(fresh).length) {
+    tracking = fresh;
+    try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data: fresh })); } catch (e) {}
+  }
+  tracking.page = location.href.split('#')[0].slice(0, 500);
+  if (document.referrer) tracking.referrer = document.referrer.slice(0, 500);
+
+  function conversion(label, extra) {
+    if (!C.googleAdsId || !label) return;
+    gtag('event', 'conversion', Object.assign({ send_to: C.googleAdsId + '/' + label }, extra || {}));
+  }
+
+  /* Links do WhatsApp */
+  var waUrl = 'https://wa.me/' + C.whatsappNumber + '?text=' + encodeURIComponent(C.whatsappText);
+  document.querySelectorAll('.js-wa').forEach(function (a) {
+    a.href = waUrl;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.addEventListener('click', function () {
+      conversion(C.whatsappLabel);
+      gtag('event', 'whatsapp_click', { origin: a.getAttribute('data-wa-origin') || '' });
+    });
+  });
+
+  /* Máscara simples do telefone */
+  var phone = document.getElementById('f-phone');
+  phone.addEventListener('input', function () {
+    var d = phone.value.replace(/\D/g, '').slice(0, 11);
+    if (d.length > 6) phone.value = '(' + d.slice(0, 2) + ') ' + (d.length === 11 ? d[2] + ' ' + d.slice(3, 7) + '-' + d.slice(7) : d.slice(2, 6) + '-' + d.slice(6));
+    else if (d.length > 2) phone.value = '(' + d.slice(0, 2) + ') ' + d.slice(2);
+    else phone.value = d;
+  });
+
+  /* Envio do formulário */
+  var form = document.getElementById('leadForm');
+  var msg = document.getElementById('f-msg');
+  var btn = document.getElementById('f-submit');
+  function fail(text) { msg.textContent = text; msg.className = 'msg err'; }
+
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    msg.className = 'msg';
+    var data = Object.fromEntries(new FormData(form).entries());
+    if ((data.name || '').trim().length < 2) return fail('Informe seu nome.');
+    if ((data.phone || '').replace(/\D/g, '').length < 10) return fail('Informe um WhatsApp com DDD.');
+    data.landing = C.landing;
+    data.tracking = tracking;
+
+    btn.disabled = true;
+    btn.textContent = 'Enviando...';
+    fetch(C.leadEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok && j.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.j.error || 'Não conseguimos enviar. Chame no WhatsApp.');
+        /* Conversões aprimoradas: o gtag faz o hash do e-mail e telefone */
+        var digits = data.phone.replace(/\D/g, '');
+        var ud = { phone_number: '+55' + digits };
+        if (data.email) ud.email = data.email;
+        gtag('set', 'user_data', ud);
+        conversion(C.leadFormLabel);
+        gtag('event', 'generate_lead', { form: C.landing });
+        document.getElementById('formBody').style.display = 'none';
+        document.getElementById('thanks').style.display = 'block';
+      })
+      .catch(function (err) {
+        fail(err.message || 'Não conseguimos enviar. Chame no WhatsApp.');
+        btn.disabled = false;
+        btn.textContent = 'Quero uma demonstração';
+      });
+  });
+})();
+</script>
+</body>
+</html>
