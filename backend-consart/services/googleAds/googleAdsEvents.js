@@ -27,8 +27,12 @@ function buildHeaders() {
   const headers = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${requireEnv('GOOGLE_ADS_ACCESS_TOKEN')}`,
-    'developer-token': requireEnv('GOOGLE_ADS_DEVELOPER_TOKEN'),
   };
+
+  // Token de desenvolvedor aposentado pelo Google em 09/2026: opcional.
+  if (process.env.GOOGLE_ADS_DEVELOPER_TOKEN) {
+    headers['developer-token'] = process.env.GOOGLE_ADS_DEVELOPER_TOKEN;
+  }
 
   // MCC (opcional)
   if (process.env.GOOGLE_ADS_MANAGER_ID) {

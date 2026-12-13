@@ -3,7 +3,12 @@
 // ║ Lê métricas diárias por campanha para gravar em marketingAdsEntries.║
 // ║                                                                      ║
 // ║ Variáveis de ambiente:                                               ║
-// ║   GOOGLE_ADS_DEVELOPER_TOKEN    token de desenvolvedor (Central API) ║
+// ║   GOOGLE_ADS_DEVELOPER_TOKEN    opcional e obsoleto: o Google        ║
+// ║                                 aposentou o token em 09/2026. O      ║
+// ║                                 acesso vem do projeto Google Cloud   ║
+// ║                                 dono do cliente OAuth (API ativada + ║
+// ║                                 acesso Explorer/Básico). Só é        ║
+// ║                                 enviado se estiver cadastrado.       ║
 // ║   GOOGLE_ADS_CUSTOMER_ID        conta de anúncios, ex.: 568-332-6611 ║
 // ║   GOOGLE_ADS_LOGIN_CUSTOMER_ID  opcional: conta de administrador     ║
 // ║                                 (MCC) quando o acesso vem por ela    ║
@@ -45,7 +50,6 @@ export function googleAdsConfig() {
   const missing = [
     !client.clientId && 'GOOGLE_ADS_CLIENT_ID',
     !client.clientSecret && 'GOOGLE_ADS_CLIENT_SECRET',
-    !developerToken && 'GOOGLE_ADS_DEVELOPER_TOKEN',
     customerId.length !== 10 && 'GOOGLE_ADS_CUSTOMER_ID',
   ].filter(Boolean);
 
@@ -64,6 +68,7 @@ function apiError(message, status = 502) {
 
 // Dicas em português para os erros mais comuns na configuração
 const HINTS = {
+  CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION: 'O projeto do Google Cloud dono do cliente OAuth só tem acesso de teste. Na página "Google Ads API" desse projeto no Cloud Console, peça o acesso Explorer ou Básico.',
   DEVELOPER_TOKEN_NOT_APPROVED: 'O token de desenvolvedor só tem acesso de teste. Peça o "Acesso básico" na Central da API da conta de administrador.',
   DEVELOPER_TOKEN_INVALID: 'Confira o GOOGLE_ADS_DEVELOPER_TOKEN.',
   USER_PERMISSION_DENIED: 'A conta Google conectada não tem acesso a essa conta de anúncios (ou falta o GOOGLE_ADS_LOGIN_CUSTOMER_ID da conta de administrador).',
@@ -89,8 +94,9 @@ export async function gaqlSearch(query, cfg = googleAdsConfig()) {
   const headers = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${accessToken}`,
-    'developer-token': cfg.developerToken,
   };
+  // Token de desenvolvedor foi aposentado pelo Google: só envia se ainda existir.
+  if (cfg.developerToken) headers['developer-token'] = cfg.developerToken;
   if (cfg.loginCustomerId) headers['login-customer-id'] = cfg.loginCustomerId;
 
   const url = `https://googleads.googleapis.com/${cfg.version}/customers/${cfg.customerId}/googleAds:search`;
