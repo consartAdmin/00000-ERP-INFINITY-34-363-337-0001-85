@@ -17,6 +17,22 @@ function apiError(message, status = 400) {
   return err;
 }
 
+const toReais = (cents) => (cents == null || cents === '' ? 0 : Number(cents) / 100);
+
+/**
+ * No Meta o orçamento não fica no anúncio: fica no conjunto (orçamento por
+ * conjunto) ou na campanha (Advantage+ / CBO). Devolve o que vale para o anúncio.
+ */
+function budgetForAd(ad) {
+  for (const [level, obj] of [['adset', ad.adset], ['campaign', ad.campaign]]) {
+    const daily = toReais(obj?.daily_budget);
+    if (daily > 0) return { budgetLevel: level, budgetType: 'DAILY', budget: daily };
+    const lifetime = toReais(obj?.lifetime_budget);
+    if (lifetime > 0) return { budgetLevel: level, budgetType: 'LIFETIME', budget: lifetime };
+  }
+  return { budgetLevel: null, budgetType: null, budget: null };
+}
+
 const url = (cfg, path, params) => {
   const qs = new URLSearchParams({ limit: '500', ...params, access_token: cfg.token });
   return `https://graph.facebook.com/${cfg.version}/${path}?${qs}`;
@@ -48,7 +64,8 @@ export async function fetchMetaAds({ since, until } = {}) {
 
   const [ads, insights, learning] = await Promise.all([
     graphGetAll(url(cfg, `${cfg.account}/ads`, {
-      fields: 'id,name,status,effective_status,campaign_id,adset_id,campaign{name},adset{name},'
+      fields: 'id,name,status,effective_status,campaign_id,adset_id,campaign{name,daily_budget,lifetime_budget},'
+        + 'adset{name,daily_budget,lifetime_budget},'
         + 'creative{thumbnail_url,image_url,object_type},preview_shareable_link,created_time',
     })),
     graphGetAll(url(cfg, `${cfg.account}/insights`, {
@@ -79,6 +96,7 @@ export async function fetchMetaAds({ since, until } = {}) {
         campaignName: a.campaign?.name || '',
         adsetId: String(a.adset_id || ''),
         adsetName: a.adset?.name || '',
+        ...budgetForAd(a),
         thumbnail: a.creative?.thumbnail_url || a.creative?.image_url || null,
         format: a.creative?.object_type || null,
         previewUrl: a.preview_shareable_link || null,
