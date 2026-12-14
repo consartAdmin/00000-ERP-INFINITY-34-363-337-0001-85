@@ -159,11 +159,41 @@ const adsSupported = () => state.platform === 'meta-ads' && Boolean(state.integr
 /** Anúncios de uma campanha (casando pelo nome, que é como a tabela agrupa). */
 const adsOf = (campaignName) => (state.ads.rows || []).filter((a) => a.campaignName === campaignName);
 
-function adRows(campaignName) {
-  if (state.ads.loading) return '<tr class="md-ad"><td colspan="12" class="md-empty">Carregando anúncios do Meta...</td></tr>';
-  if (state.ads.error) return `<tr class="md-ad"><td colspan="12" class="md-empty">Erro ao carregar anúncios: ${escapeHtml(state.ads.error)}</td></tr>`;
+const BUDGET_LEVEL = { adset: 'do conjunto', campaign: 'da campanha' };
+
+/** Orçamento que vale para o anúncio (o Meta guarda no conjunto ou na campanha). */
+function adBudgetCell(a) {
+  if (a.budget == null) return '<td class="md-num">—</td>';
+  const kind = a.budgetType === 'LIFETIME' ? 'vitalício' : '/dia';
+  const where = BUDGET_LEVEL[a.budgetLevel] || '';
+  const tip = a.budgetLevel === 'campaign'
+    ? 'Orçamento da campanha (Advantage+), dividido pelo Meta entre os conjuntos'
+    : `Orçamento do conjunto ${a.adsetName}`;
+  return `<td class="md-num" title="${escapeHtml(tip)}">${fmtMoney(a.budget)}<div class="md-ad__meta">${kind} · ${where}</div></td>`;
+}
+
+/**
+ * Orçamento diário da campanha: o da campanha (CBO) ou a soma dos conjuntos
+ * com anúncio ativo. null quando não há anúncios carregados.
+ */
+function campaignDailyBudget(campaignName) {
   const ads = adsOf(campaignName);
-  if (!ads.length) return '<tr class="md-ad"><td colspan="12" class="md-empty">Nenhum anúncio encontrado para esta campanha.</td></tr>';
+  if (!ads.length) return null;
+  const seen = new Map();
+  ads.forEach((a) => {
+    if (a.budgetType !== 'DAILY' || a.effectiveStatus !== 'ACTIVE') return;
+    const key = a.budgetLevel === 'campaign' ? `c${a.campaignId}` : `s${a.adsetId}`;
+    seen.set(key, a.budget);
+  });
+  if (!seen.size) return null;
+  return [...seen.values()].reduce((sum, v) => sum + v, 0);
+}
+
+function adRows(campaignName) {
+  if (state.ads.loading) return '<tr class="md-ad"><td colspan="13" class="md-empty">Carregando anúncios do Meta...</td></tr>';
+  if (state.ads.error) return `<tr class="md-ad"><td colspan="13" class="md-empty">Erro ao carregar anúncios: ${escapeHtml(state.ads.error)}</td></tr>`;
+  const ads = adsOf(campaignName);
+  if (!ads.length) return '<tr class="md-ad"><td colspan="13" class="md-empty">Nenhum anúncio encontrado para esta campanha.</td></tr>';
   return ads.map((a) => `
     <tr class="md-ad">
       <td>
@@ -181,6 +211,7 @@ function adRows(campaignName) {
       </td>
       <td>${adStatusBadge(a)}</td>
       <td class="md-num">—</td>
+      ${adBudgetCell(a)}
       <td class="md-num">${fmtMoney(a.cost)}</td>
       <td class="md-num">${fmtInt(a.impressions)}</td>
       <td class="md-num">${fmtInt(a.clicks)}</td>
@@ -221,16 +252,18 @@ export function renderCampaigns(rows = filteredRows()) {
     ? list.map((c) => {
       const open = withAds && state.expanded.has(c.name);
       const n = withAds && state.ads.rows ? adsOf(c.name).length : null;
+      const daily = withAds && state.ads.rows ? campaignDailyBudget(c.name) : null;
       return `
       <tr${withAds ? ` class="md-campaign-row" data-campaign="${escapeHtml(c.name)}" title="Clique para ver os anúncios"` : ''}>
         <td>${withAds ? `<span class="md-caret">${open ? '▾' : '▸'}</span>` : ''}${escapeHtml(c.name)}${n ? ` <span class="md-ad-count">${n} anúncio${n > 1 ? 's' : ''}</span>` : ''}</td>
         <td>${statusBadge(c.status)}</td>
         <td class="md-num">${c.days}</td>
+        <td class="md-num"${daily != null ? ' title="Soma dos orçamentos diários ativos (campanha ou conjuntos)"' : ''}>${daily != null ? fmtMoney(daily) : '—'}</td>
         ${metricCells(c.t)}
         <td class="md-num">${dash(c.t.roas != null, fmtRoas(c.t.roas))}</td>
       </tr>${open ? adRows(c.name) : ''}`;
     }).join('')
-    : '<tr><td colspan="12" class="md-empty">Nenhuma campanha no período.</td></tr>';
+    : '<tr><td colspan="13" class="md-empty">Nenhuma campanha no período.</td></tr>';
 }
 
 function renderEntries(slug, rows) {
