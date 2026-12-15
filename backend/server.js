@@ -1041,6 +1041,10 @@ app.use('/api/search/sefaz', searchSefazRoutes);
 /* ╔══════════════════════════════════════════════════════════╗
    ║ Rotas principais (importadas)                            ║
    ╚══════════════════════════════════════════════════════════╝ */
+// Contas de WhatsApp Business por CNPJ (painel admin + API by-cnpj)
+import whatsappAccountsRoutes from './routes/whatsappAccountsRoutes.js';
+app.use('/api/whatsapp/accounts', whatsappAccountsRoutes);
+
 import budgetsRoutes from './routes/budgetsRoutes.js';
 app.use(budgetsRoutes);
 

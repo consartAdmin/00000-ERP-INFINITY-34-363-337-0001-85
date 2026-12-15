@@ -80,3 +80,44 @@ Página só para admin: `/public/whatsappConnect/whatsappConnect.html`.
 5. Atribua a nova WABA ao usuário do sistema, recrie o modelo `orcamento_enviado` nela e atualize `WHATSAPP_PHONE_NUMBER_ID`.
 
 O deploy (`modo=completo`) aplica `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET` e `WHATSAPP_ES_CONFIG_ID` de secrets próprios do GitHub, quando existirem, por cima do ENV_FILE.
+
+## Painel de contas de WhatsApp por CNPJ
+
+Página só para admin: `/public/whatsappAccounts/whatsappAccounts.html`.
+
+Liga o CNPJ de cada empresa cliente da Consart ERP ao seu número de WhatsApp Business: nome, número, Phone Number ID, WABA ID, Business ID, token, modelo de orçamento e situação (ativa/inativa). O botão **Buscar** preenche o nome pelo cadastro de clientes Consart (`customersConsart`); o botão **Testar** confere o número e o token na Meta. Quem conecta pela página *Conectar WhatsApp* informando o CNPJ já fica salvo aqui (com o token de negócio, quando há `WHATSAPP_APP_SECRET`).
+
+Tabela: `public."whatsappAccounts"` (criada sozinha, um CNPJ por linha). O token nunca volta inteiro para a tela; com `WHATSAPP_ACCOUNTS_ENC_KEY` no `.env` ele fica cifrado (AES-256-GCM) no banco.
+
+| Rota | Quem | O que faz |
+|---|---|---|
+| `GET /api/whatsapp/accounts?q=&active=` | admin | lista |
+| `POST /api/whatsapp/accounts` | admin | cria |
+| `GET/PUT/DELETE /api/whatsapp/accounts/:id` | admin | lê / edita (token vazio = mantém) / exclui |
+| `POST /api/whatsapp/accounts/:id/test` | admin | testa na Meta |
+| `GET /api/whatsapp/accounts/customer-lookup?cnpj=` | admin | dados do cliente Consart |
+| `GET /api/whatsapp/accounts/by-cnpj/:cnpj` | usuário logado | conta do CNPJ, sem token |
+| `GET /api/whatsapp/accounts/by-cnpj/:cnpj` + header `X-WhatsApp-Accounts-Key` | outro serviço | conta do CNPJ **com** `access_token` |
+
+### Como o envio escolhe o número
+
+`services/whatsapp/whatsappAccountResolver.js` (`resolveWhatsAppConfig()`), usado pelo envio de orçamento:
+
+1. Conta ativa do painel com o CNPJ da empresa ativa deste ERP (tabela `enterprises`).
+2. Se não tiver, pergunta ao ERP central (`WHATSAPP_ACCOUNTS_API_URL` + `WHATSAPP_ACCOUNTS_API_KEY`).
+3. Se não tiver, usa `WHATSAPP_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` do `.env`, como antes.
+
+O modelo da conta (`template_name`/`template_language`) vale mais que `WHATSAPP_BUDGET_TEMPLATE`.
+
+```
+# no ERP central (00000): libera a API by-cnpj com token para as cópias
+WHATSAPP_ACCOUNTS_API_KEY=<chave longa aleatória>
+WHATSAPP_ACCOUNTS_ENC_KEY=<outra chave, para cifrar os tokens>   # opcional
+# nas cópias de cliente (00001, 00002...)
+WHATSAPP_ACCOUNTS_API_URL=https://erp.consart.com.br/bh3supplys
+WHATSAPP_ACCOUNTS_API_KEY=<a mesma chave do central>
+```
+
+Atenção: se ligar `WHATSAPP_ACCOUNTS_ENC_KEY` depois de ter tokens salvos, os antigos continuam legíveis (texto); se trocar ou apagar a chave, os tokens cifrados param de funcionar e precisam ser colados de novo.
+
+Testes: `cd backend && node --test repositories/whatsappAccounts/*.test.js services/whatsapp/*.test.js`
