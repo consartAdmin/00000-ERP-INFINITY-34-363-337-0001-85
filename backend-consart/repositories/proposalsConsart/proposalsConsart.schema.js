@@ -75,5 +75,10 @@ async function createTables() {
     CREATE INDEX IF NOT EXISTS "proposalsConsart_customer_idx" ON ${TB} (customer_id);
     CREATE INDEX IF NOT EXISTS "proposalsConsart_issue_date_idx" ON ${TB} (issue_date);
     CREATE INDEX IF NOT EXISTS "proposalsConsartItems_proposal_idx" ON ${TB_ITEMS} (proposal_id);
+
+    -- Várias formas de pagamento (ex.: Plano 1.250,00 todo mês + Implantação 3.000,00 única).
+    -- Cada linha: { label, amount, payment_method, recurrence: UNICO|MENSAL|ANUAL, terms }.
+    -- payment_method/payment_terms continuam gravados com a 1ª linha (propostas antigas).
+    ALTER TABLE ${TB} ADD COLUMN IF NOT EXISTS payment_plans JSONB NOT NULL DEFAULT '[]'::jsonb;
   `);
 }

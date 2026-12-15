@@ -26,6 +26,12 @@ const STATUS_LABELS = {
   VENCIDA: 'Vencida',
 };
 
+const RECURRENCE_LABELS = {
+  MENSAL: 'Todo mês',
+  ANUAL: 'Todo ano',
+  UNICO: 'Pagamento único',
+};
+
 const $ = (sel) => document.querySelector(sel);
 
 const state = {
@@ -36,6 +42,8 @@ const state = {
   customer: null, // { id, name }
   seller: null,   // { id, name }
   items: [],
+  payments: [],       // [{ label, amount, payment_method, recurrence, terms }]
+  paymentMethods: [], // nomes do cadastro de formas de pagamento
   dirty: false,
 };
 
@@ -122,28 +130,23 @@ async function loadPaymentMethods() {
   try {
     const json = await apiFetch('/api/payment-methods?limit=200');
     const rows = json?.rows || json?.data || [];
-    const select = $('#pf-payment-method');
-    rows.forEach((pm) => {
-      if (pm.active === false || pm.is_active === false) return;
-      const opt = document.createElement('option');
-      opt.value = pm.name || pm.description || '';
-      opt.textContent = opt.value;
-      if (opt.value) select.appendChild(opt);
-    });
+    state.paymentMethods = rows
+      .filter((pm) => pm.active !== false && pm.is_active !== false)
+      .map((pm) => String(pm.name || pm.description || '').trim())
+      .filter(Boolean);
+    if (state.payments.length) renderPayments();
   } catch (error) {
     console.warn('[proposalsConsart] formas de pagamento:', error);
   }
 }
 
-function ensurePaymentOption(value) {
-  const select = $('#pf-payment-method');
-  if (value && ![...select.options].some((o) => o.value === value)) {
-    const opt = document.createElement('option');
-    opt.value = value;
-    opt.textContent = value;
-    select.appendChild(opt);
-  }
-  select.value = value || '';
+function paymentMethodOptions(value) {
+  const names = [...state.paymentMethods];
+  // Forma gravada que saiu do cadastro continua aparecendo
+  if (value && !names.includes(value)) names.push(value);
+  return ['<option value="">Selecione...</option>']
+    .concat(names.map((n) => `<option value="${esc(n)}"${n === value ? ' selected' : ''}>${esc(n)}</option>`))
+    .join('');
 }
 
 // ─────────────────────────────────────────────────────────────────────
@@ -310,8 +313,18 @@ function fillForm(p = {}) {
   $('#pf-title').value = p.title || '';
   $('#pf-date').value = p.issue_date || todayISO();
   $('#pf-valid-days').value = p.valid_days ?? 15;
-  ensurePaymentOption(p.payment_method || '');
-  $('#pf-payment-terms').value = p.payment_terms || '';
+  state.payments = (Array.isArray(p.payment_plans) && p.payment_plans.length
+    ? p.payment_plans
+    // Proposta antiga: forma + condição num campo só
+    : (p.payment_method || p.payment_terms ? [{ payment_method: p.payment_method, terms: p.payment_terms }] : [])
+  ).map((pp) => ({
+    label: pp.label || '',
+    amount: pp.amount === null || pp.amount === undefined || pp.amount === '' ? null : Number(pp.amount),
+    payment_method: pp.payment_method || '',
+    recurrence: RECURRENCE_LABELS[pp.recurrence] ? pp.recurrence : 'UNICO',
+    terms: pp.terms || '',
+  }));
+  if (!state.payments.length) state.payments.push(emptyPayment());
   $('#pf-delivery').value = p.delivery_time || '';
   $('#pf-freight').value = p.freight || '';
   $('#pf-scope').value = p.scope || '';
@@ -336,6 +349,7 @@ function fillForm(p = {}) {
 
   updateValidUntil();
   renderItems();
+  renderPayments();
   state.dirty = false;
 }
 
@@ -463,6 +477,83 @@ function addServiceItem() {
   });
 }
 
+// ── Formas de pagamento ───────────────────────────────────────────
+
+function emptyPayment() {
+  return { label: '', amount: null, payment_method: '', recurrence: 'UNICO', terms: '' };
+}
+
+function isEmptyPayment(pp) {
+  return !pp.label.trim() && !pp.amount && !pp.payment_method && !pp.terms.trim();
+}
+
+function renderPayments() {
+  const body = $('#pf-payments');
+  if (!state.payments.length) {
+    body.innerHTML = '<tr class="proposal-items__empty"><td colspan="7">Nenhuma forma de pagamento. Use o botão abaixo para adicionar.</td></tr>';
+  } else {
+    body.innerHTML = state.payments.map((pp, i) => `
+      <tr data-index="${i}">
+        <td>${i + 1}</td>
+        <td><input data-field="label" value="${esc(pp.label)}" maxlength="100" placeholder="Ex.: Plano, Implantação"></td>
+        <td><input data-field="amount" value="${pp.amount === null ? '' : money(pp.amount)}" inputmode="decimal" placeholder="0,00"></td>
+        <td><select data-field="payment_method">${paymentMethodOptions(pp.payment_method)}</select></td>
+        <td><select data-field="recurrence">${Object.entries(RECURRENCE_LABELS)
+          .map(([k, v]) => `<option value="${k}"${k === pp.recurrence ? ' selected' : ''}>${v}</option>`).join('')}</select></td>
+        <td><input data-field="terms" value="${esc(pp.terms)}" maxlength="255" placeholder="Ex.: Entrada + 2x (30/60 dias)"></td>
+        <td>${actionIconsHtml([{ action: 'delete', title: 'Remover forma de pagamento', attrs: { 'data-remove': i } }])}</td>
+      </tr>
+    `).join('');
+  }
+  renderPaymentTotals();
+}
+
+/** Soma por recorrência (ex.: "Todo mês: 1.250,00 · Pagamento único: 3.000,00"). */
+function renderPaymentTotals() {
+  const sums = {};
+  state.payments.forEach((pp) => {
+    if (pp.amount) sums[pp.recurrence] = round2((sums[pp.recurrence] || 0) + pp.amount);
+  });
+  $('#pf-payment-totals').innerHTML = Object.keys(RECURRENCE_LABELS)
+    .filter((k) => sums[k])
+    .map((k) => `<span>${RECURRENCE_LABELS[k]}: <strong>R$ ${money(sums[k])}</strong></span>`)
+    .join('');
+}
+
+function onPaymentInput(event) {
+  const el = event.target.closest('[data-field]');
+  if (!el) return;
+  const pp = state.payments[Number(el.closest('tr[data-index]').dataset.index)];
+  const field = el.dataset.field;
+  if (field === 'amount') pp.amount = el.value.trim() ? parseNumber(el.value) : null;
+  else pp[field] = el.value;
+  renderPaymentTotals();
+  state.dirty = true;
+}
+
+function onPaymentBlur(event) {
+  const el = event.target.closest('input[data-field="amount"]');
+  if (!el) return;
+  const pp = state.payments[Number(el.closest('tr[data-index]').dataset.index)];
+  el.value = pp.amount === null ? '' : money(pp.amount);
+}
+
+function onPaymentsClick(event) {
+  const btn = event.target.closest('[data-remove]');
+  if (!btn) return;
+  state.payments.splice(Number(btn.dataset.remove), 1);
+  renderPayments();
+  state.dirty = true;
+}
+
+function addPayment() {
+  state.payments.push(emptyPayment());
+  renderPayments();
+  state.dirty = true;
+  const inputs = document.querySelectorAll('#pf-payments input[data-field="label"]');
+  inputs[inputs.length - 1]?.focus();
+}
+
 // ── Salvar ────────────────────────────────────────────────────────
 
 function buildPayload() {
@@ -474,8 +565,7 @@ function buildPayload() {
     title: $('#pf-title').value,
     issue_date: $('#pf-date').value || null,
     valid_days: Number($('#pf-valid-days').value || 0),
-    payment_method: $('#pf-payment-method').value,
-    payment_terms: $('#pf-payment-terms').value,
+    payment_plans: state.payments.filter((pp) => !isEmptyPayment(pp)),
     delivery_time: $('#pf-delivery').value,
     freight: $('#pf-freight').value,
     scope: $('#pf-scope').value,
@@ -602,6 +692,13 @@ function bindEvents() {
   items.addEventListener('input', onItemInput);
   items.addEventListener('focusout', onItemBlur);
   items.addEventListener('click', onItemsClick);
+
+  const payments = $('#pf-payments');
+  payments.addEventListener('input', onPaymentInput);
+  payments.addEventListener('change', onPaymentInput);
+  payments.addEventListener('focusout', onPaymentBlur);
+  payments.addEventListener('click', onPaymentsClick);
+  $('#pf-add-payment').addEventListener('click', addPayment);
 
   $('#pf-add-item').addEventListener('click', () => addItem());
   $('#pf-add-service').addEventListener('click', addServiceItem);
