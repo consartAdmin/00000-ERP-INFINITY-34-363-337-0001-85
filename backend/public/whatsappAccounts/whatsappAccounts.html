@@ -1,0 +1,341 @@
+<!-- ╔══════════════════════════════════════════════════════════════════════╗
+     ║ whatsappAccounts.html — Painel de contas de WhatsApp Business por   ║
+     ║ CNPJ (empresas clientes da Consart ERP). Só admin.                  ║
+     ║ API: /api/whatsapp/accounts (docs/modules/whatsapp/README.md)       ║
+     ╚══════════════════════════════════════════════════════════════════════╝ -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
+  <title>CONTAS DE WHATSAPP | CONSART ERP</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: #f4f6fb; color: #1f2937; margin: 0; padding: 24px; }
+    .wrap { max-width: 1200px; margin: 0 auto; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    h1 { font-size: 20px; margin: 0; }
+    p.sub { color: #6b7280; margin: 4px 0 0; font-size: 14px; }
+    .card { background: #fff; border-radius: 14px; padding: 18px; box-shadow: 0 4px 18px rgba(0,0,0,.06); }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    input, select, textarea { padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; font-family: inherit; width: 100%; }
+    .toolbar input { flex: 1; min-width: 220px; width: auto; }
+    .toolbar select { width: auto; }
+    button { background: #25d366; color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #e5e7eb; color: #111827; }
+    button.blue { background: #1877f2; }
+    button.danger { background: #dc2626; }
+    button.small { padding: 5px 10px; font-size: 12px; }
+    button:disabled { opacity: .5; cursor: default; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #eef0f4; vertical-align: middle; }
+    th { color: #6b7280; font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    td.actions { white-space: nowrap; display: flex; gap: 6px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .b-ok { background: #d1fae5; color: #065f46; }
+    .b-warn { background: #fef3c7; color: #92400e; }
+    .b-off { background: #e5e7eb; color: #4b5563; }
+    .b-err { background: #fee2e2; color: #991b1b; }
+    .muted { color: #9ca3af; }
+    .empty { text-align: center; padding: 30px; color: #6b7280; }
+    #msg { margin: 10px 0; font-size: 14px; min-height: 20px; }
+    .ok { color: #047857; } .err { color: #b91c1c; }
+    dialog { border: 0; border-radius: 14px; padding: 0; width: min(720px, 96vw); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+    dialog form { padding: 22px; }
+    dialog h2 { margin: 0 0 14px; font-size: 18px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+    .grid .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 12px; color: #374151; margin-bottom: 4px; font-weight: 600; }
+    .hint { font-size: 11px; color: #6b7280; margin-top: 3px; }
+    .row { display: flex; gap: 8px; }
+    .row input { flex: 1; }
+    .foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+    .foot .right { display: flex; gap: 8px; }
+    #formMsg { font-size: 13px; margin-top: 10px; min-height: 18px; }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Contas de WhatsApp Business</h1>
+        <p class="sub">Liga o CNPJ de cada empresa ao seu número de WhatsApp. O ERP usa esses dados para enviar orçamentos e mensagens.</p>
+      </div>
+      <div class="row">
+        <a href="/public/whatsappConnect/whatsappConnect.html"><button class="blue" type="button">Conectar pelo Facebook</button></a>
+        <button id="btnNew" type="button">+ Nova conta</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="toolbar">
+        <input id="q" placeholder="Buscar por CNPJ, empresa ou número…" />
+        <select id="active">
+          <option value="">Todas</option>
+          <option value="true" selected>Ativas</option>
+          <option value="false">Inativas</option>
+        </select>
+      </div>
+      <div id="msg"></div>
+      <table>
+        <thead>
+          <tr>
+            <th>Empresa</th><th>CNPJ</th><th>Número</th><th>Phone Number ID</th>
+            <th>Token</th><th>Situação</th><th>Último teste</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="rows"><tr><td colspan="8" class="empty">Carregando…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <dialog id="dlg">
+    <form id="form" method="dialog">
+      <h2 id="dlgTitle">Nova conta</h2>
+      <div class="grid">
+        <div>
+          <label for="f_cnpj">CNPJ *</label>
+          <div class="row">
+            <input id="f_cnpj" required placeholder="00.000.000/0000-00" inputmode="numeric" />
+            <button class="secondary small" type="button" id="btnLookup" title="Buscar no cadastro de clientes Consart">Buscar</button>
+          </div>
+          <div class="hint">"Buscar" preenche o nome pelo cadastro de clientes Consart.</div>
+        </div>
+        <div>
+          <label for="f_company_name">Empresa *</label>
+          <input id="f_company_name" required maxlength="200" />
+        </div>
+        <div>
+          <label for="f_display_phone">Número do WhatsApp</label>
+          <input id="f_display_phone" placeholder="+55 31 3566-0070" maxlength="30" />
+        </div>
+        <div>
+          <label for="f_phone_number_id">Phone Number ID</label>
+          <input id="f_phone_number_id" inputmode="numeric" placeholder="só números" />
+        </div>
+        <div>
+          <label for="f_waba_id">WABA ID (conta do WhatsApp Business)</label>
+          <input id="f_waba_id" inputmode="numeric" />
+        </div>
+        <div>
+          <label for="f_business_id">Business ID (portfólio da Meta)</label>
+          <input id="f_business_id" inputmode="numeric" />
+        </div>
+        <div class="full">
+          <label for="f_access_token">Token de acesso</label>
+          <input id="f_access_token" type="password" autocomplete="new-password" placeholder="cole o token permanente" />
+          <div class="hint" id="tokenHint">O token fica guardado no servidor e nunca aparece inteiro na tela.</div>
+        </div>
+        <div>
+          <label for="f_template_name">Modelo de orçamento</label>
+          <input id="f_template_name" placeholder="orcamento_enviado" maxlength="100" />
+        </div>
+        <div>
+          <label for="f_template_language">Idioma do modelo</label>
+          <input id="f_template_language" placeholder="pt_BR" maxlength="10" />
+        </div>
+        <div class="full">
+          <label for="f_notes">Observações</label>
+          <textarea id="f_notes" rows="2" maxlength="2000"></textarea>
+        </div>
+        <div class="full">
+          <label><input type="checkbox" id="f_is_active" style="width:auto" checked /> Conta ativa</label>
+        </div>
+      </div>
+      <div id="formMsg"></div>
+      <div class="foot">
+        <div><button class="danger" type="button" id="btnDelete" hidden>Excluir</button></div>
+        <div class="right">
+          <button class="secondary" type="button" id="btnCancel">Cancelar</button>
+          <button type="submit" id="btnSave">Salvar</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module">
+    import { getAuthToken } from '/public/includes/js/apiFetch.js';
+
+    const $ = (id) => document.getElementById(id);
+    const state = { items: [], editing: null };
+    const FIELDS = ['cnpj', 'company_name', 'display_phone', 'phone_number_id', 'waba_id', 'business_id',
+      'access_token', 'template_name', 'template_language', 'notes'];
+
+    async function api(path, options = {}) {
+      const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+      const token = getAuthToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(path, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) throw new Error(data.error || data.message || `HTTP ${res.status}`);
+      return data;
+    }
+
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmtDate = (v) => v ? new Date(v).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+
+    function setMsg(el, text, cls = '') { el.className = cls; el.textContent = text || ''; }
+
+    function maskCnpj(v) {
+      const d = String(v || '').replace(/\D/g, '').slice(0, 14);
+      if (d.length <= 11) return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+      return d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+        .replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2');
+    }
+
+    function statusBadge(a) {
+      if (!a.is_active) return '<span class="badge b-off">Inativa</span>';
+      if (a.ready) return '<span class="badge b-ok">Pronta</span>';
+      return '<span class="badge b-warn">Incompleta</span>';
+    }
+
+    function checkCell(a) {
+      if (!a.last_check_at) return '<span class="muted">—</span>';
+      const cls = a.last_check_ok ? 'b-ok' : 'b-err';
+      return `<span class="badge ${cls}" title="${esc(a.last_check_message)}">${a.last_check_ok ? 'OK' : 'Erro'}</span> <span class="muted">${fmtDate(a.last_check_at)}</span>`;
+    }
+
+    function render() {
+      const tbody = $('rows');
+      if (!state.items.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty">Nenhuma conta encontrada.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = state.items.map((a) => `
+        <tr>
+          <td><b>${esc(a.company_name)}</b></td>
+          <td>${esc(a.cnpj_formatted)}</td>
+          <td>${esc(a.display_phone) || '<span class="muted">—</span>'}</td>
+          <td>${esc(a.phone_number_id) || '<span class="muted">—</span>'}</td>
+          <td>${a.has_token ? esc(a.token_masked) : '<span class="muted">sem token</span>'}</td>
+          <td>${statusBadge(a)}</td>
+          <td>${checkCell(a)}</td>
+          <td class="actions">
+            <button class="secondary small" data-edit="${a.id}">Editar</button>
+            <button class="blue small" data-test="${a.id}" ${a.ready ? '' : 'disabled'}>Testar</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    let searchTimer = null;
+    async function load() {
+      const params = new URLSearchParams();
+      if ($('q').value.trim()) params.set('q', $('q').value.trim());
+      if ($('active').value) params.set('active', $('active').value);
+      try {
+        const data = await api(`/api/whatsapp/accounts?${params}`);
+        state.items = data.items || [];
+        setMsg($('msg'), `${data.total} conta(s).`, 'muted');
+        render();
+      } catch (e) {
+        $('rows').innerHTML = '';
+        setMsg($('msg'), `Não foi possível carregar (precisa estar logado como admin): ${e.message}`, 'err');
+      }
+    }
+
+    function openForm(account = null) {
+      state.editing = account;
+      $('dlgTitle').textContent = account ? `Editar: ${account.company_name}` : 'Nova conta';
+      for (const f of FIELDS) $(`f_${f}`).value = account?.[f] ?? '';
+      $('f_cnpj').value = account ? account.cnpj_formatted : '';
+      $('f_access_token').value = '';
+      $('f_is_active').checked = account ? account.is_active : true;
+      $('tokenHint').textContent = account?.has_token
+        ? `Token atual: ${account.token_masked}. Deixe vazio para manter.`
+        : 'O token fica guardado no servidor e nunca aparece inteiro na tela.';
+      $('btnDelete').hidden = !account;
+      setMsg($('formMsg'), '');
+      $('dlg').showModal();
+    }
+
+    $('f_cnpj').addEventListener('input', (e) => { e.target.value = maskCnpj(e.target.value); });
+
+    $('btnLookup').addEventListener('click', async () => {
+      const cnpj = $('f_cnpj').value.replace(/\D/g, '');
+      if (!cnpj) return setMsg($('formMsg'), 'Digite o CNPJ.', 'err');
+      try {
+        const { customer } = await api(`/api/whatsapp/accounts/customer-lookup?cnpj=${cnpj}`);
+        if (!$('f_company_name').value) $('f_company_name').value = customer.trade_name || customer.legal_name || '';
+        if (!$('f_display_phone').value) $('f_display_phone').value = customer.mobile_number || customer.phone_number || '';
+        state.customerId = customer.customer_id;
+        setMsg($('formMsg'), `Cliente encontrado: ${customer.legal_name || customer.trade_name}`, 'ok');
+      } catch (e) {
+        setMsg($('formMsg'), e.message, 'err');
+      }
+    });
+
+    $('form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const body = {};
+      for (const f of FIELDS) body[f] = $(`f_${f}`).value.trim();
+      body.is_active = $('f_is_active').checked;
+      if (state.customerId) body.customer_id = state.customerId;
+      $('btnSave').disabled = true;
+      try {
+        if (state.editing) {
+          await api(`/api/whatsapp/accounts/${state.editing.id}`, { method: 'PUT', body: JSON.stringify(body) });
+        } else {
+          await api('/api/whatsapp/accounts', { method: 'POST', body: JSON.stringify(body) });
+        }
+        $('dlg').close();
+        state.customerId = null;
+        await load();
+        setMsg($('msg'), 'Conta salva.', 'ok');
+      } catch (e) {
+        setMsg($('formMsg'), e.message, 'err');
+      } finally {
+        $('btnSave').disabled = false;
+      }
+    });
+
+    $('btnCancel').addEventListener('click', () => { state.customerId = null; $('dlg').close(); });
+
+    $('btnDelete').addEventListener('click', async () => {
+      const a = state.editing;
+      if (!a) return;
+      // Confirmação dentro do próprio formulário (sem window.confirm)
+      if ($('btnDelete').dataset.armed !== '1') {
+        $('btnDelete').dataset.armed = '1';
+        $('btnDelete').textContent = 'Clique de novo para excluir';
+        setTimeout(() => { $('btnDelete').dataset.armed = ''; $('btnDelete').textContent = 'Excluir'; }, 4000);
+        return;
+      }
+      try {
+        await api(`/api/whatsapp/accounts/${a.id}`, { method: 'DELETE' });
+        $('dlg').close();
+        await load();
+        setMsg($('msg'), `Conta de ${a.company_name} excluída.`, 'ok');
+      } catch (e) {
+        setMsg($('formMsg'), e.message, 'err');
+      }
+    });
+
+    $('rows').addEventListener('click', async (ev) => {
+      const editId = ev.target.dataset.edit;
+      const testId = ev.target.dataset.test;
+      if (editId) openForm(state.items.find((a) => String(a.id) === editId));
+      if (testId) {
+        ev.target.disabled = true;
+        setMsg($('msg'), 'Testando com a Meta…');
+        let text; let cls;
+        try {
+          const out = await api(`/api/whatsapp/accounts/${testId}/test`, { method: 'POST' });
+          [text, cls] = [out.message, 'ok'];
+        } catch (e) {
+          [text, cls] = [`Teste falhou: ${e.message}`, 'err'];
+        }
+        await load();
+        setMsg($('msg'), text, cls);
+      }
+    });
+
+    $('btnNew').addEventListener('click', () => openForm());
+    $('q').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 300); });
+    $('active').addEventListener('change', load);
+
+    load();
+  </script>
+</body>
+</html>

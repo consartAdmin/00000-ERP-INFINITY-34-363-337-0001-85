@@ -12,6 +12,9 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import { getWhatsAppConfig, parseGraphResponse } from '../services/whatsapp/whatsappCloudClient.js';
+import accountsRepo from '../repositories/whatsappAccounts/whatsappAccounts.repository.js';
+import { cnpjDigits, isValidCnpjOrCpf } from '../repositories/whatsappAccounts/whatsappAccounts.helpers.js';
+import { clearWhatsAppAccountCache } from '../services/whatsapp/whatsappAccountResolver.js';
 
 const DEFAULT_APP_ID = '2318948002261274'; // consart-talk-integration (não é segredo)
 const DEFAULT_ES_CONFIG_ID = '1107009159027905'; // config "ERP Coexistencia" (não é segredo)
@@ -53,10 +56,16 @@ export async function completeOnboarding(req, res) {
     return res.status(400).json({ ok: false, error: 'waba_id e phone_number_id são obrigatórios (só dígitos).' });
   }
 
+  const cnpj = cnpjDigits(req.body?.cnpj);
+  if (cnpj && !isValidCnpjOrCpf(cnpj)) {
+    return res.status(400).json({ ok: false, error: 'CNPJ inválido.' });
+  }
+
   const { appId, appSecret } = onboardingEnv();
   const { apiVersion, token: systemToken } = getWhatsAppConfig();
   const steps = [];
   let token = systemToken;
+  let businessToken = null;
 
   if (code && appSecret) {
     const exchange = await step('troca do code', async () => {
@@ -67,6 +76,7 @@ export async function completeOnboarding(req, res) {
       const data = await parseGraphResponse(await fetch(url));
       if (!data.access_token) throw new Error('Resposta sem access_token.');
       token = data.access_token;
+      businessToken = data.access_token;
       return 'token de negócio obtido';
     });
     steps.push(exchange);
@@ -92,8 +102,27 @@ export async function completeOnboarding(req, res) {
     messaging_product: 'whatsapp', sync_type: 'history',
   })));
 
+  // Salva no painel de contas (por CNPJ). O token só vai se veio da troca do code.
+  if (cnpj) {
+    steps.push(await step('salvar no painel de contas', async () => {
+      const current = await accountsRepo.findByCnpj(cnpj);
+      const data = {
+        cnpj,
+        company_name: String(req.body?.company_name || current?.company_name || cnpj).trim().slice(0, 200),
+        waba_id: String(wabaId),
+        phone_number_id: String(phoneNumberId),
+        ...(businessId && isId(businessId) ? { business_id: String(businessId) } : {}),
+        ...(businessToken ? { access_token: businessToken } : {}),
+        is_active: true,
+      };
+      const row = await accountsRepo.upsertByCnpj(data, req.user?.id ?? null);
+      clearWhatsAppAccountCache();
+      return `conta #${row.id} ${businessToken ? 'com' : 'sem'} token`;
+    }));
+  }
+
   console.log('[whatsapp-onboarding]', JSON.stringify({
-    user_id: req.user?.id ?? null, waba_id: wabaId, phone_number_id: phoneNumberId,
+    user_id: req.user?.id ?? null, cnpj: cnpj || null, waba_id: wabaId, phone_number_id: phoneNumberId,
     business_id: businessId || null, steps: steps.map(s => ({ step: s.step, ok: s.ok, error: s.error })),
   }));
 
