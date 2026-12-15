@@ -110,7 +110,8 @@
   text-align: center;
 }
 
-.proposal-items__table td input {
+.proposal-items__table td input,
+.proposal-items__table td select {
   width: 100%;
   height: 28px;
   padding: 3px 7px;
@@ -131,6 +132,12 @@
 .pi-col-disc  { width: 80px; }
 .pi-col-total { width: 110px; }
 .pi-col-del   { width: 40px; }
+
+/* Formas de pagamento (Condições comerciais) */
+.pp-col-method     { width: 190px; }
+.pp-col-recurrence { width: 150px; }
+.pp-col-terms      { width: 26%; }
+.proposal-items__bar + .modal-form-grid { margin-top: 10px; }
 
 .proposal-items__empty td {
   padding: 16px;

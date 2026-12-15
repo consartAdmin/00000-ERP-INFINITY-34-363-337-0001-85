@@ -98,6 +98,33 @@ function prepareItems(rawItems) {
   return { items, subtotal, discount_total: round2(subtotal - total), total };
 }
 
+export const RECURRENCES = Object.freeze(['UNICO', 'MENSAL', 'ANUAL']);
+
+/**
+ * Formas de pagamento da proposta (várias linhas). Sem a lista, monta uma linha
+ * com os campos antigos payment_method/payment_terms (compatível com o front antigo).
+ */
+function preparePaymentPlans(body = {}) {
+  const raw = Array.isArray(body.payment_plans) && body.payment_plans.length
+    ? body.payment_plans
+    : [{ payment_method: body.payment_method, terms: body.payment_terms }];
+
+  return raw
+    .map((p) => {
+      const recurrence = String(p?.recurrence || 'UNICO').trim().toUpperCase();
+      const amount = p?.amount === null || p?.amount === undefined || p?.amount === '' ? null : round2(num(p.amount, 0));
+      return {
+        label: text(p?.label, 100),
+        amount,
+        payment_method: text(p?.payment_method, 100),
+        recurrence: RECURRENCES.includes(recurrence) ? recurrence : 'UNICO',
+        terms: text(p?.terms, 255),
+      };
+    })
+    .filter((p) => p.label || p.amount || p.payment_method || p.terms)
+    .slice(0, 20);
+}
+
 function prepareHeader(body = {}) {
   const title = text(body.title, 200);
   if (!title) throw validationError('Informe o título da proposta.');
@@ -109,6 +136,8 @@ function prepareHeader(body = {}) {
   if (!STATUSES.includes(status)) throw validationError('Status inválido.');
 
   const validDays = Math.max(0, Math.trunc(num(body.valid_days, 15)));
+  const paymentPlans = preparePaymentPlans(body);
+  const first = paymentPlans[0] || {};
 
   return {
     issue_date: isoDate(body.issue_date),
@@ -118,8 +147,9 @@ function prepareHeader(body = {}) {
     customer_id: customerId,
     contact_name: text(body.contact_name, 200),
     seller_id: positiveId(body.seller_id),
-    payment_method: text(body.payment_method, 100),
-    payment_terms: text(body.payment_terms, 255),
+    payment_plans: paymentPlans,
+    payment_method: first.payment_method || null,
+    payment_terms: first.terms || null,
     delivery_time: text(body.delivery_time, 100),
     freight: text(body.freight, 60),
     scope: text(body.scope),
@@ -316,11 +346,11 @@ export async function create(body = {}, user = {}) {
          (number_year, number_seq, issue_date, valid_days, valid_until, status, title,
           customer_id, customer_name, customer_tax_id, contact_name, seller_id, seller_name,
           payment_method, payment_terms, delivery_time, freight, scope, notes,
-          subtotal, discount_total, total, created_by, created_by_name)
+          subtotal, discount_total, total, created_by, created_by_name, payment_plans)
        VALUES ($1, $2, $3::date, $4, $3::date + $4::int, $5, $6,
                $7, $8, $9, $10, $11, $12,
                $13, $14, $15, $16, $17, $18,
-               $19, $20, $21, $22, $23)
+               $19, $20, $21, $22, $23, $24::jsonb)
        RETURNING id`,
       [year, next, issueDate, header.valid_days, header.status, header.title,
         header.customer_id, names.customer_name, names.customer_tax_id, header.contact_name,
@@ -328,7 +358,7 @@ export async function create(body = {}, user = {}) {
         header.payment_method, header.payment_terms, header.delivery_time, header.freight,
         header.scope, header.notes,
         totals.subtotal, totals.discount_total, totals.total,
-        positiveId(user.user_id), text(user.name, 150)]
+        positiveId(user.user_id), text(user.name, 150), JSON.stringify(header.payment_plans)]
     );
 
     await insertItems(client, row.id, totals.items);
@@ -370,6 +400,7 @@ export async function update(id, body = {}) {
           subtotal        = $18,
           discount_total  = $19,
           total           = $20,
+          payment_plans   = $21::jsonb,
           updated_at      = NOW()
         WHERE id = $1`,
       [proposalId, header.issue_date, header.valid_days, header.status, header.title,
@@ -377,7 +408,7 @@ export async function update(id, body = {}) {
         header.seller_id, names.seller_name,
         header.payment_method, header.payment_terms, header.delivery_time, header.freight,
         header.scope, header.notes,
-        totals.subtotal, totals.discount_total, totals.total]
+        totals.subtotal, totals.discount_total, totals.total, JSON.stringify(header.payment_plans)]
     );
     if (!rowCount) return false;
 

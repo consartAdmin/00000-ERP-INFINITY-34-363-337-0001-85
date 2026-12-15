@@ -318,8 +318,23 @@ export async function generateProposalConsartPdf(proposal) {
   doc.y = ty + 10;
 
   // ── Condições e observações ─────────────────────────────────────
+  // Várias formas de pagamento (payment_plans); proposta antiga: campo único
+  const RECURRENCE_LABELS = { UNICO: 'Pagamento único', MENSAL: 'Todo mês', ANUAL: 'Todo ano' };
+  const plans = Array.isArray(proposal.payment_plans) ? proposal.payment_plans : [];
+  const paymentLines = plans.length
+    ? [
+      { text: plans.length > 1 ? 'Pagamento:' : '', bold: true },
+      ...plans.map((p) => {
+        const value = p.amount !== null && p.amount !== undefined && p.amount !== '' ? `R$ ${money(p.amount)}` : '';
+        const head = join([clean(p.label), value], ': ');
+        const body = join([join([p.payment_method, `(${RECURRENCE_LABELS[p.recurrence] || RECURRENCE_LABELS.UNICO})`], ' '), p.terms], ' - ');
+        return { text: `${plans.length > 1 ? '• ' : 'Pagamento: '}${join([head, body], ' - ')}` };
+      }),
+    ]
+    : [{ text: join([proposal.payment_method, proposal.payment_terms], ' - ') ? `Pagamento: ${join([proposal.payment_method, proposal.payment_terms], ' - ')}` : '' }];
+
   fullBox('Condições comerciais', [
-    { text: join([proposal.payment_method, proposal.payment_terms], ' - ') ? `Pagamento: ${join([proposal.payment_method, proposal.payment_terms], ' - ')}` : '' },
+    ...paymentLines,
     {
       text: join([
         proposal.delivery_time ? `Prazo de entrega/execução: ${proposal.delivery_time}` : '',

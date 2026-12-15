@@ -15,7 +15,7 @@
   <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
 
   <link rel="stylesheet" href="/public/includes/css/style.css" />
-  <link rel="stylesheet" href="/public/proposalsConsart/proposalsConsart.css?v=1" />
+  <link rel="stylesheet" href="/public/proposalsConsart/proposalsConsart.css?v=2" />
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr">
@@ -206,17 +206,29 @@
             </div>
 
             <h3 class="proposal-section-title">Condições comerciais</h3>
-            <div class="modal-form-grid modal-form-grid--5">
-              <div class="fields fields-w-full fields-h-6">
-                <label for="pf-payment-method">Forma de pagamento</label>
-                <select id="pf-payment-method">
-                  <option value="">Selecione...</option>
-                </select>
-              </div>
-              <div class="fields fields-w-full fields-h-6 modal-field--span-2">
-                <label for="pf-payment-terms">Condição</label>
-                <input type="text" id="pf-payment-terms" maxlength="255" placeholder="Ex.: Entrada + 2x (30/60 dias)">
-              </div>
+            <div class="proposal-items">
+              <table class="proposal-items__table">
+                <thead>
+                  <tr>
+                    <th class="pi-col-n">#</th>
+                    <th class="pi-col-desc">Descrição (ex.: Plano, Implantação)</th>
+                    <th class="pi-col-price">Valor (R$)</th>
+                    <th class="pp-col-method">Forma de pagamento</th>
+                    <th class="pp-col-recurrence">Recorrência</th>
+                    <th class="pp-col-terms">Condição</th>
+                    <th class="pi-col-del"></th>
+                  </tr>
+                </thead>
+                <tbody id="pf-payments"></tbody>
+              </table>
+            </div>
+
+            <div class="proposal-items__bar">
+              <button type="button" id="pf-add-payment" class="btn btn-new btn-sm">➕ Forma de pagamento</button>
+              <div class="proposal-totals" id="pf-payment-totals"></div>
+            </div>
+
+            <div class="modal-form-grid modal-form-grid--2">
               <div class="fields fields-w-full fields-h-6">
                 <label for="pf-delivery">Prazo de entrega/execução</label>
                 <input type="text" id="pf-delivery" maxlength="100" placeholder="Ex.: 30 dias">
@@ -261,7 +273,7 @@
   <script>window.ERP_COMPANY = 'CONSART';</script>
   <script src="/public/includes/js/erpCompany.js"></script>
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/proposalsConsart/proposalsConsart.js?v=2"></script>
+  <script type="module" src="/public/proposalsConsart/proposalsConsart.js?v=3"></script>
 </body>
 
 </html>
