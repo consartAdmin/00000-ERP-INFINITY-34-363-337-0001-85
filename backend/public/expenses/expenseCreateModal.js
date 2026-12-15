@@ -15,6 +15,7 @@ import { openSuppliersModalSearch } from '/public/modalsSearch/suppliersModalSea
 import { Modal } from '/public/includes/js/modal.js';
 import { createCashCategoryPair } from '/public/includes/js/cashCategorySelects.js';
 import { createExpensesAttachments } from './expensesAttachments.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 const MODAL_ID = 'expenseModal';
 
@@ -239,12 +240,12 @@ export function createExpenseCreateModal({
       try {
         payload = readFormPayload();
       } catch {
-        return alert('Dados extras: JSON inválido.');
+        return uiAlert('Dados extras: JSON inválido.');
       }
 
-      if (!payload.name) return alert('Informe o nome.');
-      if (!payload.value) return alert('Informe valor válido.');
-      if (!payload.due_date) return alert('Informe vencimento.');
+      if (!payload.name) return uiAlert('Informe o nome.');
+      if (!payload.value) return uiAlert('Informe valor válido.');
+      if (!payload.due_date) return uiAlert('Informe vencimento.');
 
       el.btnSave.disabled = true;
 
@@ -259,9 +260,9 @@ export function createExpenseCreateModal({
         const sent = await attachments.uploadPending(savedId);
         close();
         await onAfterSave();
-        if (sent.failed.length) alert(`Despesa salva, mas não foi possível enviar: ${sent.failed.join(', ')}.`);
+        if (sent.failed.length) uiAlert(`Despesa salva, mas não foi possível enviar: ${sent.failed.join(', ')}.`);
       } catch (err) {
-        alert(err.message);
+        uiAlert(err.message);
       } finally {
         el.btnSave.disabled = false;
       }
@@ -269,7 +270,7 @@ export function createExpenseCreateModal({
 
     el.btnDelete?.addEventListener('click', async () => {
       if (!el.id.value) return;
-      if (!confirm('Confirma excluir?')) return;
+      if (!await uiConfirm('Confirma excluir?')) return;
 
       const deletedId = Number(el.id.value);
       await onDelete(deletedId);

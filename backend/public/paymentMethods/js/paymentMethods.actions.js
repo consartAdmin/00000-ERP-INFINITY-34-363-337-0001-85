@@ -25,6 +25,7 @@ import {
 } from './paymentMethods.state.js';
 import { $, escapeHtml, normalizeListResponse, normalizePaymentMethod } from './paymentMethods.utils.js';
 import { validatePaymentMethod } from './paymentMethods.validation.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 export async function loadPaymentMethods() {
   renderTableMessage('Carregando...');
@@ -45,39 +46,39 @@ export function createPaymentMethod() {
 }
 
 export async function editPaymentMethod(id) {
-  if (!id) return alert('ID inválido para edição.');
+  if (!id) return uiAlert('ID inválido para edição.');
 
   try {
     const json = await getPaymentMethod(id);
     openPaymentMethodsModal(normalizePaymentMethod(json?.data || json));
   } catch (error) {
     console.error('[paymentMethods][edit]', error);
-    alert(`Falha ao carregar: ${error.message}`);
+    uiAlert(`Falha ao carregar: ${error.message}`);
   }
 }
 
 export async function removePaymentMethod(id) {
-  if (!id) return alert('ID inválido para exclusão.');
-  if (!confirm('Excluir esta forma de pagamento?')) return;
+  if (!id) return uiAlert('ID inválido para exclusão.');
+  if (!await uiConfirm('Excluir esta forma de pagamento?')) return;
 
   try {
     await deletePaymentMethod(id);
     await loadPaymentMethods();
   } catch (error) {
     console.error('[paymentMethods][delete]', error);
-    alert(`Falha ao excluir: ${error.message}`);
+    uiAlert(`Falha ao excluir: ${error.message}`);
   }
 }
 
 export async function togglePaymentMethod(id, currentActive) {
-  if (!id) return alert('ID inválido.');
+  if (!id) return uiAlert('ID inválido.');
 
   try {
     await setPaymentMethodActive(id, !currentActive);
     await loadPaymentMethods();
   } catch (error) {
     console.error('[paymentMethods][toggle]', error);
-    alert(`Falha ao alterar status: ${error.message}`);
+    uiAlert(`Falha ao alterar status: ${error.message}`);
   }
 }
 
@@ -89,7 +90,7 @@ export async function submitPaymentMethod(event) {
 
   const validation = validatePaymentMethod(formData.payload);
   if (!validation.valid) {
-    alert(validation.errors.join('\n'));
+    uiAlert(validation.errors.join('\n'));
     return;
   }
 
@@ -102,7 +103,7 @@ export async function submitPaymentMethod(event) {
     }));
   } catch (error) {
     console.error('[paymentMethods][save]', error);
-    alert(`Falha ao salvar: ${error.message}`);
+    uiAlert(`Falha ao salvar: ${error.message}`);
   }
 }
 

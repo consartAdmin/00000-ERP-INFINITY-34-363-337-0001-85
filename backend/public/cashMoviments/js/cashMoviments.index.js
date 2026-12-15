@@ -31,6 +31,7 @@ import {
 import {
   loadBankAccountSelects,
 } from './cashMoviments.bankAccounts.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', init, { once: true });
@@ -63,7 +64,7 @@ function setupFornecedorModal(dom) {
       await aplicarPadroesCliente(dom, fornecedor, 'create');
     } catch (err) {
       console.error('[caixa.index] erro ao selecionar fornecedor:', err);
-      alert('Não foi possível abrir a busca de fornecedores.');
+      uiAlert('Não foi possível abrir a busca de fornecedores.');
     }
   }
 
@@ -96,7 +97,7 @@ function setupFornecedorModalEdicao(dom) {
       await aplicarPadroesCliente(dom, fornecedor, 'edit');
     } catch (err) {
       console.error('[caixa.index] erro ao selecionar fornecedor na edição:', err);
-      alert('Não foi possível abrir a busca de fornecedores.');
+      uiAlert('Não foi possível abrir a busca de fornecedores.');
     }
   }
 
@@ -132,7 +133,7 @@ function setupChartAccountsModal() {
       inputLabel.value = `${conta.code ?? ''} - ${conta.description ?? ''}`;
     } catch (err) {
       console.error('[caixa.index] erro ao selecionar conta contábil:', err);
-      alert('Não foi possível abrir a busca de contas contábeis.');
+      uiAlert('Não foi possível abrir a busca de contas contábeis.');
     }
   }
 
@@ -168,7 +169,7 @@ function setupChartAccountsModalEdicao() {
       inputLabel.value = `${conta.code ?? ''} - ${conta.description ?? ''}`;
     } catch (err) {
       console.error('[caixa.index] erro ao selecionar conta contábil na edição:', err);
-      alert('Não foi possível abrir a busca de contas contábeis.');
+      uiAlert('Não foi possível abrir a busca de contas contábeis.');
     }
   }
 
@@ -236,7 +237,7 @@ async function init() {
       err
     );
 
-    window.alert('Erro ao iniciar o módulo Caixa.');
+    uiAlert('Erro ao iniciar o módulo Caixa.');
   } finally {
     state.initializing = false;
   }

@@ -144,7 +144,7 @@ async function carregarCobrancas() {
 
   } catch (err) {
     console.error('❌ ERRO AO CARREGAR COBRANÇAS:', err);
-    alert(`Erro ao carregar cobranças: ${err.message}`);
+    uiAlert(`Erro ao carregar cobranças: ${err.message}`);
   }
 }
 
@@ -159,7 +159,7 @@ async function criarCobranca() {
   const formaPagamento = getInputValue('formaPagamento');
 
   if (!clienteId || !descricao || !valor || !vencimento) {
-    return alert('⚠️ Preencha todos os campos obrigatórios.');
+    return uiAlert('⚠️ Preencha todos os campos obrigatórios.');
   }
 
   const dados = {
@@ -186,15 +186,15 @@ async function criarCobranca() {
     const retorno = await res.json();
 
     if (res.ok) {
-      alert('✅ Cobrança criada com sucesso!');
+      uiAlert('✅ Cobrança criada com sucesso!');
       carregarCobrancas();
     } else {
       console.error('❌ Erro na API:', retorno);
-      alert('❌ Erro ao criar cobrança: ' + (retorno.message || retorno.erro || 'Erro desconhecido'));
+      uiAlert('❌ Erro ao criar cobrança: ' + (retorno.message || retorno.erro || 'Erro desconhecido'));
     }
   } catch (err) {
     console.error('❌ ERRO AO CRIAR COBRANÇA:', err);
-    alert('Erro ao criar cobrança.');
+    uiAlert('Erro ao criar cobrança.');
   }
 }
 
@@ -202,19 +202,19 @@ async function criarCobranca() {
 // ❌ Cancelar Cobrança
 /////////////////////////////////////////////////////////////////////////////////////
 async function cancelarCobranca(id) {
-  if (!confirm('Deseja cancelar esta cobrança?')) return;
+  if (!await uiConfirm('Deseja cancelar esta cobrança?')) return;
 
   try {
     const res = await fetch(`${API_BASE}/cobrancas/${id}/cancelar`, { method: 'POST' });
     if (res.ok) {
-      alert('✅ Cobrança cancelada.');
+      uiAlert('✅ Cobrança cancelada.');
       carregarCobrancas();
     } else {
-      alert(`❌ Erro ao cancelar cobrança. Código HTTP: ${res.status}`);
+      uiAlert(`❌ Erro ao cancelar cobrança. Código HTTP: ${res.status}`);
     }
   } catch (err) {
     console.error('❌ ERRO AO CANCELAR:', err);
-    alert('Erro ao cancelar cobrança.');
+    uiAlert('Erro ao cancelar cobrança.');
   }
 }
 
@@ -238,7 +238,7 @@ async function carregarPagamentosConfirmados() {
     if (elQCob)    elQCob.textContent    = `${dados.qtdCobrancas || '-'} cobrança${dados.qtdCobrancas == 1 ? '' : 's'}`;
   } catch (err) {
     console.error('❌ ERRO AO CARREGAR CONFIRMADOS:', err);
-    alert(err.message);
+    uiAlert(err.message);
   }
 }
 
@@ -256,7 +256,7 @@ async function carregarSaldoConta() {
 
   } catch (err) {
     console.error('❌ ERRO AO CARREGAR SALDO:', err);
-    alert('Erro ao carregar saldo da conta.');
+    uiAlert('Erro ao carregar saldo da conta.');
   }
 }
 
@@ -264,7 +264,7 @@ async function carregarSaldoConta() {
 // 🔗 Abrir Link
 /////////////////////////////////////////////////////////////////////////////////////
 function abrirLink(url) {
-  if (!url || url === '#') return alert('⚠️ Link não disponível.');
+  if (!url || url === '#') return uiAlert('⚠️ Link não disponível.');
   window.open(url, '_blank');
 }
 

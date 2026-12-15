@@ -9,6 +9,7 @@
 // ╚═══════════════════════════════════════════════════════════════════════╝
 
 import { actionIconSvg } from '/public/includes/js/actionIcons.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 const MIN_SLOTS = 3;
 const PDFJS_URL = '/public/vendor/pdfjs/pdf.mjs';
@@ -180,7 +181,7 @@ function init() {
 
     const files = [...(event.dataTransfer?.files || [])].filter((f) => ALLOWED.test(f.name));
     if (!files.length) {
-      window.alert('Formato não permitido. Use PDF, XML, PNG, JPG, JPEG ou WEBP.');
+      uiAlert('Formato não permitido. Use PDF, XML, PNG, JPG, JPEG ou WEBP.');
       return;
     }
 

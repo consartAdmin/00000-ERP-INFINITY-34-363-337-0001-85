@@ -12,6 +12,7 @@ import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 import { createExpensesSelection } from './expensesSelection.js';
 import { fillCategoryNameSelect } from '/public/includes/js/cashCategorySelects.js';
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
 
 /* ──────────────────────────────────────────────────────────────
    API BASE (compatível com seu padrão)
@@ -351,7 +352,7 @@ async function onPdfClick() {
       printFallback();
     } else {
       console.error(err);
-      alert(err.message || String(err));
+      uiAlert(err.message || String(err));
     }
   } finally {
     setBtnBusy(el.btnPdf, false);
@@ -385,7 +386,7 @@ async function onExcelClick() {
     URL.revokeObjectURL(objUrl);
   } catch (err) {
     console.error(err);
-    alert(err.message || String(err));
+    uiAlert(err.message || String(err));
   } finally {
     setBtnBusy(el.btnExcel, false);
   }
@@ -397,15 +398,15 @@ async function onExcelClick() {
 async function onEdit(id) {
   try {
     const row = await loadOne(id);
-    if (!row) return alert('Registro não encontrado.');
+    if (!row) return uiAlert('Registro não encontrado.');
     expenseModal.openEdit(row, { titleId: id });
   } catch (err) {
-    alert(err.message || String(err));
+    uiAlert(err.message || String(err));
   }
 }
 
 async function onDeleteQuick(id) {
-  const ok = confirm('Confirma excluir esta despesa?');
+  const ok = await uiConfirm('Confirma excluir esta despesa?');
   if (!ok) return;
 
   try {
@@ -413,7 +414,7 @@ async function onDeleteQuick(id) {
     selection.forget([id]);
     await load();
   } catch (err) {
-    alert(err.message || String(err));
+    uiAlert(err.message || String(err));
   }
 }
 

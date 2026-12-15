@@ -1,3 +1,4 @@
+import { uiConfirm } from '/public/includes/js/centerDialogs.js';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ cashDocumentTypesModal.js — Cadastro de Tipos de Documento do Caixa║
 // ║ CONSART ERP | Frontend ESM                                          ║
@@ -483,7 +484,7 @@ export function openCashDocumentTypesModal(options = {}) {
     if (!item) return;
 
     const action = item.is_active ? 'desativar' : 'ativar';
-    const confirmed = window.confirm(`Deseja ${action} "${item.name}"?`);
+    const confirmed = await uiConfirm(`Deseja ${action} "${item.name}"?`);
     if (!confirmed) return;
 
     try {

@@ -947,7 +947,7 @@
             const arquivos = Array.from(fileCad?.files || []);
 
             if (!arquivos.length) {
-              alert('Selecione pelo menos um arquivo.');
+              uiAlert('Selecione pelo menos um arquivo.');
               return;
             }
 
@@ -1233,10 +1233,10 @@
 
         // 🚀 ENVIO COM LOG + FALLBACK
         async function enviarEdicao() {
-          if (!state.movId) return alert('Movimentação inexistente.');
+          if (!state.movId) return uiAlert('Movimentação inexistente.');
           const arquivos = Array.from(fileEd?.files || []);
           if (!arquivos.length) {
-            return alert('Selecione pelo menos um arquivo.');
+            return uiAlert('Selecione pelo menos um arquivo.');
           }
 
           btnEd.disabled = true;
@@ -1304,7 +1304,7 @@
             await refreshListaEdicao();
           } catch (err) {
             logErr('Falha ao enviar anexos:', err.message || err);
-            alert('Falha ao enviar anexos: ' + (err.message || err));
+            uiAlert('Falha ao enviar anexos: ' + (err.message || err));
           } finally {
             setProgress(progEd, 0, false);
             btnEd.disabled = !(fileEd?.files?.length);

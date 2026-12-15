@@ -447,7 +447,7 @@
 
       els.buscar.addEventListener('click', () => {
         const v = els.input.value.trim();
-        if (v.length < 3) { alert('Digite ao menos 3 caracteres.'); return; }
+        if (v.length < 3) { uiAlert('Digite ao menos 3 caracteres.'); return; }
         buscar(v);
       });
 
@@ -461,7 +461,7 @@
           if (!res.ok) {
             const text = await res.text();
             console.error("Erro HTTP", res.status, text);
-            alert(`Erro ao buscar clientes (${res.status}).`);
+            uiAlert(`Erro ao buscar clientes (${res.status}).`);
             return;
           }
 
@@ -471,7 +471,7 @@
 
         } catch (err) {
           console.error("Erro na busca:", err);
-          alert("Falha de rede/busca. Veja o console.");
+          uiAlert("Falha de rede/busca. Veja o console.");
         }
       }
 
@@ -553,14 +553,14 @@
             const js = await r.json();
             if (!r.ok) {
               console.error(js);
-              alert(js.erro || 'Falha ao vincular com Asaas');
+              uiAlert(js.erro || 'Falha ao vincular com Asaas');
               btn.disabled = false; btn.textContent = 'Selecionar';
               return;
             }
             asaas = js.asaas_id || '';
           } catch (err) {
             console.error(err);
-            alert('Erro ao vincular com Asaas.');
+            uiAlert('Erro ao vincular com Asaas.');
             btn.disabled = false; btn.textContent = 'Selecionar';
             return;
           }

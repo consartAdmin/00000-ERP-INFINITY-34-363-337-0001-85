@@ -50,6 +50,7 @@ import {
   fecharModalEditar,
   onSubmitEdicao,
 } from './cashMoviments.editModal.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 // Impede que todos os listeners sejam registrados mais de uma vez.
 let eventsBound = false;
@@ -303,7 +304,7 @@ export function bindEvents(dom) {
         actionButton.dataset.id
       );
 
-      window.alert('Não foi possível identificar a movimentação.');
+      uiAlert('Não foi possível identificar a movimentação.');
       return;
     }
 
@@ -315,7 +316,7 @@ export function bindEvents(dom) {
         error
       );
 
-      window.alert('Não foi possível executar a ação selecionada.');
+      uiAlert('Não foi possível executar a ação selecionada.');
     }
   });
 

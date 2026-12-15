@@ -6,6 +6,7 @@ import { getAttachmentDownloadUrl } from './accountsPayable.api.js';
 import { renderGroupTag } from './accountsPayable.groups.js';
 import { refreshSelectionUi } from './accountsPayable.selection.js';
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 export function renderStatusTag(status) {
   const map = {
@@ -158,7 +159,7 @@ export function renderAttachments(attachments) {
         } catch (error) {
           if (previewWindow) previewWindow.close();
           console.error('[accountsPayable] open attachment:', error);
-          alert(error?.message || 'Erro ao abrir anexo.');
+          uiAlert(error?.message || 'Erro ao abrir anexo.');
         }
       });
       card.appendChild(button);

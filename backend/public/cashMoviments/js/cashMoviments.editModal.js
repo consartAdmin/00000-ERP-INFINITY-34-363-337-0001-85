@@ -38,6 +38,7 @@ import {
 import {
   loadCashDocumentTypeSelects,
 } from './cashMoviments.documentTypes.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 const DEBUG_DED = true;
 
@@ -149,7 +150,7 @@ function initEditAttachmentDropzone() {
       .toLowerCase();
 
     if (!allowedExtensions.has(extension)) {
-      window.alert(
+      uiAlert(
         'Formato não permitido. Use PDF, XML, PNG, JPG, JPEG ou WEBP.'
       );
       return false;
@@ -198,7 +199,7 @@ function initEditAttachmentDropzone() {
           error
         );
 
-        window.alert(
+        uiAlert(
           error?.message || 'Não foi possível enviar o anexo.'
         );
       } finally {
@@ -324,7 +325,7 @@ export async function onTabelaClick(dom, event) {
       button.dataset.id
     );
 
-    window.alert('Não foi possível identificar a movimentação.');
+    uiAlert('Não foi possível identificar a movimentação.');
     return;
   }
 
@@ -559,7 +560,7 @@ export async function abrirModalEditar(dom, id) {
     state.movEmEdicao = null;
     window.__movIdEdicao = null;
 
-    window.alert(
+    uiAlert(
       `Erro ao abrir edição:\n${error?.message || error}`
     );
   } finally {
@@ -903,7 +904,7 @@ export async function onSubmitEdicao(dom, event) {
   const id = Number(state.movEmEdicao);
 
   if (!Number.isInteger(id) || id <= 0) {
-    window.alert(
+    uiAlert(
       'Não foi possível identificar a movimentação em edição.'
     );
     return;
@@ -1015,7 +1016,7 @@ export async function onSubmitEdicao(dom, event) {
     !payload.tipo_movimentacao ||
     !payload.conta_caixa
   ) {
-    window.alert(
+    uiAlert(
       'Preencha Data/Hora, Tipo e Conta.'
     );
     return;
@@ -1068,7 +1069,7 @@ export async function onSubmitEdicao(dom, event) {
   } catch (error) {
     LE(error);
 
-    window.alert(
+    uiAlert(
       `Erro ao salvar edição:\n${error?.message || error}`
     );
   } finally {

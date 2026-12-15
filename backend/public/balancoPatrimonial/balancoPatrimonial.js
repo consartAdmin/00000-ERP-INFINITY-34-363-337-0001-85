@@ -1,6 +1,8 @@
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ balancoPatrimonial.js — Lista, Editor e Upload de Anexos            ║
 /* ╚══════════════════════════════════════════════════════════════════════╝ */
+import { uiAlert, uiConfirm } from '/public/includes/js/centerDialogs.js';
+
 (() => {
   'use strict';
   const API = (window.API_BASE || '') + '/api/balanco-patrimonial';
@@ -28,7 +30,7 @@
     const params = new URLSearchParams({ q, categoria, dt_from, dt_to, limit: pageSize, offset: (pagina-1)*pageSize });
     const res  = await fetch(`${API}?${params}`);
     const json = await res.json();
-    if (!json.ok) return alert(json.error || 'Erro ao listar');
+    if (!json.ok) return uiAlert(json.error || 'Erro ao listar');
     total = json.total || 0;
     elPage.textContent = String(pagina);
     elTotal.textContent = `Total: ${total}`;
@@ -62,7 +64,7 @@
     if (id) {
       const res = await fetch(`${API}/${id}`);
       const json = await res.json();
-      if (!json.ok) return alert('Erro ao carregar');
+      if (!json.ok) return uiAlert('Erro ao carregar');
       fillForm(json.data);
       // carrega anexos (se rotas estiverem ativas)
       try {
@@ -101,10 +103,10 @@
 
     const res  = await fetch(url, { method, headers: { 'Content-Type':'application/json' }, body: JSON.stringify(payload) });
     const json = await res.json();
-    if (!json.ok) return alert(json.error || 'Erro ao salvar');
+    if (!json.ok) return uiAlert(json.error || 'Erro ao salvar');
     if (!editingId) editingId = json.data.id;
     await load();
-    alert('Salvo com sucesso!');
+    uiAlert('Salvo com sucesso!');
   });
 
   $('#btnCancelar').addEventListener('click', () => {
@@ -123,27 +125,27 @@
     const id  = Number(btn.dataset.id);
     if (btn.classList.contains('action-editar')) openEditor(id);
     if (btn.classList.contains('action-remover')) {
-      if (!confirm(`Excluir registro #${id}?`)) return;
+      if (!await uiConfirm(`Excluir registro #${id}?`)) return;
       const res  = await fetch(`${API}/${id}`, { method:'DELETE' });
       const json = await res.json();
-      if (!json.ok) return alert('Erro ao excluir');
+      if (!json.ok) return uiAlert('Erro ao excluir');
       load();
     }
   });
 
   // Upload de anexos (depende das rotas estarem habilitadas no backend)
   $('#btnUpload').addEventListener('click', async () => {
-    if (!editingId) return alert('Salve o registro antes de anexar.');
+    if (!editingId) return uiAlert('Salve o registro antes de anexar.');
     const file = $('#file').files[0];
-    if (!file) return alert('Selecione um arquivo (.xml ou .pdf)');
+    if (!file) return uiAlert('Selecione um arquivo (.xml ou .pdf)');
     const fd = new FormData(); fd.append('file', file);
     try {
       const res  = await fetch(`${API}/${editingId}/anexos`, { method:'POST', body: fd });
       const json = await res.json();
-      if (!json.ok) return alert(json.error || 'Erro no upload');
+      if (!json.ok) return uiAlert(json.error || 'Erro no upload');
       await refreshAnexos();
     } catch(err) {
-      alert('Upload indisponível. Verifique se as rotas de anexos estão habilitadas.');
+      uiAlert('Upload indisponível. Verifique se as rotas de anexos estão habilitadas.');
     }
   });
 
@@ -168,10 +170,10 @@
     anexosBox.querySelectorAll('button[data-anexo]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const anexoId = Number(btn.dataset.anexo);
-        if (!confirm('Excluir anexo?')) return;
+        if (!await uiConfirm('Excluir anexo?')) return;
         const res  = await fetch(`${API}/${editingId}/anexos/${anexoId}`, { method:'DELETE' });
         const json = await res.json();
-        if (!json.ok) return alert('Erro ao excluir anexo');
+        if (!json.ok) return uiAlert('Erro ao excluir anexo');
         refreshAnexos();
       });
     });

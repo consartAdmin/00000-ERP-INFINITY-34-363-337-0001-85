@@ -4,6 +4,7 @@ import { PAGE_SIZE_OPTIONS } from './accountsPayable.config.js';
 import { state, patchState } from './accountsPayable.state.js';
 import { formatFileSize, qs } from './accountsPayable.utils.js';
 import { validateAttachment } from './accountsPayable.validation.js';
+import { uiAlert } from '/public/includes/js/centerDialogs.js';
 
 export function populateYearFilter() {
   const select = qs('#filterYear');
@@ -58,7 +59,7 @@ export function initPayAttachmentDropzone() {
   };
   const assign = (file) => {
     const error = validateAttachment(file);
-    if (error) { alert(error); return; }
+    if (error) { uiAlert(error); return; }
     state.payDroppedFile = file;
     try {
       const transfer = new DataTransfer();
