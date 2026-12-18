@@ -39,20 +39,22 @@ function metricCells(t) {
 
 export function renderSummary() {
   const byCode = Object.fromEntries(state.summary.map((r) => [r.platform, r]));
-  const lines = Object.entries(PLATFORMS).map(([slug, p]) => ({
-    slug,
-    label: p.label,
-    code: p.code,
-    t: withRatios({
-      cost: 0, impressions: 0, reach: 0, clicks: 0, leads: 0, conversations: 0, conversions: 0, convValue: 0,
-      ...byCode[p.code],
-    }),
-  }));
+  const lines = Object.entries(PLATFORMS)
+    .filter(([slug]) => !state.focus || slug === state.focus)
+    .map(([slug, p]) => ({
+      slug,
+      label: p.label,
+      code: p.code,
+      t: withRatios({
+        cost: 0, impressions: 0, reach: 0, clicks: 0, leads: 0, conversations: 0, conversions: 0, convValue: 0,
+        ...byCode[p.code],
+      }),
+    }));
 
   const all = totals(lines.map((l) => l.t));
 
   els.summaryCards.innerHTML = [
-    card('Investimento total', fmtMoney(all.cost)),
+    card(state.focus ? 'Investimento' : 'Investimento total', fmtMoney(all.cost)),
     card('Leads', fmtInt(all.leads), dash(all.cpl != null, `CPL ${fmtMoney(all.cpl)}`)),
     card('Conversões', fmtDec(all.conversions), dash(all.cpa != null, `CPA ${fmtMoney(all.cpa)}`)),
     card('Receita atribuída', fmtMoney(all.convValue)),
