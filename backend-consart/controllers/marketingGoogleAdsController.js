@@ -9,6 +9,7 @@ import { fetchGoogleDailyCampaignInsights, formatCustomerId, googleAdsConfig } f
 import {
   CALLBACK_PATH, connectionInfo, disconnect, finishOauth, oauthClient, startOauth,
 } from '../services/marketing/googleAdsOauth.js';
+import { APP_BASE_PATH } from '../middleware/basePath.js';
 
 const MAX_SYNC_DAYS = 400;
 
@@ -44,6 +45,7 @@ export async function googleStatus() {
     missing: cfg.missing,
     customerId: formatCustomerId(cfg.customerId),
     callbackPath: CALLBACK_PATH,
+    basePath: APP_BASE_PATH, // '' ou '/consart' (as telas não ficam sob /public/ no endereço)
     fixedRedirectUri: String(process.env.GOOGLE_ADS_REDIRECT_URI || '').trim() || null,
     ...connection,
   };
