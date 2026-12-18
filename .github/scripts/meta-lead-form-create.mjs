@@ -28,6 +28,16 @@ for (const f of ['privacy_policy_url', 'legal_content{privacy_policy{url,link_te
   console.log(`form antigo ${f}:`, JSON.stringify(r).slice(0, 400));
   privacy ||= r.privacy_policy_url || r.legal_content?.privacy_policy?.url || '';
 }
+if (!privacy) {
+  const lc = await api(OLD_FORM, { fields: 'legal_content' }, 'GET', ptk);
+  const lcId = lc.legal_content?.id;
+  for (const f of ['privacy_policy', 'privacy_policy{url,link_text}', 'privacy_policy_url']) {
+    if (!lcId || privacy) break;
+    const r = await api(lcId, { fields: f }, 'GET', ptk);
+    console.log(`legal_content ${f}:`, JSON.stringify(r).slice(0, 400));
+    privacy = r.privacy_policy?.url || r.privacy_policy_url || '';
+  }
+}
 if (!privacy) { console.error('Sem URL de política de privacidade; defina PRIVACY_URL.'); process.exit(1); }
 
 const existing = await api(`${PAGE_ID}/leadgen_forms`, { fields: 'id,name,status', limit: '200' }, 'GET', ptk);
