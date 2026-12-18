@@ -4,16 +4,24 @@
 // ║ com origem "Meta Ads" e as respostas do formulário nas observações. ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
-import { cardName, createCrmCard, firstStageId, resolveLeadSourceId } from './crmLeadHelpers.js';
+import {
+  cardName, createCrmCard, firstStageId, formatTaxId, resolveLeadSourceId,
+} from './crmLeadHelpers.js';
 import {
   existingLeadIds, insertLead, leadsWithoutDeal, setLeadDeal,
 } from '../../repositories/marketingAds/marketingMetaLeads.repository.js';
-import { fetchMetaLeads } from './metaLeadsApi.js';
+import {
+  ACTIVITY_FIELDS, COMPANY_FIELDS, TAX_ID_FIELDS, fetchMetaLeads,
+} from './metaLeadsApi.js';
 
 // O Meta guarda os leads por 90 dias
 const MAX_LOOKBACK_DAYS = 90;
 const LEAD_SOURCE_NAME = 'Meta Ads';
-const SKIP_FIELDS = new Set(['full_name', 'first_name', 'last_name', 'email', 'phone_number']);
+// Campos já mostrados no topo das observações (não se repetem em "Respostas")
+const SKIP_FIELDS = new Set([
+  'full_name', 'first_name', 'last_name', 'email', 'phone_number',
+  ...TAX_ID_FIELDS, ...COMPANY_FIELDS, ...ACTIVITY_FIELDS,
+]);
 
 const prettify = (name) => String(name || '').replace(/_/g, ' ').replace(/\?$/, '').trim();
 
@@ -28,6 +36,10 @@ function dealNotes(lead) {
     lead.form_name ? `Formulário: ${lead.form_name}` : '',
     lead.phone ? `Telefone: ${lead.phone}` : '',
     lead.email ? `E-mail: ${lead.email}` : '',
+    lead.tax_id ? `CNPJ: ${formatTaxId(lead.tax_id)}` : '',
+    lead.company ? `Empresa: ${lead.company}` : '',
+    lead.business_activity ? `Ramo / modelo de negócio: ${lead.business_activity}` : '',
+    !lead.phone && !lead.email ? 'Sem telefone no formulário: o contato chega pelo WhatsApp (botão da tela final).' : '',
   ].filter(Boolean);
 
   const extra = (lead.field_data || [])
@@ -41,8 +53,11 @@ function dealNotes(lead) {
 async function createDealForLead(lead, ctx) {
   const res = await createCrmCard({
     stage_id: ctx.stageId,
-    customer_name: cardName(lead.full_name, lead.phone) || lead.email || 'Lead Meta Ads',
-    contact: { name: lead.full_name, phone: lead.phone, email: lead.email },
+    customer_name: cardName(lead.full_name, lead.phone) || lead.email
+      || (lead.tax_id && formatTaxId(lead.tax_id)) || 'Lead Meta Ads',
+    contact: {
+      name: lead.full_name, phone: lead.phone, email: lead.email, taxId: lead.tax_id, company: lead.company,
+    },
     lead_source_id: ctx.leadSourceId,
     tag: 'Meta Ads',
     next_step: 'Primeiro contato',

@@ -48,30 +48,35 @@ export async function firstStageId() {
  * achar, cadastra com nome, celular e e-mail. Devolve o customer_id ou null
  * (sem telefone e sem e-mail, ou erro: o card sai sem cliente ligado).
  */
-export async function findOrCreateLeadCustomer({ name, phone, email } = {}) {
+export async function findOrCreateLeadCustomer({ name, phone, email, taxId, company } = {}) {
   const key = phoneKey(phone);
   const mail = String(email || '').trim().toLowerCase();
-  if (!key && !mail) return null;
+  const doc = taxIdDigits(taxId);
+  if (!key && !mail && !doc) return null;
 
   const tb = erpTable('public."customers"');
   try {
     const digits = (col) => `right(regexp_replace(COALESCE(${col}, ''), '\\D', '', 'g'), 11)`;
+    const docDigits = `regexp_replace(COALESCE(tax_id, ''), '\\D+', '', 'g')`;
     const { rows } = await pool.query(
       `SELECT customer_id FROM ${tb}
-        WHERE ($1 <> '' AND (${digits('mobile_number')} = $1 OR ${digits('phone_number')} = $1))
+        WHERE ($3 <> '' AND ${docDigits} = $3)
+           OR ($1 <> '' AND (${digits('mobile_number')} = $1 OR ${digits('phone_number')} = $1))
            OR ($2 <> '' AND lower(email) = $2)
-        ORDER BY (COALESCE(is_active, true)) DESC, customer_id
+        ORDER BY ($3 <> '' AND ${docDigits} = $3) DESC, (COALESCE(is_active, true)) DESC, customer_id
         LIMIT 1`,
-      [key, mail],
+      [key, mail, doc],
     );
     if (rows[0]) return rows[0].customer_id;
 
-    const label = String(name || '').trim() || formatPhoneBr(phone) || mail;
+    const person = String(name || '').trim();
+    const label = String(company || '').trim() || person || formatPhoneBr(phone) || mail || formatTaxId(doc);
     const ins = await pool.query(
-      `INSERT INTO ${tb} (trade_name, legal_name, contact_name, mobile_number, email, is_active, customer_type)
-       VALUES ($1, $1, $2, $3, $4, TRUE, 'F')
+      `INSERT INTO ${tb} (trade_name, legal_name, contact_name, mobile_number, email, tax_id, is_active, customer_type)
+       VALUES ($1, $1, $2, $3, $4, $5, TRUE, $6)
        RETURNING customer_id`,
-      [label.slice(0, 255), String(name || '').trim().slice(0, 150) || null, formatPhoneBr(phone) || null, mail || null],
+      [label.slice(0, 255), person.slice(0, 150) || null, formatPhoneBr(phone) || null, mail || null,
+        doc ? formatTaxId(doc) : null, doc.length === 14 ? 'J' : 'F'],
     );
     return ins.rows[0]?.customer_id ?? null;
   } catch (err) {
@@ -91,6 +96,20 @@ export async function createCrmCard({ contact, ...payload }) {
   const res = await crmDealsApi.createDeal(payload);
   if (res?.ok) return { ok: true, id: res.data?.id ?? null, customerId: payload.customer_id ?? null };
   return { ok: false, error: String(res?.error || 'erro desconhecido').slice(0, 500) };
+}
+
+/** Só os dígitos do CNPJ (14) ou CPF (11); vazio se não parecer um documento. */
+export function taxIdDigits(value) {
+  const d = String(value || '').replace(/\D/g, '');
+  return d.length === 14 || d.length === 11 ? d : '';
+}
+
+/** CNPJ "12.345.678/0001-90" ou CPF "123.456.789-01"; senão, o texto como veio. */
+export function formatTaxId(value) {
+  const d = String(value || '').replace(/\D/g, '');
+  if (d.length === 14) return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+  if (d.length === 11) return d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+  return String(value || '').trim();
 }
 
 /** Últimos 11 dígitos do telefone (DDD + número), para comparar formatos diferentes. */
