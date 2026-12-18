@@ -188,7 +188,6 @@ function googleRedirectUri() {
 const GOOGLE_VAR_LABELS = {
   GOOGLE_ADS_CLIENT_ID: 'ID do cliente OAuth',
   GOOGLE_ADS_CLIENT_SECRET: 'chave secreta do cliente OAuth',
-  GOOGLE_ADS_DEVELOPER_TOKEN: 'token de desenvolvedor',
   GOOGLE_ADS_CUSTOMER_ID: 'ID da conta de anúncios',
 };
 

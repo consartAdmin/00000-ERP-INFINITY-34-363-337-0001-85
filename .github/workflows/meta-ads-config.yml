@@ -150,7 +150,7 @@ jobs:
       # os secrets existirem. O refresh token NÃO vai aqui: a conta Google é
       # conectada pelo botão "Conectar conta Google" na tela do ERP.
       #   GOOGLE_ADS_CLIENT_ID, GOOGLE_ADS_CLIENT_SECRET  cliente OAuth (tipo Web)
-      #   GOOGLE_ADS_DEVELOPER_TOKEN                      Central da API (conta MCC)
+      #   GOOGLE_ADS_DEVELOPER_TOKEN                      obsoleto/opcional (aposentado pelo Google)
       #   GOOGLE_ADS_CUSTOMER_ID                          ex.: 568-332-6611
       #   GOOGLE_ADS_LOGIN_CUSTOMER_ID                    opcional: ID da conta MCC
       - name: Google Ads no Cloud Run
