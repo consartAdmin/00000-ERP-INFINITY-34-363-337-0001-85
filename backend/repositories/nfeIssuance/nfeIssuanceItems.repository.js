@@ -177,6 +177,8 @@ export async function getBudgetFiscalItems(budgetId) {
         pbc.barcode,
         bi.description,
         bi.manufacturer_ref,
+        bi.customer_order_number,
+        bi.customer_order_item,
         bi.grade_id,
         bi.lot_id,
         psl.lot_code,

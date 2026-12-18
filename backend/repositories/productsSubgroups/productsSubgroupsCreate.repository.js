@@ -1,5 +1,5 @@
 // ╔════════════════════════════════════════════════════════════════════╗
-// ║ productsSubgroupsCreate.repository.js — criar / upsert por name    ║
+// ║ productsSubgroupsCreate.repository.js — criar / upsert por grupo+nome║
 // ║ Tabela: public."productsSubgroups"                                 ║
 // ╚════════════════════════════════════════════════════════════════════╝
 
@@ -29,7 +29,7 @@ export async function createProductsSubgroup(payload) {
     return mapRow(res.rows[0]);
   } catch (err) {
     if (uniqueViolation(err)) {
-      const e = new Error(`Já existe um subgrupo com o nome "${payload.name.trim()}".`);
+      const e = new Error(`Já existe um subgrupo "${payload.name.trim()}" neste grupo.`);
       e.status = 409; throw e;
     }
     throw err;
@@ -37,7 +37,7 @@ export async function createProductsSubgroup(payload) {
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-/** Upsert por name */
+/** Upsert por name (dentro do mesmo grupo) */
 // ──────────────────────────────────────────────────────────────────────────────
 export async function upsertProductsSubgroupByName({ name, group_id = null, is_active = true }) {
   if (!notEmptyStr(name)) {
@@ -46,7 +46,7 @@ export async function upsertProductsSubgroupByName({ name, group_id = null, is_a
   const res = await pool.query(
     `INSERT INTO public.${TB} (${COLS.name}, ${COLS.group_id}, ${COLS.is_active})
      VALUES ($1, $2, $3)
-     ON CONFLICT (${COLS.name})
+     ON CONFLICT (${COLS.group_id}, ${COLS.name})
      DO UPDATE SET
        ${COLS.group_id} = EXCLUDED.${COLS.group_id},
        ${COLS.is_active} = EXCLUDED.${COLS.is_active},

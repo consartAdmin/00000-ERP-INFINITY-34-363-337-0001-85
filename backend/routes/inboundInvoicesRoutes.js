@@ -31,6 +31,9 @@ import {
   createItemCtrl,
   updateItemCtrl,
   deleteItemCtrl,
+  getCostSettingsCtrl,
+  saveCostSettingsCtrl,
+  parseCteCtrl,
 } from '../controllers/inboundInvoicesController.js';
 import { createQuickProductCtrl } from '../controllers/inboundQuickProductController.js';
 
@@ -98,6 +101,11 @@ router.post('/auto-from-dfe', autoImportFromDfeCtrl);
 
 // Cadastro rápido de produto a partir de um item da NF-e.
 router.post('/quick-product', createQuickProductCtrl);
+
+// Composição do custo (parâmetros) e leitura do XML do CT-e
+router.get('/cost-settings', getCostSettingsCtrl);
+router.put('/cost-settings', saveCostSettingsCtrl);
+router.post('/cte/parse', upload.single('xml'), parseCteCtrl);
 
 // NF-e de entrada.
 router.get('/', listInvoicesCtrl);

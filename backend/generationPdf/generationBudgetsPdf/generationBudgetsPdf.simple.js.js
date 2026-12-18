@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { budgetPdfFilename, contentDisposition } from './generationBudgetsPdf.filename.js';
+import { budgetPdfLabels } from './generationBudgetsPdf.labels.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -620,7 +621,7 @@ function drawHeader(doc, company, budget) {
         .fontSize(20) // Size of "ORÇAMENTO Nº"
         .fillColor(COLOR.text)
         .text(
-            `ORÇAMENTO Nº ${first(
+            `${budgetPdfLabels(budget).title} ${first(
                 budget?.number,
                 budget?.budget_number,
                 budget?.budget_num,
@@ -639,6 +640,23 @@ function drawHeader(doc, company, budget) {
 
     y += 31;
 
+    // Venda Direta: aviso de documento sem valor fiscal logo abaixo do título
+    const pdfLabels = budgetPdfLabels(budget);
+    if (pdfLabels.notice) {
+        y -= 6;
+        doc
+            .font('Helvetica-Bold')
+            .fontSize(10)
+            .fillColor('#B91C1C')
+            .text(pdfLabels.notice, left, y, {
+                width,
+                align: 'center',
+                lineBreak: false
+            });
+        doc.fillColor(COLOR.text);
+        y += 16;
+    }
+
     line(
         doc,
         y,
@@ -654,7 +672,7 @@ function drawHeader(doc, company, budget) {
 
     y = sectionTitle(
         doc,
-        'DADOS DO ORÇAMENTO',
+        pdfLabels.section,
         left,
         budgetTitleY,
         width
@@ -881,11 +899,20 @@ const TABLE = {
     ]
 };
 
+// Em paisagem a folha é mais larga: a Descrição absorve a diferença.
+function tableWidths(doc) {
+    const base = TABLE.widths;
+    const total = base.reduce((sum, w) => sum + w, 0);
+    const available = (doc?.page?.width || 595) - PAGE.margin * 2;
+    const extra = Math.max(0, available - total);
+    return base.map((w, i) => (i === 2 ? w + extra : w));
+}
+
 function drawTableHeader(doc, x, y) {
     let cursor = x;
 
     TABLE.headers.forEach((header, index) => {
-        const width = TABLE.widths[index];
+        const width = tableWidths(doc)[index];
 
         doc.save()
             .rect(cursor, y, width, 22)
@@ -936,7 +963,7 @@ function drawItemRow(doc, x, y, item) {
         doc.heightOfString(
             values.description || '---',
             {
-                width: TABLE.widths[2] - 8
+                width: tableWidths(doc)[2] - 8
             }
         );
 
@@ -963,7 +990,7 @@ function drawItemRow(doc, x, y, item) {
     let cursor = x;
 
     texts.forEach((text, index) => {
-        const width = TABLE.widths[index];
+        const width = tableWidths(doc)[index];
 
         doc
             .rect(cursor, y, width, height)
@@ -1010,7 +1037,7 @@ function drawItemRow(doc, x, y, item) {
 function newItemsPage(doc, company, budget) {
     doc.addPage({
         size: PAGE.size,
-        layout: PAGE.layout,
+        layout: doc._pageLayout || PAGE.layout,
         margin: PAGE.margin
     });
 
@@ -1033,7 +1060,7 @@ function newItemsPage(doc, company, budget) {
         );
 
     doc.text(
-        `ORÇAMENTO Nº ${first(
+        `${budgetPdfLabels(budget).title} ${first(
             budget?.number,
             budget?.budget_number,
             budget?.id,
@@ -1054,7 +1081,7 @@ function newItemsPage(doc, company, budget) {
         'DADOS DOS PRODUTOS',
         left,
         y,
-        TABLE.widths.reduce(
+        tableWidths(doc).reduce(
             (sum, width) => sum + width,
             0
         )
@@ -1088,7 +1115,11 @@ function drawSummary(doc, budget, calculatedSubtotal, totalQty, y) {
 
     const paymentDetails = paymentInstallmentsText(budget);
 
+    const customerOrder =
+        String(budget?.customer_order_number || '').trim();
+
     const notes = [
+        customerOrder ? `Pedido do cliente: ${customerOrder}` : '',
         originalNotes,
         paymentDetails
     ]
@@ -1108,7 +1139,7 @@ function drawSummary(doc, budget, calculatedSubtotal, totalQty, y) {
     ) {
         doc.addPage({
             size: PAGE.size,
-            layout: PAGE.layout,
+            layout: doc._pageLayout || PAGE.layout,
             margin: PAGE.margin
         });
 
@@ -1191,7 +1222,7 @@ function drawSummary(doc, budget, calculatedSubtotal, totalQty, y) {
             false
         ],
         [
-            'TOTAL DO ORÇAMENTO',
+            budgetPdfLabels(budget).total,
             `R$ ${money(totals.total)}`,
             true
         ]
@@ -1294,13 +1325,20 @@ export async function generateBudgetPdf(
         ...companyOverride
     };
 
+    // Comprovante da Venda Direta pode sair em paisagem (options.orientation)
+    const pageLayout =
+        String(options.orientation || '').toLowerCase() === 'landscape'
+            ? 'landscape'
+            : PAGE.layout;
+
     const doc =
         new PDFDocument({
             size: PAGE.size,
-            layout: PAGE.layout,
+            layout: pageLayout,
             margin: PAGE.margin,
             info: { Title: filename.replace(/\.pdf$/i, '') }
         });
+    doc._pageLayout = pageLayout;
 
     const chunks = [];
     let fileStream = null;
@@ -1366,7 +1404,7 @@ export async function generateBudgetPdf(
         PAGE.margin;
 
     const tableWidth =
-        TABLE.widths.reduce(
+        tableWidths(doc).reduce(
             (sum, width) =>
                 sum + width,
             0
@@ -1448,7 +1486,7 @@ export async function generateBudgetPdf(
                                 preview.description || '---',
                                 {
                                     width:
-                                        TABLE.widths[2] - 8
+                                        tableWidths(doc)[2] - 8
                                 }
                             ) + 10
                         )

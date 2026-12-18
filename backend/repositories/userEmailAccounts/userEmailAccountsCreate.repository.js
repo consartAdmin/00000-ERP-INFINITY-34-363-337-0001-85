@@ -11,6 +11,7 @@ import {
   ensureEmailAccountExists,
   clearDefaultFromOtherLinks,
   maybePromoteOneDefault,
+  findDuplicateLink,
 } from './userEmailAccountsLinks.repository.js';
 import { getById } from './userEmailAccountsQuery.repository.js';
 
@@ -39,6 +40,13 @@ export async function create(pgPool, input = {}) {
       if (!email) {
         const err = new Error(`Email account not found for email_account_id=${payload.email_account_id}`);
         err.code = 'EMAIL_ACCOUNT_NOT_FOUND';
+        throw err;
+      }
+
+      const duplicate = await findDuplicateLink(client, payload);
+      if (duplicate) {
+        const err = new Error('Este usuário já está vinculado a esta conta de e-mail.');
+        err.code = 'DUPLICATE_LINK';
         throw err;
       }
 
@@ -72,7 +80,7 @@ export async function create(pgPool, input = {}) {
       await client.query('ROLLBACK');
 
       if (error?.code === '23505') {
-        const err = new Error('This user is already linked to this email account');
+        const err = new Error('Este usuário já está vinculado a esta conta de e-mail.');
         err.code = 'DUPLICATE_LINK';
         throw err;
       }

@@ -466,14 +466,37 @@ export async function downloadInvoiceIssuedDocuments(req, res) {
   }
 }
 
+// Conta de envio: a informada; senão a conta padrão (com permissão de envio)
+// do usuário logado em E-mails por Usuário; senão DEFAULT_EMAIL_ACCOUNT_ID / 1.
+export async function resolveSendAccountId(req) {
+  const requested = Number(req.body?.account_id);
+  if (Number.isInteger(requested) && requested > 0) return requested;
+
+  const userId = Number(req.user?.user_id ?? req.user?.id);
+  if (Number.isInteger(userId) && userId > 0) {
+    const { rows } = await pool.query(
+      `
+        SELECT ea.id
+          FROM public."userEmailAccounts" uea
+          JOIN public."emailAccounts" ea ON ea.id = uea.email_account_id
+         WHERE uea.user_id = $1
+           AND COALESCE(uea.can_send, false) = true
+           AND COALESCE(ea.is_active, true) = true
+         ORDER BY COALESCE(uea.is_default, false) DESC, ea.id ASC
+         LIMIT 1
+      `,
+      [userId],
+    );
+    if (rows[0]?.id) return Number(rows[0].id);
+  }
+
+  return Number(process.env.DEFAULT_EMAIL_ACCOUNT_ID || 1);
+}
+
 export async function sendInvoiceIssuedEmail(req, res) {
   try {
     const invoiceId = Number(req.params.id);
-    const accountId = Number(
-      req.body?.account_id ||
-      process.env.DEFAULT_EMAIL_ACCOUNT_ID ||
-      1,
-    );
+    const accountId = await resolveSendAccountId(req);
 
     if (!Number.isFinite(invoiceId) || invoiceId <= 0) {
       return res.status(400).json({

@@ -95,7 +95,9 @@ export async function create({ header = {}, items = [] } = {}, ctx = {}) {
         override_approved_by,
         override_reason,
         override_qty,
-        override_lot_id
+        override_lot_id,
+        customer_order_number,
+        customer_order_item
       )
   VALUES
     (
@@ -103,7 +105,7 @@ export async function create({ header = {}, items = [] } = {}, ctx = {}) {
       $6, $7, $8, $9, $10,
       $11, $12, $13, $14, $15,
       $16, $17, $18, $19, $20,
-      $21
+      $21, $22, $23
     )
   `;
 
@@ -151,6 +153,8 @@ export async function create({ header = {}, items = [] } = {}, ctx = {}) {
           it.override_reason ?? null,
           it.override_qty ?? null,
           it.override_lot_id ?? null,
+          it.customer_order_number ?? null,
+          it.customer_order_item ?? null,
         ]);
       }
     }

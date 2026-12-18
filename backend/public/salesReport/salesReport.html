@@ -80,6 +80,9 @@
       stroke-linejoin: round;
     }
 
+    /* Ícones PDF / Excel encostados à direita da barra de filtros */
+    .page-sales-report .report-export-actions { margin-left: auto; }
+
     /* Lupa ao passar o mouse nos campos que abrem modal de busca */
     .page-sales-report .sr-modal-input {
       cursor: pointer;
@@ -125,7 +128,7 @@
         </h2>
 
         <div class="fields fields-inline fields-gap-3">
-          <div class="fields fields-w-14 fields-h-6 fields-font-3">
+          <div class="fields fields-w-20 fields-h-6 fields-font-3">
             <date-range-field id="filter-date-range" class="drf-width-3 drf-height-3" label="Emissão" locale="pt-BR"
               name-start="dateStart" name-end="dateEnd"></date-range-field>
           </div>
@@ -148,29 +151,12 @@
               autocomplete="off" readonly />
           </div>
 
-          <div class="fields fields-h-6 fields-w-5 fields-font-3">
-            <label for="filter-month">Mês</label>
-            <select id="filter-month">
-              <option value="">Todos</option>
-              <option value="1">Janeiro</option>
-              <option value="2">Fevereiro</option>
-              <option value="3">Março</option>
-              <option value="4">Abril</option>
-              <option value="5">Maio</option>
-              <option value="6">Junho</option>
-              <option value="7">Julho</option>
-              <option value="8">Agosto</option>
-              <option value="9">Setembro</option>
-              <option value="10">Outubro</option>
-              <option value="11">Novembro</option>
-              <option value="12">Dezembro</option>
-            </select>
-          </div>
-
-          <div class="fields fields-h-6 fields-w-8 fields-font-3">
-            <label for="filter-year">Ano</label>
-            <select id="filter-year">
-              <option value="">Ano opcional</option>
+          <div class="fields fields-h-6 fields-w-12 fields-font-3">
+            <label for="filter-sale-kind">Tipo de venda</label>
+            <select id="filter-sale-kind" name="saleKind">
+              <option value="todas" selected>Todas</option>
+              <option value="com_nfe">Com NF-e</option>
+              <option value="venda_direta">Venda Direta</option>
             </select>
           </div>
 
@@ -182,34 +168,10 @@
             ♻️ Limpar
           </button>
 
-          <div class="fields fields-h-6 fields-w-8 fields-font-3">
-            <label for="sel-report-type">Tipo de Relatório</label>
-            <select id="sel-report-type">
-              <option value="full">Completo</option>
-              <option value="products">Produto</option>
-              <option value="orders">Pedido</option>
-            </select>
+          <div class="btn-inline report-export-actions">
+            <button id="btn-export-pdf" class="btn btn-toolbar btn-tool-icon" type="button" title="Gerar PDF" aria-label="Gerar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Gerar PDF</span></button>
+            <button id="btn-export-xlsx" class="btn btn-toolbar btn-tool-icon" type="button" title="Gerar Excel" aria-label="Gerar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Gerar Excel</span></button>
           </div>
-
-          <div class="fields fields-h-6 fields-w-5 fields-font-3">
-            <label for="sel-report-format">PDF / Excel</label>
-            <select id="sel-report-format">
-              <option value="pdf">PDF</option>
-              <option value="xlsx">Excel</option>
-            </select>
-          </div>
-
-          <div class="fields fields-h-6 fields-w-8 fields-font-3">
-            <label for="sel-cost-mode">Custo</label>
-            <select id="sel-cost-mode">
-              <option value="current">Atual</option>
-              <option value="saleDay">Dia da Venda</option>
-            </select>
-          </div>
-
-          <button id="btn-generate-report" class="btn btn-toolbar btn-sm" type="button">
-            ⬇️ Gerar
-          </button>
 
         </div>
 
@@ -395,6 +357,43 @@
   <script type="module" src="/public/includes/js/core.js"></script>
 
   <!-- Campo reutilizável de intervalo de datas -->
+  <!-- Modal: opções do relatório (abre pelos ícones PDF / Excel) -->
+  <div class="modal modal-width-2 modal-header-color-3 modal-footer-color-3" id="sales-export-modal" role="dialog"
+    aria-modal="true" aria-labelledby="sales-export-title" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="sales-export-title">Gerar PDF</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
+        <div class="modal__body modal-section">
+          <div class="modal-form-grid modal-form-grid--2">
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="sel-report-type">Tipo de Relatório</label>
+              <select id="sel-report-type">
+                <option value="full">Completo</option>
+                <option value="products">Produto</option>
+                <option value="orders">Pedido</option>
+              </select>
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="sel-cost-mode">Custo</label>
+              <select id="sel-cost-mode">
+                <option value="current">Atual</option>
+                <option value="saleDay">Dia da Venda</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <footer class="modal__footer">
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
+          <button id="btn-generate-report" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Gerar</span></button>
+        </footer>
+      </section>
+    </div>
+  </div>
+
   <script type="module" src="/public/includes/js/date-range-field.js"></script>
 
   <!-- Relatório de Vendas (ESM) -->

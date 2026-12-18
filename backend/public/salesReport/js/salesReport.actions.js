@@ -12,6 +12,7 @@ import {
 } from './salesReport.render.js';
 import { dom, state } from './salesReport.state.js';
 import { $, $$ } from './salesReport.utils.js';
+import { Modal } from '/public/includes/js/modal.js';
 
 export function setupTabs() {
   const container = $('.tabs');
@@ -95,10 +96,21 @@ function downloadXlsx(mode) {
   link.remove();
 }
 
-// Botão "Gerar": usa Tipo de Relatório + PDF/Excel (+ custo e filtros atuais).
+// Ícones PDF / Excel abrem o modal de opções; "Gerar" usa Tipo de Relatório
+// + Custo do modal e os filtros atuais da tela.
+const EXPORT_MODAL_ID = 'sales-export-modal';
+let exportFormat = 'pdf';
+
+function openExportModal(format) {
+  exportFormat = format === 'xlsx' ? 'xlsx' : 'pdf';
+  if (dom.exportModalTitle) dom.exportModalTitle.textContent = exportFormat === 'xlsx' ? 'Gerar Excel' : 'Gerar PDF';
+  Modal.open(EXPORT_MODAL_ID, { focusSelector: '#sel-report-type' });
+}
+
 function generateReport() {
   const mode = dom.reportType?.value || 'full';
-  if (dom.reportFormat?.value === 'xlsx') return downloadXlsx(mode);
+  Modal.close(EXPORT_MODAL_ID);
+  if (exportFormat === 'xlsx') return downloadXlsx(mode);
   return openPdf(mode);
 }
 
@@ -118,6 +130,9 @@ export function bindActions() {
     resetFilters();
     await loadAndRenderSalesReport({ initial: true });
   });
+  Modal.setup();
+  dom.btnExportPdf?.addEventListener('click', () => openExportModal('pdf'));
+  dom.btnExportXlsx?.addEventListener('click', () => openExportModal('xlsx'));
   dom.btnGenerateReport?.addEventListener('click', generateReport);
   dom.costModeSelect?.addEventListener('change', handleCostModeChange);
   dom.btnPreviousPage?.addEventListener('click', () => {

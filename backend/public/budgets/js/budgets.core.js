@@ -96,6 +96,8 @@ export const ROUTES = Object.freeze({
   printPdf: (id) => `${API_BASE}/api/budgets/${encodeURIComponent(id)}/pdf`,
   separationPdf: (id) => `${API_BASE}/api/budgets/${encodeURIComponent(id)}/separation-pdf`,
   toOrder: (id) => `${API_BASE}/api/budgets/${encodeURIComponent(id)}/to-order`,
+  directSale: (id) => `${API_BASE}/api/budgets/${encodeURIComponent(id)}/direct-sale`,
+  directSaleTicket: (id) => `${API_BASE}/api/budgets/${encodeURIComponent(id)}/direct-sale-ticket`,
   toOrderKeyStatus: `${API_BASE}/api/module-passwords/status?module=BUDGETS&action=TO_ORDER`,
   copyBudget: (id) => `${API_BASE}/api/budgets/${encodeURIComponent(id)}/copy`,
   copyBudgetOptions: (id) => `${API_BASE}/api/budgets/${encodeURIComponent(id)}/copy-options`,
@@ -211,6 +213,12 @@ export const budgetSettings = {
   require_stock_lot: false,
   allow_manual_unit_price: true,
   max_discount_percent: 100,
+  separation_pdf_format: 'A4',
+  budget_pdf_orientation: 'portrait',
+  // Padrões do novo orçamento (null = regra automática antiga).
+  default_operation_type_id: null,
+  default_payment_method_id: null,
+  default_bank_account_id: null,
   can_manage: false,
 };
 

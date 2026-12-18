@@ -4,6 +4,7 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import pool from '../config/db.js';
+import { expandCompositeItems } from './productComposition.js';
 import productsStockManager from '../repositories/productsStock/productsStock.manager.js';
 
 // Colunas candidatas para SKU na tabela products
@@ -41,6 +42,8 @@ function aggregateSimpleMovements(
 
         lot_id: null,
         qty: 0,
+        product_code: movement.product_code ?? null,
+        composite_of: movement.composite_of ?? null,
       };
 
     current.qty +=
@@ -216,7 +219,18 @@ async function loadStockIdsBySku(skus) {
 /* Retorno: [{ product_stock_id, qty }]                                  */
 /* --------------------------------------------------------------------- */
 async function buildStockMovements(budgetOrItems) {
-  const normItems = normalizeBudgetItems(budgetOrItems);
+  const rawItems = normalizeBudgetItems(budgetOrItems);
+  // Produto industrializado: a baixa sai das matérias-primas
+  const normItems = await expandCompositeItems(rawItems, {
+    getCode: (it) => it.sku,
+    getQty: (it) => it.qty,
+    build: (it, component, qty, compositeCode) => ({
+      sku: component.component_code,
+      qty,
+      lot_id: null,
+      composite_of: compositeCode,
+    }),
+  });
   if (!normItems.length) {
     console.log('[STOCK][AUTO] Nenhum item válido para movimentar estoque.');
     return [];
@@ -246,6 +260,8 @@ async function buildStockMovements(budgetOrItems) {
       product_stock_id: psId,
       lot_id: lotId,
       qty: 0,
+      product_code: it.sku,
+      composite_of: it.composite_of ?? null,
     };
 
     prev.qty += it.qty;
@@ -303,7 +319,7 @@ async function recordBudgetProductMovement(client, {
   stockMode,
 }) {
   const attemptItemId = Number(attemptItem?.attempt_item_id);
-  const productCode = String(attemptItem?.product_code ?? '').trim();
+  const productCode = String(movement?.product_code || attemptItem?.product_code || '').trim();
   const type = String(movementType || '').trim().toUpperCase();
   const action = type === 'ENTRADA' ? 'ROLLBACK' : 'APPLY';
   const originId = String(attempt?.invoice_id ?? attempt?.attempt_id);
@@ -327,6 +343,7 @@ async function recordBudgetProductMovement(client, {
     invoice_id: attempt.invoice_id == null ? null : Number(attempt.invoice_id),
     stock_mode: stockMode,
     stock_action: action,
+    ...(movement?.composite_of ? { composite_of: movement.composite_of } : {}),
   };
 
   const { rows } = await client.query(
@@ -563,6 +580,8 @@ export async function debitBudgetStock(
         );
 
       results.push({
+        product_code: movement.product_code ?? null,
+        composite_of: movement.composite_of ?? null,
         product_stock_id:
           productStockId,
 
@@ -599,6 +618,8 @@ export async function debitBudgetStock(
       );
 
     results.push({
+        product_code: movement.product_code ?? null,
+        composite_of: movement.composite_of ?? null,
       product_stock_id:
         productStockId,
 
@@ -704,6 +725,8 @@ export async function rollbackBudgetStock(
         );
 
       results.push({
+        product_code: movement.product_code ?? null,
+        composite_of: movement.composite_of ?? null,
         product_stock_id:
           productStockId,
 
@@ -738,6 +761,8 @@ export async function rollbackBudgetStock(
       }, client);
 
     results.push({
+        product_code: movement.product_code ?? null,
+        composite_of: movement.composite_of ?? null,
       product_stock_id:
         productStockId,
 

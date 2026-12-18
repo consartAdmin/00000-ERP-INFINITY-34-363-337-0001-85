@@ -39,6 +39,7 @@ export function rowToBudget(row) {
     phone: row.customer_phone ?? null,
 
     notes: row.notes ?? null,
+    customer_order_number: row.customer_order_number ?? null,
     freight_value: Number(row.freight_value || 0),
     budget_shipping_id: row.budget_shipping_id ?? null,
 
@@ -78,6 +79,9 @@ export function rowToItem(row) {
     manufacturer_ref:
       row.manufacturer_ref ??
       null,
+
+    customer_order_number: row.customer_order_number ?? null,
+    customer_order_item: row.customer_order_item ?? null,
 
     description: row.description,
     grade_id: row.grade_id ?? null,

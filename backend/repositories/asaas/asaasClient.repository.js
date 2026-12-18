@@ -20,7 +20,9 @@ if (!ASAAS_API_KEY) {
 
 export const asaasClient = axios.create({
   baseURL: ASAAS_BASE_URL,
-  timeout: 15000,
+  // 30s: margem para a criação de boleto. Se o ERP desiste antes da resposta,
+  // a cobrança pode ficar criada no Asaas sem vínculo com a conta a receber.
+  timeout: 30000,
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',

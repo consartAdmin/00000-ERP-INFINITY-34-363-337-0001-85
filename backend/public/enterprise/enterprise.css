@@ -365,6 +365,31 @@
   }
 }
 
+/* Tamanho da logo nos PDFs */
+.enterprise-logo-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.enterprise-logo-size label {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.enterprise-logo-size input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 80px;
+}
+
+.enterprise-logo-size-value {
+  min-width: 38px;
+  color: #334155;
+  font-size: 11px;
+  text-align: right;
+}
+
 /* Input de arquivo da logo: o atributo hidden precisa vencer o display dos .fields */
 .enterprise-logo-field input[type="file"][hidden],
 .enterprise-logo-field [hidden] {

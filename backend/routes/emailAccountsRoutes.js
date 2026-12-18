@@ -14,8 +14,16 @@ import {
     // ✅ NOVO
   listEmailAccountsWithUnreadHandler,
 } from '../controllers/emailAccountsController.js';
+import {
+  listEmailProvidersHandler,
+  createEmailProviderHandler,
+} from '../controllers/emailProvidersController.js';
 
 const router = Router();
+
+// Provedores (antes de '/:id')
+router.get('/providers', listEmailProvidersHandler);
+router.post('/providers', createEmailProviderHandler);
 
 router.get('/with-unread', listEmailAccountsWithUnreadHandler);
 router.get('/', listEmailAccountsHandler);

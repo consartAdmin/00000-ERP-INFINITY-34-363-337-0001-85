@@ -152,6 +152,8 @@ export async function getById(budgetId) {
           bi.product_code,
           bi.barcode_id,
           bi.manufacturer_ref,
+          bi.customer_order_number,
+          bi.customer_order_item,
           bi.description,
           bi.grade_id,
           g.grade AS grade,

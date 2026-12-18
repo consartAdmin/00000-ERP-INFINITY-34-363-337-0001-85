@@ -1,615 +1,643 @@
 // ╔══════════════════════════════════════════════════════════════════════╗
-// ║ emailAccounts.js — Contas de E-mail | CONSART ERP                   ║
-// ║ Tela principal da grade + integração com modal                      ║
-// ║ ✔ Listagem com filtros                                              ║
-// ║ ✔ Ordenação local                                                   ║
-// ║ ✔ Seleção de linha                                                  ║
-// ║ ✔ Duplo clique para editar                                          ║
-// ║ ✔ Modal separado para CREATE / EDIT                                 ║
+// ║ FILE: emailAccounts.js                                               ║
+// ║ MODULE: Contas de E-mail — lista + modal no padrão CONSART           ║
+// ║ Lista carregada uma vez; filtros, ordenação e paginação na tela.     ║
+// ║ API: /api/email/accounts (DELETE = desativar)                        ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 'use strict';
 
-import { createEmailAccountsModal } from '/public/emailAccounts/emailAccountsModal.js';
+import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+import { Modal } from '/public/includes/js/modal.js';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 
-/* ============================================================================
- * CONFIG
- * ========================================================================== */
 const API_BASE = '/api/email/accounts';
+const MODAL_ID = 'eaModal';
+const COLUMNS = 7;
+const $ = (selector) => document.querySelector(selector);
 
-/* ============================================================================
- * STATE
- * ========================================================================== */
+const PROVIDER_MODAL_ID = 'epModal';
+
+// Provedores vêm de /api/email/accounts/providers (tabela email_providers).
+// Esta lista só é usada se a API falhar.
+const FALLBACK_PROVIDERS = [
+  { code: 'gmail', name: 'Gmail', smtp_host: 'smtp.gmail.com', smtp_port: 587, smtp_secure: false, imap_host: 'imap.gmail.com', imap_port: 993, imap_secure: true },
+  { code: 'outlook', name: 'Outlook', smtp_host: 'smtp-mail.outlook.com', smtp_port: 587, smtp_secure: false, imap_host: 'outlook.office365.com', imap_port: 993, imap_secure: true },
+  { code: 'office365', name: 'Office 365', smtp_host: 'smtp.office365.com', smtp_port: 587, smtp_secure: false, imap_host: 'outlook.office365.com', imap_port: 993, imap_secure: true },
+  { code: 'hostinger', name: 'Hostinger', smtp_host: 'smtp.hostinger.com', smtp_port: 465, smtp_secure: true, imap_host: 'imap.hostinger.com', imap_port: 993, imap_secure: true },
+  { code: 'zoho', name: 'Zoho', smtp_host: 'smtp.zoho.com', smtp_port: 465, smtp_secure: true, imap_host: 'imap.zoho.com', imap_port: 993, imap_secure: true },
+];
+
 const state = {
-  rows: [],
-  loading: false,
-  filters: {
-    search: '',
-    status: 'active',
-    limit: 50,
-    offset: 0,
-  },
-  sort: {
-    field: 'id',
-    direction: 'asc',
-  },
-  selectedRowId: null,
+  allRows: [],
+  filteredRows: [],
+  filters: { query: '', provider: 'all', active: 'true' },
+  sortColumn: 'label',
+  sortDirection: 'asc',
+  page: 1,
+  pageSize: 50,
+  editingRow: null,
+  providers: [],
 };
 
-/* ============================================================================
- * DOM
- * ========================================================================== */
-const dom = {
-  feedbackBox: document.getElementById('feedbackBox'),
-  accountsTable: document.getElementById('accountsTable'),
-  accountsTableBody: document.getElementById('accountsTableBody'),
-  accountsCount: document.getElementById('accountsCount'),
-  selectedRowInfo: document.getElementById('selectedRowInfo'),
+/* ── API ─────────────────────────────────────────────────────────────── */
 
-  btnNovo: document.getElementById('btnNovo'),
-  btnRecarregar: document.getElementById('btnRecarregar'),
-  btnAplicarFiltros: document.getElementById('btnAplicarFiltros'),
-
-  filtroBusca: document.getElementById('filtroBusca'),
-  filtroAtivos: document.getElementById('filtroAtivos'),
-  filtroLimite: document.getElementById('filtroLimite'),
-};
-
-let emailAccountsModal = null;
-
-document.addEventListener('DOMContentLoaded', init);
-
-/* ============================================================================
- * INIT
- * ========================================================================== */
-async function init() {
-  emailAccountsModal = createEmailAccountsModal({
-    apiBase: API_BASE,
-    onSaved: async () => {
-      await loadAccounts();
-      showFeedback('Lista atualizada com sucesso.', 'success');
-    },
-  });
-
-  bindEvents();
-  syncFiltersFromDom();
-  await loadAccounts();
+function getAuthToken() {
+  const keys = ['token', 'authToken', 'accessToken', 'access_token', 'auth_token', 'jwt'];
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    for (const key of keys) {
+      const value = storage.getItem(key);
+      if (value) return value.replace(/^Bearer\s+/i, '').trim();
+    }
+  }
+  return null;
 }
 
-/* ============================================================================
- * EVENTS
- * ========================================================================== */
-function bindEvents() {
-  dom.btnNovo?.addEventListener('click', () => {
-    clearFeedback();
-    emailAccountsModal?.openCreate();
-  });
-
-  dom.btnRecarregar?.addEventListener('click', async () => {
-    syncFiltersFromDom();
-    await loadAccounts();
-  });
-
-  dom.btnAplicarFiltros?.addEventListener('click', async () => {
-    state.filters.offset = 0;
-    syncFiltersFromDom();
-    await loadAccounts();
-  });
-
-  dom.filtroBusca?.addEventListener('keydown', async (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      state.filters.offset = 0;
-      syncFiltersFromDom();
-      await loadAccounts();
-    }
-  });
-
-  dom.accountsTableBody?.addEventListener('click', async (e) => {
-    const rowEl = e.target.closest('tr[data-id]');
-    if (rowEl) {
-      const rowId = Number(rowEl.dataset.id || 0);
-      selectRow(rowId);
-    }
-
-    const btn = e.target.closest('button[data-action]');
-    if (!btn) return;
-
-    const action = btn.dataset.action;
-    const id = Number(btn.dataset.id);
-    if (!id) return;
-
-    if (action === 'edit') {
-      clearFeedback();
-      await emailAccountsModal?.openEdit(id);
-      return;
-    }
-
-    if (action === 'view') {
-      await viewAccount(id);
-      return;
-    }
-
-    if (action === 'deactivate') {
-      await deactivateAccount(id);
-    }
-  });
-
-  dom.accountsTableBody?.addEventListener('dblclick', async (e) => {
-    const row = e.target.closest('tr[data-id]');
-    if (!row) return;
-
-    const id = Number(row.dataset.id || 0);
-    if (!id) return;
-
-    selectRow(id);
-    clearFeedback();
-    await emailAccountsModal?.openEdit(id);
-  });
-
-  dom.accountsTable?.querySelector('thead')?.addEventListener('click', (e) => {
-    const th = e.target.closest('th.sortable[data-sort]');
-    if (!th) return;
-
-    const field = String(th.dataset.sort || '').trim();
-    if (!field) return;
-
-    toggleSort(field);
-    renderTable(getSortedRows(state.rows));
-  });
-}
-
-/* ============================================================================
- * API
- * ========================================================================== */
-async function apiFetch(path, options = {}) {
-  const res = await fetch(path, {
+async function apiFetch(url, options = {}) {
+  const token = getAuthToken();
+  const response = await fetch(url, {
+    credentials: 'include',
+    ...options,
     headers: {
+      Accept: 'application/json',
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers || {}),
     },
-    ...options,
   });
-
-  const contentType = res.headers.get('content-type') || '';
-  const isJson = contentType.includes('application/json');
-
+  const isJson = (response.headers.get('content-type') || '').includes('application/json');
   let data = null;
-  try {
-    data = isJson ? await res.json() : await res.text();
-  } catch {
-    data = null;
-  }
-
-  if (!res.ok) {
-    const message =
-      (data && typeof data === 'object' && (data.message || data.error)) ||
-      (typeof data === 'string' && data) ||
-      `Erro HTTP ${res.status}`;
+  try { data = isJson ? await response.json() : await response.text(); } catch { data = null; }
+  if (!response.ok) {
+    const message = (data && typeof data === 'object' && (data.message || data.error))
+      || (typeof data === 'string' && data) || `Erro HTTP ${response.status}`;
     throw new Error(message);
   }
-
   return data;
-}
-
-/* ============================================================================
- * HELPERS
- * ========================================================================== */
-function syncFiltersFromDom() {
-  state.filters.search = String(dom.filtroBusca?.value || '').trim();
-  state.filters.status = String(dom.filtroAtivos?.value || 'active');
-  state.filters.limit = toInt(dom.filtroLimite?.value, 50);
-}
-
-function toInt(value, fallback = null) {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : fallback;
-}
-
-function toBool(value, fallback = false) {
-  if (value === true || value === 'true' || value === 1 || value === '1') return true;
-  if (value === false || value === 'false' || value === 0 || value === '0') return false;
-  return fallback;
-}
-
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;');
-}
-
-function showFeedback(message, type = 'info') {
-  if (!dom.feedbackBox) return;
-  dom.feedbackBox.hidden = false;
-  dom.feedbackBox.className = `feedback ${type}`;
-  dom.feedbackBox.textContent = message;
-}
-
-function clearFeedback() {
-  if (!dom.feedbackBox) return;
-  dom.feedbackBox.hidden = true;
-  dom.feedbackBox.className = 'feedback';
-  dom.feedbackBox.textContent = '';
-}
-
-function buildQueryString() {
-  const params = new URLSearchParams();
-
-  if (state.filters.search) params.set('search', state.filters.search);
-  if (state.filters.limit) params.set('limit', String(state.filters.limit));
-  if (state.filters.offset) params.set('offset', String(state.filters.offset));
-
-  params.set('onlyActive', state.filters.status === 'active' ? 'true' : 'false');
-
-  return params.toString();
 }
 
 function extractRows(payload) {
   if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload?.rows)) return payload.rows;
-  if (Array.isArray(payload?.items)) return payload.items;
-  if (Array.isArray(payload?.data)) return payload.data;
-  if (Array.isArray(payload?.accounts)) return payload.accounts;
+  for (const key of ['accounts', 'rows', 'items', 'data']) {
+    if (Array.isArray(payload?.[key])) return payload[key];
+  }
   return [];
 }
 
 function extractOne(payload) {
-  if (!payload || typeof payload !== 'object') return payload ?? null;
-
-  // formatos mais comuns
-  if (payload.row && typeof payload.row === 'object' && !Array.isArray(payload.row)) {
-    return payload.row;
+  if (!payload || typeof payload !== 'object') return null;
+  for (const key of ['account', 'row', 'item', 'data']) {
+    const value = payload[key];
+    if (value && typeof value === 'object' && !Array.isArray(value)) return extractOne(value) || value;
   }
-
-  if (payload.item && typeof payload.item === 'object' && !Array.isArray(payload.item)) {
-    return payload.item;
-  }
-
-  // data pode vir como objeto final
-  if (payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)) {
-    // casos aninhados: { data: { row: {...} } }
-    if (payload.data.row && typeof payload.data.row === 'object' && !Array.isArray(payload.data.row)) {
-      return payload.data.row;
-    }
-
-    if (payload.data.item && typeof payload.data.item === 'object' && !Array.isArray(payload.data.item)) {
-      return payload.data.item;
-    }
-
-    if (payload.data.account && typeof payload.data.account === 'object' && !Array.isArray(payload.data.account)) {
-      return payload.data.account;
-    }
-
-    return payload.data;
-  }
-
-  // outros nomes possíveis
-  if (payload.account && typeof payload.account === 'object' && !Array.isArray(payload.account)) {
-    return payload.account;
-  }
-
-  return payload;
+  return payload.id != null ? payload : null;
 }
 
-function getSafeValue(value, fallback = '—') {
-  const v = value == null || value === '' ? fallback : String(value);
-  return escapeHtml(v);
-}
+const api = {
+  listAll: async () => extractRows(await apiFetch(`${API_BASE}?onlyActive=false&limit=1000`)),
+  getById: async (id) => extractOne(await apiFetch(`${API_BASE}/${id}`)),
+  create: (payload) => apiFetch(API_BASE, { method: 'POST', body: JSON.stringify(payload) }),
+  update: (id, payload) => apiFetch(`${API_BASE}/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deactivate: (id) => apiFetch(`${API_BASE}/${id}`, { method: 'DELETE' }),
+  listProviders: async () => {
+    const data = await apiFetch(`${API_BASE}/providers`);
+    return Array.isArray(data?.providers) ? data.providers : [];
+  },
+  createProvider: async (payload) => (await apiFetch(`${API_BASE}/providers`, { method: 'POST', body: JSON.stringify(payload) }))?.provider,
+  reactivate: (id) => apiFetch(`${API_BASE}/${id}`, { method: 'PUT', body: JSON.stringify({ is_active: true }) }),
+};
 
-function normalizeStringForSort(value) {
+/* ── helpers ─────────────────────────────────────────────────────────── */
+
+function escapeHtml(value) {
   return String(value ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase();
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function getUnreadValue(row) {
-  const unread = row?.unread_count ?? row?.unread ?? row?.imap_unread ?? row?.unseen ?? 0;
-  const n = Number(unread);
-  return Number.isFinite(n) ? n : 0;
+function toBool(value, fallback = false) {
+  if (value === true || value === 'true' || value === 1 || value === '1' || value === 't') return true;
+  if (value === false || value === 'false' || value === 0 || value === '0' || value === 'f') return false;
+  return fallback;
 }
 
-function getSortedRows(rows = []) {
-  const cloned = [...rows];
-  const { field, direction } = state.sort;
-  const factor = direction === 'desc' ? -1 : 1;
+const isActive = (row) => toBool(row?.is_active, true);
+const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+const normalize = (value) => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const providerCode = (value) => String(value || 'custom').toLowerCase();
+const findProvider = (code) => state.providers.find((p) => String(p.code).toLowerCase() === providerCode(code)) || null;
+function providerLabel(value) {
+  const code = providerCode(value);
+  if (code === 'custom') return 'Personalizado';
+  return findProvider(code)?.name || String(value || '—');
+}
 
-  return cloned.sort((a, b) => {
-    let va;
-    let vb;
-
-    if (field === 'unread') {
-      va = getUnreadValue(a);
-      vb = getUnreadValue(b);
-    } else if (field === 'is_active') {
-      va = toBool(a?.is_active, false) ? 1 : 0;
-      vb = toBool(b?.is_active, false) ? 1 : 0;
-    } else if (field === 'id') {
-      va = toInt(a?.id, 0) || 0;
-      vb = toInt(b?.id, 0) || 0;
-    } else {
-      va = normalizeStringForSort(a?.[field]);
-      vb = normalizeStringForSort(b?.[field]);
-    }
-
-    if (typeof va === 'number' && typeof vb === 'number') {
-      return (va - vb) * factor;
-    }
-
-    if (va < vb) return -1 * factor;
-    if (va > vb) return 1 * factor;
-    return 0;
+function notify(message, type = 'success') {
+  const variant = ['error', 'warning', 'info'].includes(type) ? type : 'success';
+  showCenterModal({
+    variant,
+    title: variant === 'error' ? 'Erro' : (variant === 'warning' ? 'Atenção' : 'Contas de E-mail'),
+    message: String(message ?? ''),
+    timeoutMs: variant === 'success' ? 2500 : undefined,
   });
 }
 
-function toggleSort(field) {
-  if (state.sort.field === field) {
-    state.sort.direction = state.sort.direction === 'asc' ? 'desc' : 'asc';
-  } else {
-    state.sort.field = field;
-    state.sort.direction = 'asc';
-  }
-
-  updateSortIndicators();
-}
-
-function updateSortIndicators() {
-  document.querySelectorAll('th.sortable[data-sort]').forEach((th) => {
-    th.classList.remove('sort-asc', 'sort-desc');
-    const field = String(th.dataset.sort || '');
-    if (field === state.sort.field) {
-      th.classList.add(state.sort.direction === 'asc' ? 'sort-asc' : 'sort-desc');
-    }
+async function confirmCenter(message, { title = 'Confirmar', confirmLabel = 'Confirmar' } = {}) {
+  const button = await showCenterModal({
+    variant: 'warning',
+    title,
+    message: String(message ?? ''),
+    timeoutMs: null,
+    buttons: [{ label: 'Cancelar', variant: 'cancel' }, { label: confirmLabel, variant: 'confirm' }],
   });
+  return String(button?.variant || '').toLowerCase() === 'confirm';
 }
 
-function getStatusCell(isActive) {
-  const active = !!isActive;
-  return `
-    <span class="status-cell">
-      <span class="status-dot ${active ? 'active' : 'inactive'}"></span>
-      <span>${active ? 'ATIVA' : 'INATIVA'}</span>
-    </span>
-  `;
+/* ── filtros / ordenação / paginação ─────────────────────────────────── */
+
+function syncFiltersFromDom() {
+  state.filters.query = ($('#eaSearch')?.value || '').trim();
+  state.filters.provider = $('#eaFilterProvider')?.value || 'all';
+  state.filters.active = $('#eaFilterActive')?.value || 'all';
+  state.page = 1;
 }
 
-function getUnreadCell(value) {
-  const n = Number(value);
-  const numeric = Number.isFinite(n) ? n : 0;
-  return `<span class="unread-badge ${numeric <= 0 ? 'zero' : ''}">${numeric}</span>`;
+function resetFiltersDom() {
+  if ($('#eaSearch')) $('#eaSearch').value = '';
+  if ($('#eaFilterProvider')) $('#eaFilterProvider').value = 'all';
+  if ($('#eaFilterActive')) $('#eaFilterActive').value = 'true';
 }
 
-function updateSelectedRowInfo() {
-  if (!dom.selectedRowInfo) return;
-
-  const id = Number(state.selectedRowId || 0);
-  if (!id) {
-    dom.selectedRowInfo.textContent = 'Nenhuma linha selecionada';
-    return;
+function matches(row) {
+  const { query, provider, active } = state.filters;
+  if (active !== 'all' && String(isActive(row)) !== active) return false;
+  if (provider !== 'all' && String(row.provider || 'custom').toLowerCase() !== provider) return false;
+  if (query) {
+    const haystack = normalize([
+      row.id, row.label, row.email_address, row.provider, providerLabel(row.provider),
+      row.smtp_host, row.smtp_user, row.imap_host, row.imap_user,
+    ].join(' '));
+    if (!normalize(query).split(/\s+/).every((term) => haystack.includes(term))) return false;
   }
-
-  const row = state.rows.find((item) => Number(item?.id || 0) === id);
-  if (!row) {
-    dom.selectedRowInfo.textContent = 'Nenhuma linha selecionada';
-    return;
-  }
-
-  const label = row.label || 'Sem rótulo';
-  dom.selectedRowInfo.textContent = `Linha selecionada: #${id} • ${label}`;
+  return true;
 }
 
-function selectRow(id) {
-  state.selectedRowId = Number(id || 0) || null;
+function sortValue(row, column) {
+  switch (column) {
+    case 'id': return Number(row.id) || 0;
+    case 'is_active': return isActive(row) ? 0 : 1;
+    case 'provider': return normalize(providerLabel(row.provider));
+    default: return normalize(row[column]);
+  }
+}
 
-  document.querySelectorAll('#accountsTableBody tr[data-id]').forEach((tr) => {
-    tr.classList.toggle('is-selected', Number(tr.dataset.id || 0) === Number(state.selectedRowId || 0));
+function applyFiltersAndSort() {
+  const factor = state.sortDirection === 'desc' ? -1 : 1;
+  const column = state.sortColumn;
+  state.filteredRows = state.allRows.filter(matches).sort((a, b) => {
+    const va = sortValue(a, column);
+    const vb = sortValue(b, column);
+    if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * factor;
+    if (!va && vb) return 1;
+    if (va && !vb) return -1;
+    return String(va).localeCompare(String(vb), 'pt-BR', { numeric: true }) * factor;
   });
-
-  updateSelectedRowInfo();
+  const totalPages = Math.max(1, Math.ceil(state.filteredRows.length / state.pageSize));
+  state.page = Math.min(Math.max(state.page, 1), totalPages);
 }
 
-function renderTable(rows = []) {
-  if (!dom.accountsTableBody) return;
+/* ── render ──────────────────────────────────────────────────────────── */
 
-  updateSortIndicators();
+const messageRow = (text) => `<tr><td colspan="${COLUMNS}">${escapeHtml(text)}</td></tr>`;
 
+function serverCell(host, port, secure, emptyText) {
+  if (!host) return `<span class="summary-pill">${escapeHtml(emptyText)}</span>`;
+  return `<b>${escapeHtml(host)}</b>${port ? `:${escapeHtml(port)}` : ''}`
+    + `<br><small>${toBool(secure, false) ? 'SSL/TLS' : 'Sem SSL / STARTTLS'}</small>`;
+}
+
+const statusPill = (active) => (active
+  ? '<span class="summary-pill summary-pill--success">Ativa</span>'
+  : '<span class="summary-pill summary-pill--danger">Inativa</span>');
+
+function renderTable(rows) {
+  const body = $('#eaBody');
+  if (!body) return;
   if (!rows.length) {
-    dom.accountsTableBody.innerHTML = `
-      <tr>
-        <td colspan="9" class="empty-state">Nenhuma conta encontrada.</td>
-      </tr>
-    `;
-    if (dom.accountsCount) dom.accountsCount.textContent = '0 registros';
-    updateSelectedRowInfo();
+    body.innerHTML = messageRow(state.allRows.length
+      ? 'Nenhuma conta encontrada com esses filtros.'
+      : 'Nenhuma conta de e-mail cadastrada.');
     return;
   }
 
-  dom.accountsTableBody.innerHTML = rows.map((row) => {
-    const id = Number(row.id || 0);
-    const label = getSafeValue(row.label);
-    const email = getSafeValue(row.email_address);
-    const provider = getSafeValue(row.provider || 'custom');
-
-    const smtpHost = getSafeValue(row.smtp_host);
-    const smtpPort = getSafeValue(row.smtp_port);
-    const smtpInfo = `${smtpHost}:${smtpPort}`;
-
-    const imapConfigured = !!row.imap_host;
-    const imapInfo = imapConfigured
-      ? `${getSafeValue(row.imap_host)}:${getSafeValue(row.imap_port || '')}`
-      : 'Não configurado';
-
-    const unreadValue = getUnreadValue(row);
-    const isActive = toBool(row.is_active, false);
-
-    return `
-      <tr data-id="${id}">
-        <td class="nowrap sticky-col">${id || '—'}</td>
-
-        <td title="${escapeHtml(row.label || '')}">
-          <div class="cell-stack">
-            <span class="cell-main text-ellipsis">${label}</span>
-            <span class="cell-sub">Conta / rótulo interno</span>
-          </div>
-        </td>
-
-        <td title="${escapeHtml(row.email_address || '')}">
-          <div class="cell-stack">
-            <span class="cell-main text-ellipsis">${email}</span>
-            <span class="cell-sub">Endereço principal</span>
-          </div>
-        </td>
-
-        <td>
-          <span class="text-ellipsis">${provider}</span>
-        </td>
-
-        <td class="nowrap" title="${escapeHtml(smtpInfo)}">
-          <div class="cell-stack">
-            <span class="cell-main text-ellipsis">${smtpInfo}</span>
-            <span class="cell-sub">Host e porta SMTP</span>
-          </div>
-        </td>
-
-        <td class="nowrap" title="${escapeHtml(imapInfo)}">
-          <div class="cell-stack">
-            <span class="cell-main text-ellipsis">${escapeHtml(imapInfo)}</span>
-            <span class="cell-sub">${imapConfigured ? 'Host e porta IMAP' : 'Sem IMAP'}</span>
-          </div>
-        </td>
-
-        <td class="nowrap">
-          ${getUnreadCell(unreadValue)}
-        </td>
-
-        <td>
-          ${getStatusCell(isActive)}
-        </td>
-
-        <td>
-          <div class="actions">
-            <button class="btn btn-new btn-sm" type="button" data-action="edit" data-id="${id}">Editar</button>
-            <button class="btn btn-new btn-sm" type="button" data-action="view" data-id="${id}">Ver</button>
-            ${isActive
-        ? `<button class="btn btn-new btn-sm" type="button" data-action="deactivate" data-id="${id}">Desativar</button>`
-        : ''
-      }
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join('');
-
-  if (dom.accountsCount) {
-    dom.accountsCount.textContent = `${rows.length} registro${rows.length === 1 ? '' : 's'}`;
-  }
-
-  if (state.selectedRowId) {
-    selectRow(state.selectedRowId);
-  } else {
-    updateSelectedRowInfo();
-  }
-}
-
-/* ============================================================================
- * LOAD / LIST
- * ========================================================================== */
-async function loadAccounts() {
-  try {
-    clearFeedback();
-    state.loading = true;
-
-    if (dom.accountsTableBody) {
-      dom.accountsTableBody.innerHTML = `
-        <tr>
-          <td colspan="9" class="empty-state">Carregando contas...</td>
-        </tr>
-      `;
-    }
-
-    const qs = buildQueryString();
-    const url = qs ? `${API_BASE}?${qs}` : API_BASE;
-
-    const payload = await apiFetch(url, { method: 'GET' });
-    const rows = extractRows(payload);
-
-    state.rows = Array.isArray(rows) ? rows : [];
-    renderTable(getSortedRows(state.rows));
-  } catch (err) {
-    console.error('[emailAccounts] loadAccounts error:', err);
-    state.rows = [];
-    renderTable([]);
-    showFeedback(`Erro ao carregar contas: ${err.message}`, 'error');
-  } finally {
-    state.loading = false;
-  }
-}
-
-/* ============================================================================
- * VIEW / DEACTIVATE
- * ========================================================================== */
-async function fetchAccountById(id, includeSecrets = false) {
-  const url = includeSecrets
-    ? `${API_BASE}/${id}?includeSecrets=true`
-    : `${API_BASE}/${id}`;
-
-  const payload = await apiFetch(url, { method: 'GET' });
-  return extractOne(payload);
-}
-
-async function viewAccount(id) {
-  try {
-    clearFeedback();
-
-    const account = await fetchAccountById(id, false);
-    if (!account) {
-      throw new Error('Conta não encontrada.');
-    }
-
-    const lines = [
-      `ID: ${account.id ?? '—'}`,
-      `Label: ${account.label ?? '—'}`,
-      `E-mail: ${account.email_address ?? '—'}`,
-      `Provider: ${account.provider ?? '—'}`,
-      `SMTP: ${account.smtp_host ?? '—'}:${account.smtp_port ?? '—'} | secure=${toBool(account.smtp_secure, false)}`,
-      `SMTP user: ${account.smtp_user ?? '—'}`,
-      `IMAP: ${account.imap_host ?? '—'}:${account.imap_port ?? '—'} | secure=${toBool(account.imap_secure, true)}`,
-      `IMAP user: ${account.imap_user ?? '—'}`,
-      `Ativa: ${toBool(account.is_active, false) ? 'Sim' : 'Não'}`,
-      `Unread: ${account.unread_count ?? account.unread ?? '—'}`,
-    ];
-
-    window.alert(lines.join('\n'));
-  } catch (err) {
-    console.error('[emailAccounts] viewAccount error:', err);
-    showFeedback(`Erro ao visualizar conta: ${err.message}`, 'error');
-  }
-}
-
-async function deactivateAccount(id) {
-  const confirmed = window.confirm(`Deseja desativar a conta #${id}?`);
-  if (!confirmed) return;
-
-  try {
-    clearFeedback();
-    showFeedback('Desativando conta...', 'info');
-
-    await apiFetch(`${API_BASE}/${id}`, {
-      method: 'DELETE',
+  body.innerHTML = '';
+  rows.forEach((row) => {
+    const active = isActive(row);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${escapeHtml(row.id)}</td>
+      <td class="td-left"><b>${escapeHtml(row.label || '(sem rótulo)')}</b><br><small>${escapeHtml(row.email_address || '')}</small></td>
+      <td>${escapeHtml(providerLabel(row.provider))}</td>
+      <td>${serverCell(row.smtp_host, row.smtp_port, row.smtp_secure, 'Não configurado')}</td>
+      <td>${serverCell(row.imap_host, row.imap_port, row.imap_secure, 'Sem IMAP')}</td>
+      <td>${statusPill(active)}</td>
+      <td>${actionIconsHtml([
+        { action: 'edit', title: 'Editar', attrs: { 'data-action': 'edit' } },
+        active
+          ? { action: 'pause', title: 'Desativar', attrs: { 'data-action': 'toggle' } }
+          : { action: 'play', title: 'Reativar', attrs: { 'data-action': 'toggle' } },
+      ])}</td>`;
+    tr.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-action]');
+      if (button) event.stopPropagation();
+      handleRowAction(button?.dataset.action || 'edit', row);
     });
+    body.appendChild(tr);
+  });
+}
 
-    if (Number(state.selectedRowId || 0) === Number(id)) {
-      state.selectedRowId = null;
-    }
+function renderFooter() {
+  const { allRows, filteredRows, page, pageSize } = state;
+  const total = filteredRows.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const end = Math.min(total, page * pageSize);
 
-    await loadAccounts();
-    showFeedback('Conta desativada com sucesso.', 'success');
-  } catch (err) {
-    console.error('[emailAccounts] deactivateAccount error:', err);
-    showFeedback(`Erro ao desativar conta: ${err.message}`, 'error');
+  if ($('#apTableInfo')) {
+    $('#apTableInfo').textContent = total > pageSize
+      ? `${start}–${end} de ${plural(total, 'registro', 'registros')}`
+      : plural(total, 'registro encontrado', 'registros encontrados');
+  }
+  if ($('#paginacaoInfo')) $('#paginacaoInfo').textContent = `Página ${page} de ${totalPages}`;
+  if ($('#btnPrev')) $('#btnPrev').disabled = page <= 1;
+  if ($('#btnNext')) $('#btnNext').disabled = page >= totalPages;
+
+  const activeCount = allRows.filter(isActive).length;
+  const noImap = allRows.filter((row) => isActive(row) && !row.imap_host).length;
+  if ($('#sumActive')) $('#sumActive').textContent = plural(activeCount, 'ativa', 'ativas');
+  if ($('#sumInactive')) $('#sumInactive').textContent = plural(allRows.length - activeCount, 'inativa', 'inativas');
+  const sumNoImap = $('#sumNoImap');
+  if (sumNoImap) {
+    sumNoImap.textContent = `${noImap} ativa${noImap === 1 ? '' : 's'} sem IMAP`;
+    sumNoImap.style.display = noImap ? '' : 'none';
   }
 }
+
+function refreshView() {
+  applyFiltersAndSort();
+  const start = (state.page - 1) * state.pageSize;
+  renderTable(state.filteredRows.slice(start, start + state.pageSize));
+  renderFooter();
+}
+
+async function loadAccounts() {
+  const body = $('#eaBody');
+  if (body) body.innerHTML = messageRow('Carregando contas...');
+  try {
+    state.allRows = await api.listAll();
+    refreshView();
+  } catch (error) {
+    console.error('[emailAccounts] Erro ao carregar', error);
+    state.allRows = [];
+    state.filteredRows = [];
+    if (body) body.innerHTML = messageRow(`Erro ao carregar contas de e-mail: ${error.message || ''}`);
+    renderFooter();
+  }
+}
+
+function applyFilters() {
+  syncFiltersFromDom();
+  refreshView();
+}
+
+/* ── formulário ──────────────────────────────────────────────────────── */
+
+function setEditingUi(row) {
+  const editing = Boolean(row);
+  $('#eaTitle').textContent = editing
+    ? `Editar conta de e-mail · ${row.label || row.email_address || `#${row.id}`}`
+    : 'Nova conta de e-mail';
+  document.querySelectorAll('.js-pass-hint').forEach((el) => { el.style.display = editing ? '' : 'none'; });
+  document.querySelectorAll('.js-pass-required').forEach((el) => { el.style.display = editing ? 'none' : ''; });
+  const passPlaceholder = editing ? '•••••• (em branco mantém a atual)' : '';
+  $('#eaSmtpPass').placeholder = passPlaceholder;
+  $('#eaImapPass').placeholder = passPlaceholder;
+
+  const toggle = $('#btnToggleActive');
+  if (toggle) {
+    toggle.style.display = editing ? '' : 'none';
+    const active = isActive(row);
+    toggle.textContent = active ? '⏸ Desativar' : '▶ Reativar';
+    toggle.className = `btn ${active ? 'btn-danger' : 'btn-new'} btn-sm btn-position-left`;
+  }
+}
+
+function fillForm(row) {
+  const data = row || {};
+  $('#eaId').value = data.id ?? '';
+  $('#eaLabel').value = data.label ?? '';
+  $('#eaEmail').value = data.email_address ?? data.email ?? '';
+  setProviderValue(data.provider);
+  $('#eaActive').value = String(row ? isActive(data) : true);
+  $('#eaSmtpHost').value = data.smtp_host ?? '';
+  $('#eaSmtpPort').value = data.smtp_port ?? 587;
+  $('#eaSmtpSecure').value = String(toBool(data.smtp_secure, false));
+  $('#eaSmtpUser').value = data.smtp_user ?? '';
+  $('#eaSmtpPass').value = '';
+  $('#eaImapHost').value = data.imap_host ?? '';
+  $('#eaImapPort').value = data.imap_port ?? '';
+  $('#eaImapSecure').value = String(toBool(data.imap_secure, true));
+  $('#eaImapUser').value = data.imap_user ?? '';
+  $('#eaImapPass').value = '';
+  setEditingUi(row);
+}
+
+function readForm() {
+  const text = (id) => ($(id)?.value || '').trim();
+  const port = (id, fallback) => {
+    const n = Number.parseInt(text(id), 10);
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  };
+  return {
+    id: Number(text('#eaId')) || null,
+    payload: {
+      label: text('#eaLabel'),
+      email_address: text('#eaEmail'),
+      provider: text('#eaProvider') || 'custom',
+      smtp_host: text('#eaSmtpHost'),
+      smtp_port: port('#eaSmtpPort', null),
+      smtp_secure: $('#eaSmtpSecure')?.value === 'true',
+      smtp_user: text('#eaSmtpUser'),
+      smtp_pass: $('#eaSmtpPass')?.value || '',
+      imap_host: text('#eaImapHost') || null,
+      imap_port: port('#eaImapPort', null),
+      imap_secure: $('#eaImapSecure')?.value === 'true',
+      imap_user: text('#eaImapUser') || null,
+      imap_pass: $('#eaImapPass')?.value || null,
+      is_active: $('#eaActive')?.value === 'true',
+    },
+  };
+}
+
+function validate(payload, editing) {
+  if (!payload.label) return { field: 'eaLabel', message: 'Informe o rótulo da conta.' };
+  if (!payload.email_address) return { field: 'eaEmail', message: 'Informe o e-mail.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email_address)) return { field: 'eaEmail', message: 'Informe um e-mail válido.' };
+  if (!payload.smtp_host) return { field: 'eaSmtpHost', message: 'Informe o servidor SMTP.' };
+  if (!payload.smtp_port) return { field: 'eaSmtpPort', message: 'Informe uma porta SMTP válida.' };
+  if (!payload.smtp_user) return { field: 'eaSmtpUser', message: 'Informe o usuário SMTP.' };
+  if (!editing && !payload.smtp_pass) return { field: 'eaSmtpPass', message: 'Informe a senha SMTP no cadastro.' };
+  return null;
+}
+
+function applyProviderPreset() {
+  const cfg = findProvider($('#eaProvider').value);
+  if (!cfg) return;
+  if (cfg.smtp_host) $('#eaSmtpHost').value = cfg.smtp_host;
+  if (cfg.smtp_port) $('#eaSmtpPort').value = cfg.smtp_port;
+  $('#eaSmtpSecure').value = String(toBool(cfg.smtp_secure, false));
+  if (cfg.imap_host) $('#eaImapHost').value = cfg.imap_host;
+  if (cfg.imap_port) $('#eaImapPort').value = cfg.imap_port;
+  $('#eaImapSecure').value = String(toBool(cfg.imap_secure, true));
+  const email = ($('#eaEmail').value || '').trim();
+  if (email && !$('#eaSmtpUser').value) $('#eaSmtpUser').value = email;
+  if (email && !$('#eaImapUser').value) $('#eaImapUser').value = email;
+}
+
+/* ── provedores ──────────────────────────────────────────────────────── */
+
+function providerOptionsHtml() {
+  return ['<option value="custom">Personalizado</option>']
+    .concat(state.providers.map((p) => `<option value="${escapeHtml(providerCode(p.code))}">${escapeHtml(p.name)}</option>`))
+    .join('');
+}
+
+function renderProviderSelects() {
+  const formSelect = $('#eaProvider');
+  if (formSelect) {
+    const current = formSelect.value || 'custom';
+    formSelect.innerHTML = providerOptionsHtml();
+    setProviderValue(current);
+  }
+  const filter = $('#eaFilterProvider');
+  if (filter) {
+    const current = filter.value || 'all';
+    filter.innerHTML = `<option value="all">Todos</option>${providerOptionsHtml()}`;
+    filter.value = [...filter.options].some((o) => o.value === current) ? current : 'all';
+  }
+}
+
+// Seleciona o provedor; se a conta usa um código fora da lista, ele entra como opção.
+function setProviderValue(value) {
+  const select = $('#eaProvider');
+  if (!select) return;
+  const code = providerCode(value);
+  if (![...select.options].some((o) => o.value === code)) {
+    select.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(code)}">${escapeHtml(value)}</option>`);
+  }
+  select.value = code;
+}
+
+async function loadProviders() {
+  try {
+    state.providers = await api.listProviders();
+  } catch (error) {
+    console.warn('[emailAccounts] Provedores indisponíveis, usando lista padrão', error);
+    state.providers = FALLBACK_PROVIDERS;
+  }
+  renderProviderSelects();
+}
+
+function openProviderModal() {
+  $('#epForm')?.reset();
+  $('#epSmtpPort').value = 587;
+  $('#epSmtpSecure').value = 'false';
+  $('#epImapPort').value = 993;
+  $('#epImapSecure').value = 'true';
+  Modal.open(PROVIDER_MODAL_ID, { focusSelector: '#epName' });
+}
+
+let savingProvider = false;
+async function saveProvider(event) {
+  event?.preventDefault();
+  if (savingProvider) return;
+  const text = (id) => ($(id)?.value || '').trim();
+  const payload = {
+    name: text('#epName'),
+    smtp_host: text('#epSmtpHost') || null,
+    smtp_port: Number.parseInt(text('#epSmtpPort'), 10) || null,
+    smtp_secure: $('#epSmtpSecure')?.value === 'true',
+    imap_host: text('#epImapHost') || null,
+    imap_port: Number.parseInt(text('#epImapPort'), 10) || null,
+    imap_secure: $('#epImapSecure')?.value === 'true',
+  };
+  if (!payload.name) {
+    notify('Informe o nome do provedor.', 'warning');
+    $('#epName')?.focus();
+    return;
+  }
+
+  const button = $('#btnSalvarProvedor');
+  savingProvider = true;
+  if (button) button.disabled = true;
+  try {
+    const created = await api.createProvider(payload);
+    await loadProviders();
+    Modal.close(PROVIDER_MODAL_ID);
+    if (created?.code) {
+      setProviderValue(created.code);
+      applyProviderPreset();
+    }
+    notify(`Provedor ${created?.name || payload.name} cadastrado.`);
+  } catch (err) {
+    notify(`Erro ao cadastrar provedor: ${err.message}`, 'error');
+  } finally {
+    savingProvider = false;
+    if (button) button.disabled = false;
+  }
+}
+
+function openCreate() {
+  state.editingRow = null;
+  fillForm(null);
+  Modal.open(MODAL_ID, { focusSelector: '#eaLabel' });
+}
+
+async function openEdit(row) {
+  state.editingRow = row;
+  fillForm(row);
+  Modal.open(MODAL_ID, { focusSelector: '#eaLabel' });
+  try {
+    const full = await api.getById(row.id);
+    if (full && state.editingRow?.id === row.id) {
+      state.editingRow = { ...row, ...full };
+      fillForm(state.editingRow);
+    }
+  } catch (error) {
+    console.warn('[emailAccounts] Detalhe da conta indisponível, usando dados da lista', error);
+  }
+}
+
+let saving = false;
+async function saveAccount(event) {
+  event?.preventDefault();
+  if (saving) return;
+  const { id, payload } = readForm();
+  const error = validate(payload, Boolean(id));
+  if (error) {
+    notify(error.message, 'warning');
+    $(`#${error.field}`)?.focus();
+    return;
+  }
+
+  const body = { ...payload };
+  if (id) {
+    // Em edição a senha só é enviada se o usuário digitou uma nova
+    if (!body.smtp_pass) delete body.smtp_pass;
+    if (!body.imap_pass) delete body.imap_pass;
+  } else {
+    ['imap_host', 'imap_port', 'imap_user', 'imap_pass'].forEach((key) => {
+      if (body[key] == null || body[key] === '') delete body[key];
+    });
+  }
+
+  const button = $('#btnSalvar');
+  saving = true;
+  if (button) button.disabled = true;
+  try {
+    if (id) await api.update(id, body);
+    else await api.create(body);
+    Modal.close(MODAL_ID);
+    await loadAccounts();
+    notify(id ? 'Conta de e-mail atualizada.' : 'Conta de e-mail cadastrada.');
+  } catch (err) {
+    notify(`Erro ao salvar conta de e-mail: ${err.message}`, 'error');
+  } finally {
+    saving = false;
+    if (button) button.disabled = false;
+  }
+}
+
+/* ── ações da linha ──────────────────────────────────────────────────── */
+
+const accountLabel = (row) => `${row.label || '(sem rótulo)'} — ${row.email_address || ''}`;
+
+async function toggleActive(row, { fromModal = false } = {}) {
+  const activate = !isActive(row);
+  const verb = activate ? 'Reativar' : 'Desativar';
+  const ok = await confirmCenter(
+    `${verb} a conta ${accountLabel(row)}?` + (activate ? '' : ' Ela deixa de enviar e receber e-mails pelo sistema.'),
+    { title: `${verb} conta`, confirmLabel: verb },
+  );
+  if (!ok) return;
+  try {
+    if (activate) await api.reactivate(row.id);
+    else await api.deactivate(row.id);
+    if (fromModal) Modal.close(MODAL_ID);
+    await loadAccounts();
+    notify(`Conta ${activate ? 'reativada' : 'desativada'} com sucesso.`);
+  } catch (error) {
+    notify(`Erro ao ${verb.toLowerCase()} conta: ${error.message}`, 'error');
+  }
+}
+
+function handleRowAction(action, row) {
+  if (action === 'toggle') toggleActive(row);
+  else openEdit(row);
+}
+
+/* ── boot ────────────────────────────────────────────────────────────── */
+
+function bindEvents() {
+  $('#btnNovo')?.addEventListener('click', openCreate);
+  $('#btnRecarregar')?.addEventListener('click', loadAccounts);
+  $('#btnBuscar')?.addEventListener('click', applyFilters);
+  $('#btnLimparFiltros')?.addEventListener('click', () => { resetFiltersDom(); applyFilters(); });
+  $('#btnPrev')?.addEventListener('click', () => { state.page -= 1; refreshView(); });
+  $('#btnNext')?.addEventListener('click', () => { state.page += 1; refreshView(); });
+  $('#pageSize')?.addEventListener('change', (event) => {
+    state.pageSize = Number(event.target.value) || 50;
+    state.page = 1;
+    refreshView();
+  });
+  $('#btnToggleActive')?.addEventListener('click', () => {
+    if (state.editingRow) toggleActive(state.editingRow, { fromModal: true });
+  });
+  $('#eaForm')?.addEventListener('submit', saveAccount);
+  $('#eaProvider')?.addEventListener('change', applyProviderPreset);
+  $('#btnNovoProvedor')?.addEventListener('click', openProviderModal);
+  $('#epForm')?.addEventListener('submit', saveProvider);
+  $('#eaSearch')?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); applyFilters(); }
+  });
+  ['#eaFilterProvider', '#eaFilterActive'].forEach((selector) => {
+    $(selector)?.addEventListener('change', applyFilters);
+  });
+}
+
+async function boot() {
+  try {
+    Modal.setup();
+    bindEvents();
+    createSortableTable({
+      table: '#eaTable',
+      defaultColumn: state.sortColumn,
+      defaultDirection: state.sortDirection,
+      allowedColumns: ['id', 'label', 'provider', 'smtp_host', 'imap_host', 'is_active'],
+      onSort: ({ column, direction }) => {
+        state.sortColumn = column;
+        state.sortDirection = direction;
+        state.page = 1;
+        refreshView();
+      },
+    });
+    await Promise.all([loadProviders(), loadAccounts()]);
+    refreshView(); // nomes dos provedores na lista
+  } catch (error) {
+    console.error('[emailAccounts] Falha na inicialização:', error);
+  }
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+else boot();

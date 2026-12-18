@@ -92,8 +92,16 @@ function setElementVisible(element, visible) {
 }
 
 export function applyNfeIssuanceModeUI() {
+  // Orçamento finalizado como Venda Direta: venda sem nota, não emite NF-e
+  // nem vira pedido.
+  const isDirectSale =
+    String(state.editing?.header?.status || '').trim().toUpperCase() === 'VENDA_DIRETA';
+
   const allowIssueFromBudget =
-    canIssueNfeFromBudget();
+    canIssueNfeFromBudget() && !isDirectSale;
+
+  const allowBudgetToOrderInEditor =
+    canTransformBudgetToOrder() && !isDirectSale;
 
   const allowBudgetToOrder =
     canTransformBudgetToOrder();
@@ -104,7 +112,7 @@ export function applyNfeIssuanceModeUI() {
    */
   setElementVisible(
     $('#btnTransformarPedido'),
-    allowBudgetToOrder,
+    allowBudgetToOrderInEditor,
   );
 
   /*

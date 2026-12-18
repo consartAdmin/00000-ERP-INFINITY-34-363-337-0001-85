@@ -26,6 +26,7 @@ export const BUDGET_HEADER_PERSIST_COLUMNS = Object.freeze(
       'customer_phone',
       'budget_shipping_id',
       'notes',
+      'customer_order_number',
       'payment_form_id',
       'payment_term_id',
       'seller_id',

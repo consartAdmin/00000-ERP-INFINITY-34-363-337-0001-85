@@ -11,6 +11,7 @@ import { getBudgetIssuedData } from './nfeIssuanceFiscalContext.repository.js';
 import { getBudgetFiscalItems, assertBudgetItemsAreIssuable } from './nfeIssuanceItems.repository.js';
 import { claimBudgetForIssuance, persistIssueResult, persistIssueError } from './nfeIssuanceAttempts.repository.js';
 import { routeProvider, resolveBudgetIssueTarget } from '../nfeApi/nfeApi.index.js';
+import { assertNotDirectSale } from '../budgets/budgetsDirectSale.repository.js';
 
 // Orçamentos: NFE_PROVIDER=nfe-api emite pela NF-e API própria; senão, TecnoSpeed.
 const emitirNFe = routeProvider('emitirNFe', tecnospeedNfeApi.emitirNFe);
@@ -20,6 +21,9 @@ const emitirNFe = routeProvider('emitirNFe', tecnospeedNfeApi.emitirNFe);
 const API_NUMBERING_PLACEHOLDER = 999999999;
 
 export async function issueBudgetNfe(budgetId, { userId } = {}) {
+  // Venda Direta é venda sem nota: não emite NF-e depois.
+  await assertNotDirectSale(budgetId, undefined, 'emitir NF-e');
+
   const budget = await getBudgetIssuedData(budgetId);
 
   const items = await getBudgetFiscalItems(budget.budget_id);

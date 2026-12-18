@@ -20,6 +20,8 @@ export function rowToFiscalBudgetItem(row) {
     barcode: row.barcode ?? null,
     description: row.description,
     manufacturer_ref: row.manufacturer_ref ?? null,
+    customer_order_number: row.customer_order_number ?? null,
+    customer_order_item: row.customer_order_item ?? null,
     grade_id: row.grade_id ?? null,
     lot_id: row.lot_id ?? null,
     lot_code: row.lot_code ?? null,

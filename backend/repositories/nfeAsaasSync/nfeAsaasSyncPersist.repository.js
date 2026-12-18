@@ -12,6 +12,7 @@ import {
   normalizeReceivableCollectionProvider,
   buildInvoiceNumber,
   buildDescription,
+  receivableOriginNote,
 } from './nfeAsaasSync.utils.js';
 
 // ============================================================================
@@ -23,11 +24,12 @@ export async function persistLocalReceivable(client, {
   installment,
   externalReference,
   nfeNumber,
+  documentLabel = 'NF-e',
 }) {
   const sequence = Number(installment.sequence || installment.installment || 1);
   const effectiveNfeNumber = cleanText(nfeNumber || context.nfe_number || 'SN');
   const invoiceNumber = buildInvoiceNumber(effectiveNfeNumber, sequence);
-  const description = buildDescription(effectiveNfeNumber, sequence);
+  const description = buildDescription(effectiveNfeNumber, sequence, documentLabel);
   const collectionProvider = normalizeReceivableCollectionProvider(
     installment.collection_provider,
   );
@@ -77,7 +79,7 @@ export async function persistLocalReceivable(client, {
         installment.payment_method_id || null,
         collectionProvider,
         installment.bank_account_id || null,
-        `Criado automaticamente após autorização da NF-e. Origem: ${cleanText(installment.collection_provider) || 'NO_INTEGRATION'}. Ref.: ${externalReference}`,
+        `${receivableOriginNote(documentLabel)} Origem: ${cleanText(installment.collection_provider) || 'NO_INTEGRATION'}. Ref.: ${externalReference}`,
         arId,
       ],
     );
@@ -118,7 +120,7 @@ export async function persistLocalReceivable(client, {
         installment.payment_method_id || null,
         collectionProvider,
         installment.bank_account_id || null,
-        `Criado automaticamente após autorização da NF-e. Origem: ${cleanText(installment.collection_provider) || 'NO_INTEGRATION'}. Ref.: ${externalReference}`,
+        `${receivableOriginNote(documentLabel)} Origem: ${cleanText(installment.collection_provider) || 'NO_INTEGRATION'}. Ref.: ${externalReference}`,
       ],
     );
 
@@ -133,7 +135,7 @@ export async function persistLocalReceivable(client, {
   };
 }
 
-export async function persistLink(client, { order, installment, payment, externalReference, nfeNumber }) {
+export async function persistLink(client, { order, installment, payment, externalReference, nfeNumber, documentLabel = 'NF-e' }) {
   const paymentId = cleanText(payment?.id);
   if (!paymentId) throw new Error('Asaas não retornou payment.id.');
 
@@ -145,7 +147,7 @@ export async function persistLink(client, { order, installment, payment, externa
   const sequence = Number(installment.sequence || installment.installment || 1);
   const effectiveNfeNumber = cleanText(nfeNumber || order.nfe_number || 'SN');
   const invoiceNumber = buildInvoiceNumber(effectiveNfeNumber, sequence);
-  const description = buildDescription(effectiveNfeNumber, sequence);
+  const description = buildDescription(effectiveNfeNumber, sequence, documentLabel);
 
   const existingAr = await client.query(
     `
@@ -235,7 +237,7 @@ export async function persistLink(client, { order, installment, payment, externa
         normalizeDate(order.issue_date),
         installment.payment_method_id || null,
         installment.bank_account_id || null,
-        `Criado automaticamente após autorização da NF-e. Ref.: ${externalReference}`,
+        `${receivableOriginNote(documentLabel)} Ref.: ${externalReference}`,
       ],
     );
 

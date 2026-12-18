@@ -43,6 +43,8 @@ export function resetFilters() {
     if (element) element.value = '';
   });
 
+  if (dom.saleKind) dom.saleKind.value = 'todas';
+
   const selections = [
     [dom.seller, 'sellerId'],
     [dom.customer, 'customerId'],

@@ -23,6 +23,7 @@ import {
   bindDecimalInputs,
   getClassificationForm,
 } from './fiscalClassification.form.js';
+import { exportClassifications } from './fiscalClassification.export.js';
 import { configureModal } from './fiscalClassification.modal.js';
 import { loadFiscalProfiles } from './fiscalClassification.profiles.js';
 import { state } from './fiscalClassification.state.js';
@@ -31,6 +32,8 @@ import { $ } from './fiscalClassification.utils.js';
 function bindEvents() {
   $('#btnNovo')?.addEventListener('click', newClassification);
   $('#btnRecarregar')?.addEventListener('click', loadClassifications);
+  $('#btnExportPdf')?.addEventListener('click', (event) => exportClassifications('pdf', event.currentTarget));
+  $('#btnExportExcel')?.addEventListener('click', (event) => exportClassifications('xlsx', event.currentTarget));
   $('#btnBuscar')?.addEventListener('click', applyFilters);
   $('#btnLimparFiltros')?.addEventListener('click', clearFilters);
   $('#btnPrev')?.addEventListener('click', goToPreviousPage);

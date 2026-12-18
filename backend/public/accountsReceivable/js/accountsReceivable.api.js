@@ -101,6 +101,13 @@ export async function syncAsaasStream(onEvent) {
   return result;
 }
 
+export const getAsaasLinkCandidates = (paymentId) => safeFetch(
+  `${API_BASE}/asaas-link-candidates?paymentId=${encodeURIComponent(paymentId)}`,
+);
+export const linkAsaasPayment = (paymentId, accountsReceivableId) => safeFetch(`${API_BASE}/asaas-link`, {
+  method: 'POST', body: JSON.stringify({ paymentId, accountsReceivableId }),
+});
+
 export const boletoUrl = (id) => `${API_BASE}/${encodeURIComponent(id)}/boleto`;
 export const pdfUrl = (params) => `${API_BASE}/export/pdf?${params}`;
 export const excelUrl = (params) => `${API_BASE}/export/excel?${params}`;

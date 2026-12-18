@@ -16,15 +16,15 @@ export async function updateTask(id, data = {}) {
 
   const updated = {
     title: data.title ?? current.title,
-    description: data.description ?? current.description,
+    description: data.description !== undefined ? data.description : current.description,
     status: data.status ?? current.status,
-    assigned_to: data.assigned_to ?? current.assigned_to,
-    created_by: data.created_by ?? current.created_by,
+    assigned_to: data.assigned_to !== undefined ? data.assigned_to : current.assigned_to,
+    created_by: data.created_by !== undefined ? data.created_by : current.created_by,
     priority: data.priority ?? current.priority,
-    started_at: data.started_at ?? current.started_at,
-    finished_at: data.finished_at ?? current.finished_at,
-    duration_ms: data.duration_ms ?? current.duration_ms,
-    observations: data.observations ?? current.observations,
+    started_at: data.started_at !== undefined ? data.started_at : current.started_at,
+    finished_at: data.finished_at !== undefined ? data.finished_at : current.finished_at,
+    duration_ms: data.duration_ms !== undefined ? data.duration_ms : current.duration_ms,
+    observations: data.observations !== undefined ? data.observations : current.observations,
     active: data.active === undefined ? current.active : toBool(data.active, current.active),
     task_group_id:
       data.task_group_id !== undefined

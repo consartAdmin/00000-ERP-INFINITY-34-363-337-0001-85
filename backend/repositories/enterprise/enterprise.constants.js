@@ -40,6 +40,7 @@ export const catalog_schema = {
     'sped_profile',
     'sped_activity_type',
     'logo_url',
+    'logo_pdf_size',
     'slogan',
     'document_notes',
     'pdf_footer',

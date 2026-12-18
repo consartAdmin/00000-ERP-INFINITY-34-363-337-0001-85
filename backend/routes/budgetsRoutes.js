@@ -17,6 +17,8 @@ import {
   updateBudget,
   deleteBudget,
   transformBudgetToOrder,
+  finishDirectSale,
+  getDirectSaleTicketPdf,
   getBudgetPdf,
   getBudgetSeparationPdf,
   copyBudget,
@@ -91,6 +93,10 @@ router.put('/api/budgets/:id', requireAuth, noCache(updateBudget));
 router.delete('/api/budgets/:id', requireAuth, noCache(deleteBudget));
 
 router.post('/api/budgets/:id/copy', requireAuth, noCache(copyBudget));
+
+// Venda Direta: orçamento vira venda final sem NF-e (não passa por Pedido)
+router.post('/api/budgets/:id/direct-sale', requireAuth, noCache(finishDirectSale));
+router.get('/api/budgets/:id/direct-sale-ticket', requireAuth, noCache(getDirectSaleTicketPdf));
 
 router.post(
   '/api/budgets/:id/to-order',

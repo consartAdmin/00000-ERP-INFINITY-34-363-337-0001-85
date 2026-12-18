@@ -70,6 +70,7 @@ import {
 
 import {
   initBudgetStockMode,
+  initBudgetItemCustomerOrderMode,
 } from './js/budgets.stockMode.js';
 
 import {
@@ -89,6 +90,9 @@ async function bootstrapBudgets() {
   await initBudgetPriceMode();
 
   await initBudgetStockMode();
+
+  // Colunas Ped. cliente / Item ped. (Funcionalidades: BUDGET_ITEM_CUSTOMER_ORDER)
+  await initBudgetItemCustomerOrderMode();
 
   await initBudgetNfeIssuanceMode();
   /* =======================================================

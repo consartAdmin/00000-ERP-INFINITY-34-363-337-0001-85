@@ -27,6 +27,7 @@ export function normalizeHeaderIn(h) {
     customer_phone: ['customer_phone', 'phone', 'telefone'],
     budget_shipping_id: ['budget_shipping_id', 'budgetShippingId'],
     notes: ['notes', 'observacao', 'obs'],
+    customer_order_number: ['customer_order_number', 'customerOrderNumber', 'xPed', 'xped', 'pedido_cliente'],
     freight_value: ['freight_value', 'frete', 'freightValue'],
     payment_form_id: ['payment_form_id', 'forma_pagamento_id', 'paymentFormId'],
     payment_term_id: ['payment_term_id', 'prazo_pagamento_id', 'paymentTermId'],
@@ -63,6 +64,10 @@ export function normalizeHeaderIn(h) {
     })(),
 
     notes: pickFrom(h, mapIn.notes) ?? null,
+    customer_order_number: (() => {
+      const value = String(pickFrom(h, mapIn.customer_order_number) ?? '').trim().slice(0, 15);
+      return value || null;
+    })(),
     freight_value: normalizeMoney(pickFrom(h, mapIn.freight_value), 0),
 
     payment_form_id: pickFrom(h, mapIn.payment_form_id) ?? null,
@@ -138,6 +143,9 @@ export function normalizeItemIn(it) {
     override_reason: ['override_reason', 'overrideReason'],
     override_qty: ['override_qty', 'overrideQty'],
     override_lot_id: ['override_lot_id', 'overrideLotId'],
+
+    customer_order_number: ['customer_order_number', 'customerOrderNumber', 'xPed', 'xped'],
+    customer_order_item: ['customer_order_item', 'customerOrderItem', 'nItemPed', 'nitemped'],
   };
 
   const out = {
@@ -182,6 +190,14 @@ export function normalizeItemIn(it) {
     override_reason: safeString(pickFrom(it, mapIn.override_reason), 2000) || null,
     override_qty: isFiniteNum(pickFrom(it, mapIn.override_qty)) ? Number(pickFrom(it, mapIn.override_qty)) : null,
     override_lot_id: pickFrom(it, mapIn.override_lot_id) ?? null,
+
+    // NF-e prod/xPed (até 15) e prod/nItemPed (até 6 dígitos)
+    customer_order_number:
+      String(pickFrom(it, mapIn.customer_order_number) ?? '').trim().slice(0, 15) || null,
+    customer_order_item: (() => {
+      const v = String(pickFrom(it, mapIn.customer_order_item) ?? '').replace(/\D/g, '').slice(0, 6);
+      return v || null;
+    })(),
   };
 
   if (!out.product_code || !out.description) {

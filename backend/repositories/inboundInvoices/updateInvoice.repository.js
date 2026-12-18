@@ -12,6 +12,7 @@ import {
 } from './_shared.js';
 
 import { getInvoiceById } from './getInvoiceById.repository.js';
+import { CTE_HEADER_COLUMNS } from './inboundCost.repository.js';
 
 export async function updateInvoice(id, payload) {
   const cols = [
@@ -28,6 +29,8 @@ export async function updateInvoice(id, payload) {
     'stock_applied_at',
     'xml_url',
     'danfe_url',
+    // Frete do CT-e (composição do custo)
+    ...CTE_HEADER_COLUMNS,
   ];
 
   const sets = [];

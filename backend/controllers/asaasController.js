@@ -1,6 +1,7 @@
 // 📦 backend/controllers/asaasController.js
 
 import asaasApi from '../repositories/asaas/asaas.index.js';
+import { asaasClient, ASAAS_BASE_URL } from '../repositories/asaas/asaasClient.repository.js';
 
 const LIMITE_SINCRONIZACAO = 100;
 
@@ -136,11 +137,30 @@ export async function listarCobrancas(req, res) {
 // 💾 Criar cobrança
 export async function criarCobranca(req, res) {
   try {
-    const retorno = await asaasApi.createCharge(req.body);
+    const body = req.body || {};
+    // A tela envia "customer" (padrão Asaas); o repositório espera "customerId".
+    // IDs do Asaas são minúsculos (cus_...): desfaz o modo TEXTO EM MAIÚSCULO.
+    const customerId = String(body.customerId || body.customer || '').trim().replace(/^cus_/i, 'cus_');
+
+    if (!customerId) {
+      return res.status(400).json({ erro: 'Informe o cliente (ID no Asaas, cus_...).' });
+    }
+
+    const retorno = await asaasApi.createCharge({
+      customerId,
+      billingType: body.billingType,
+      value: body.value,
+      description: body.description,
+      dueDate: body.dueDate,
+      finePercent: body.finePercent,
+      interestPercent: body.interestPercent,
+      externalReference: body.externalReference,
+    });
     return res.status(201).json(retorno);
   } catch (error) {
-    console.error('❌ Erro criarCobranca:', obterMensagemErro(error));
-    return res.status(500).json({ erro: 'Erro ao criar cobrança' });
+    const mensagem = obterMensagemErro(error);
+    console.error('❌ Erro criarCobranca:', mensagem);
+    return res.status(error?.response?.status === 400 ? 400 : 500).json({ erro: mensagem });
   }
 }
 
@@ -150,8 +170,9 @@ export async function cancelarCobranca(req, res) {
     const retorno = await asaasApi.cancelPayment(req.params.id);
     return res.status(200).json(retorno);
   } catch (error) {
-    console.error('❌ Erro cancelarCobranca:', obterMensagemErro(error));
-    return res.status(500).json({ erro: 'Erro ao cancelar cobrança' });
+    const mensagem = obterMensagemErro(error);
+    console.error('❌ Erro cancelarCobranca:', mensagem);
+    return res.status(500).json({ erro: mensagem });
   }
 }
 
@@ -243,3 +264,47 @@ IMPORTANTE:
 - Cada chamada processa no máximo 100 registros. Repita enquanto possuiMais
   for true.
 */
+// 🩺 Testar conexão com o Asaas (chave configurada, conta e saldo)
+export async function testarConexao(req, res) {
+  const ambiente = /sandbox/i.test(ASAAS_BASE_URL) ? 'SANDBOX' : 'PRODUÇÃO';
+
+  if (!String(process.env.ASAAS_API_KEY || '').trim()) {
+    return res.status(200).json({
+      ok: false,
+      ambiente,
+      erro: 'A chave ASAAS_API_KEY não está configurada no servidor.',
+    });
+  }
+
+  try {
+    const saldoAtual = await asaasApi.getBalance();
+
+    let conta = null;
+    try {
+      const { data } = await asaasClient.get('/myAccount/commercialInfo');
+      conta = {
+        nome: data?.companyName || data?.name || null,
+        cpfCnpj: data?.cpfCnpj || null,
+        email: data?.email || null,
+      };
+    } catch (erroConta) {
+      console.warn('⚠️ testarConexao: dados da conta indisponíveis:', obterMensagemErro(erroConta));
+    }
+
+    return res.status(200).json({
+      ok: true,
+      ambiente,
+      conta,
+      saldo: saldoAtual?.balance ?? saldoAtual?.available ?? null,
+    });
+  } catch (error) {
+    const status = error?.response?.status;
+    return res.status(200).json({
+      ok: false,
+      ambiente,
+      erro: status === 401
+        ? 'O Asaas recusou a chave (401). Confira se a chave está correta e ativa.'
+        : `Falha ao falar com o Asaas: ${obterMensagemErro(error)}`,
+    });
+  }
+}

@@ -7,7 +7,9 @@ import pool from '../../config/db.js';
 import * as asaasApi from '../../repositories/asaas/asaas.index.js';
 import { makeBudgetExternalReference, buildDescription } from './nfeAsaasSync.utils.js';
 import { loadBudgetContext } from './nfeAsaasSyncContext.repository.js';
-import { findLocalLink, findRemotePayment } from './nfeAsaasSyncLookup.repository.js';
+import { findLocalLink, findRemotePayment, findManualPayment } from './nfeAsaasSyncLookup.repository.js';
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 import { persistLocalReceivable, persistLink } from './nfeAsaasSyncPersist.repository.js';
 
 // ============================================================================
@@ -18,6 +20,8 @@ export async function syncAuthorizedBudgetNfe({
   budgetId,
   nfeNumber,
   nfeKey,
+  // 'Venda Direta': orçamento finalizado sem NF-e (descrição/observação do título)
+  documentLabel = 'NF-e',
 } = {}) {
   const id = Number(budgetId);
 
@@ -77,6 +81,7 @@ export async function syncAuthorizedBudgetNfe({
             installment,
             externalReference,
             nfeNumber: effectiveNfeNumber,
+            documentLabel,
           });
           await client.query('COMMIT');
         } catch (persistError) {
@@ -126,18 +131,49 @@ export async function syncAuthorizedBudgetNfe({
         } else {
           payment = await findRemotePayment(externalReference);
 
+          // Boleto da mesma parcela já criado à mão no Asaas (sem referência):
+          // reaproveita em vez de gerar outro. Duplicar só manualmente.
+          if (!payment?.id) {
+            payment = await findManualPayment(client, {
+              asaasCustomerId: budget.asaas_id,
+              nfeNumber: effectiveNfeNumber,
+              sequence: installment.sequence,
+              value: installment.value,
+              documentLabel,
+            }).catch((lookupError) => {
+              console.warn('[BUDGET NFE][FINANCE][ASAAS] busca de boleto manual falhou:', lookupError?.message || lookupError);
+              return null;
+            });
+            if (payment?.id) source = 'manual';
+          }
+
           if (payment?.id) {
-            source = 'remote';
+            if (source !== 'manual') source = 'remote';
             result.reused += 1;
           } else {
-            payment = await asaasApi.createCharge({
+            const chargeData = {
               customerId: budget.asaas_id,
               billingType: 'BOLETO',
               value: installment.value,
               dueDate: installment.dueDate,
-              description: buildDescription(effectiveNfeNumber, installment.sequence),
+              description: buildDescription(effectiveNfeNumber, installment.sequence, documentLabel),
               externalReference,
-            });
+            };
+
+            try {
+              payment = await asaasApi.createCharge(chargeData);
+            } catch (createError) {
+              // O Asaas pode ter criado a cobrança mesmo com erro/tempo esgotado
+              // na resposta: procura pela referência antes de tentar de novo.
+              console.warn('[BUDGET NFE][FINANCE][ASAAS] createCharge falhou, conferindo no Asaas:', {
+                budgetId: id,
+                externalReference,
+                error: createError?.message || createError,
+              });
+              await sleep(2000);
+              payment = await findRemotePayment(externalReference);
+              if (!payment?.id) payment = await asaasApi.createCharge(chargeData);
+            }
             result.created += 1;
           }
         }
@@ -156,6 +192,7 @@ export async function syncAuthorizedBudgetNfe({
             payment,
             externalReference,
             nfeNumber: effectiveNfeNumber,
+            documentLabel,
           });
 
           await client.query('COMMIT');

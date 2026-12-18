@@ -14,7 +14,7 @@ import { createTableSettings } from '/public/includes/js/tableSettings.js';
 const TABLE_KEY = 'products.list';
 const CACHE_KEY = 'consart.products.columns.v1'; // mesma chave antiga → mantém o cache existente
 
-// Código, Descrição e Ações são colunas congeladas (table-freeze-*): sempre visíveis.
+// Código e Descrição são colunas congeladas (table-freeze-*): sempre visíveis.
 const BASE_COLUMNS = [
   { key: 'code', cls: 'col-code', label: 'Código', width: 70, locked: true },
   { key: 'descricao', cls: 'col-descricao', label: 'Descrição', width: 420, locked: true },
@@ -28,7 +28,6 @@ const BASE_COLUMNS = [
   { key: 'ativo', cls: 'col-ativo', label: 'Status', width: 100 },
   { key: 'fiscal', cls: 'col-fiscal', label: 'Prod. Fiscal', width: 120 },
   { key: 'img', cls: 'col-img', label: 'Imagem', width: 150, imageOnly: true },
-  { key: 'actions', cls: 'col-actions', label: 'Ações', width: 140, locked: true },
 ];
 
 const PRICES_INSERT_AT = BASE_COLUMNS.findIndex((c) => c.key === 'estoque');
@@ -76,7 +75,6 @@ export function bindColumnsSettings() {
     wrapper: '.table-scroll[data-table-settings-manual]',
     tableKey: TABLE_KEY,
     cacheKey: CACHE_KEY,
-    trigger: '#btnColumnsSettings',
     columns: getColumns,
     // Código e Descrição são congeladas: o deslocamento sticky depende da largura delas.
     extraRules: ({ widthOf, tableSel }) => {

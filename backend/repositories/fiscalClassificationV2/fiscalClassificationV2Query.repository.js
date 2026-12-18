@@ -54,3 +54,12 @@ export async function list({ active, search, ncm, cest, limit = 100, offset = 0 
 export async function getById(id) {
   return (await db.query(`${SELECT} WHERE fc.${PRIMARY_KEY} = $1`, [id])).rows[0] ?? null;
 }
+
+/** Busca as classificações pelos IDs, na ordem recebida (exportação PDF/Excel). */
+export async function listByIds(ids = []) {
+  const unique = [...new Set(ids.map(Number).filter((id) => Number.isInteger(id) && id > 0))];
+  if (!unique.length) return [];
+  const { rows } = await db.query(`${SELECT} WHERE fc.${PRIMARY_KEY} = ANY($1::int[])`, [unique]);
+  const byId = new Map(rows.map((row) => [Number(row[PRIMARY_KEY]), row]));
+  return unique.map((id) => byId.get(id)).filter(Boolean);
+}

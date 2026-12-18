@@ -298,3 +298,9 @@ flex-direction:column;
   font-weight:600;
   color:#1e293b;
 }
+
+/* ── Novo cliente (cadastro rápido no orçamento) ───────────────── */
+#customerQuickModal [hidden] { display: none !important; }
+#customerQuickModal .inline-field { display: flex; gap: 6px; align-items: center; }
+#customerQuickModal .inline-field input { flex: 1 1 auto; min-width: 0; }
+#customerQuickModal .inline-field .btn { flex: 0 0 auto; }

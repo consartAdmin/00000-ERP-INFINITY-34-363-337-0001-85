@@ -25,6 +25,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { budgetPdfFilename, contentDisposition } from './generationBudgetsPdf.filename.js';
 import { downloadEnterpriseLogoByUrl } from '../../uploadBuckets/uploadBucketsEnterprise.js';
+import { budgetPdfLabels } from './generationBudgetsPdf.labels.js';
 
 /* ──────────────────────────────────────────────────────────────
    Helpers
@@ -370,15 +371,20 @@ function getPaymentMethodNameFromRow(row) {
 }
 
 function getNotesText(budget) {
-  return firstNonEmpty(
+  const notes = firstNonEmpty(
     budget?.notes,
     budget?.observation,
     budget?.observations,
     budget?.observacao,
     budget?.observacoes,
-    budget?.remarks,
-    '---'
+    budget?.remarks
   );
+  const customerOrder = String(budget?.customer_order_number || '').trim();
+  const lines = [
+    customerOrder ? `Pedido do cliente: ${customerOrder}` : '',
+    notes || '',
+  ].filter(Boolean);
+  return lines.length ? lines.join('\n') : '---';
 }
 
 function buildCustomerAddress(budget) {
@@ -1095,7 +1101,9 @@ function drawHeader(doc, company, budget) {
   const headerX = TABLE_LEFT;
   const headerRight = TABLE_RIGHT;
 
-  const logoBoxW = 130;
+  // Tamanho da logo configurado na empresa (Empresas > Logo), em %: 50–200.
+  const logoScale = Math.min(2, Math.max(0.5, (Number(company?.logoPdfSize) || 100) / 100));
+  const logoBoxW = Math.round(130 * logoScale);
   const gap = 15;
   const contentX = headerX + logoBoxW + gap;
   const contentW = headerRight - contentX;
@@ -1104,13 +1112,20 @@ function drawHeader(doc, company, budget) {
   const companyRow2Height = 24;
   const companyBlockHeight = companyRow1Height + companyRow2Height;
 
+  const logoBoxH = Math.round((companyBlockHeight + 10) * logoScale);
+  const logoTop = Math.max(8, headerY + (companyBlockHeight - logoBoxH) / 2);
+  const logoBottom = logoPathFinal ? logoTop + logoBoxH : 0;
+
   if (logoPathFinal) {
     try {
-      const logoFitW = 350;
-      const logoFitH = 125;
+      // A logo fica na própria coluna (logoBoxW), sem invadir as tabelas,
+      // preservando a proporção. Se for mais alta que o bloco da empresa,
+      // a linha divisória desce (ver logoBottom).
+      const logoFitW = logoBoxW;
+      const logoFitH = logoBoxH;
 
-      const logoX = headerX + (logoBoxW - logoFitW) / 2;
-      const logoY = headerY + (companyBlockHeight - logoFitH) / 2;
+      const logoX = headerX;
+      const logoY = logoTop;
 
       doc.image(logoPathFinal, logoX, logoY, {
         fit: [logoFitW, logoFitH],
@@ -1186,7 +1201,7 @@ function drawHeader(doc, company, budget) {
     ],
   });
 
-  const companyBlockBottom = row2Y + companyRow2Height;
+  const companyBlockBottom = Math.max(row2Y + companyRow2Height, logoBottom);
   const dividerY = companyBlockBottom + 6;
 
   doc
@@ -1239,8 +1254,25 @@ function drawHeader(doc, company, budget) {
   const { freteMode } = resolveFrete(budget);
   const freteLabel = freteModeLabel(freteMode);
 
+  // Venda Direta: faixa "VENDA DIRETA Nº X — documento sem valor fiscal"
+  const pdfLabels = budgetPdfLabels(budget);
+  let noticeOffset = 0;
+  if (pdfLabels.notice) {
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(11)
+      .fillColor('#B91C1C')
+      .text(`${pdfLabels.title} ${oNumero} — ${pdfLabels.notice}`, TABLE_LEFT, dividerY + 7, {
+        width: TABLE_WIDTH,
+        align: 'center',
+        lineBreak: false,
+      });
+    doc.fillColor('#000000');
+    noticeOffset = 18;
+  }
+
   const customerTableX = TABLE_LEFT;
-  const customerTableY = dividerY + 10;
+  const customerTableY = dividerY + 10 + noticeOffset;
   const customerTableW = TABLE_WIDTH;
 
   const customerRow1Y = customerTableY;
@@ -1253,7 +1285,7 @@ function drawHeader(doc, company, budget) {
     height: 24,
     fontSize: 7.9,
     items: [
-      { label: 'Orçamento', value: oNumero, weight: 0.9 },
+      { label: pdfLabels.shortTitle, value: oNumero, weight: 0.9 },
       { label: 'Cliente', value: oCliente, weight: 2.5 },
       { label: 'CPF/CNPJ', value: oDoc, weight: 1.7 },
       { label: 'Telefone', value: oTel, weight: 1.2 },

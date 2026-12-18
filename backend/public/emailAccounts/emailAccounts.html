@@ -1,162 +1,341 @@
-<!-- ╔════════════════════════════════════════════════════════════════════╗
-     ║ emailAccounts.html — Contas de E-mail | CONSART ERP              ║
-     ║ Tela principal com grid estilo planilha                          ║
-     ╚════════════════════════════════════════════════════════════════════╝ -->
+<!-- ╔════════════════════════════════════════════════════════════════════════════╗
+     ║ emailAccounts.html — Contas de E-mail | CONSART ERP                        ║
+     ║ Path: backend/public/emailAccounts/emailAccounts.html                      ║
+     ║                                                                            ║
+     ║ Padrão CONSART (mesmo de Operações Fiscais / Classificação Fiscal):        ║
+     ║  - Lista: table-layout-integrated + sortableTable + table-footer           ║
+     ║  - Ações: actionIcons.js · Avisos/confirmações: centerAlertModal.js        ║
+     ║  - Cadastro/edição: modals.css + modal.js                                  ║
+     ║ API: /api/email/accounts                                                   ║
+     ╚════════════════════════════════════════════════════════════════════════════╝ -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CONTAS DE E-MAIL | CONSART ERP</title>
 
-  <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/public/imagens/brasaoConsartInfinity.png" />
-  <link rel="icon" type="image/png" sizes="64x64" href="/public/imagens/brasaoConsartInfinity.png" />
-
-  <link rel="stylesheet" href="/public/includes/css/style.css" />
-  <link rel="stylesheet" href="/public/emailAccounts/emailAccounts.css" />
-  <link rel="stylesheet" href="/public/emailAccounts/emailAccountsModal.css" />
+  <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
+  <link rel="stylesheet" href="/public/includes/css/style.css">
+  <style>
+    /* "+" pequeno à direita do título "Provedor" (cadastrar provedor) */
+    .ea-label-add__btn {
+      display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+      width: 14px; height: 12px; padding: 0; margin: -2px 0 0 4px; cursor: pointer;
+      border: 0; background: none; box-shadow: none; color: #2563eb;
+    }
+    .ea-label-add__btn:hover { color: #1d4ed8; transform: scale(1.15); }
+    .ea-label-add__btn svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; }
+  </style>
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <div class="header header-h-5">
-      <div class="fields-inline fields-gap-3">
-        <div class="fields fields-h-6 fields-w-full fields-font-3">
-          <h1>Contas de E-mail</h1>
-          <p>Gerencie contas SMTP/IMAP integradas ao sistema com visual operacional tipo planilha.</p>
-        </div>
-      </div>
+    <section class="table-layout-integrated table-max-height-700">
 
-      <div class="fields-inline fields-gap-3">
-        <div class="fields fields-h-6 fields-w-30 fields-font-3">
-          <label for="filtroBusca">Buscar</label>
-          <input id="filtroBusca" type="text" placeholder="Buscar por label, e-mail, provider, SMTP ou IMAP..."
-            autocomplete="off" />
-        </div>
+      <!-- FILTROS + AÇÕES (div, não <header>: topGradientBar injeta o título) -->
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
 
-        <div class="fields fields-h-6 fields-w-12 fields-font-3">
-          <label for="filtroAtivos">Status</label>
-          <select id="filtroAtivos">
-            <option value="active" selected>Somente ativas</option>
-            <option value="all">Todas</option>
-          </select>
-        </div>
-
-        <div class="btn-inline">
-          <label>&nbsp;</label>
-          <button id="btnAplicarFiltros" class="btn btn-search btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar filtros</span></button>
-        </div>
-        <div class="btn-gap-3 btn-position-right">
-          <button id="btnNovo" class="btn btn-new btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova conta</span></button>
-          <button id="btnRecarregar" class="btn btn-load btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Recarregar</span></button>
-        </div>
-      </div>
-    </div>
-
-    <section class="table-layout-integrated">
-      <div class="table-layout-integrated__filter table-max-height-500">
-
-        <div class="fields-inline fields-gap-3">
-          <div class="fields fields-h-6 fields-w-full fields-font-3">
-            <div>
-              <h2>Contas cadastradas</h2>
-              <p class="section-subtitle">Tabela principal com leitura rápida e ações operacionais.</p>
-            </div>
+          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+            <label for="eaSearch">Buscar</label>
+            <input id="eaSearch" type="search" placeholder="Rótulo, e-mail, provedor, SMTP ou IMAP..." autocomplete="off">
           </div>
 
-          <div id="feedbackBox" class="feedback" hidden></div>
+          <div class="fields fields-h-6 fields-w-8 fields-font-3">
+            <label for="eaFilterProvider">Provedor</label>
+            <select id="eaFilterProvider">
+              <option value="all" selected>Todos</option>
+              <option value="custom">Personalizado</option>
+            </select>
+          </div>
 
-          <div class="fields-inline fields-gap-3">
-            <div class="fields fields-h-6 fields-w-full fields-font-3">
-              <span class="grid-pill">Grid ativa</span>
-              <span class="grid-pill muted-pill">Cabeçalho fixo</span>
-              <span class="grid-pill muted-pill">1ª coluna fixa</span>
-            </div>
+          <div class="fields fields-h-6 fields-w-8 fields-font-3">
+            <label for="eaFilterActive">Status</label>
+            <select id="eaFilterActive">
+              <option value="true" selected>Ativas</option>
+              <option value="false">Inativas</option>
+              <option value="all">Todas</option>
+            </select>
+          </div>
 
-            <div class="fields fields-h-6 fields-w-full fields-font-3">
-              <span id="selectedRowInfo" class="selected-row-info">Nenhuma linha selecionada</span>
-            </div>
+          <button id="btnBuscar" type="button" class="btn btn-filter btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar Filtros</span></button>
+          <button id="btnLimparFiltros" type="button" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
+
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnNovo" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova conta</span></button>
+            <button id="btnRecarregar" type="button" class="btn btn-load btn-sm" title="Recarregar" aria-label="Recarregar" style="width:var(--btn-sm-height);min-width:var(--btn-sm-height);padding:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
           </div>
         </div>
       </div>
 
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="emailaccounts.accountstablebody">
-        <table class="table table-zebra table-zebra-hover table-sticky-head">
-
-          <colgroup>
-            <col style="width: 90px;">
-            <col style="width: 240px;">
-            <col style="width: 280px;">
-            <col style="width: 140px;">
-            <col style="width: 220px;">
-            <col style="width: 220px;">
-            <col style="width: 100px;">
-            <col style="width: 120px;">
-            <col style="width: 220px;">
-          </colgroup>
-
+      <!-- LISTA -->
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="emailaccounts.eabody">
+        <table id="eaTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
-              <th class="sticky-col sortable" data-sort="id">ID</th>
-              <th class="sortable" data-sort="label">Label</th>
-              <th class="sortable" data-sort="email_address">E-mail</th>
-              <th class="sortable" data-sort="provider">Provider</th>
-              <th class="sortable" data-sort="smtp_host">SMTP</th>
-              <th class="sortable" data-sort="imap_host">IMAP</th>
-              <th class="sortable" data-sort="unread">Unread</th>
-              <th class="sortable" data-sort="is_active">Status</th>
-              <th class="th-actions">Ações</th>
+              <th class="table-col-w-2 table-sortable" data-sort-column="id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-left" data-sort-column="label" aria-sort="ascending"><button type="button" class="table-sort-button is-sorted" data-sort-button data-sort-direction="asc">Conta <span data-sort-icon aria-hidden="true">↑</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="provider" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Provedor <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="smtp_host" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>SMTP (envio) <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="imap_host" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>IMAP (recebimento) <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-3 table-sortable" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4">Ações</th>
             </tr>
           </thead>
-
-          <tbody id="accountsTableBody">
-            <tr>
-              <td colspan="9" class="empty-state">Carregando contas...</td>
-            </tr>
-          </tbody>
+          <tbody id="eaBody"></tbody>
         </table>
       </div>
-      <footer class="table-footer">
 
+      <!-- RODAPÉ PADRÃO -->
+      <footer class="table-footer">
         <div class="table-footer__info">
           <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
-            <span id="apTableInfo">0 Registros </span>
+            <span id="apTableInfo">0 registros encontrados</span>
+          </div>
+
+          <div class="summary summary--center summary-gap-8">
+            <div class="summary-pill summary-pill--primary" id="sumActive">0 ativas</div>
+            <div class="summary-pill summary-pill--danger" id="sumInactive">0 inativas</div>
+            <div class="summary-pill summary-pill--warning" id="sumNoImap" style="display:none">0 sem IMAP</div>
           </div>
         </div>
 
         <div class="table-footer__pagination">
-          <button type="button" id="btnPreviousPage" class="btn btn-clean btn-sm">
-            Anterior
-          </button>
-
-          <span id="apPageInfo">Página 1 de 1</span>
-
-          <button type="button" id="btnNextPage" class="btn btn-new btn-sm">
-            Próxima
-          </button>
+          <button type="button" id="btnPrev" class="btn btn-clean btn-sm">Anterior</button>
+          <span id="paginacaoInfo">Página 1 de 1</span>
+          <button type="button" id="btnNext" class="btn btn-new btn-sm">Próxima</button>
         </div>
 
         <div class="table-footer__page-size">
-          <label for="apRowsPerPage">Mostrar</label>
-
-          <select id="apRowsPerPage" class="table-footer__page-size-select" name="rowsPerPage">
+          <label for="pageSize">Mostrar</label>
+          <select id="pageSize" class="table-footer__page-size-select" name="pageSize">
             <option value="10">10 linhas</option>
             <option value="20">20 linhas</option>
-            <option value="30">30 linhas</option>
             <option value="50" selected>50 linhas</option>
             <option value="100">100 linhas</option>
           </select>
         </div>
-
       </footer>
     </section>
   </main>
 
+  <!-- ╭──────────────────────────────────────────────╮
+       │ MODAL — NOVA / EDITAR CONTA DE E-MAIL         │
+       ╰──────────────────────────────────────────────╯ -->
+  <div class="modal modal-width-8 modal-header-color-3 modal-footer-color-3" id="eaModal" role="dialog"
+    aria-modal="true" aria-labelledby="eaTitle" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="eaTitle">Nova conta de e-mail</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
+
+        <form id="eaForm" class="modal__body modal-section" autocomplete="off" novalidate>
+          <input type="hidden" id="eaId">
+
+          <div class="modal-form-grid modal-form-grid--6 fields-value-bold">
+
+            <!-- IDENTIFICAÇÃO -->
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>Identificação</h4>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="eaLabel">Rótulo / nome *</label>
+              <input id="eaLabel" type="text" maxlength="120" required placeholder="Ex.: Financeiro">
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="eaEmail">E-mail *</label>
+              <input id="eaEmail" type="email" maxlength="180" required placeholder="nome@empresa.com.br">
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="eaProvider" class="ea-label-add">Provedor
+                <button id="btnNovoProvedor" type="button" class="ea-label-add__btn"
+                  title="Cadastrar novo provedor" aria-label="Cadastrar novo provedor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+              </label>
+              <select id="eaProvider">
+                <option value="custom" selected>Personalizado</option>
+              </select>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="eaActive">Status</label>
+              <select id="eaActive">
+                <option value="true" selected>Ativa</option>
+                <option value="false">Inativa</option>
+              </select>
+            </div>
+
+            <div class="modal-divider modal-divider--soft modal-field--span-full"></div>
+
+            <!-- SMTP -->
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>SMTP — envio</h4>
+              <small class="js-pass-hint" style="display:none">Senha em branco mantém a atual</small>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="eaSmtpHost">Servidor SMTP *</label>
+              <input id="eaSmtpHost" type="text" maxlength="180" required placeholder="smtp.provedor.com">
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="eaSmtpPort">Porta *</label>
+              <input id="eaSmtpPort" type="number" min="1" step="1" value="587" required>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="eaSmtpSecure">Conexão segura (SSL/TLS)</label>
+              <select id="eaSmtpSecure">
+                <option value="true">Sim (porta 465)</option>
+                <option value="false" selected>Não / STARTTLS (porta 587)</option>
+              </select>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="eaSmtpUser">Usuário SMTP *</label>
+              <input id="eaSmtpUser" type="text" maxlength="180" required placeholder="Normalmente o próprio e-mail">
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="eaSmtpPass">Senha SMTP <span class="js-pass-required">*</span></label>
+              <input id="eaSmtpPass" type="password" maxlength="255" autocomplete="new-password">
+            </div>
+
+            <div class="modal-divider modal-divider--soft modal-field--span-full"></div>
+
+            <!-- IMAP -->
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>IMAP — recebimento</h4>
+              <small>Opcional · necessário para ler a caixa de entrada</small>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="eaImapHost">Servidor IMAP</label>
+              <input id="eaImapHost" type="text" maxlength="180" placeholder="imap.provedor.com">
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="eaImapPort">Porta</label>
+              <input id="eaImapPort" type="number" min="1" step="1" placeholder="993">
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="eaImapSecure">Conexão segura (SSL/TLS)</label>
+              <select id="eaImapSecure">
+                <option value="true" selected>Sim (porta 993)</option>
+                <option value="false">Não (porta 143)</option>
+              </select>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="eaImapUser">Usuário IMAP</label>
+              <input id="eaImapUser" type="text" maxlength="180" placeholder="Normalmente o próprio e-mail">
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="eaImapPass">Senha IMAP</label>
+              <input id="eaImapPass" type="password" maxlength="255" autocomplete="new-password">
+            </div>
+          </div>
+        </form>
+
+        <footer class="modal__footer">
+          <button id="btnToggleActive" type="button" class="btn btn-danger btn-sm btn-position-left" style="display:none">⏸ Desativar</button>
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
+          <button id="btnSalvar" type="submit" form="eaForm" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span></button>
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <!-- ╭──────────────────────────────────────────────╮
+       │ MODAL — NOVO PROVEDOR (abre sobre o modal     │
+       │ da conta; fica depois dele no DOM)            │
+       ╰──────────────────────────────────────────────╯ -->
+  <div class="modal modal-width-6 modal-header-color-3 modal-footer-color-3" id="epModal" role="dialog"
+    aria-modal="true" aria-labelledby="epTitle" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="epTitle">Novo provedor de e-mail</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
+
+        <form id="epForm" class="modal__body modal-section" autocomplete="off" novalidate>
+          <div class="modal-form-grid modal-form-grid--6 fields-value-bold">
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-full">
+              <label for="epName">Nome do provedor *</label>
+              <input id="epName" type="text" maxlength="120" required placeholder="Ex.: Locaweb, UOL Host, KingHost">
+            </div>
+
+            <div class="modal-divider modal-divider--soft modal-field--span-full"></div>
+
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>SMTP — envio</h4>
+              <small>Preenchido automaticamente nas contas deste provedor</small>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="epSmtpHost">Servidor SMTP</label>
+              <input id="epSmtpHost" type="text" maxlength="180" placeholder="smtp.provedor.com">
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="epSmtpPort">Porta</label>
+              <input id="epSmtpPort" type="number" min="1" step="1" value="587">
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="epSmtpSecure">Conexão segura (SSL/TLS)</label>
+              <select id="epSmtpSecure">
+                <option value="true">Sim (porta 465)</option>
+                <option value="false" selected>Não / STARTTLS (587)</option>
+              </select>
+            </div>
+
+            <div class="modal-divider modal-divider--soft modal-field--span-full"></div>
+
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>IMAP — recebimento</h4>
+              <small>Opcional</small>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="epImapHost">Servidor IMAP</label>
+              <input id="epImapHost" type="text" maxlength="180" placeholder="imap.provedor.com">
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="epImapPort">Porta</label>
+              <input id="epImapPort" type="number" min="1" step="1" value="993">
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="epImapSecure">Conexão segura (SSL/TLS)</label>
+              <select id="epImapSecure">
+                <option value="true" selected>Sim (porta 993)</option>
+                <option value="false">Não (porta 143)</option>
+              </select>
+            </div>
+          </div>
+        </form>
+
+        <footer class="modal__footer">
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
+          <button id="btnSalvarProvedor" type="submit" form="epForm" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar provedor</span></button>
+        </footer>
+      </section>
+    </div>
+  </div>
+
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/emailAccounts/emailAccounts.js"></script>
+  <script type="module" src="/public/emailAccounts/emailAccounts.js?v=3"></script>
 </body>
 
 </html>

@@ -203,3 +203,17 @@
   cursor: not-allowed;
   transform: none;
 }
+/* =========================================================
+   LISTA: câmera azul quando o produto tem imagem
+   (vence o estilo legado de includes/css/actionIcons.css,
+   que deixa todo .btn-toolbar da tabela cinza até o hover)
+   ========================================================= */
+.page .table td .btn.btn-sm.btn-toolbar.btn-camera.has-image {
+  color: #2563eb;
+  filter: none;
+  opacity: 1;
+}
+
+.page .table td .btn.btn-sm.btn-toolbar.btn-camera.has-image:hover {
+  color: #1d4ed8;
+}

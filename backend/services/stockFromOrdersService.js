@@ -4,6 +4,7 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import pool from '../config/db.js';
+import { expandCompositeItems } from './productComposition.js';
 import productsStockManager from '../repositories/productsStock/productsStock.manager.js';
 
 // Colunas candidatas para SKU na tabela products
@@ -41,6 +42,8 @@ function aggregateSimpleMovements(
 
         lot_id: null,
         qty: 0,
+        product_code: movement.product_code ?? null,
+        composite_of: movement.composite_of ?? null,
       };
 
     current.qty +=
@@ -216,7 +219,18 @@ async function loadStockIdsBySku(skus) {
 /* Retorno: [{ product_stock_id, qty }]                                  */
 /* --------------------------------------------------------------------- */
 async function buildStockMovements(orderOrItems) {
-  const normItems = normalizeOrderItems(orderOrItems);
+  const rawItems = normalizeOrderItems(orderOrItems);
+  // Produto industrializado: a baixa sai das matérias-primas
+  const normItems = await expandCompositeItems(rawItems, {
+    getCode: (it) => it.sku,
+    getQty: (it) => it.qty,
+    build: (it, component, qty, compositeCode) => ({
+      sku: component.component_code,
+      qty,
+      lot_id: null,
+      composite_of: compositeCode,
+    }),
+  });
   if (!normItems.length) {
     console.log('[STOCK][AUTO] Nenhum item válido para movimentar estoque.');
     return [];
@@ -246,6 +260,8 @@ async function buildStockMovements(orderOrItems) {
       product_stock_id: psId,
       lot_id: lotId,
       qty: 0,
+      product_code: it.sku,
+      composite_of: it.composite_of ?? null,
     };
 
     prev.qty += it.qty;
@@ -290,7 +306,7 @@ async function recordProductMovement(
 ) {
   const attemptItemId = Number(attemptItem?.attempt_item_id);
   const productCode = String(
-    attemptItem?.product_code ?? '',
+    movement?.product_code || attemptItem?.product_code || '',
   ).trim();
   const normalizedMovementType = String(
     movementType ?? '',
@@ -593,6 +609,8 @@ export async function debitOrderStock(
         );
 
       results.push({
+        product_code: movement.product_code ?? null,
+        composite_of: movement.composite_of ?? null,
         product_stock_id:
           productStockId,
 
@@ -629,6 +647,8 @@ export async function debitOrderStock(
       );
 
     results.push({
+        product_code: movement.product_code ?? null,
+        composite_of: movement.composite_of ?? null,
       product_stock_id:
         productStockId,
 
@@ -726,6 +746,8 @@ export async function rollbackOrderStock(
         );
 
       results.push({
+        product_code: movement.product_code ?? null,
+        composite_of: movement.composite_of ?? null,
         product_stock_id:
           productStockId,
 
@@ -760,6 +782,8 @@ export async function rollbackOrderStock(
       });
 
     results.push({
+        product_code: movement.product_code ?? null,
+        composite_of: movement.composite_of ?? null,
       product_stock_id:
         productStockId,
 

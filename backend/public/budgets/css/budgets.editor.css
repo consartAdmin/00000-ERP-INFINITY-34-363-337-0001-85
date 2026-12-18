@@ -68,6 +68,26 @@
   flex: 0 0 auto;
 }
 
+.budget-settings-form {
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+}
+
+.budget-setting-row select {
+  max-width: 300px;
+}
+
+.budget-setting-selects {
+  display: grid;
+  gap: 6px;
+  width: 300px;
+  flex: 0 0 auto;
+}
+
+.budget-setting-selects select {
+  width: 100%;
+}
+
 .budget-setting-row--number input {
   width: 110px;
   height: 34px;
@@ -97,3 +117,367 @@ tbody input[type="number"]::-webkit-outer-spin-button {
   appearance: none;
   -webkit-appearance: none;
 }
+/* PRODUCT_STOCK_MODE = STOCK_SIMPLE: sem lote, os campos de lote somem */
+.budget-stock-simple .js-lot-only {
+  display: none !important;
+}
+
+.budget-stock-simple col.js-lot-only {
+  visibility: collapse;
+}
+
+/* Ordem dos itens do orçamento: coluna "Ordem" com ▲ ▼ + arrastar a linha */
+#productsTableBody td.col-ordem {
+  padding: 2px 4px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.item-move {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  line-height: 1;
+}
+
+/* Só o ícone (sem cara de botão), com área de toque confortável */
+.item-move__btn {
+  width: 32px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #1e40af;
+  font-size: 15px;
+  line-height: 16px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.item-move__btn:hover:not([disabled]),
+.item-move__btn:focus-visible {
+  color: #2563eb;
+  transform: scale(1.2);
+  outline: none;
+}
+
+.item-move__btn[disabled] {
+  color: #cbd5e1;
+  cursor: default;
+}
+
+#productsTableBody tr[draggable="true"] {
+  cursor: grab;
+}
+
+#productsTableBody tr.is-dragging {
+  opacity: .45;
+}
+
+#productsTableBody tr.is-drop-before > td {
+  box-shadow: inset 0 2px 0 #2563eb;
+}
+
+#productsTableBody tr.is-drop-after > td {
+  box-shadow: inset 0 -2px 0 #2563eb;
+}
+
+/* BUDGET_ITEM_CUSTOMER_ORDER (Funcionalidades): colunas Ped. cliente / Item ped.
+   ficam ocultas até a funcionalidade estar LIGADA (body.budget-xped-item-on) */
+body:not(.budget-xped-item-on) .js-xped-item-only {
+  display: none !important;
+}
+
+body:not(.budget-xped-item-on) col.js-xped-item-only {
+  visibility: collapse;
+}
+
+/* Engrenagem de parâmetros de impressão (linha PDF de separação) */
+.budget-setting-inline {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+}
+.btn.budget-setting-gear {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+}
+.btn.budget-setting-gear > svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.c-modal-backdrop--sub { z-index: 10000; }
+.c-modal--sub { z-index: 10001; }
+.c-modal--sub .c-modal__card.separation-print-modal__card { width: min(560px, calc(100vw - 32px)); }
+.budget-setting-group {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid #dbe4ee;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+.budget-setting-group small { color: #64748b; }
+.budget-setting-checks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin-top: 6px;
+}
+.budget-setting-checks label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.budget-setting-checks input { width: 18px; height: 18px; }
+.c-modal--sub .c-modal__card.separation-print-modal__card { width: min(680px, calc(100vw - 32px)); }
+.sep-text-table-wrap { max-height: 260px; overflow-y: auto; margin-top: 6px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; }
+.sep-text-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sep-text-table th { position: sticky; top: 0; background: #f1f5f9; text-align: left; font-weight: 600; padding: 6px 10px; font-size: 12px; text-transform: uppercase; color: #475569; }
+.sep-text-table th:not(:first-child), .sep-text-table .ta-c { text-align: center; }
+.sep-text-table td { padding: 4px 10px; border-top: 1px solid #f1f5f9; }
+.sep-text-table input[type="checkbox"] { width: 18px; height: 18px; }
+.sep-text-table input[type="number"] { width: 70px; height: 28px; padding: 2px 6px; text-align: right; }
+.sep-text-reset { justify-self: start; margin-top: 6px; }
+.sep-format-tag { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: #e0ecff; color: #1d4ed8; font-size: 12px; font-weight: 600; vertical-align: middle; }
+
+/* =========================================================
+   PRODUTO / CLIENTE — lista de sugestões ao digitar
+   Fica dentro do .fields (position:absolute): acompanha o zoom.
+========================================================= */
+.suggest-host {
+  position: relative;
+}
+
+.suggest-list {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  z-index: 1200;
+  width: 620px;
+  max-width: 90vw;
+  background: #fff;
+  border: 1px solid #c9d3e0;
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(15, 35, 70, .18);
+  overflow: hidden;
+  font-size: 12.5px;
+}
+
+.suggest-list[hidden] {
+  display: none;
+}
+
+.suggest-list__head,
+.suggest-list__item {
+  display: grid;
+  grid-template-columns: 90px 1fr 110px;
+  gap: 10px;
+  align-items: center;
+  padding: 0 12px;
+}
+
+.suggest-list--customer {
+  width: 720px;
+}
+
+.suggest-list--product {
+  width: 820px;
+}
+
+.suggest-list--product .suggest-list__head,
+.suggest-list--product .suggest-list__item {
+  grid-template-columns: 80px 1fr 110px 80px 90px;
+}
+
+.suggest-list--customer .suggest-list__head,
+.suggest-list--customer .suggest-list__item {
+  grid-template-columns: 1fr 150px 160px;
+}
+
+.suggest-list__head {
+  height: 26px;
+  background: #f1f5fb;
+  color: #5b6b80;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  border-bottom: 1px solid #e1e7f0;
+}
+
+.suggest-list__head span:last-child,
+.suggest-list__right {
+  text-align: right;
+}
+
+.suggest-list__list {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.suggest-list__item {
+  min-height: 32px;
+  cursor: pointer;
+  border-bottom: 1px solid #f0f3f8;
+}
+
+.suggest-list__item.is-active {
+  background: #e8f0fe;
+}
+
+.suggest-list__muted {
+  color: #5b6b80;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.suggest-list__main {
+  color: #1d2b3a;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.suggest-list__main small {
+  color: #8494a7;
+  font-weight: 400;
+}
+
+.suggest-list__stock {
+  justify-self: end;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+.suggest-list__stock small {
+  font-weight: 500;
+  opacity: .8;
+}
+
+.suggest-list__stock.is-pos {
+  color: #146c2e;
+  background: #e3f5e8;
+}
+
+.suggest-list__stock.is-zero {
+  color: #8a5a00;
+  background: #fff3d6;
+}
+
+.suggest-list__stock.is-neg {
+  color: #b42318;
+  background: #fde8e6;
+}
+
+.suggest-list__tag {
+  font-style: normal;
+  font-size: 10px;
+  margin-right: 5px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #fff;
+  color: #4a5a70;
+  border: 1px solid #d4dbe6;
+}
+
+.suggest-list__msg {
+  padding: 10px 12px;
+  color: #5b6b80;
+}
+
+.suggest-list__more {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid #e1e7f0;
+  background: #f8fafd;
+  color: #1a56c4;
+  font-size: 12px;
+  padding: 7px 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggest-list__more:hover {
+  background: #eef3fb;
+}
+
+/* Etiqueta dentro do campo (CNPJ no Cliente, Grade · U.M no Produto) */
+.field-badge-host {
+  position: relative;
+}
+
+.field-badge {
+  position: absolute;
+  right: 30px;
+  bottom: 0;
+  height: var(--field-height, 36px);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  color: #5b6b80;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.field-badge::before {
+  content: "";
+  display: inline-block;
+  width: 1px;
+  height: 55%;
+  margin-right: 8px;
+  background: #d4dbe6;
+}
+
+.field-badge[hidden] {
+  display: none;
+}
+
+/* Produto: Grade/U.M com várias opções → passar o mouse abre a lista (Renato 2026-12-16) */
+.field-badge__sep { margin: 0 5px; }
+.field-badge__pick {
+  pointer-events: auto;
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 2px 4px 2px 6px; margin: 0 -2px;
+  border-radius: 6px; cursor: pointer;
+  color: #1d4ed8;
+}
+.field-badge__pick svg {
+  width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.field-badge__pick:hover,
+.field-badge__pick:focus-visible { background: #eef5ff; outline: none; }
+.field-badge-picker {
+  position: absolute; top: 100%; z-index: 1200; margin-top: 2px;
+  min-width: 110px; max-height: 260px; overflow: auto; padding: 4px;
+  background: #fff; border: 1px solid #d6dee9; border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .18);
+  display: flex; flex-direction: column; gap: 1px;
+}
+.field-badge-picker button {
+  border: 0; background: transparent; border-radius: 5px;
+  padding: 6px 10px; text-align: left; font: inherit; font-size: 12px; color: #1f2937; cursor: pointer;
+  white-space: nowrap;
+}
+.field-badge-picker button:hover,
+.field-badge-picker button:focus-visible { background: #eef5ff; outline: none; }
+.field-badge-picker button.is-selected { color: #1d4ed8; background: #e0ecff; }

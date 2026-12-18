@@ -24,6 +24,7 @@
 // ╚══════════════════════════════════════════════════════════════════════════╝
 
 import pool from '../config/db.js';
+import { ensureProductsPricesColumns } from '../repositories/productsPrices/productsPrices.schema.js';
 
 /* ──────────────────────────────────────────────────────────────
    Tables & Helpers
@@ -79,6 +80,8 @@ export async function upsertBatchPrices(req, res) {
       .status(400)
       .json({ ok: false, error: 'Body.items must be a non-empty array.' });
   }
+
+  await ensureProductsPricesColumns();
 
   // Normaliza entradas
   const items = rawItems

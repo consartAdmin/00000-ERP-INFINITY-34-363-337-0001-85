@@ -209,6 +209,15 @@ export const BUDGETS_COLUMNS = Object.freeze({
         default: null,
     },
 
+    // Pedido de compra do cliente (NF-e: xPed, até 15 caracteres)
+    customer_order_number: {
+        name: 'customer_order_number',
+        type: 'varchar',
+        length: 15,
+        nullable: true,
+        default: null,
+    },
+
     created_at: {
         name: 'created_at',
         type: 'timestamptz',
@@ -272,6 +281,7 @@ export const BUDGETS_SELECT_COLUMNS = Object.freeze([
     'total_amount',
 
     'notes',
+    'customer_order_number',
 
     'created_at',
     'updated_at',
@@ -321,6 +331,7 @@ export const BUDGETS_INSERT_COLUMNS = Object.freeze([
     'total_amount',
 
     'notes',
+    'customer_order_number',
 ]);
 
 
@@ -364,6 +375,7 @@ export const BUDGETS_UPDATE_COLUMNS = Object.freeze([
     'total_amount',
 
     'notes',
+    'customer_order_number',
 ]);
 
 

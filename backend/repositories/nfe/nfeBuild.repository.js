@@ -51,10 +51,12 @@ import {
   buildDestinatarioFromOrderHeader,
   loadBudgetObservation,
   loadBudgetPaymentDescription,
+  loadBudgetCustomerOrder,
 } from './nfeRecipient.repository.js';
 import {
   validarNFeFiscalmente,
 } from './nfeValidation.repository.js';
+import { isBudgetItemCustomerOrderOn } from '../../services/budgetItemCustomerOrderSetting.js';
 import {
   buildTransporteFromOrder,
   loadOrderDeliveryForNfe,
@@ -63,6 +65,43 @@ import {
 /* =========================================================================
  * 🧱 Monta JSON NFe (padrão TecnoSpeed / PlugNotas)
  * ========================================================================= */
+/*
+ * CFOP do item.
+ * - Operação que força CFOP (BONUS, DEVOLUCAO...) → CFOP da operação.
+ * - Senão, CFOP da classificação fiscal, desde que combine com o destino
+ *   (5xxx = mesmo estado / idDest 1, 6xxx = outro estado / idDest 2).
+ * - Se não combinar (ex.: classificação 5102 e cliente de outro estado),
+ *   usa o CFOP da operação para esse destino (ex.: CFOP interestadual 6102).
+ * - Sem CFOP na operação, troca o 1º dígito (5102 → 6102) e avisa no log.
+ * Evita a rejeição 733 (CFOP interno com idDest ≠ 1) e 734 (o inverso).
+ */
+function resolveItemCfop({ sku, operationCfop, operationForcesCfop, classificationCfop, destination }) {
+  const opCfop = onlyDigits(operationCfop).slice(0, 4);
+  const classCfop = onlyDigits(classificationCfop).slice(0, 4);
+  const wantedPrefix = destination === 'interstate' ? '6' : destination === 'internal' ? '5' : null;
+  const fits = (value) => value.length === 4 && (!wantedPrefix || value[0] === wantedPrefix);
+
+  if (operationForcesCfop && opCfop.length === 4) return opCfop;
+  if (fits(classCfop)) return classCfop;
+  if (fits(opCfop)) return opCfop;
+
+  if (wantedPrefix && classCfop.length === 4 && ['5', '6'].includes(classCfop[0])) {
+    const swapped = `${wantedPrefix}${classCfop.slice(1)}`;
+    console.warn(
+      `[NFE] SKU ${sku}: CFOP ${classCfop} da classificação fiscal não serve para operação ` +
+      `${destination === 'interstate' ? 'interestadual' : 'interna'} e a operação fiscal não tem CFOP ` +
+      `${destination === 'interstate' ? 'interestadual' : 'interno'}; usando ${swapped}.`,
+    );
+    return swapped;
+  }
+
+  const fallback = classCfop.length === 4 ? classCfop : opCfop;
+  if (fallback.length !== 4) {
+    throw new Error(`[NFE] SKU ${sku}: CFOP de saída ausente ou inválido.`);
+  }
+  return fallback;
+}
+
 export async function buildNFeFromOrder(
   orderInput,
   {
@@ -341,11 +380,17 @@ export async function buildNFeFromOrder(
 
   let obs = null;
   let budgetPaymentInfo = null;
+  let customerOrderNumber = null;
 
   if (header.budget_id) {
     obs = await loadBudgetObservation(header.budget_id);
     budgetPaymentInfo = await loadBudgetPaymentDescription(header.budget_id);
+    customerOrderNumber = await loadBudgetCustomerOrder(header.budget_id);
   }
+
+  // Pedido por item (Ped. cliente / Item ped.) só vale com a funcionalidade
+  // BUDGET_ITEM_CUSTOMER_ORDER = ON; desligada, todos os itens usam o do orçamento.
+  const useItemCustomerOrder = await isBudgetItemCustomerOrderOn();
 
   if (!obs) {
     obs =
@@ -355,6 +400,15 @@ export async function buildNFeFromOrder(
       header.notes ||
       header.additional_info ||
       null;
+  }
+
+  // Pedido de compra do cliente (xPed): vai nas Informações Complementares
+  // e em cada item (prod/xPed) da NF-e.
+  if (customerOrderNumber) {
+    obs = [
+      `Pedido do cliente: ${customerOrderNumber}`,
+      String(obs || '').trim(),
+    ].filter(Boolean).join(' | ');
   }
 
   const obsParts = [
@@ -545,8 +599,9 @@ export async function buildNFeFromOrder(
         '',
       ).padStart(2, '0');
 
-      // This complementary information applies to CST 60.
-      if (cst !== '60') {
+      // ICMS cobrado anteriormente por ST: CST 60 (regime normal) e
+      // CSOSN 500 (Simples Nacional).
+      if (cst !== '60' && cst !== '500') {
         return null;
       }
 
@@ -600,7 +655,19 @@ export async function buildNFeFromOrder(
     })
     .filter(Boolean);
 
-  const icmsStInfo = icmsStDetails.length
+  // Há item com ICMS-ST cobrado anteriormente (CST 60 / CSOSN 500)?
+  // O texto legal vai mesmo sem os valores da entrada; os valores
+  // (Base/Valor ST anterior por produto) entram quando a entrada os tiver.
+  const temItemStAnterior = itemsComDescontoNfe.some((it) => {
+    const fiscal = {
+      ...it,
+      ...(fiscalBySku[String(it.sku || '').trim()] || {}),
+    };
+    const cst = String(fiscal.cst_icms || fiscal.icms_cst || '').padStart(2, '0');
+    return cst === '60' || cst === '500';
+  });
+
+  const icmsStInfo = (icmsStDetails.length || temItemStAnterior)
     ? [
       'Imposto recolhido por ST nos termos do Anexo VII do RICMS/2023, Decreto nº 48.589.',
       ...icmsStDetails,
@@ -769,18 +836,19 @@ export async function buildNFeFromOrder(
         false
       );
 
-      const cfopSaidaRaw =
-        (operationForcesCfop ? operationCfop : null) ||
+      const classificationCfop =
         fiscal.cfop_exit ||
         (Array.isArray(fiscal.cfops_saida) && fiscal.cfops_saida.length
           ? fiscal.cfops_saida[0]
-          : null) ||
-        operationCfop;
+          : null);
 
-      const cfop = onlyDigits(cfopSaidaRaw).slice(0, 4);
-      if (cfop.length !== 4) {
-        throw new Error(`[NFE] SKU ${it.sku}: CFOP de saída ausente ou inválido.`);
-      }
+      const cfop = resolveItemCfop({
+        sku: it.sku,
+        operationCfop,
+        operationForcesCfop,
+        classificationCfop,
+        destination: fiscalOperation.destination || null,
+      });
 
       const origemVal =
         fiscal.origem_mercadoria ??
@@ -1034,6 +1102,25 @@ export async function buildNFeFromOrder(
         ...(freightItem > 0 ? { valorFrete: freightItem } : {}),
 
         tributos,
+
+        // Pedido de compra do cliente (xPed / nItemPed). A NF-e API Consart
+        // grava em prod/xPed e prod/nItemPed; a TecnoSpeed remove antes do envio.
+        // Item: pedido próprio do item; sem ele, o pedido do orçamento.
+        ...((() => {
+          const numero = String(
+            (useItemCustomerOrder && it.customer_order_number) || customerOrderNumber || '',
+          ).trim().slice(0, 15);
+          const item = useItemCustomerOrder
+            ? String(it.customer_order_item || '').replace(/\D/g, '').slice(0, 6)
+            : '';
+          if (!numero && !item) return {};
+          return {
+            pedidoCompra: {
+              ...(numero ? { numero } : {}),
+              ...(item ? { item } : {}),
+            },
+          };
+        })()),
       };
 
       if (NFE_DEBUG) {

@@ -70,10 +70,8 @@ export async function getEmailAccountByIdHandler(req, res) {
   const { id } = req.params;
 
   try {
-    const includeSecrets =
-      String(req.query.includeSecrets || '').toLowerCase() === 'true';
-
-    const row = await emailAccountsApi.getAccountById(pool, id, { includeSecrets });
+    // Senhas nunca saem pela API (ficam criptografadas no banco)
+    const row = await emailAccountsApi.getAccountById(pool, id, { includeSecrets: false });
 
     if (!row) {
       return jsonError(res, 404, {

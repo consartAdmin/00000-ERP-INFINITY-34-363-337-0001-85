@@ -53,7 +53,10 @@ function normalizeSale(payload) {
   const subtotal = toMoney(items.reduce((s, it) => s + it.quantity * it.unit_price, 0));
   const itemDiscounts = toMoney(items.reduce((s, it) => s + it.discount, 0));
   const saleDiscount = toMoney(payload?.discount);
-  const total = toMoney(subtotal - itemDiscounts - saleDiscount);
+  const fiscal = payload?.fiscal !== false;
+  const { freight, delivery } = normalizeDelivery(payload, fiscal);
+  if (toMoney(subtotal - itemDiscounts - saleDiscount) < 0) throw pdvError('Desconto maior que o valor da venda.', 'INVALID_DISCOUNT', 400);
+  const total = toMoney(subtotal - itemDiscounts - saleDiscount + freight);
   const received = toMoney(payments.reduce((s, p) => s + p.amount, 0));
 
   if (total < 0) throw pdvError('Desconto maior que o valor da venda.', 'INVALID_DISCOUNT', 400);
@@ -69,19 +72,51 @@ function normalizeSale(payload) {
     pdv_uuid: pdvUuid,
     session_id: Number(payload?.session_id) || null,
     terminal: cleanText(payload?.terminal, 40),
-    customer_name: cleanText(payload?.customer_name, 200) || 'CONSUMIDOR FINAL',
-    customer_doc: onlyDigits(payload?.customer_doc),
+    customer_name: cleanText(payload?.customer_name, 200) || delivery?.name || 'CONSUMIDOR FINAL',
+    customer_doc: onlyDigits(payload?.customer_doc) || delivery?.doc || '',
     sold_at: payload?.sold_at ? new Date(payload.sold_at) : new Date(),
     subtotal,
     discount: toMoney(itemDiscounts + saleDiscount),
+    freight,
+    delivery,
     total,
     recebido: received,
     troco: change,
     payments,
     items,
     // Cupom sem valor fiscal: a venda entra no ERP (estoque e caixa) mas não emite NFC-e
-    fiscal: payload?.fiscal !== false,
+    fiscal,
   };
+}
+
+/**
+ * Frete (F8 no caixa). Na NFC-e o frete só vale como entrega a domicílio, que exige
+ * CPF/CNPJ e endereço do cliente (rejeições 753, 787 e 788 da SEFAZ).
+ */
+function normalizeDelivery(payload, fiscal) {
+  const freight = toMoney(payload?.freight);
+  if (!(freight > 0)) return { freight: 0, delivery: null };
+  const d = payload?.delivery || {};
+  const delivery = {
+    doc: onlyDigits(d.doc),
+    name: cleanText(d.name, 60),
+    zip: onlyDigits(d.zip).slice(0, 8),
+    street: cleanText(d.street, 60),
+    number: cleanText(d.number, 60) || 'S/N',
+    complement: cleanText(d.complement, 60),
+    district: cleanText(d.district, 60),
+    city: cleanText(d.city, 60),
+    state: cleanText(d.state, 2).toUpperCase(),
+    phone: onlyDigits(d.phone).slice(0, 14),
+  };
+  if (fiscal) {
+    if (delivery.doc.length !== 11 && delivery.doc.length !== 14) {
+      throw pdvError('Venda com frete (entrega a domicílio) precisa do CPF ou CNPJ do cliente.', 'DELIVERY_DOC_REQUIRED', 400);
+    }
+    const missing = [['street', 'rua'], ['district', 'bairro'], ['city', 'cidade'], ['state', 'UF']].filter(([k]) => !delivery[k]).map(([, l]) => l);
+    if (missing.length) throw pdvError(`Venda com frete (entrega a domicílio) sem ${missing.join(', ')} do endereço de entrega.`, 'DELIVERY_ADDRESS_REQUIRED', 400);
+  }
+  return { freight, delivery };
 }
 
 async function findByUuid(db, pdvUuid) {
@@ -98,12 +133,13 @@ async function insertSaleRow(client, sale, user) {
   const cols = [
     'created_at', 'sold_at', 'synced_at', 'customer_name', 'customer_doc', 'recebido', 'troco', 'status',
     'nfce_status', 'pdv_uuid', 'pdv_origin', 'session_id', 'terminal', 'operator_id', 'operator_name',
-    'subtotal', 'discount', 'total', 'payments',
+    'subtotal', 'discount', 'total', 'payments', 'freight', 'delivery',
   ];
   const values = [
     sale.sold_at, sale.sold_at, new Date(), sale.customer_name, sale.customer_doc, sale.recebido, sale.troco,
     'FECHADA', sale.fiscal ? 'PENDENTE' : NFCE_NON_FISCAL, sale.pdv_uuid, ORIGIN, sale.session_id, sale.terminal, user.pdv_user_id,
     user.full_name, sale.subtotal, sale.discount, sale.total, JSON.stringify(sale.payments),
+    sale.freight, sale.delivery ? JSON.stringify(sale.delivery) : null,
   ];
 
   if (strategy === 'MAX_PLUS_ONE') {
@@ -116,7 +152,7 @@ async function insertSaleRow(client, sale, user) {
     values.unshift(crypto.randomUUID());
   }
 
-  const placeholders = cols.map((c, i) => (c === 'payments' ? `$${i + 1}::jsonb` : `$${i + 1}`));
+  const placeholders = cols.map((c, i) => (c === 'payments' || c === 'delivery' ? `$${i + 1}::jsonb` : `$${i + 1}`));
   const { rows } = await client.query(
     `INSERT INTO ${TB_SALES} (${cols.map((c) => `"${c}"`).join(', ')})
      VALUES (${placeholders.join(', ')})

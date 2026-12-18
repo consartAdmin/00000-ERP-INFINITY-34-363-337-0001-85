@@ -9,6 +9,9 @@ import './invoicesIssued.form.js';
 
 import { loadNfeStatusOptions } from './invoicesIssued.form.js';
 import { initInvoicesIssuedActions } from './invoicesIssued.actions.js';
+import { initImportLegacy } from './invoicesIssued.import.js';
+import { getQueryParams } from './invoicesIssued.form.js';
+import { initAccountingPack } from '/public/includes/js/accountingPack.js';
 
 async function initInvoicesIssued() {
   try {
@@ -18,6 +21,20 @@ async function initInvoicesIssued() {
   }
 
   await initInvoicesIssuedActions();
+
+  initImportLegacy();
+
+  // Enviar à contabilidade: todas as notas do filtro (sem paginação)
+  initAccountingPack({
+    buttonId: 'btnAccounting',
+    endpoint: '/api/invoices-issued/contabilidade',
+    getFilters: () => {
+      const params = new URLSearchParams(getQueryParams());
+      params.delete('limit');
+      params.delete('offset');
+      return Object.fromEntries(params);
+    },
+  });
 }
 
 if (document.readyState === 'loading') {

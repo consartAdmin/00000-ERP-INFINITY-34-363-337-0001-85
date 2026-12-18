@@ -3,6 +3,7 @@
 // ║ CONSART ERP — ESM                                                   ║
 // ║ - Grupo / Subgrupo / Família / Fabricante: modal rápido (nome)       ║
 // ║ - Fornecedor: modal completo de cadastro (suppliers.quickModal.js)   ║
+// ║ - Unidade: modal rápido (sigla, descrição, fator)                    ║
 // ║ - Após criar: adiciona a opção no <select> e já seleciona            ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
@@ -20,16 +21,29 @@ function escapeHtml(value) {
 }
 
 // ──────────────────────────────────────────────────────────────
-// Modal rápido: pede apenas o nome e executa onSave(name)
+// Modal rápido com um ou mais campos; executa onSave(values)
+// fields: [{ key, label, maxLength?, type?, value?, required?, placeholder?, step?, min? }]
 // Resolve com o registro criado ou null se cancelado.
 // ──────────────────────────────────────────────────────────────
-function openNameModal({ title, label, maxLength, subtitle = '', onSave }) {
+function openFormModal({ title, fields, subtitle = '', onSave }) {
   return new Promise((resolve) => {
     const modal = document.createElement('div');
     modal.className = 'modal is-open';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-labelledby', 'quickCreateTitle');
+
+    const fieldsHtml = fields.map((f) => `
+            <div class="fields fields-h-6">
+              <span>${escapeHtml(f.label)}${f.required ? ' *' : ''}</span>
+              <input type="${escapeHtml(f.type || 'text')}" data-quick-field="${escapeHtml(f.key)}"
+                ${f.maxLength ? `maxlength="${Number(f.maxLength)}"` : ''}
+                ${f.step ? `step="${escapeHtml(f.step)}"` : ''}
+                ${f.min != null ? `min="${escapeHtml(f.min)}"` : ''}
+                ${f.placeholder ? `placeholder="${escapeHtml(f.placeholder)}"` : ''}
+                value="${escapeHtml(f.value ?? '')}"
+                autocomplete="off" ${f.required ? 'required' : ''}>
+            </div>`).join('');
 
     modal.innerHTML = `
       <div class="modal__backdrop"></div>
@@ -43,10 +57,8 @@ function openNameModal({ title, label, maxLength, subtitle = '', onSave }) {
 
           <form class="modal__body" data-quick-form>
             ${subtitle ? `<p class="help-text">${escapeHtml(subtitle)}</p>` : ''}
-            <div class="fields fields-h-6">
-              <span>${escapeHtml(label)}</span>
-              <input type="text" data-quick-name maxlength="${maxLength}" autocomplete="off" required>
-            </div>
+            ${fieldsHtml}
+            <button type="submit" hidden></button>
             <p class="quick-create-error" data-quick-error hidden></p>
           </form>
 
@@ -59,7 +71,9 @@ function openNameModal({ title, label, maxLength, subtitle = '', onSave }) {
     `;
 
     const form = modal.querySelector('[data-quick-form]');
-    const input = modal.querySelector('[data-quick-name]');
+    const inputs = Object.fromEntries(
+      fields.map((f) => [f.key, modal.querySelector(`[data-quick-field="${f.key}"]`)])
+    );
     const errorEl = modal.querySelector('[data-quick-error]');
     const confirmButton = modal.querySelector('[data-modal-confirm]');
     let busy = false;
@@ -78,11 +92,14 @@ function openNameModal({ title, label, maxLength, subtitle = '', onSave }) {
     const save = async () => {
       if (busy) return;
 
-      const name = input.value.trim();
-      if (!name) {
-        showError(`Informe o ${label.toLowerCase()}.`);
-        input.focus();
-        return;
+      const values = {};
+      for (const f of fields) {
+        values[f.key] = inputs[f.key].value.trim();
+        if (f.required && !values[f.key]) {
+          showError(`Informe ${f.label.toLowerCase()}.`);
+          inputs[f.key].focus();
+          return;
+        }
       }
 
       busy = true;
@@ -91,7 +108,7 @@ function openNameModal({ title, label, maxLength, subtitle = '', onSave }) {
       showError('');
 
       try {
-        const created = await onSave(name);
+        const created = await onSave(values);
         finish(created);
       } catch (err) {
         const details = err?.body?.details;
@@ -100,7 +117,7 @@ function openNameModal({ title, label, maxLength, subtitle = '', onSave }) {
           err?.message ||
           'Falha ao salvar.'
         );
-        input.focus();
+        (inputs[err?.field] || inputs[fields[0].key]).focus();
       } finally {
         busy = false;
         confirmButton.disabled = false;
@@ -123,7 +140,17 @@ function openNameModal({ title, label, maxLength, subtitle = '', onSave }) {
     document.addEventListener('keydown', handleKeydown);
 
     document.body.appendChild(modal);
-    setTimeout(() => input.focus(), 0);
+    setTimeout(() => inputs[fields[0].key].focus(), 0);
+  });
+}
+
+// Modal rápido: pede apenas o nome e executa onSave(name)
+function openNameModal({ title, label, maxLength, subtitle = '', onSave }) {
+  return openFormModal({
+    title,
+    subtitle,
+    fields: [{ key: 'name', label, maxLength, required: true }],
+    onSave: ({ name }) => onSave(name),
   });
 }
 
@@ -247,6 +274,43 @@ export function initQuickCreate(ctx, { FIELDS }) {
 
       selectOption(sel, created.product_manufacturer_id ?? created.id, created.name);
       ctx.toast(`Fabricante "${created.name}" cadastrado.`, 'success');
+    },
+
+    async unit() {
+      const sel = document.querySelector('#unidadeSelect');
+      const existing = new Set(
+        Array.from(sel?.options || [])
+          .map((o) => (o.dataset.sigla || '').toUpperCase())
+          .filter(Boolean)
+      );
+
+      const created = await openFormModal({
+        title: 'Nova Unidade',
+        subtitle: 'A unidade fica disponível para todos os produtos.',
+        fields: [
+          { key: 'unit', label: 'Sigla / Unidade', maxLength: 50, required: true, placeholder: 'Ex.: UN, CX, FD, PAC' },
+          { key: 'description', label: 'Descrição', maxLength: 100, placeholder: 'Ex.: Caixa com 12' },
+          { key: 'fator', label: 'Fator (multiplicador)', type: 'number', step: '0.01', min: '0.01', value: '1' },
+        ],
+        onSave: async ({ unit, description, fator }) => {
+          const sigla = unit.toUpperCase();
+          if (existing.has(sigla)) {
+            throw Object.assign(new Error(`A unidade "${sigla}" já está cadastrada.`), { field: 'unit' });
+          }
+          const f = Number(String(fator || '1').replace(',', '.'));
+          if (!Number.isFinite(f) || f <= 0) {
+            throw Object.assign(new Error('O fator deve ser um número maior que zero.'), { field: 'fator' });
+          }
+          return post('/api/units', { unit: sigla, description: description || null, fator: f, is_active: true });
+        },
+      });
+      if (!created) return;
+
+      // tabUnits.js recarrega o catálogo e seleciona a nova unidade
+      document.dispatchEvent(new CustomEvent('editproducts:unit-created', {
+        detail: { unit_id: created.unit_id ?? created.id, unit: created.unit },
+      }));
+      ctx.toast(`Unidade "${created.unit}" cadastrada.`, 'success');
     },
 
     async supplier() {

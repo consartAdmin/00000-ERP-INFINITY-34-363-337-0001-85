@@ -27,7 +27,7 @@ import {
   deactivateAttachment,
 } from './accountsReceivableAttachments.repository.js';
 import { updateBoletoValueAndDueDate, cancelAsaasBoleto } from './accountsReceivableBoletoUpdate.repository.js';
-import { syncFromAsaas } from './accountsReceivableAsaasSync.repository.js';
+import { syncFromAsaas, friendlySyncError, listAsaasLinkCandidates, linkAsaasPaymentToReceivable } from './accountsReceivableAsaasSync.repository.js';
 import { resolveAsaasPaymentIdByAccountsReceivableId } from './accountsReceivableBridge.repository.js';
 import {
   getExistingBoletoDownloadInfoByPaymentId,
@@ -58,6 +58,9 @@ export {
   signAttachmentDownload,
   deactivateAttachment,
   syncFromAsaas,
+  friendlySyncError,
+  listAsaasLinkCandidates,
+  linkAsaasPaymentToReceivable,
   resumoMes,
   resolveAsaasPaymentIdByAccountsReceivableId,
   getExistingBoletoDownloadInfoByPaymentId,

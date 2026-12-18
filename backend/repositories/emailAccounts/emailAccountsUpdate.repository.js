@@ -5,6 +5,7 @@
 
 import { EMAIL_ACCOUNTS_TABLE } from './emailAccounts.constants.js';
 import { withClient } from './emailAccounts.utils.js';
+import { encryptAccountSecrets, stripAccountSecrets } from './emailAccounts.secrets.js';
 import { normalizePatchPayload } from './emailAccounts.sanitizers.js';
 
 export async function updateAccount(pgPool, id, patch) {
@@ -12,6 +13,9 @@ export async function updateAccount(pgPool, id, patch) {
   if (!Number.isFinite(numericId) || numericId <= 0) return null;
 
   const d = normalizePatchPayload(patch);
+
+  // senhas gravadas criptografadas (AES-256-GCM)
+  const enc = encryptAccountSecrets(d);
 
   return withClient(pgPool, async (client) => {
     const { rows } = await client.query(
@@ -50,18 +54,18 @@ export async function updateAccount(pgPool, id, patch) {
         typeof d.smtp_secure === 'boolean' ? d.smtp_secure : null,
         d.smtp_user || '',
         d.__hasSmtpPass,
-        d.smtp_pass || '',
+        enc.smtp_pass || '',
 
         d.imap_host,
         Number.isFinite(d.imap_port) ? d.imap_port : null,
         typeof d.imap_secure === 'boolean' ? d.imap_secure : null,
         d.imap_user,
         d.__hasImapPass,
-        d.imap_pass,
+        enc.imap_pass,
 
         typeof d.is_active === 'boolean' ? d.is_active : null,
       ]
     );
-    return rows[0] || null;
+    return stripAccountSecrets(rows[0] || null);
   });
 }

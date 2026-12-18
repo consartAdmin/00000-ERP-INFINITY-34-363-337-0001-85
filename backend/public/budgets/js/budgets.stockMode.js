@@ -11,6 +11,7 @@ import {
   ROUTES,
   state,
   budgetSettings,
+  API_BASE,
 } from './budgets.core.js';
 
 import {
@@ -104,6 +105,16 @@ export function applyStockModeUI() {
   const simple = isSimpleStockMode();
 
   syncBudgetSettingsCompatibility();
+
+  // STOCK_SIMPLE: esconde tudo que é de lote (campo Lote, coluna Lote dos
+  // itens e "Exigir lote de estoque"). CSS: .budget-stock-simple .js-lot-only
+  document.body?.classList.toggle('budget-stock-simple', simple);
+
+  // <col> não some com display:none em todos os navegadores: usa span=0 via
+  // visibility: collapse no CSS e, por garantia, desliga a largura aqui.
+  document.querySelectorAll('col.js-lot-only').forEach((col) => {
+    col.style.width = simple ? '0' : '';
+  });
 
   if (!lotSelect) return;
 
@@ -209,4 +220,33 @@ export async function initBudgetStockMode() {
   });
 
   return state.stockMode;
+}
+
+// ----------------------------------------------------------------------
+// BUDGET_ITEM_CUSTOMER_ORDER — colunas Ped. cliente / Item ped. (xPed /
+// nItemPed) nos itens. Liga/desliga na tela Funcionalidades; sem resposta
+// da API as colunas ficam ocultas.
+// ----------------------------------------------------------------------
+export async function initBudgetItemCustomerOrderMode() {
+  let on = false;
+
+  try {
+    const url = `${API_BASE}/api/app-features/BUDGET_ITEM_CUSTOMER_ORDER/resolve?_=${Date.now()}`;
+    const out = await fetchSafe(url, {
+      method: 'GET',
+      headers: authHeaders(),
+      cache: 'no-store',
+    });
+
+    if (out.ok) {
+      const feature = out.json?.feature ?? out.json?.data?.feature ?? {};
+      on = feature.enabled !== false
+        && String(feature.optionCode ?? feature.option_code ?? 'OFF').toUpperCase() === 'ON';
+    }
+  } catch (error) {
+    console.warn('[budgets][xped-item] Falha ao ler BUDGET_ITEM_CUSTOMER_ORDER:', error?.message || error);
+  }
+
+  document.body?.classList.toggle('budget-xped-item-on', on);
+  return on;
 }

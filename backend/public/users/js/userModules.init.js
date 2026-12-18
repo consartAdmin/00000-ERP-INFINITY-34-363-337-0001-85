@@ -10,7 +10,7 @@ import './userModules.utils.js';
 import './userModules.validation.js';
 import './userModules.api.js';
 import './userModules.render.js';
-import './userModules.modal.js';
+import './userModules.modal.js?v=2';
 import './userModules.actions.js';
 import './userModules.form.js';
 
@@ -171,25 +171,8 @@ import './userModules.form.js';
 
   function registrarEventosModal() {
     const e = app.state.elements;
-    const backdrop = e.modalBackdrop.querySelector(
-      '.modal__backdrop'
-    );
-
+    // Fechar (✕, Cancelar, backdrop, Esc) é tratado pelo modal.js via data-modal-close.
     e.btnNovo.addEventListener('click', app.modal.abrirNovo);
-    e.btnFecharModal.addEventListener('click', app.modal.fechar);
-    e.btnCancelarModal.addEventListener(
-      'click',
-      app.modal.fechar
-    );
-
-    backdrop?.addEventListener('click', app.modal.fechar);
-
-    document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
-      if (!e.modalBackdrop.classList.contains('is-open')) return;
-
-      app.modal.fechar();
-    });
   }
 
   // ╔══════════════════════════════════════════════════════════════════╗
@@ -200,18 +183,7 @@ import './userModules.form.js';
     const e = app.state.elements;
 
     /*
-     * The Save button is a direct child of modal__footer and therefore
-     * is outside formUsuario. requestSubmit() connects the button to
-     * the form while preserving native HTML validation.
-     */
-    e.btnSalvarUsuario.addEventListener('click', (event) => {
-      event.preventDefault();
-      e.formUsuario.requestSubmit();
-    });
-
-    /*
-     * The actual create/update operation remains registered on the
-     * form's submit event.
+     * O botão Salvar fica no modal__footer, fora do form, e usa form="formUsuario".
      */
     e.formUsuario.addEventListener(
       'submit',

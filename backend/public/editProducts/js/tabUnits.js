@@ -277,7 +277,8 @@ export async function initUnitsTab(ctx, { productId, productCode }) {
     const inpF = qUnit('fator');
     const inpD = qUnit('desc');
 
-    if (inpF) inpF.value = ctx.Num.formatBR(fator, 4);
+    // input type=number não aceita "6,0000" (vírgula) e ficava vazio
+    if (inpF) inpF.value = !sel.value ? '' : inpF.type === 'number' ? String(fator) : ctx.Num.formatBR(fator, 4);
     if (inpD) inpD.value = desc || '';
   }
 
@@ -791,6 +792,24 @@ export async function initUnitsTab(ctx, { productId, productCode }) {
       loadProductUnits().catch((err) => console.warn('[tabUnits] falha ao recarregar unidades:', err.message));
     });
     lockUnitFields();
+
+    // "+" ao lado de Unidade (quickCreate.js): recarrega o catálogo e seleciona a nova
+    if (!document.__unitCreatedBound) {
+      document.__unitCreatedBound = true;
+      document.addEventListener('editproducts:unit-created', async (event) => {
+        try {
+          await loadUnitsCatalog();
+          const sel = qUnit('sel');
+          const id = String(event.detail?.unit_id ?? '');
+          if (sel && id && Array.from(sel.options).some((o) => o.value === id)) {
+            sel.value = id;
+            sel.dispatchEvent(new Event('change'));
+          }
+        } catch (err) {
+          console.warn('[tabUnits] falha ao recarregar catálogo de unidades:', err.message);
+        }
+      });
+    }
 
     const chkActive = qUnit('ativo');
     if (chkActive && chkActive.checked !== true) chkActive.checked = true;

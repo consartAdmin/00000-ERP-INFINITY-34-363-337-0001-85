@@ -5,9 +5,11 @@
 
 import { createActions } from './nfeInbox.actions.js';
 import { SEARCH_DEBOUNCE_MS, SYNC_STATUS_POLL_MS } from './nfeInbox.config.js';
-import { clearFilters } from './nfeInbox.form.js';
+import { buildFilterParams, clearFilters } from './nfeInbox.form.js';
+import { initAccountingPack } from '/public/includes/js/accountingPack.js';
 import { createModalManager, notify } from './nfeInbox.modal.js';
 import { createManifestModal } from './nfeInbox.manifest.js';
+import { createDetailModal } from './nfeInbox.detail.js';
 import { setSelected, updatePagination } from './nfeInbox.render.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { getDom, SORTABLE_COLUMNS, state } from './nfeInbox.state.js';
@@ -22,6 +24,13 @@ function init() {
   // para mostrar o novo selo na coluna Manifestação.
   const manifestModal = createManifestModal(dom, { onDone: () => actions.loadInbox() });
   modals.openManifest = manifestModal.open;
+
+  // Modal de detalhes (duplo clique / Enter na linha). A linha já está
+  // selecionada, então os botões do rodapé reaproveitam as ações da barra.
+  modals.detail = createDetailModal({
+    onDownloadPdf: actions.downloadPdfSelected,
+    onDownloadXml: actions.downloadXmlSelected,
+  });
   const reloadFirstPage = () => {
     state.currentPage = 1;
     return actions.loadInbox();
@@ -104,10 +113,15 @@ function init() {
   dom.$btnManifest?.addEventListener('click', actions.manifestSelected);
   dom.$btnDownloadXmlLote?.addEventListener('click', actions.downloadXmlBatch);
   dom.$btnEntradaNF?.addEventListener('click', actions.openEntry);
+
+  // Enviar à contabilidade: todas as notas do filtro (sem paginação)
+  initAccountingPack({
+    buttonId: 'btnNfiAccounting',
+    endpoint: '/api/nfe-inbox/contabilidade',
+    getFilters: () => Object.fromEntries(buildFilterParams(dom, state, { paginate: false })),
+  });
   dom.$entryConfirm?.addEventListener('click', actions.confirmEntry);
 
-  dom.$modalClose?.addEventListener('click', modals.closeDetail);
-  dom.$modalBackdrop?.addEventListener('click', modals.closeDetail);
   dom.$entryClose?.addEventListener('click', modals.closeEntry);
   dom.$entryCancel?.addEventListener('click', modals.closeEntry);
   dom.$entryBackdrop?.addEventListener('click', (event) => {

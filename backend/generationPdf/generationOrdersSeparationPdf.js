@@ -23,6 +23,7 @@ import pool from '../config/db.js';
 import productsImagensApi from '../repositories/productsImagens/productsImagens.index.js';
 import productsLocationsApi from '../repositories/productsLocations/productsLocations.index.js';
 import productsStockManager from '../repositories/productsStock/productsStock.manager.js';
+import { createTextStyler } from '../services/separationPrintSettings.js';
 
 /* ──────────────────────────────────────────────────────────────
    Helpers
@@ -1651,6 +1652,101 @@ const COLS_NO_LOCATION = {
   }),
 };
 
+// Retrato (A4 em pé): 523 pt úteis em vez de 770 — mesmas colunas, mais estreitas.
+const COLS_PORTRAIT = (() => {
+  const w = [44, 46, 150, 62, 40, 26, 32, 45, 38, 40];
+  const x = [];
+  let cursor = PAGE.margin;
+  w.forEach((width) => { x.push(cursor); cursor += width; });
+  return { ...COLS, x, w };
+})();
+
+const COLS_PORTRAIT_NO_LOCATION = {
+  ...COLS_PORTRAIT,
+  w: COLS_PORTRAIT.w.map((width, index) => {
+    if (index === 2) return COLS_PORTRAIT.w[2] + COLS_PORTRAIT.w[3];
+    if (index === 3) return 0;
+    return width;
+  }),
+};
+
+export function normalizeOrientation(value) {
+  return String(value || '').trim().toLowerCase() === 'portrait' ? 'portrait' : 'landscape';
+}
+
+// Posições que dependem da largura da folha (paisagem = layout original).
+function geom(doc) {
+  if (doc?._sepOrientation !== 'portrait') {
+    return {
+      layout: 'landscape',
+      rightX: 535,
+      separatorX: 535,
+      dateX: 700,
+      contentWidth: 770,
+      summaryBoxWidth: SUMMARY.summaryBoxWidth,
+    };
+  }
+  const contentWidth = doc.page.width - PAGE.margin * 2; // 523
+  return {
+    layout: 'portrait',
+    rightX: 329,
+    separatorX: 285,
+    dateX: 454,
+    contentWidth,
+    summaryBoxWidth: Math.min(SUMMARY.summaryBoxWidth, contentWidth),
+  };
+}
+
+function pageOptions(doc) {
+  return { margin: PAGE.margin, size: PAGE.size, layout: geom(doc).layout };
+}
+
+// Parâmetros de impressão (orçamento A4): estilo por texto. Sem parâmetros
+// (ex.: separação de Pedido) valem os padrões, iguais ao layout original.
+const DEFAULT_STYLER = createTextStyler(null, 'A4');
+
+function sty(doc, key) {
+  return (doc?._sepStyle || DEFAULT_STYLER)(key);
+}
+
+function useStyle(doc, key) {
+  const s = sty(doc, key);
+  doc.font(s.font).fontSize(s.size);
+  return s;
+}
+
+// Colunas ocultas viram largura 0 e a Descrição absorve o espaço.
+const COLUMN_INDEX = {
+  image: 0,
+  location: 3,
+  lot: 4,
+  stock: 7,
+  status: 8,
+  pending: 9,
+};
+
+function applyColumnSettings(cols, printSettings) {
+  const columns = printSettings?.columns;
+  if (!columns) return cols;
+
+  const w = [...cols.w];
+  for (const [key, index] of Object.entries(COLUMN_INDEX)) {
+    if (columns[key] === false && w[index]) {
+      w[2] += w[index];
+      w[index] = 0;
+    }
+  }
+
+  const x = [];
+  let cursor = cols.x[0];
+  w.forEach((width) => {
+    x.push(cursor);
+    cursor += width;
+  });
+
+  return { ...cols, x, w };
+}
+
 const SUMMARY = {
   gapAfterTable: 18,
   summaryBoxHeight: 46,
@@ -1665,8 +1761,7 @@ function drawSeparationFields(doc) {
     16 +
     RIGHT_HEADER_Y_OFFSET;
 
-  const separatorX = 535;
-  const dateX = 700;
+  const { separatorX, dateX } = geom(doc);
   const lineY = y + 8;
 
   doc
@@ -1765,7 +1860,7 @@ function drawHeader(
   const leftX =
     logoPath ? 160 : 38;
 
-  const rightX = 535;
+  const { rightX } = geom(doc);
 
   const rightHeaderY =
     HEADER_Y +
@@ -1776,11 +1871,10 @@ function drawHeader(
 
   drawSeparationFields(doc);
 
-  doc
-    .font('Helvetica-Bold')
-    .fontSize(10)
-    .fillColor(COLORS.text)
-    .text(
+  doc.fillColor(COLORS.text);
+
+  if (useStyle(doc, 'company').show) {
+    doc.text(
       textOr(
         company?.name,
         'CONSART ERP',
@@ -1788,15 +1882,19 @@ function drawHeader(
       leftX,
       HEADER_Y,
     );
+  }
+
+  if (useStyle(doc, 'cnpj').show) {
+    doc.text(
+      textOr(company?.cnpj, ''),
+      leftX,
+      HEADER_Y + 14,
+    );
+  }
 
   doc
     .font('Helvetica')
     .fontSize(8)
-    .text(
-      textOr(company?.cnpj, ''),
-      leftX,
-      HEADER_Y + 14,
-    )
     .text(
       textOr(
         company?.addressLine,
@@ -1814,10 +1912,8 @@ function drawHeader(
       HEADER_Y + 38,
     );
 
-  doc
-    .font('Helvetica-Bold')
-    .fontSize(12)
-    .text(
+  if (useStyle(doc, 'title').show) {
+    doc.text(
       'ROMANEIO DE SEPARAÇÃO',
       rightX,
       rightHeaderY,
@@ -1826,65 +1922,65 @@ function drawHeader(
         align: 'left',
       },
     );
+  }
 
-  doc
-    .font('Helvetica')
-    .fontSize(8)
-    .text(
-      `${order?.document_label || 'Pedido'}: ${textOr(
-        order?.number ||
-        order?.order_number ||
-        order?.order_id,
-      )}`,
+  const headerLines = [
+    ['number', `${order?.document_label || 'Pedido'}: ${textOr(
+      order?.number ||
+      order?.order_number ||
+      order?.order_id,
+    )}`, 20],
+    ['issued', `Data: ${formatDateBR(
+      order?.issue_date ||
+      order?.created_at,
+    )}`, 32],
+    ['customer', `Cliente: ${textOr(
+      order?.customer_name ||
+      order?.nome_razao_social,
+    )}`, 44],
+    ['customer_doc', `CPF/CNPJ: ${textOr(
+      order?.customer_tax_id ||
+      order?.cnpj_cpf,
+    )}`, 56],
+    ['seller', `Vendedor: ${textOr(
+      order?.seller_name ||
+      order?.vendedor,
+    )}`, 68],
+  ];
+
+  // As linhas descem conforme o tamanho da fonte escolhido (padrão: 12 pt de passo).
+  let headerOffset = 20;
+  headerLines.forEach(([key, text]) => {
+    const style = useStyle(doc, key);
+    if (!style.show) return;
+    const offset = headerOffset;
+    headerOffset += Math.max(12, style.size + 4);
+    doc.text(
+      text,
       rightX,
-      rightHeaderY + 20,
-    )
-    .text(
-      `Data: ${formatDateBR(
-        order?.issue_date ||
-        order?.created_at,
-      )}`,
-      rightX,
-      rightHeaderY + 32,
-    )
-    .text(
-      `Cliente: ${textOr(
-        order?.customer_name ||
-        order?.nome_razao_social,
-      )}`,
-      rightX,
-      rightHeaderY + 44,
-    )
-    .text(
-      `CPF/CNPJ: ${textOr(
-        order?.customer_tax_id ||
-        order?.cnpj_cpf,
-      )}`,
-      rightX,
-      rightHeaderY + 56,
-    )
-    .text(
-      `Vendedor: ${textOr(
-        order?.seller_name ||
-        order?.vendedor,
-      )}`,
-      rightX,
-      rightHeaderY + 68,
+      rightHeaderY + offset,
+      {
+        width: Math.min(300, doc.page.width - PAGE.margin - rightX),
+        lineBreak: false,
+        ellipsis: true,
+      },
     );
+  });
 
   if (
     !order?.document_label &&
     budgetDisplayNumber !== null &&
     String(
       budgetDisplayNumber,
-    ).trim() !== ''
+    ).trim() !== '' &&
+    useStyle(doc, 'number').show
   ) {
     doc.text(
       `Orçamento: ${String(
         budgetDisplayNumber,
       ).trim()}`,
       rightX,
-      rightHeaderY + 80,
+      rightHeaderY + headerOffset,
     );
   }
 }
@@ -1897,9 +1993,7 @@ function drawTableHeader(doc, y, cols = COLS) {
     headerHeight,
   } = cols;
 
-  doc
-    .font('Helvetica-Bold')
-    .fontSize(8.1);
+  const headerStyle = useStyle(doc, 'items_header');
 
   headers.forEach(
     (label, index) => {
@@ -1932,6 +2026,9 @@ function drawTableHeader(doc, y, cols = COLS) {
           COLORS.border,
         );
 
+      if (!headerStyle.show) return;
+
+      useStyle(doc, 'items_header');
       doc
         .fillColor(COLORS.text)
         .text(
@@ -1984,9 +2081,9 @@ function drawFooter(
     PAGE.margin -
     12;
 
+  if (!useStyle(doc, 'footer').show) return;
+
   doc
-    .font('Helvetica')
-    .fontSize(8)
     .fillColor(COLORS.soft)
     .text(
       `Página ${pageIndex}`,
@@ -2032,11 +2129,7 @@ function addNewTablePage(
   order,
   cols = COLS,
 ) {
-  doc.addPage({
-    margin: PAGE.margin,
-    size: PAGE.size,
-    layout: PAGE.layout,
-  });
+  doc.addPage(pageOptions(doc));
 
   drawHeader(
     doc,
@@ -2061,11 +2154,7 @@ function addNewSummaryPage(
   company,
   order,
 ) {
-  doc.addPage({
-    margin: PAGE.margin,
-    size: PAGE.size,
-    layout: PAGE.layout,
-  });
+  doc.addPage(pageOptions(doc));
 
   drawHeader(
     doc,
@@ -2113,14 +2202,23 @@ export async function generateOrderSeparationPdf(
 
     stockScopeType = 'GLOBAL',
     stockScopeId = 1,
+
+    // Orçamento A4: budgetSettings.separation_print_settings.A4
+    printSettings = null,
+
+    // 'landscape' (padrão, layout original) | 'portrait'
+    orientation = printSettings?.orientation || 'landscape',
   } = options;
+
+  const sepOrientation = normalizeOrientation(orientation);
 
   const doc = new PDFDocument({
     margin: PAGE.margin,
     size: PAGE.size,
-    layout: PAGE.layout,
+    layout: sepOrientation,
     autoFirstPage: true,
   });
+  doc._sepOrientation = sepOrientation;
 
   const chunks = [];
   let fileStream;
@@ -2172,6 +2270,9 @@ export async function generateOrderSeparationPdf(
     );
   }
 
+  doc._sepStyle = createTextStyler(printSettings, 'A4');
+  const showSummary = printSettings?.summary !== false;
+
   let page = 1;
 
   // appFeature PRODUCT_LOCATIONS: LOCATIONS_DISABLED → PDF sem a coluna Localização
@@ -2182,10 +2283,12 @@ export async function generateOrderSeparationPdf(
         scopeId: stockScopeId,
       });
 
-  const cols =
-    showLocations
-      ? COLS
-      : COLS_NO_LOCATION;
+  const cols = applyColumnSettings(
+    sepOrientation === 'portrait'
+      ? (showLocations ? COLS_PORTRAIT : COLS_PORTRAIT_NO_LOCATION)
+      : (showLocations ? COLS : COLS_NO_LOCATION),
+    printSettings,
+  );
 
   const hydratedOrderBase =
     hydrateBudget
@@ -2202,6 +2305,7 @@ export async function generateOrderSeparationPdf(
 
   const docWord =
     String(documentLabel || 'Pedido').toLowerCase();
+  const docArticle = /^venda\b/.test(docWord) ? 'da' : 'do';
 
   const rawItems =
     Array.isArray(
@@ -2310,16 +2414,19 @@ export async function generateOrderSeparationPdf(
 
     const imageHeight = 42;
 
-    const imageBuffer =
-      await resolveItemImageBuffer(
+    const showImage = cols.w[0] > 0;
+
+    const imageBuffer = showImage
+      ? await resolveItemImageBuffer(
         item,
         {
           imagesDir,
           remoteImagesBaseUrl,
         },
-      );
+      )
+      : null;
 
-    const imageDrawn =
+    const imageDrawn = !showImage ||
       await drawImageBuffer(
         doc,
         imageBuffer,
@@ -2389,12 +2496,10 @@ export async function generateOrderSeparationPdf(
       '',
     );
 
-    doc
-      .font('Helvetica')
-      .fontSize(8)
-      .fillColor(COLORS.text);
+    const skuStyle = useStyle(doc, 'sku');
+    doc.fillColor(COLORS.text);
 
-    doc.text(
+    if (skuStyle.show) doc.text(
       sku,
       cols.x[1] + 2,
       y + 14,
@@ -2427,7 +2532,9 @@ export async function generateOrderSeparationPdf(
 
     const hasBottomLine = Boolean(grade || barcode);
 
-    doc.text(
+    const descriptionStyle = useStyle(doc, 'description');
+
+    if (descriptionStyle.show) doc.text(
       description,
       cols.x[2] + 3,
       y + 9,
@@ -2442,7 +2549,9 @@ export async function generateOrderSeparationPdf(
     const barcodeX =
       cols.x[2] + cols.w[2] - BARCODE_BOX.width - 4;
 
-    if (barcode) {
+    const eanStyle = sty(doc, 'ean');
+
+    if (barcode && eanStyle.show) {
       if (barcodePng) {
         try {
           doc.image(barcodePng, barcodeX, y + 26, {
@@ -2455,8 +2564,8 @@ export async function generateOrderSeparationPdf(
       }
 
       doc
-        .font('Helvetica')
-        .fontSize(6.5)
+        .font(eanStyle.font)
+        .fontSize(eanStyle.size)
         .fillColor(COLORS.text)
         .text(
           barcode,
@@ -2492,8 +2601,12 @@ export async function generateOrderSeparationPdf(
         .font('Helvetica');
     }
 
+    const locationStyle = sty(doc, 'location');
+
     if (
       showLocations &&
+      cols.w[3] > 0 &&
+      locationStyle.show &&
       (corredor || endereco)
     ) {
       doc
@@ -2514,8 +2627,8 @@ export async function generateOrderSeparationPdf(
         );
 
       doc
-        .font('Helvetica-Bold')
-        .fontSize(14)
+        .font(locationStyle.font)
+        .fontSize(locationStyle.size)
         .fillColor(COLORS.text)
         .text(
           endereco,
@@ -2531,82 +2644,71 @@ export async function generateOrderSeparationPdf(
         );
     }
 
-    doc
-      .font('Helvetica')
-      .fontSize(8)
-      .fillColor(COLORS.text)
-      .text(
-        lot,
-        cols.x[4] + 2,
+    const cellText = (text, index) => {
+      if (!cols.w[index]) return;
+      doc.text(
+        text,
+        cols.x[index] + 2,
         y + 14,
         {
           width:
-            cols.w[4] - 4,
+            cols.w[index] - 4,
 
           align: 'center',
           lineBreak: false,
         },
       );
+    };
 
-    doc.text(
-      unit,
-      cols.x[5] + 2,
-      y + 14,
-      {
-        width:
-          cols.w[5] - 4,
+    doc
+      .font('Helvetica')
+      .fontSize(8)
+      .fillColor(COLORS.text);
 
-        align: 'center',
-        lineBreak: false,
-      },
-    );
+    cellText(lot, 4);
+    cellText(unit, 5);
 
-    doc.text(
-      formatStock(quantity),
-      cols.x[6] + 2,
-      y + 14,
-      {
-        width:
-          cols.w[6] - 4,
+    if (useStyle(doc, 'qty').show) {
+      cellText(formatStock(quantity), 6);
+    }
 
-        align: 'center',
-        lineBreak: false,
-      },
-    );
+    doc
+      .font('Helvetica')
+      .fontSize(8);
 
-    doc.text(
-      formatStock(currentStock),
-      cols.x[7] + 2,
-      y + 14,
-      {
-        width:
-          cols.w[7] - 4,
+    cellText(formatStock(currentStock), 7);
 
-        align: 'center',
-        lineBreak: false,
-      },
-    );
+    if (cols.w[8]) {
+      drawManualFillLine(
+        doc,
+        cols.x[8],
+        y,
+        cols.w[8],
+        cols.rowHeight,
+      );
+    }
 
-    drawManualFillLine(
-      doc,
-      cols.x[8],
-      y,
-      cols.w[8],
-      cols.rowHeight,
-    );
-
-    drawManualFillLine(
-      doc,
-      cols.x[9],
-      y,
-      cols.w[9],
-      cols.rowHeight,
-    );
+    if (cols.w[9]) {
+      drawManualFillLine(
+        doc,
+        cols.x[9],
+        y,
+        cols.w[9],
+        cols.rowHeight,
+      );
+    }
 
     y += cols.rowHeight;
   }
 
-  const observation = String(
+  const notesStyle = sty(doc, 'notes');
+  const totalsStyle = sty(doc, 'totals');
+  const summaryBoxHeight =
+    showSummary ? SUMMARY.summaryBoxHeight : 0;
+  const summaryObsGap =
+    showSummary ? SUMMARY.obsGap : 0;
+
+  const observation = !notesStyle.show ? '' : String(
     firstNonEmpty(
       hydratedOrder?.notes_combined,
       hydratedOrder
@@ -2618,7 +2720,7 @@ export async function generateOrderSeparationPdf(
     ) || '',
   ).trim();
 
-  const observationWidth = 770;
+  const observationWidth = geom(doc).contentWidth;
 
   const observationHeight =
     observation
@@ -2631,10 +2733,10 @@ export async function generateOrderSeparationPdf(
 
   const summaryBlockHeight =
     SUMMARY.gapAfterTable +
-    SUMMARY.summaryBoxHeight +
+    summaryBoxHeight +
     (
       observation
-        ? SUMMARY.obsGap +
+        ? summaryObsGap +
         observationHeight
         : 0
     ) +
@@ -2670,68 +2772,70 @@ export async function generateOrderSeparationPdf(
     y +
     SUMMARY.gapAfterTable;
 
-  doc
-    .rect(
-      36,
-      summaryY,
-      SUMMARY.summaryBoxWidth,
-      SUMMARY.summaryBoxHeight,
-    )
-    .lineWidth(0.4)
-    .stroke(COLORS.border);
+  if (showSummary) {
+    doc
+      .rect(
+        36,
+        summaryY,
+        geom(doc).summaryBoxWidth,
+        SUMMARY.summaryBoxHeight,
+      )
+      .lineWidth(0.4)
+      .stroke(COLORS.border);
 
-  doc
-    .font('Helvetica-Bold')
-    .fontSize(10)
-    .fillColor(COLORS.text)
-    .text(
-      'Resumo da Separação',
-      46,
-      summaryY + 6,
-      {
-        lineBreak: false,
-      },
-    );
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(10)
+      .fillColor(COLORS.text)
+      .text(
+        'Resumo da Separação',
+        46,
+        summaryY + 6,
+        {
+          lineBreak: false,
+        },
+      );
 
-  doc
-    .font('Helvetica')
-    .fontSize(9)
-    .text(
-      `Total de itens: ${totalItems}`,
-      46,
-      summaryY + 22,
-      {
-        lineBreak: false,
-      },
-    )
-    .text(
-      `Quantidade do ${docWord}: ${formatStock(
-        totalQuantity,
-      )}`,
-      170,
-      summaryY + 22,
-      {
-        lineBreak: false,
-      },
-    )
-    .text(
-      `Valor do ${docWord}: R$ ${money(
-        hydratedOrder?.total_amount ||
-        hydratedOrder?.total ||
-        0,
-      )}`,
-      320,
-      summaryY + 22,
-      {
-        lineBreak: false,
-      },
-    );
+    doc
+      .font(totalsStyle.font)
+      .fontSize(totalsStyle.size)
+      .text(
+        `Total de itens: ${totalItems}`,
+        46,
+        summaryY + 22,
+        {
+          lineBreak: false,
+        },
+      )
+      .text(
+        `Quantidade ${docArticle} ${docWord}: ${formatStock(
+          totalQuantity,
+        )}`,
+        170,
+        summaryY + 22,
+        {
+          lineBreak: false,
+        },
+      )
+      .text(
+        `Valor ${docArticle} ${docWord}: R$ ${money(
+          hydratedOrder?.total_amount ||
+          hydratedOrder?.total ||
+          0,
+        )}`,
+        320,
+        summaryY + 22,
+        {
+          lineBreak: false,
+        },
+      );
+  }
 
   if (observation) {
     const observationY =
       summaryY +
-      SUMMARY.summaryBoxHeight +
-      SUMMARY.obsGap;
+      summaryBoxHeight +
+      summaryObsGap;
 
     doc
       .rect(
@@ -2757,8 +2861,8 @@ export async function generateOrderSeparationPdf(
       );
 
     doc
-      .font('Helvetica')
-      .fontSize(8.5)
+      .font(notesStyle.font)
+      .fontSize(notesStyle.size)
       .fillColor(COLORS.text)
       .text(
         observation,
@@ -2824,4 +2928,10 @@ export async function generateOrderSeparationPdf(
 
 export default {
   generateOrderSeparationPdf,
+};
+// Reaproveitado pelo PDF de separação em bobina (80 mm) do Orçamento.
+export {
+  hydrateOrderItems,
+  compareItemsByLocation,
+  formatStock,
 };

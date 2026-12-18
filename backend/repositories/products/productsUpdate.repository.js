@@ -8,6 +8,7 @@ import { PRODUCTS_TABLE, PRODUCTS_SCHEMA, prepareProductUpdate } from './product
 import { TABLE_LOCATIONS } from './products.constants.js';
 import { ProductsApiError, normalizePgError, throwValidation } from './products.utils.js';
 import { requiredProductCode, positiveInteger, normalizeInput } from './products.sanitizers.js';
+import { setCostContext } from './productsCostHistory.repository.js';
 
 async function upsertLocation(client, productCode, location = {}) {
     const fields = ['corredor', 'prateleira', 'bandeja', 'box'];
@@ -80,7 +81,10 @@ async function upsertLocation(client, productCode, location = {}) {
     return Number(locationId);
 }
 
-export async function updateByCode(currentProductCode, payload = {}) {
+/**
+ * @param {Object} [options] { costContext } — origem/usuário gravados no histórico do custo
+ */
+export async function updateByCode(currentProductCode, payload = {}, options = {}) {
     const currentCode = requiredProductCode(currentProductCode);
     const prepared = prepareProductUpdate(normalizeInput(payload));
     if (!prepared.valid) throwValidation(prepared.errors);
@@ -90,6 +94,17 @@ export async function updateByCode(currentProductCode, payload = {}) {
         await client.query('BEGIN');
 
         const data = prepared.data;
+
+        if (options.costContext && Object.prototype.hasOwnProperty.call(data, 'cost_price')) {
+            try {
+                await client.query('SAVEPOINT sp_cost_ctx');
+                await setCostContext(client, { ...options.costContext, product_code: currentCode });
+                await client.query('RELEASE SAVEPOINT sp_cost_ctx');
+            } catch (ctxError) {
+                await client.query('ROLLBACK TO SAVEPOINT sp_cost_ctx').catch(() => {});
+                console.warn('[products.update] contexto do histórico de custo ignorado:', ctxError.message);
+            }
+        }
         const columns = Object.keys(data);
         const values = Object.values(data);
         const setSql = columns.map((column, index) => `${column} = $${index + 1}`);

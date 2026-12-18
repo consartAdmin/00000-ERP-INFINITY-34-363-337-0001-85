@@ -6,6 +6,8 @@
 'use strict';
 
 import * as api from '../repositories/budgetSettings/budgetSettings.index.js';
+import { defaultSeparationPrintSettings } from '../services/separationPrintSettings.js';
+import { defaultDirectSalePrintSettings } from '../services/directSaleTicketSettings.js';
 
 const VALID_MODES = new Set(['BLOCK', 'PASSWORD', 'ALLOW']);
 
@@ -98,6 +100,8 @@ export function createBudgetSettingsController(db) {
 
                 return res.json({
                     ...settings,
+                    separation_print_defaults: defaultSeparationPrintSettings(),
+                    direct_sale_print_defaults: defaultDirectSalePrintSettings(),
                     can_manage: isAdministrator(req),
                 });
             } catch (error) {
@@ -142,6 +146,19 @@ export function createBudgetSettingsController(db) {
                             'allow_manual_unit_price',
                         ),
                         max_discount_percent: maxDiscount,
+                        // Opcional: ausente mantém o formato atual.
+                        separation_pdf_format: req.body?.separation_pdf_format,
+                        // Padrões do novo orçamento (ausente mantém; null limpa).
+                        default_operation_type_id: req.body?.default_operation_type_id,
+                        default_payment_method_id: req.body?.default_payment_method_id,
+                        default_bank_account_id: req.body?.default_bank_account_id,
+                        // Parâmetros de impressão da separação (ausente mantém).
+                        separation_print_settings: req.body?.separation_print_settings,
+                        // Ticket da Venda Direta (ausente mantém).
+                        direct_sale_ticket_format: req.body?.direct_sale_ticket_format,
+                        direct_sale_print_settings: req.body?.direct_sale_print_settings,
+                        // Orientação do PDF do orçamento (ausente mantém).
+                        budget_pdf_orientation: req.body?.budget_pdf_orientation,
                     },
                     updatedByValue(req),
                 );

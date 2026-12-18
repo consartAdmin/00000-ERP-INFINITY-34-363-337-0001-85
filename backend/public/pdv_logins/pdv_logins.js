@@ -3,7 +3,10 @@
    ║ CONSART ERP                                                          ║
    ╚══════════════════════════════════════════════════════════════════════╝ */
 
-'use strict';
+import { Modal } from '/public/includes/js/modal.js';
+import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+
+Modal.setup();
 
 const API_URL = '/api/pdv-logins';
 
@@ -23,8 +26,7 @@ const el = {
     btnClearFilters: document.querySelector('#btnClearFilters'),
     btnNew: document.querySelector('#btnNew'),
     tableBody: document.querySelector('#usersTableBody'),
-    loadingBox: document.querySelector('#loadingBox'),
-    emptyBox: document.querySelector('#emptyBox'),
+    rowsPerPage: document.querySelector('#rowsPerPage'),
     summaryTotal: document.querySelector('#summaryTotal'),
     summaryActive: document.querySelector('#summaryActive'),
     summaryInactive: document.querySelector('#summaryInactive'),
@@ -45,8 +47,8 @@ const el = {
     active: document.querySelector('#active'),
     btnTogglePassword: document.querySelector('#btnTogglePassword'),
     btnSave: document.querySelector('#btnSave'),
+    btnSaveLabel: document.querySelector('#btnSaveLabel'),
     formError: document.querySelector('#formError'),
-    toast: document.querySelector('#toast'),
 };
 
 function escapeHtml(value) {
@@ -82,16 +84,19 @@ async function request(url, options = {}) {
 }
 
 function showToast(message, type = 'success') {
-    el.toast.textContent = message;
-    el.toast.className = `toast toast-${type}`;
-    el.toast.hidden = false;
-    window.clearTimeout(showToast.timer);
-    showToast.timer = window.setTimeout(() => { el.toast.hidden = true; }, 3500);
+    if (window.Alert) {
+        if (type === 'error') window.Alert.error('Usuários do PDV', message);
+        else window.Alert.success('Usuários do PDV', message);
+        return;
+    }
+    window.alert(message);
 }
 
 function setLoading(loading) {
     state.loading = loading;
-    el.loadingBox.hidden = !loading;
+    if (loading && !state.users.length) {
+        el.tableBody.innerHTML = '<tr><td colspan="7" class="pdv-empty">Carregando usuários...</td></tr>';
+    }
     el.btnApplyFilters.disabled = loading;
     el.btnPrevious.disabled = loading || state.page <= 1;
     el.btnNext.disabled = loading || state.page >= state.totalPages;
@@ -106,23 +111,26 @@ function buildQuery() {
 }
 
 function renderTable() {
+    if (!state.users.length) {
+        el.tableBody.innerHTML = '<tr><td colspan="7" class="pdv-empty">Nenhum usuário encontrado.</td></tr>';
+        return;
+    }
+
     el.tableBody.innerHTML = state.users.map((user) => `
     <tr>
       <td>${user.id}</td>
       <td><strong>${escapeHtml(user.username)}</strong></td>
       <td>${escapeHtml(user.full_name)}</td>
-      <td><span class="role-badge role-${escapeHtml(user.role)}">${escapeHtml(roleLabel(user.role))}</span></td>
-      <td><span class="status-badge ${user.active ? 'status-active' : 'status-inactive'}">${user.active ? 'Ativo' : 'Inativo'}</span></td>
+      <td><span class="pdv-badge pdv-badge--role-${escapeHtml(user.role)}">${escapeHtml(roleLabel(user.role))}</span></td>
+      <td><span class="pdv-badge ${user.active ? 'pdv-badge--active' : 'pdv-badge--inactive'}">${user.active ? 'Ativo' : 'Inativo'}</span></td>
       <td>${formatDateTime(user.updated_at)}</td>
-      <td class="row-actions">
-        <button type="button" class="action-btn edit" data-action="edit" data-id="${user.id}">Editar</button>
-        <button type="button" class="action-btn status" data-action="status" data-id="${user.id}">${user.active ? 'Desativar' : 'Ativar'}</button>
-        <button type="button" class="action-btn delete" data-action="delete" data-id="${user.id}">Excluir</button>
-      </td>
+      <td class="col-acoes">${actionIconsHtml([
+        { action: 'edit', title: 'Editar usuário', attrs: { 'data-action': 'edit', 'data-id': user.id } },
+        { action: user.active ? 'pause' : 'play', title: user.active ? 'Desativar usuário' : 'Ativar usuário', attrs: { 'data-action': 'status', 'data-id': user.id } },
+        { action: 'delete', title: 'Excluir usuário', attrs: { 'data-action': 'delete', 'data-id': user.id } },
+    ])}</td>
     </tr>
   `).join('');
-
-    el.emptyBox.hidden = state.loading || state.users.length > 0;
 }
 
 function renderSummary(pagination) {
@@ -136,7 +144,6 @@ function renderSummary(pagination) {
 
 async function loadUsers() {
     setLoading(true);
-    el.emptyBox.hidden = true;
 
     try {
         const result = await request(`${API_URL}?${buildQuery()}`);
@@ -164,23 +171,20 @@ function openModal(user = null) {
     el.username.value = user?.username ?? '';
     el.fullName.value = user?.full_name ?? '';
     el.role.value = user?.role ?? 'operator';
-    el.active.checked = user?.active ?? true;
+    el.active.value = String(user?.active ?? true);
     el.password.value = '';
     el.password.type = 'password';
     el.btnTogglePassword.textContent = 'Mostrar';
     el.modalTitle.textContent = user ? 'Editar usuário' : 'Novo usuário';
     el.passwordRequired.hidden = Boolean(user);
     el.passwordHelp.textContent = user
-        ? 'Deixe vazio para manter a senha atual.'
-        : 'Mínimo de 8 caracteres.';
-    el.modal.hidden = false;
-    document.body.classList.add('modal-open');
-    window.setTimeout(() => el.username.focus(), 0);
+        ? 'Senha em branco mantém a atual (mín. 8 caracteres para trocar)'
+        : 'Senha com mínimo de 8 caracteres';
+    Modal.open(el.modal, { focusSelector: '#username' });
 }
 
 function closeModal() {
-    el.modal.hidden = true;
-    document.body.classList.remove('modal-open');
+    Modal.close(el.modal);
 }
 
 async function saveUser(event) {
@@ -208,12 +212,12 @@ async function saveUser(event) {
         username: el.username.value.trim(),
         full_name: el.fullName.value.trim(),
         role: el.role.value,
-        active: el.active.checked,
+        active: el.active.value === 'true',
     };
     if (password) payload.password = password;
 
     el.btnSave.disabled = true;
-    el.btnSave.textContent = 'Salvando...';
+    el.btnSaveLabel.textContent = 'Salvando...';
     el.formError.hidden = true;
 
     try {
@@ -229,7 +233,7 @@ async function saveUser(event) {
         el.formError.hidden = false;
     } finally {
         el.btnSave.disabled = false;
-        el.btnSave.textContent = 'Salvar usuário';
+        el.btnSaveLabel.textContent = 'Salvar';
     }
 }
 
@@ -285,8 +289,10 @@ el.btnTogglePassword.addEventListener('click', () => {
     el.password.type = visible ? 'password' : 'text';
     el.btnTogglePassword.textContent = visible ? 'Mostrar' : 'Ocultar';
 });
-el.modal.addEventListener('click', (event) => {
-    if (event.target.closest('[data-close-modal]')) closeModal();
+el.rowsPerPage.addEventListener('change', () => {
+    state.limit = Number(el.rowsPerPage.value) || 20;
+    state.page = 1;
+    loadUsers();
 });
 el.tableBody.addEventListener('click', (event) => {
     const button = event.target.closest('[data-action]');
@@ -296,9 +302,6 @@ el.tableBody.addEventListener('click', (event) => {
     if (button.dataset.action === 'edit') openModal(user);
     if (button.dataset.action === 'status') changeStatus(user);
     if (button.dataset.action === 'delete') deleteUser(user);
-});
-document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !el.modal.hidden) closeModal();
 });
 
 loadUsers();

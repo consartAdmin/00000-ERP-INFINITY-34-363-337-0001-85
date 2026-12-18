@@ -7,7 +7,65 @@
 
 import pool from '../../config/db.js';
 import { TABLE_PDV_SALES, TABLE_PDV_SALES_ITEMS } from './pdvSalesReport.constants.js';
-import { parseDateOrNull, getDefaultDateRange } from './pdvSalesReport.utils.js';
+const TZ = 'America/Sao_Paulo';
+const LOCAL_AT = `(s."created_at" AT TIME ZONE 'UTC' AT TIME ZONE '${TZ}')`;
+
+/** Hoje (aaaa-mm-dd) em Brasília, deslocado de `offsetDays`. */
+function brDay(offsetDays = 0) {
+  const d = new Date(Date.now() + offsetDays * 86400000);
+  return d.toLocaleDateString('en-CA', { timeZone: TZ });
+}
+
+/** Aceita aaaa-mm-dd (ou ISO com hora: usa o dia de Brasília). */
+function toDay(value) {
+  const text = String(value || '').trim();
+  if (!text) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+  const d = new Date(text);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-CA', { timeZone: TZ });
+}
+
+/** Período: datas informadas → mês/ano → últimos 30 dias. Só uma data: até hoje (ou o próprio dia). */
+export function resolveDayRange({ startDate, endDate, month, year } = {}) {
+  let startDay = toDay(startDate);
+  let endDay = toDay(endDate);
+  if (!startDay && !endDay && month) {
+    const y = Number(year) || Number(brDay().slice(0, 4));
+    const m = Number(month);
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    startDay = `${y}-${String(m).padStart(2, '0')}-01`;
+    endDay = `${y}-${String(m).padStart(2, '0')}-${String(last).padStart(2, '0')}`;
+  }
+  if (startDay && !endDay) endDay = startDay > brDay() ? startDay : brDay();
+  if (!startDay && endDay) startDay = endDay;
+  if (!startDay) {
+    startDay = brDay(-30);
+    endDay = brDay();
+  }
+  if (startDay > endDay) [startDay, endDay] = [endDay, startDay];
+  return { startDay, endDay };
+}
+
+
+export const SALE_TYPE = Object.freeze({
+  ALL: 'TODAS',
+  NFCE: 'NFCE',
+  SEM_VALOR_FISCAL: 'SEM_VALOR_FISCAL'
+});
+
+/** Aceita TODAS | NFCE | SEM_VALOR_FISCAL (default TODAS). */
+export function normalizeSaleType(value) {
+  const v = String(value || '').trim().toUpperCase();
+  if (v === SALE_TYPE.NFCE || v === SALE_TYPE.SEM_VALOR_FISCAL) return v;
+  return SALE_TYPE.ALL;
+}
+
+function saleTypeWhere(value) {
+  const type = normalizeSaleType(value);
+  if (type === SALE_TYPE.NFCE) return `s."nfce_status" = 'AUTORIZADA'`;
+  if (type === SALE_TYPE.SEM_VALOR_FISCAL) return `s."nfce_status" = '${SALE_TYPE.SEM_VALOR_FISCAL}'`;
+  return `s."nfce_status" IN ('AUTORIZADA', '${SALE_TYPE.SEM_VALOR_FISCAL}')`;
+}
 
 /**
  * Monta o relatório PDV a partir dos filtros
@@ -21,32 +79,15 @@ export async function getPdvSalesReportData(filters = {}) {
       startDate,
       endDate,
       month,
-      year
+      year,
+      saleType
       // (reservado) customerId, productId...
     } = filters;
 
-    let startDateIso = parseDateOrNull(startDate);
-    let endDateIso = parseDateOrNull(endDate);
-
-    // Se não informou datas, mas informou mês/ano → intervalo do mês
-    if ((!startDateIso || !endDateIso) && month) {
-      const y = Number(year) || new Date().getFullYear();
-      const m = Number(month) - 1; // 0–11
-
-      const first = new Date(Date.UTC(y, m, 1, 0, 0, 0));
-      const nextMonth = new Date(Date.UTC(y, m + 1, 1, 0, 0, 0));
-      const last = new Date(nextMonth.getTime() - 1);
-
-      startDateIso = first.toISOString();
-      endDateIso = last.toISOString();
-    }
-
-    // Se ainda não tem datas → últimos 30 dias
-    if (!startDateIso || !endDateIso) {
-      const range = getDefaultDateRange();
-      startDateIso = range.startDateIso;
-      endDateIso = range.endDateIso;
-    }
+    // Período em DIAS de Brasília (aaaa-mm-dd), data final inclusiva.
+    const { startDay, endDay } = resolveDayRange({ startDate, endDate, month, year });
+    const startDateIso = startDay;
+    const endDateIso = endDay;
 
     // -------------------------------------------------------------------
     // WHERE base: período + status (FECHADA) + nfce_status (AUTORIZADA)
@@ -55,14 +96,16 @@ export async function getPdvSalesReportData(filters = {}) {
     const params = [];
     let idx = 1;
 
-    where.push(`s."created_at" >= $${idx++}`);
-    params.push(startDateIso);
+    // created_at é gravado em hora UTC (timestamp sem fuso): compara pelo dia de Brasília
+    where.push(`${LOCAL_AT} >= $${idx++}::date`);
+    params.push(startDay);
 
-    where.push(`s."created_at" <= $${idx++}`);
-    params.push(endDateIso);
+    where.push(`${LOCAL_AT} < ($${idx++}::date + 1)`);
+    params.push(endDay);
 
     where.push(`s."status" = 'FECHADA'`);
-    where.push(`s."nfce_status" = 'AUTORIZADA'`);
+    // Tipo de venda: com NFC-e autorizada, sem valor fiscal (cupom do PDV) ou todas
+    where.push(saleTypeWhere(saleType));
 
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
@@ -71,10 +114,14 @@ export async function getPdvSalesReportData(filters = {}) {
         SELECT
           s."sale_id",
           s."created_at",
+          ${LOCAL_AT} AS local_at,
           s."customer_name",
-          s."recebido",
+          -- Valor da venda: total do cupom (recebido inclui o troco)
+          COALESCE(s."total", s."recebido" - COALESCE(s."troco", 0), s."recebido") AS recebido,
           s."nfce_number",
           s."nfce_status",
+          s."nfce_key",
+          s."pdv_origin",
           s."status",
           COALESCE(SUM(i."quantity"), 0) AS items_count
         FROM ${TABLE_PDV_SALES} s
@@ -85,9 +132,13 @@ export async function getPdvSalesReportData(filters = {}) {
           s."sale_id",
           s."created_at",
           s."customer_name",
+          s."total",
           s."recebido",
+          s."troco",
           s."nfce_number",
           s."nfce_status",
+          s."nfce_key",
+          s."pdv_origin",
           s."status"
       )
     `;
@@ -127,18 +178,19 @@ export async function getPdvSalesReportData(filters = {}) {
     const byDaySql = `
       ${baseCte}
       SELECT
-        date_trunc('day', created_at)::date AS date,
+        to_char(local_at::date, 'YYYY-MM-DD') AS date,
         COUNT(*)                            AS orders,
         COALESCE(SUM(items_count), 0)       AS items,
         COALESCE(SUM(recebido), 0)          AS total
       FROM sales_with_items
-      GROUP BY date_trunc('day', created_at)::date
-      ORDER BY date_trunc('day', created_at)::date;
+      GROUP BY local_at::date
+      ORDER BY local_at::date;
     `;
 
     const byDayResult = await client.query(byDaySql, params);
     const detailByDay = byDayResult.rows.map((row) => ({
-      date: row.date,
+      // meio-dia de Brasília: mostra o mesmo dia em qualquer fuso (tela, PDF, Excel)
+      date: new Date(`${row.date}T15:00:00Z`),
       orders: Number(row.orders || 0),
       items: Number(row.items || 0),
       total: Number(row.total || 0)
@@ -178,7 +230,10 @@ export async function getPdvSalesReportData(filters = {}) {
         COALESCE(NULLIF(TRIM(customer_name), ''), 'CONSUMIDOR FINAL') AS customer,
         items_count                                                  AS items,
         recebido                                                     AS total,
-        nfce_number
+        nfce_number,
+        nfce_status,
+        nfce_key,
+        pdv_origin
       FROM sales_with_items
       ORDER BY created_at, sale_id;
     `;
@@ -190,13 +245,18 @@ export async function getPdvSalesReportData(filters = {}) {
       customer: row.customer,
       items: Number(row.items || 0),
       total: Number(row.total || 0),
-      couponNumber: row.nfce_number
+      couponNumber: row.nfce_number,
+      saleType: row.nfce_status === SALE_TYPE.SEM_VALOR_FISCAL ? SALE_TYPE.SEM_VALOR_FISCAL : SALE_TYPE.NFCE,
+      nfceKey: row.nfce_key || null,
+      origin: row.pdv_origin || null,
+      hasXml: row.nfce_status === 'AUTORIZADA' && Boolean(row.nfce_key)
     }));
 
     return {
       filters: {
         startDate: startDateIso,
-        endDate: endDateIso
+        endDate: endDateIso,
+        saleType: normalizeSaleType(saleType)
       },
       summary,
       detailByDay,

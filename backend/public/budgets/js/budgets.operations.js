@@ -5,6 +5,7 @@
 import {
   $,
   state,
+  budgetSettings,
 } from './budgets.core.js';
 
 import {
@@ -46,18 +47,34 @@ function selectDefaultResaleOperation(
     return;
   }
 
-  const defaultOperation =
+  /*
+   * 1) Tipo de operação padrão dos Parâmetros globais do orçamento;
+   * 2) senão, REVENDA_MG (00000) ou REVENDA (00002).
+   */
+  const configuredId = String(
+    budgetSettings.default_operation_type_id ?? '',
+  ).trim();
+
+  const byCode = (code) =>
     operations.find(
       (operation) =>
         String(operation.code || '')
           .trim()
-          .toUpperCase() ===
-        'REVENDA_MG',
+          .toUpperCase() === code,
     );
+
+  const defaultOperation =
+    (configuredId &&
+      operations.find(
+        (operation) =>
+          String(operation.operation_type_id) === configuredId,
+      )) ||
+    byCode('REVENDA_MG') ||
+    byCode('REVENDA');
 
   if (!defaultOperation) {
     console.warn(
-      '[BUDGET][OPERATION] Operação REVENDA_MG não encontrada.',
+      '[BUDGET][OPERATION] Operação padrão não encontrada (parâmetros / REVENDA_MG / REVENDA).',
     );
 
     return;
@@ -135,8 +152,10 @@ function renderOperationOptions(
       operation.operation_type_id,
     );
 
+    // Só o código (Renato 2026-12-16); a descrição fica no title (dica ao passar o mouse)
     option.textContent =
-      `${operation.code} — ${operation.name}`;
+      operation.code || operation.name || '';
+    option.title = operation.name || '';
 
     option.dataset.code =
       operation.code || '';

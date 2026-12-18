@@ -41,6 +41,7 @@ const FIELD_NAMES = [
   'nfe_series',
   'next_nfe_number',
   'logo_url',
+  'logo_pdf_size',
   'slogan',
   'document_notes',
   'accountant_name',
@@ -90,6 +91,7 @@ export function getEnterpriseFormData() {
     nfe_series: f.nfe_series.value.trim(),
     next_nfe_number: Number(f.next_nfe_number.value || 1),
     logo_url: f.logo_url.value.trim(),
+    logo_pdf_size: Number(f.logo_pdf_size.value || 100),
     slogan: f.slogan.value.trim(),
     document_notes: f.document_notes.value.trim(),
     accountant_name: f.accountant_name.value.trim(),
@@ -131,6 +133,8 @@ export function fillEnterpriseForm(data = {}) {
   f.nfe_series.value = data.nfe_series ?? '';
   f.next_nfe_number.value = data.next_nfe_number ?? 1;
   setEnterpriseLogoView(data.logo_url ?? '');
+  f.logo_pdf_size.value = data.logo_pdf_size ?? 100;
+  updateEnterpriseLogoSizePreview();
   f.slogan.value = data.slogan ?? '';
   f.document_notes.value = data.document_notes ?? '';
   f.accountant_name.value = data.accountant_name ?? '';
@@ -303,4 +307,19 @@ export function bindEnterpriseFormMasks() {
   f.state?.addEventListener('input', () => {
     f.state.value = f.state.value.toUpperCase().slice(0, 2);
   });
+}
+
+// Tamanho da logo nos PDFs (50–200%): atualiza o rótulo e escala a prévia,
+// que segue a mesma proporção usada no cabeçalho do PDF do orçamento.
+export function updateEnterpriseLogoSizePreview() {
+  const input = $(SELECTORS.logo_pdf_size);
+  const label = $(SELECTORS.logoPdfSizeValue);
+  const preview = $(SELECTORS.enterpriseLogoPreview);
+  const size = Math.min(200, Math.max(50, Number(input?.value) || 100));
+
+  if (label) label.textContent = `${size}%`;
+  if (preview) {
+    preview.style.maxWidth = `${Math.round(110 * size / 100)}px`;
+    preview.style.maxHeight = `${Math.round(48 * size / 100)}px`;
+  }
 }

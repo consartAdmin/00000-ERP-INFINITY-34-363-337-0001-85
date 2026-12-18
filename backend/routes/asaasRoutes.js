@@ -7,6 +7,7 @@ import {
   criarCobranca,
   cancelarCobranca,
   aguardandoPagamentoMes,
+  testarConexao,
 } from '../controllers/asaasController.js';
 
 import {
@@ -15,6 +16,9 @@ import {
 } from '../controllers/customersController.js';
 
 const router = express.Router();
+
+// 🩺 Testar conexão
+router.get('/status', testarConexao);
 
 // 💰 Saldo geral
 router.get('/saldo', saldo);

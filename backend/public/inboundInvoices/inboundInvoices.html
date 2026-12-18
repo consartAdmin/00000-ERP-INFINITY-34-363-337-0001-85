@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="/public/includes/css/dateRangeField.css" />
   <link rel="stylesheet" href="/public/includes/css/modals.css" />
   <link rel="stylesheet" href="./inboundInvoicesDfeModal.css" />
+  <link rel="stylesheet" href="./inboundInvoicesCost.css?v=20261217-cost-1" />
 
   <style>
     /* The shared modal stylesheet uses .is-open; this screen keeps its
@@ -101,6 +102,7 @@
             </button>
 
             <input type="file" id="xmlFileInput" accept=".xml" hidden />
+            <input type="file" id="cteFileInput" accept=".xml" hidden />
 
             <button id="btnImportFromDfe" class="btn btn-new btn-sm btn-h-5" type="button"
               title="Importar o XML diretamente da caixa de entrada DF-e">
@@ -109,6 +111,11 @@
 
             <button id="btnNewFromList" class="btn btn-new btn-sm btn-h-5" type="button">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova Nota</span>
+            </button>
+
+            <button id="btnCostSettings" class="btn btn-toolbar btn-sm btn-h-5" type="button"
+              title="O que entra no preço de custo quando a nota é lançada">
+              ⚙️ Composição do custo
             </button>
           </div>
 
@@ -321,7 +328,60 @@
                     </div>
                   </div>
 
-                  <div class="linha" style="margin-top: 16px;">
+                  <!-- Frete do transporte (CT-e): rateado entre os itens e somado ao custo -->
+                  <div class="cte-box" id="cteBox">
+                    <div class="cte-box__title">
+                      🚚 Frete do transporte (CT-e)
+                      <span class="cte-box__hint">opcional; rateado entre os itens e somado ao custo</span>
+                    </div>
+
+                    <div class="fields-inline fields-gap-3">
+                      <div class="fields fields-h-5 fields-w-20 fields-font-3">
+                        <label for="cte_access_key">Chave do CT-e</label>
+                        <input id="cte_access_key" maxlength="44" inputmode="numeric" />
+                      </div>
+
+                      <div class="fields fields-h-5 fields-w-5 fields-font-3">
+                        <label for="cte_number">Nº CT-e</label>
+                        <input id="cte_number" maxlength="20" />
+                      </div>
+
+                      <div class="fields fields-h-5 fields-w-15 fields-font-3">
+                        <label for="cte_carrier_name">Transportadora</label>
+                        <input id="cte_carrier_name" maxlength="160" />
+                      </div>
+
+                      <div class="fields fields-h-5 fields-w-7 fields-font-3">
+                        <label for="cte_freight_value">Frete CT-e (R$)</label>
+                        <input id="cte_freight_value" type="number" min="0" step="0.01" class="text-right" />
+                      </div>
+
+                      <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                        <label for="cte_apportion">Rateio</label>
+                        <select id="cte_apportion">
+                          <option value="VALUE">Por valor dos produtos</option>
+                          <option value="QUANTITY">Por quantidade</option>
+                        </select>
+                      </div>
+
+                      <div class="fields fields-h-5 fields-w-7 fields-font-3" title="Somado às outras despesas do XML e rateado entre os itens pelo mesmo critério do frete CT-e">
+                        <label for="manual_other_expenses">Outras despesas (R$)</label>
+                        <input id="manual_other_expenses" type="number" min="0" step="0.01" class="text-right" />
+                      </div>
+
+                      <input type="hidden" id="cte_carrier_tax_id" />
+                      <input type="hidden" id="cte_total_value" />
+
+                      <div class="btn-inline cte-box__actions">
+                        <button type="button" id="btnImportCte" class="btn btn-new btn-sm btn-h-5">📥 Importar CT-e (XML)</button>
+                        <button type="button" id="btnClearCte" class="btn btn-toolbar btn-sm btn-h-5">Limpar</button>
+                      </div>
+                    </div>
+
+                    <div id="cteInfo" class="cte-box__info" hidden></div>
+                  </div>
+
+                  <div class="linha" style="margin-top: 12px;">
                     <h3>Itens da Nota</h3>
                   </div>
                 </div>
@@ -342,10 +402,14 @@
                         <col class="table-col-w-3" />
                         <col class="table-col-w-4" />
                         <col class="table-col-w-2" />
-                        <col class="table-col-w-4" />
-                        <col class="table-col-w-4" />
+                        <col class="table-col-w-3" />
+                        <col class="table-col-w-3" />
                         <col class="table-col-w-2" />
                         <col class="table-col-w-2" />
+                        <col class="table-col-w-3" />
+                        <col class="table-col-w-2" />
+                        <col class="table-col-w-3" />
+                        <col class="table-col-w-4" />
                       </colgroup>
 
                       <thead>
@@ -358,11 +422,15 @@
                           <th>NCM</th>
                           <th>CFOP</th>
                           <th>U.M</th>
-                          <th>Quantidade</th>
-                          <th>Vlr Unitário</th>
+                          <th>Qtd</th>
+                          <th>Vlr Unit.</th>
                           <th>Vlr Total</th>
                           <th>IPI</th>
-                          <th>ICMS</th>
+                          <th>Desc.</th>
+                          <th>Frete NF-e</th>
+                          <th>ICMS-ST</th>
+                          <th>Frete CT-e</th>
+                          <th class="cost-col" title="Custo total do item ÷ quantidade, na unidade da nota">Custo Unit. Final</th>
                         </tr>
                       </thead>
 
@@ -373,6 +441,9 @@
                   <p id="itemsEmpty" class="mt-1" style="font-size:0.85rem; color:#6b7280;">
                     Nenhum item importado.
                   </p>
+
+                  <div id="costSummary" class="cost-summary" hidden></div>
+                  <div id="costPopover" class="cost-pop" hidden></div>
 
                   <div class="inbound-installments-title">
                     <h3>Parcelas (Contas a Pagar)</h3>
@@ -410,6 +481,48 @@
     </div>
 
   </main>
+
+  <!-- ============================================================= -->
+  <!-- MODAL — COMPOSIÇÃO DO CUSTO DE ENTRADA                         -->
+  <!-- ============================================================= -->
+  <div class="modal is-open" id="costSettingsModal" role="dialog" aria-modal="true"
+    aria-labelledby="costSettingsTitle" hidden>
+    <div class="modal__backdrop" data-close-cost-settings aria-hidden="true"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel modal-width-5">
+        <header class="modal__header">
+          <div>
+            <h2 id="costSettingsTitle" class="modal__title">⚙️ Composição do custo de entrada</h2>
+            <p>O que entra no preço de custo quando a nota é lançada.</p>
+          </div>
+          <button type="button" class="modal__close" data-close-cost-settings aria-label="Fechar">✕</button>
+        </header>
+
+        <div class="modal__body cost-settings-body">
+          <label class="setting-row"><span><strong>Abater desconto do item</strong><small>Desconto da NF-e (vDesc) reduz o custo.</small></span><input type="checkbox" data-cost-setting="subtract_discount" /></label>
+          <label class="setting-row"><span><strong>Somar frete da NF-e</strong><small>Frete destacado no item da nota (vFrete).</small></span><input type="checkbox" data-cost-setting="add_item_freight" /></label>
+          <label class="setting-row"><span><strong>Somar seguro</strong><small>Seguro destacado no item (vSeg).</small></span><input type="checkbox" data-cost-setting="add_insurance" /></label>
+          <label class="setting-row"><span><strong>Somar outras despesas acessórias</strong><small>vOutro do item.</small></span><input type="checkbox" data-cost-setting="add_other_expenses" /></label>
+          <label class="setting-row"><span><strong>Somar IPI</strong><small>IPI cobrado pelo fornecedor (vIPI).</small></span><input type="checkbox" data-cost-setting="add_ipi" /></label>
+          <label class="setting-row"><span><strong>Somar ICMS-ST</strong><small>Só o ST cobrado nesta nota (CST 10/30/70/90, CSOSN 201/202/203/900). ST retido anteriormente (CST 60/CSOSN 500) não soma, já está no preço.</small></span><input type="checkbox" data-cost-setting="add_icms_st" /></label>
+          <label class="setting-row"><span><strong>Somar FCP-ST</strong><small>Fundo de combate à pobreza do ST (vFCPST).</small></span><input type="checkbox" data-cost-setting="add_fcp_st" /></label>
+          <label class="setting-row"><span><strong>Somar frete do CT-e (rateado)</strong><small>Frete pago à transportadora, informado ou importado do XML do CT-e.</small></span><input type="checkbox" data-cost-setting="add_cte_freight" /></label>
+          <label class="setting-row"><span><strong>Rateio padrão do frete CT-e</strong><small>Pode ser trocado em cada nota.</small></span>
+            <select data-cost-setting="cte_apportion">
+              <option value="VALUE">Por valor dos produtos</option>
+              <option value="QUANTITY">Por quantidade</option>
+            </select>
+          </label>
+          <div class="setting-note">ICMS, PIS e COFINS próprios não são abatidos do custo (Simples Nacional, sem crédito). Custo unitário = custo total do item ÷ quantidade ÷ fator da unidade.</div>
+        </div>
+
+        <footer class="modal__footer">
+          <button type="button" class="btn btn-toolbar btn-sm" data-close-cost-settings>Cancelar</button>
+          <button type="button" id="btnSaveCostSettings" class="btn btn-new btn-sm">Salvar</button>
+        </footer>
+      </section>
+    </div>
+  </div>
 
   <!-- ============================================================= -->
   <!-- MODAL — CADASTRO RAPIDO DE FORNECEDOR                          -->
@@ -837,7 +950,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="./js/inboundInvoices.init.js?v=20261023-units-1"></script>
+  <script type="module" src="./js/inboundInvoices.init.js?v=20261218-outras-1"></script>
 </body>
 
 </html>

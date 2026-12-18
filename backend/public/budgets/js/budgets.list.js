@@ -9,7 +9,7 @@
 import { $, fmtMoney, ROUTES, safeUpper, state } from './budgets.core.js';
 import { authHeaders, fetchSafe, handleAuthFail, toast } from './budgets.infra.js';
 import { openEditor, closeEditor, activateTab } from './budgets.editor.js';
-import { openPdf, openSeparationPdf, transformToOrder, copyBudget } from './budgets.actions.js';
+import { openPdf, openSeparationPdf, openDirectSaleTicket, transformToOrder, copyBudget } from './budgets.actions.js';
 import { openBudgetEmailModal } from './budgets.email.js';
 import { openBudgetWhatsappModal } from './budgets.whatsapp.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
@@ -40,6 +40,7 @@ function isLockedBudgetStatus(statusRaw) {
     'NOTA FISCAL EMITIDA',
     'FATURADO',
     'FATURADA',
+    'VENDA_DIRETA',
   ].includes(status);
 }
 
@@ -370,12 +371,14 @@ export function renderList() {
 
     const isLocked = isLockedBudgetStatus(status);
 
+    // Status em caixa (mesmo layout para todos): branco = aberto,
+    // verde = NF-e emitida (cor do botão Emitir NF-e), azul = Venda Direta.
     let badgeClass = 'badge--open';
     if (status === 'APROVADO') badgeClass = 'badge--approved';
     if (status === 'CANCELADO') badgeClass = 'badge--canceled';
-    if (status === 'CONVERTIDO') badgeClass = 'badge--approved';
-    if (status.includes('EMITID')) badgeClass = 'badge--approved';
-    if (status.includes('FATURAD')) badgeClass = 'badge--approved';
+    if (status === 'CONVERTIDO') badgeClass = 'badge--converted';
+    if (status.includes('EMITID') || status.includes('FATURAD')) badgeClass = 'badge--nfe';
+    if (status === 'VENDA_DIRETA') badgeClass = 'badge--direct-sale';
 
     let actionsHtml = '';
 
@@ -607,8 +610,8 @@ export function renderList() {
       <td class="money ta-right">${fmtMoney(total)}</td>
 
       <td>
-        <span class="badge ${badgeClass}">
-          ${escapeHtml(status.charAt(0) + status.slice(1).toLowerCase())}
+        <span class="badge budget-status ${badgeClass}">
+          ${escapeHtml((status.charAt(0) + status.slice(1).toLowerCase()).replace(/_/g, ' '))}
         </span>
       </td>
 
@@ -729,6 +732,11 @@ async function onListAction(e) {
     // Separação vale também para orçamento faturado/convertido
     if (act === 'separation') {
       return await openSeparationPdf(id);
+    }
+
+    // Venda Direta: o PDF da linha é o ticket final (bobina/A4 conforme Parâmetros)
+    if (act === 'pdf' && safeUpper(status) === 'VENDA_DIRETA') {
+      return await openDirectSaleTicket(id);
     }
 
     if (isLockedBudgetStatus(status)) {

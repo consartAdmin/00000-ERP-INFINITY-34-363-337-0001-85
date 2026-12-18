@@ -1,0 +1,110 @@
+<!-- ╔════════════════════════════════════════════════════════════════════════════╗
+     ║ purchaseQuotations.html — Cotações de Compra (lista) | CONSART ERP        ║
+     ║ Editor: purchaseQuotation.html?id=N  ·  API: /api/purchasing/quotations   ║
+     ║ Padrão CONSART: table-layout-integrated + sortableTable + table-footer    ║
+     ╚════════════════════════════════════════════════════════════════════════════╝ -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>COTAÇÕES DE COMPRA | CONSART ERP</title>
+  <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
+  <link rel="stylesheet" href="/public/includes/css/style.css">
+  <link rel="stylesheet" href="/public/purchaseQuotations/purchasing.css?v=1">
+</head>
+
+<body class="consart-theme p-page pw-page--full ph-page--xr">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
+    <section class="table-layout-integrated table-max-height-700">
+
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+            <label for="qtSearch">Buscar</label>
+            <input id="qtSearch" type="search" placeholder="Nº, título, produto ou fornecedor..." autocomplete="off">
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="qtStatus">Status</label>
+            <select id="qtStatus">
+              <option value="OPEN" selected>Abertas</option>
+              <option value="DRAFT">Rascunho</option>
+              <option value="QUOTING">Em cotação</option>
+              <option value="FINISHED">Finalizadas</option>
+              <option value="CANCELLED">Canceladas</option>
+              <option value="">Todas</option>
+            </select>
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="qtFrom">De</label>
+            <input id="qtFrom" type="date">
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="qtTo">Até</label>
+            <input id="qtTo" type="date">
+          </div>
+          <button id="btnBuscar" type="button" class="btn btn-filter btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar Filtros</span></button>
+          <button id="btnLimpar" type="button" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
+
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <a href="../purchaseOrders/purchaseOrders.html" class="btn btn-toolbar btn-sm" title="Ordens de compra"><span>🛒 Ordens de compra</span></a>
+            <button id="btnNova" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova cotação</span></button>
+            <button id="btnRecarregar" type="button" class="btn btn-load btn-sm" title="Recarregar" aria-label="Recarregar" style="width:var(--btn-sm-height);min-width:var(--btn-sm-height);padding:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="purchasequotations.body">
+        <table id="qtTable" class="table table-zebra table-zebra-hover table-sticky-head">
+          <thead>
+            <tr>
+              <th class="table-col-w-4 table-sortable" data-sort-column="quotation_number" aria-sort="descending"><button type="button" class="table-sort-button is-sorted" data-sort-button data-sort-direction="desc">Nº <span data-sort-icon aria-hidden="true">↓</span></button></th>
+              <th class="table-sortable th-left" data-sort-column="title" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Cotação <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="quotation_date" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Data <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="response_due" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Responder até <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-3 table-sortable" data-sort-column="items_count" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Itens <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="suppliers_count" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Fornecedores <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="prices_count" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Preços <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-5 table-sortable" data-sort-column="winners_total" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Vencedores <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="orders_count" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Ordens <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="status" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-5">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="qtBody"></tbody>
+        </table>
+      </div>
+
+      <footer class="table-footer">
+        <div class="table-footer__info">
+          <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
+            <span id="qtInfo">0 registros encontrados</span>
+          </div>
+          <div class="summary summary--center summary-gap-8">
+            <div class="summary-pill summary-pill--primary" id="sumOpen">0 abertas</div>
+            <div class="summary-pill summary-pill--success" id="sumFinished">0 finalizadas</div>
+          </div>
+        </div>
+        <div class="table-footer__pagination">
+          <button type="button" id="btnPrev" class="btn btn-clean btn-sm">Anterior</button>
+          <span id="pageInfo">Página 1 de 1</span>
+          <button type="button" id="btnNext" class="btn btn-new btn-sm">Próxima</button>
+        </div>
+        <div class="table-footer__page-size">
+          <label for="pageSize">Mostrar</label>
+          <select id="pageSize" class="table-footer__page-size-select">
+            <option value="20">20 linhas</option>
+            <option value="50" selected>50 linhas</option>
+            <option value="100">100 linhas</option>
+          </select>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <script type="module" src="/public/includes/js/core.js"></script>
+  <script type="module" src="/public/purchaseQuotations/js/purchaseQuotations.list.js?v=1"></script>
+</body>
+
+</html>

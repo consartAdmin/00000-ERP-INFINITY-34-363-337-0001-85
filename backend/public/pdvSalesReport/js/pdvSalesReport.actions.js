@@ -1,9 +1,11 @@
-import { buildCsvUrl, buildPdfUrl, fetchReport } from './pdvSalesReport.api.js';
-import { buildQueryParams, clearFilters, elements } from './pdvSalesReport.form.js';
+import { buildPdfUrl, buildXlsxUrl, fetchReport } from './pdvSalesReport.api.js';
+import { buildQueryParams, clearFilters, elements, getDateRange } from './pdvSalesReport.form.js';
 import { showError } from './pdvSalesReport.modal.js';
-import { renderActiveTab, renderSummary, renderTabSelection } from './pdvSalesReport.render.js';
-import { getCurrentTab, setCurrentTab, setReportData } from './pdvSalesReport.state.js';
+import { renderActiveTab, renderSummary, renderTabSelection, totalPages } from './pdvSalesReport.render.js';
+import { getCurrentTab, getPaging, setCurrentTab, setPage, setPageSize, setReportData } from './pdvSalesReport.state.js';
 import { isValidTab, validateFilters } from './pdvSalesReport.validation.js';
+import { Modal } from '/public/includes/js/modal.js';
+import { saleDocUrl } from './pdvSalesReport.config.js';
 
 export async function loadReport() {
   try {
@@ -11,6 +13,7 @@ export async function loadReport() {
     validateFilters(params);
     const data = await fetchReport(params);
     setReportData(data);
+    setPage(1);
     renderSummary(data.summary);
     renderActiveTab();
   } catch (error) {
@@ -35,13 +38,37 @@ export function openPdf(mode) {
   window.open(buildPdfUrl(buildQueryParams(), mode), '_blank', 'noopener');
 }
 
-export function exportCsvCurrentView() {
-  const viewByTab = { day: 'day', customer: 'customer', product: 'coupon' };
-  window.open(
-    buildCsvUrl(buildQueryParams(), viewByTab[getCurrentTab()] || 'day'),
-    '_blank',
-    'noopener'
-  );
+// Excel no padrão novo (.xlsx). Link com download mantém o Referer (gateway).
+export function exportExcel(view) {
+  const link = document.createElement('a');
+  link.href = buildXlsxUrl(buildQueryParams(), view || 'day');
+  link.download = '';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+// Ícones PDF / Excel abrem o modal; "Gerar" usa o tipo escolhido + filtros atuais.
+// Tipo começa na aba que está aberta.
+const EXPORT_MODAL_ID = 'pdv-export-modal';
+const PDF_MODE_BY_TYPE = { day: 'full', customer: 'customers', product: 'coupons' };
+const EXCEL_VIEW_BY_TYPE = { day: 'day', customer: 'customer', product: 'coupon' };
+let exportFormat = 'pdf';
+
+export function openExportModal(format) {
+  exportFormat = format === 'xlsx' ? 'xlsx' : 'pdf';
+  if (elements.exportModalTitle) {
+    elements.exportModalTitle.textContent = exportFormat === 'xlsx' ? 'Gerar Excel' : 'Gerar PDF';
+  }
+  if (elements.exportReportType) elements.exportReportType.value = getCurrentTab() || 'day';
+  Modal.open(EXPORT_MODAL_ID, { focusSelector: '#sel-pdv-report-type' });
+}
+
+export function generateExport() {
+  const type = elements.exportReportType?.value || 'day';
+  Modal.close(EXPORT_MODAL_ID);
+  if (exportFormat === 'xlsx') return exportExcel(EXCEL_VIEW_BY_TYPE[type]);
+  return openPdf(PDF_MODE_BY_TYPE[type] || 'full');
 }
 
 /**
@@ -118,8 +145,7 @@ export async function downloadXmls() {
 
     const params = new URLSearchParams();
 
-    const startDate = elements.filterDateStart?.value?.trim();
-    const endDate = elements.filterDateEnd?.value?.trim();
+    const { startDate, endDate } = getDateRange();
     const month = elements.filterMonth?.value?.trim();
     const year = elements.filterYear?.value?.trim();
 
@@ -195,4 +221,58 @@ export async function downloadXmls() {
     button.disabled = false;
     button.innerHTML = originalContent;
   }
+}
+// ---------------------------------------------------------------------
+// Por cupom: botões por venda → Cupom (PDF, abre em nova aba) e XML (baixa)
+// ---------------------------------------------------------------------
+async function fetchSaleDoc(saleId, kind) {
+  const response = await fetch(saleDocUrl(saleId, kind), { credentials: 'same-origin' });
+  if (!response.ok) throw new Error(await getResponseError(response));
+  const blob = await response.blob();
+  if (!blob.size) throw new Error('O servidor retornou um arquivo vazio.');
+  return { blob, filename: getDownloadFilename(response) };
+}
+
+export async function handleSaleDocClick(event) {
+  const button = event.target.closest('[data-sale-doc]');
+  if (!button || button.disabled) return;
+  const kind = button.dataset.saleDoc;
+  const saleId = button.dataset.saleId;
+
+  // Abre a aba já no clique (senão o bloqueador de pop-up barra depois do fetch).
+  const tab = kind === 'cupom' ? window.open('', '_blank') : null;
+  button.classList.add('is-loading');
+  try {
+    const { blob, filename } = await fetchSaleDoc(saleId, kind);
+    const objectUrl = URL.createObjectURL(blob);
+    if (tab) {
+      tab.location.href = objectUrl;
+    } else {
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+  } catch (error) {
+    tab?.close();
+    showError(error.message || 'Não foi possível baixar o arquivo da venda.');
+  } finally {
+    button.classList.remove('is-loading');
+  }
+}
+
+// Rodapé: Anterior / Próxima / linhas por página
+export function goToPage(delta) {
+  const next = getPaging().page + delta;
+  if (next < 1 || next > totalPages()) return;
+  setPage(next);
+  renderActiveTab();
+}
+
+export function changePageSize(size) {
+  setPageSize(size);
+  renderActiveTab();
 }

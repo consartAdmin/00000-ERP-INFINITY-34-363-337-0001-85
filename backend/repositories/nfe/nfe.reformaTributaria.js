@@ -333,3 +333,57 @@ export function normalizarIbscbsAntesDoEnvio(documento = {}) {
     }),
   };
 }
+
+/* =========================================================================
+ * Simples Nacional (CRT 1) e MEI (CRT 4) — sem IBS/CBS destacado em 2026
+ * ---------------------------------------------------------------------------
+ * Em 2026 a regra UB12-10 (rejeição 1115, item sem grupo IBSCBS) só vale para
+ * emitente do regime normal (CRT 3). Optante do Simples recolhe pelo DAS e,
+ * pela NT 2026.005, emitente CRT 1 sem regime regular NÃO informa gIBSCBS.
+ * As alíquotas continuam na Classificação Fiscal; aqui só deixam de ir para
+ * a nota (itens e totais).
+ * ========================================================================= */
+const CRT_SEM_IBSCBS = new Set(['1', '4']);
+
+function icmsCodeOf(icms = {}) {
+  return onlyDigits(icms?.csosn ?? icms?.cst ?? '');
+}
+
+/**
+ * true quando o emitente é Simples Nacional/MEI.
+ * Usa o CRT do cadastro da empresa (NF-e API) quando houver; sem ele,
+ * deduz pelos itens: todos com CSOSN (3 dígitos) = emitente do Simples.
+ */
+export function isEmitenteSemIbsCbs(crt, itens = []) {
+  const code = onlyDigits(crt);
+  if (code) return CRT_SEM_IBSCBS.has(code);
+
+  const lista = Array.isArray(itens) ? itens : [];
+  return lista.length > 0 &&
+    lista.every((item) => icmsCodeOf(item?.tributos?.icms).length === 3);
+}
+
+/** Remove IBS/CBS dos itens e dos totais (IS permanece, se houver). */
+export function removerIbsCbsDaNota(nfe = {}) {
+  const itens = (Array.isArray(nfe.itens) ? nfe.itens : []).map((item) => {
+    if (!item?.tributos?.ibscbs) return item;
+    const { ibscbs: _semIbsCbs, ...tributos } = item.tributos;
+    return { ...item, tributos };
+  });
+
+  const total = nfe.total ? { ...nfe.total } : nfe.total;
+  if (total) {
+    for (const key of [
+      'baseCalculoIbsCbs',
+      'valorDiferimentoIbsUF', 'valorDevolucaoIbsUF', 'valorIbsUF',
+      'valorDiferimentoIbsMunicipio', 'valorDevolucaoIbsMunicipio', 'valorIbsMunicipio',
+      'valorIbs', 'valorIbsCreditoPresumindo', 'valorIbsCreditoPresumidoSupensao',
+      'valorCbsDiferimento', 'valorCbsDevolucao', 'valorCbs',
+      'valorCbsCreditoPresumido', 'valorCbsCreditoPresumidoSupensao',
+    ]) {
+      delete total[key];
+    }
+  }
+
+  return { ...nfe, itens, ...(total ? { total } : {}) };
+}

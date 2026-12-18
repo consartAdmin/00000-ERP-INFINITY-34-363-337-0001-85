@@ -6,6 +6,7 @@
 import { resolveFeature } from '../appFeatures/appFeatures.index.js';
 import * as productsPricesSingle from './productsPrices.single.js';
 import * as productsPricesMultiple from './productsPrices.multiple.js';
+import { ensureProductsPricesColumns } from './productsPrices.schema.js';
 
 export const PRODUCT_PRICE_FEATURE_CODE = 'PRODUCT_PRICE_MODE';
 
@@ -303,6 +304,7 @@ export async function getPricesByProduct(productId, options = {}) {
 export async function upsertProductPrices(productId, prices, options = {}) {
   const { strategy, modeConfig } = await resolveProductsPricesStrategy(options);
   assertProductsPricesPayloadAllowed(prices, modeConfig);
+  await ensureProductsPricesColumns();
 
   const method = getStrategyMethod(strategy, 'upsertProductPrices');
   const result = await method(productId, prices);
@@ -318,6 +320,7 @@ export async function updateProductPrice(
   options = {},
 ) {
   const { strategy, modeConfig } = await resolveProductsPricesStrategy(options);
+  await ensureProductsPricesColumns();
   const method = getStrategyMethod(strategy, 'updateProductPrice');
   const result = await method(productId, priceId, patch);
 

@@ -59,6 +59,8 @@ export const SELECTORS = Object.freeze({
   enterpriseLogoStatus: '#enterpriseLogoStatus',
   enterpriseLogoPreviewBox: '#enterpriseLogoPreviewBox',
   enterpriseLogoPreview: '#enterpriseLogoPreview',
+  logo_pdf_size: '#logo_pdf_size',
+  logoPdfSizeValue: '#logoPdfSizeValue',
   slogan: '#slogan',
   document_notes: '#document_notes',
   accountant_name: '#accountant_name',

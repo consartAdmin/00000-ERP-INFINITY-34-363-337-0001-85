@@ -17,6 +17,7 @@ import {
 import { bindExport, bindStockPdf } from './products.export.js';
 import { bindCameraDropZone } from './products.dragdrop.js';
 import { bindColumnsSettings } from './products.columns.js';
+import './products.filterWidth.js';
 import { loadProducts, renderTableHeader } from './products.render.js';
 import { resolveShowProductImages } from '/public/includes/js/productImagesFeature.js';
 import { resolveUseProductLocations } from '/public/includes/js/productLocationsFeature.js';

@@ -3,12 +3,29 @@
 // ║ ensureDefaultSettings / getBudgetSettings                            ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
-import { TABLE, SETTINGS_ID, DEFAULTS } from './budgetSettings.catalog.js';
+import { TABLE, SETTINGS_ID, DEFAULTS, DDL, MIGRATIONS } from './budgetSettings.catalog.js';
 import { SELECT_COLUMNS } from './budgetSettings.constants.js';
 import { assertDb } from './budgetSettings.utils.js';
 import { normalizeRow } from './budgetSettings.mappers.js';
 
+// Cria a tabela / colunas novas uma vez por processo (por conexão db).
+const schemaReady = new WeakMap();
+
+export async function ensureBudgetSettingsSchema(db) {
+  if (!schemaReady.has(db)) {
+    const job = (async () => {
+      await db.query(DDL);
+      for (const sql of MIGRATIONS) await db.query(sql);
+    })();
+    schemaReady.set(db, job);
+    job.catch(() => schemaReady.delete(db));
+  }
+  return schemaReady.get(db);
+}
+
 async function ensureDefaultSettings(db) {
+  await ensureBudgetSettingsSchema(db);
+
   await db.query(`
     INSERT INTO ${TABLE.qualifiedName} (
       setting_id,

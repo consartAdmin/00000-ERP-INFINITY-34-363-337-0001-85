@@ -11,9 +11,9 @@ import {
 
 export async function ensureUserExists(client, userId) {
   const sql = `
-    SELECT id
+    SELECT user_id AS id
     FROM ${USERS_TABLE}
-    WHERE id = $1
+    WHERE user_id = $1
     LIMIT 1
   `;
   const { rows } = await client.query(sql, [userId]);
@@ -76,4 +76,22 @@ export async function maybePromoteOneDefault(client, user_id) {
     `,
     [picked.rows[0].id]
   );
+}
+
+// Vínculo repetido (mesmo usuário + mesma conta), ignorando a própria linha na edição
+export async function findDuplicateLink(client, { user_id, email_account_id, except_id = null }) {
+  const params = [user_id, email_account_id];
+  let sql = `
+    SELECT id
+      FROM ${USER_EMAIL_ACCOUNTS_TABLE}
+     WHERE user_id = $1
+       AND email_account_id = $2
+  `;
+  if (except_id) {
+    params.push(except_id);
+    sql += ` AND id <> $3`;
+  }
+  sql += ' LIMIT 1';
+  const { rows } = await client.query(sql, params);
+  return rows[0] || null;
 }

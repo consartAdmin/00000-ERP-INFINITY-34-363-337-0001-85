@@ -1,0 +1,37 @@
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║ costMemory.css — Memória de cálculo do custo (aba Preços)        ║
+   ║ Usa modals.css / table.css do padrão; aqui só o miolo do modal.  ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+
+.mc-row { display: flex; gap: 4px; align-items: center; width: 100%; }
+.mc-row > input { flex: 1; min-width: 0; }
+.mc-row .mc-open { flex: 0 0 auto; height: 30px; width: 34px; padding: 0; justify-content: center; }
+
+#costMemoryModal .mc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+#costMemoryModal .mc-title { font-size: .85rem; margin: 0 0 6px; }
+#costMemoryModal .mc-src {
+  font-size: .78rem; line-height: 1.5; padding: 6px 10px; margin-bottom: 8px;
+  border: 1px solid #dbe4ee; border-radius: 8px; background: #f8fafc;
+}
+#costMemoryModal .table td.num,
+#costMemoryModal .table th.num { text-align: right; white-space: nowrap; }
+#costMemoryModal .mc-left td:first-child,
+#costMemoryModal .mc-left th:first-child,
+#costMemoryModal .mc-hist td:nth-child(2),
+#costMemoryModal .mc-hist th:nth-child(2) { text-align: left; }
+#costMemoryModal .mc-hist td:first-child { white-space: nowrap; }
+#costMemoryModal .mc-hist tbody tr { cursor: pointer; }
+#costMemoryModal .mc-hist tr.is-selected td { background: #e0f2fe !important; }
+#costMemoryModal .mc-hist-scroll { max-height: calc(55vh / var(--ui-zoom, 1)); overflow: auto; }
+#costMemoryModal tr.mc-zero td { color: #94a3b8; }
+#costMemoryModal tr.mc-total td { border-top: 2px solid #cbd5e1; }
+#costMemoryModal tr.mc-final td { background: #fefce8 !important; }
+#costMemoryModal tr.mc-info td { color: #64748b; font-style: italic; }
+#costMemoryModal .mc-note { font-size: .72rem; color: #64748b; margin-top: 6px; }
+#costMemoryModal .mc-empty { text-align: center; color: #64748b; }
+#costMemoryModal .up { color: #b91c1c; }
+#costMemoryModal .dn { color: #15803d; }
+
+@media (max-width: 1100px) {
+  #costMemoryModal .mc-grid { grid-template-columns: 1fr; }
+}

@@ -108,42 +108,50 @@
     </section>
   </main>
 
-  <div id="modalUsuario" class="modal modal-width-5" aria-hidden="true">
-    <div class="modal__backdrop"></div>
-
+  <!-- ╭──────────────────────────────────────────────╮
+       │ MODAL — NOVO / EDITAR USUÁRIO (padrão CONSART │
+       │ igual a Contas de E-mail: modals.css+modal.js)│
+       ╰──────────────────────────────────────────────╯ -->
+  <div class="modal modal-width-6 modal-header-color-3 modal-footer-color-3" id="modalUsuario" role="dialog"
+    aria-modal="true" aria-labelledby="modalTitulo" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
     <div class="modal__dialog">
-      <section class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
-        <header class="modal__header modal-header-color-3">
-          <h2 id="modalTitulo" class="modal__title">
-            Novo Usuário
-          </h2>
-
-          <button type="button" id="btnCloseForm" data-modal-close class="modal__close" aria-label="Fechar">
-            ✕
-          </button>
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="modalTitulo">Novo usuário</h3>
+          <button type="button" id="btnCloseForm" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
         </header>
 
-        <form id="formUsuario" class="modal__body stack">
+        <form id="formUsuario" class="modal__body modal-section" autocomplete="off" novalidate>
           <input type="hidden" id="usuarioId" />
 
-          <div class="fields-inline fields-gap-3">
-            <div class="fields fields-w-25 fields-h-5">
-              <label for="usuarioNome">Nome</label>
-              <input type="text" id="usuarioNome" required />
+          <div class="modal-form-grid modal-form-grid--6 fields-value-bold">
+
+            <!-- IDENTIFICAÇÃO -->
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>Identificação</h4>
             </div>
 
-            <div class="fields fields-w-25 fields-h-5">
-              <label for="usuarioEmail">E-mail</label>
-              <input type="email" id="usuarioEmail" required />
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="usuarioNome">Nome *</label>
+              <input type="text" id="usuarioNome" maxlength="120" required placeholder="Nome do usuário" />
             </div>
-          </div>
 
-          <div class="fields-inline fields-gap-3">
-            <div class="fields fields-w-25 fields-h-5">
-              <label for="usuarioAccessLevel">
-                Nível de acesso
-              </label>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="usuarioEmail">E-mail *</label>
+              <input type="email" id="usuarioEmail" maxlength="180" required placeholder="nome@empresa.com.br" />
+            </div>
 
+            <div class="modal-divider modal-divider--soft modal-field--span-full"></div>
+
+            <!-- ACESSO -->
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>Acesso</h4>
+              <small id="usuarioSenhaHint">Senha obrigatória no cadastro</small>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="usuarioAccessLevel">Nível de acesso *</label>
               <select id="usuarioAccessLevel" required>
                 <option value="User">User</option>
                 <option value="Admin">Admin</option>
@@ -151,44 +159,31 @@
               </select>
             </div>
 
-            <div class="fields fields-w-12 fields-h-5">
-              <label for="usuarioAtivo">Ativo</label>
-
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="usuarioAtivo">Status</label>
               <select id="usuarioAtivo">
-                <option value="true">Sim</option>
-                <option value="false">Não</option>
+                <option value="true">Ativo</option>
+                <option value="false">Inativo</option>
               </select>
             </div>
 
-            <div class="fields fields-w-12 fields-h-5">
-              <label for="usuarioSenha">Senha</label>
-              <input type="password" id="usuarioSenha" />
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="usuarioSenha">Senha <span id="usuarioSenhaObrig">*</span></label>
+              <input type="password" id="usuarioSenha" maxlength="72" autocomplete="new-password" />
             </div>
           </div>
-
-          <small class="hint">
-            ➤ No cadastro: obrigatório. Na edição: deixe em branco para manter
-            a senha atual.
-          </small>
         </form>
 
-        <!-- Direct child of modal__panel -->
-        <footer class="modal__footer modal-footer-color-3">
-          <button type="button" id="btnCancelForm" data-modal-close class="btn btn-toolbar btn-sm">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span>
-          </button>
-
-          <button type="submit" id="arForm" class="btn btn-new btn-sm">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar Conta</span>
-          </button>
+        <footer class="modal__footer">
+          <button type="button" id="btnCancelForm" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
+          <button type="submit" id="arForm" form="formUsuario" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span></button>
         </footer>
       </section>
     </div>
   </div>
 
-
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/users/js/userModules.init.js"></script>
+  <script type="module" src="/public/users/js/userModules.init.js?v=2"></script>
 </body>
 
 </html>

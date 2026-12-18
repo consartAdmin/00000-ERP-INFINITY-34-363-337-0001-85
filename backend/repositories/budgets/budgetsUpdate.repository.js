@@ -47,6 +47,7 @@ export async function update(budgetId, { header = {}, items } = {}, ctx = {}) {
           b.operation_type_id,
           b.seller_id,
           b.price_id,
+          b.customer_order_number,
           COALESCE(
             b.budget_shipping_id,
             (
@@ -109,6 +110,16 @@ export async function update(budgetId, { header = {}, items } = {}, ctx = {}) {
       String(incomingPriceId).trim() === ''
     ) {
       mergedHeader.price_id = currentRes.rows[0]?.price_id ?? null;
+    }
+
+    // Pedido do cliente (xPed): quem não envia o campo mantém o valor atual;
+    // string vazia enviada pela tela limpa o campo.
+    const sentCustomerOrder = [
+      'customer_order_number', 'customerOrderNumber', 'xPed', 'xped', 'pedido_cliente',
+    ].some((key) => mergedHeader[key] !== undefined);
+    if (!sentCustomerOrder) {
+      mergedHeader.customer_order_number =
+        currentRes.rows[0]?.customer_order_number ?? null;
     }
 
     const h = normalizeHeaderIn(mergedHeader);
@@ -190,7 +201,9 @@ export async function update(budgetId, { header = {}, items } = {}, ctx = {}) {
         override_approved_by,
         override_reason,
         override_qty,
-        override_lot_id
+        override_lot_id,
+        customer_order_number,
+        customer_order_item
       )
   VALUES
     (
@@ -198,7 +211,7 @@ export async function update(budgetId, { header = {}, items } = {}, ctx = {}) {
       $6, $7, $8, $9, $10,
       $11, $12, $13, $14, $15,
       $16, $17, $18, $19, $20,
-      $21
+      $21, $22, $23
     )
       `;
 
@@ -246,6 +259,8 @@ export async function update(budgetId, { header = {}, items } = {}, ctx = {}) {
             it.override_reason ?? null,
             it.override_qty ?? null,
             it.override_lot_id ?? null,
+            it.customer_order_number ?? null,
+            it.customer_order_item ?? null,
           ]);
         }
       }

@@ -7,6 +7,7 @@ import pool from '../../config/db.js';
 import { TB, COLS } from './productsSubgroups.constants.js';
 import { notEmptyStr } from './productsSubgroups.sanitizers.js';
 import { mapRow } from './productsSubgroups.mappers.js';
+import { uniqueViolation } from './productsSubgroups.utils.js';
 
 // ──────────────────────────────────────────────────────────────────────────────
 /** Atualizar */
@@ -41,8 +42,16 @@ export async function updateProductsSubgroup(id, patch = {}) {
   `;
   values.push(id);
 
-  const res = await pool.query(sql, values);
-  return mapRow(res.rows[0]);
+  try {
+    const res = await pool.query(sql, values);
+    return mapRow(res.rows[0]);
+  } catch (err) {
+    if (uniqueViolation(err)) {
+      const e = new Error(`Já existe um subgrupo "${String(patch.name ?? '').trim()}" neste grupo.`);
+      e.status = 409; throw e;
+    }
+    throw err;
+  }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────

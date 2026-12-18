@@ -4,13 +4,11 @@
 // ╚════════════════════════════════════════════════════════════════════╝
 
 import pool from '../../config/db.js';
+import { TB_PRODUCTS } from './salesReport.constants.js';
 import {
-  TB_INVOICES,
-  TB_ORDER_ITEMS,
-  TB_BUDGET_ITEMS,
-  TB_PRODUCTS,
-} from './salesReport.constants.js';
-import {
+  SALES_DOCS_SQL,
+  CUSTOMER_ID_SQL,
+  CUSTOMER_NAME_SQL,
   NFE_STATUS_SQL,
   ISSUED_DATE_SQL,
   costUnitPerItemSql,
@@ -18,9 +16,11 @@ import {
   invoiceItemsLateral,
   buildWhere,
   buildProductWhere,
+  prepareSalesSources,
 } from './salesReport.sql.js';
 
 export async function getSalesSummary(filters = {}) {
+  await prepareSalesSources();
   const { whereSql, params } = buildWhere(filters);
   const cost = costUnitPerItemSql(filters.costMode);
 
@@ -30,6 +30,7 @@ export async function getSalesSummary(filters = {}) {
         ii.invoice_id,
         ii.order_id,
         ii.budget_id,
+        ii.sale_kind,
         COALESCE(ii.total_amount, 0) AS invoice_total
       ${baseFrom()}
       ${whereSql}
@@ -61,22 +62,16 @@ export async function getSalesSummary(filters = {}) {
 }
 
 export async function getSalesByDay(filters = {}) {
+  await prepareSalesSources();
   const { whereSql, params } = buildWhere(filters);
   const sql = `
     SELECT
       ${ISSUED_DATE_SQL} AS day,
       COUNT(DISTINCT ii.invoice_id) AS orders_count,
       COALESCE(SUM((
-        SELECT SUM(item_quantity)
-        FROM (
-          SELECT COALESCE(oi_order.quantity, 0) AS item_quantity
-          FROM ${TB_ORDER_ITEMS} oi_order
-          WHERE oi_order.order_id = ii.order_id
-          UNION ALL
-          SELECT COALESCE(bi.quantity, 0) AS item_quantity
-          FROM ${TB_BUDGET_ITEMS} bi
-          WHERE bi.budget_id = ii.budget_id
-        ) invoice_quantities
+        SELECT SUM(COALESCE(oi.quantity, 0))
+        FROM (SELECT 1) one
+        ${invoiceItemsLateral('ii', 'JOIN')}
       )), 0) AS total_items,
       COALESCE(SUM(ii.total_amount), 0) AS total_amount
     ${baseFrom()}
@@ -89,18 +84,19 @@ export async function getSalesByDay(filters = {}) {
 }
 
 export async function getSalesByCustomer(filters = {}) {
+  await prepareSalesSources();
   const { whereSql, params } = buildWhere(filters);
   const sql = `
     SELECT
-      COALESCE(o.customer_id, b.customer_id) AS customer_id,
-      COALESCE(o.customer_name, b.customer_name, ii.customer_name, '') AS customer_name,
+      ${CUSTOMER_ID_SQL} AS customer_id,
+      ${CUSTOMER_NAME_SQL} AS customer_name,
       COUNT(DISTINCT ii.invoice_id) AS orders_count,
       COALESCE(SUM(ii.total_amount), 0) AS total_amount
     ${baseFrom()}
     ${whereSql}
     GROUP BY
-      COALESCE(o.customer_id, b.customer_id),
-      COALESCE(o.customer_name, b.customer_name, ii.customer_name, '')
+      ${CUSTOMER_ID_SQL},
+      ${CUSTOMER_NAME_SQL}
     ORDER BY total_amount DESC, customer_name ASC;
   `;
   const { rows } = await pool.query(sql, params);
@@ -108,6 +104,7 @@ export async function getSalesByCustomer(filters = {}) {
 }
 
 export async function getSalesByProduct(filters = {}) {
+  await prepareSalesSources();
   const { whereSql, params: baseParams } = buildWhere(filters);
   const { productWhereSql, params } = buildProductWhere(filters, baseParams);
   const cost = costUnitPerItemSql(filters.costMode);
@@ -151,6 +148,7 @@ export async function getSalesByProduct(filters = {}) {
 }
 
 export async function getSalesOrders(filters = {}) {
+  await prepareSalesSources();
   const { whereSql, params } = buildWhere(filters);
   const cost = costUnitPerItemSql(filters.costMode);
 
@@ -160,7 +158,7 @@ export async function getSalesOrders(filters = {}) {
         ii_cost.invoice_id,
         COALESCE(SUM(COALESCE(oi.quantity, 0)), 0) AS total_items,
         COALESCE(SUM(COALESCE(oi.quantity, 0) * (${cost})), 0) AS total_cost
-      FROM ${TB_INVOICES} ii_cost
+      FROM ${SALES_DOCS_SQL} ii_cost
       ${invoiceItemsLateral('ii_cost', 'LEFT JOIN')}
       LEFT JOIN ${TB_PRODUCTS} p
         ON TRIM(p.product_code::text) = TRIM(oi.product_code::text)
@@ -175,13 +173,24 @@ export async function getSalesOrders(filters = {}) {
         ii.source_type,
         CASE WHEN ii.budget_id IS NOT NULL THEN 'BUDGET' ELSE 'ORDER' END
       ) AS source_type,
+      ii.sale_kind,
+      CASE ii.sale_kind
+        WHEN 'VENDA_DIRETA' THEN 'Venda Direta'
+        WHEN 'NFE_ANTIGA' THEN 'NF-e antiga'
+        ELSE 'NF-e'
+      END AS sale_kind_label,
+      ${CUSTOMER_ID_SQL} AS customer_id,
       ii.nfe_number,
       ii.nfe_key,
       ${NFE_STATUS_SQL} AS nfe_status,
       ${ISSUED_DATE_SQL} AS issued_date,
       COALESCE(ii.total_amount, 0) AS total_amount,
-      COALESCE(ii.order_id, ii.budget_id)::text AS order_number,
-      COALESCE(o.customer_name, b.customer_name, ii.customer_name, '') AS customer_name,
+      CASE ii.sale_kind
+        WHEN 'VENDA_DIRETA' THEN 'VD-' || ii.budget_id::text
+        WHEN 'NFE_ANTIGA' THEN ii.nfe_number::text
+        ELSE COALESCE(ii.order_id, ii.budget_id)::text
+      END AS order_number,
+      ${CUSTOMER_NAME_SQL} AS customer_name,
       COALESCE(o.customer_tax_id, b.customer_tax_id, ii.customer_tax_id) AS customer_tax_id,
       COALESCE(cb.total_items, 0) AS total_items,
       COALESCE(cb.total_cost, 0) AS total_cost,
