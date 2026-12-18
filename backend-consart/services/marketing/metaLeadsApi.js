@@ -13,6 +13,12 @@ const g = (cfg, path, params) => {
   return `https://graph.facebook.com/${cfg.version}/${path}?${qs}`;
 };
 
+// Nomes (key) das perguntas do formulário; o workflow "Criar formulário Meta
+// (leads)" usa cnpj e ramo_atividade.
+export const TAX_ID_FIELDS = ['cnpj', 'cpf_cnpj', 'cnpj_da_empresa'];
+export const COMPANY_FIELDS = ['company_name', 'empresa', 'nome_da_empresa'];
+export const ACTIVITY_FIELDS = ['ramo_atividade', 'ramo_de_atividade', 'ramo', 'atividade', 'modelo_de_negocio', 'segmento'];
+
 function fieldValue(fieldData, names) {
   const item = (fieldData || []).find((f) => names.includes(String(f.name || '').toLowerCase()));
   return item?.values?.filter(Boolean).join(', ') || '';
@@ -35,6 +41,9 @@ function normalizeLead(raw, page, form) {
     full_name: (fieldValue(fd, ['full_name', 'nome_completo', 'nome']) || `${first} ${last}`.trim()).slice(0, 200) || null,
     email: fieldValue(fd, ['email', 'e-mail']).slice(0, 200) || null,
     phone: fieldValue(fd, ['phone_number', 'phone', 'telefone', 'whatsapp']).slice(0, 60) || null,
+    tax_id: fieldValue(fd, TAX_ID_FIELDS).slice(0, 32) || null,
+    company: fieldValue(fd, COMPANY_FIELDS).slice(0, 200) || null,
+    business_activity: fieldValue(fd, ACTIVITY_FIELDS).slice(0, 300) || null,
     field_data: fd,
     is_organic: Boolean(raw.is_organic),
   };
