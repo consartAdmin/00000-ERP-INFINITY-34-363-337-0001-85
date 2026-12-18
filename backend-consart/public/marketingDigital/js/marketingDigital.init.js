@@ -181,7 +181,9 @@ function maybeAutoSyncMeta() {
 function googleRedirectUri() {
   const g = state.integrations.google || {};
   if (g.fixedRedirectUri) return g.fixedRedirectUri;
-  const base = window.location.pathname.split('/public/')[0]; // '' ou '/consart'
+  // '' ou '/consart': vem do servidor; o endereço da tela nem sempre tem /public/
+  const path = window.location.pathname;
+  const base = typeof g.basePath === 'string' ? g.basePath : (path.includes('/public/') ? path.split('/public/')[0] : '');
   return `${window.location.origin}${base}${g.callbackPath || '/api/marketing/google-ads/oauth/callback'}`;
 }
 
