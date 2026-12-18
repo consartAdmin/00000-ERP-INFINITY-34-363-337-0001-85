@@ -1,0 +1,32 @@
+# Cria o formulário instantâneo "Consart - Nome, CNPJ e Ramo (WhatsApp)" na
+# Página da Consart. Só cria o formulário (não mexe em anúncios nem gasta).
+name: Criar formulário Meta (leads)
+
+on:
+  workflow_dispatch:
+    inputs:
+      privacy_url:
+        description: "URL da política de privacidade (vazio = a do formulário antigo)"
+        type: string
+        default: ""
+  push:
+    branches: [claude/project-thread-q10gaw]
+    paths: [.github/scripts/meta-lead-form-create.mjs]
+
+permissions:
+  contents: read
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Criar formulário
+        env:
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          PRIVACY_URL: ${{ inputs.privacy_url }}
+        run: node .github/scripts/meta-lead-form-create.mjs
