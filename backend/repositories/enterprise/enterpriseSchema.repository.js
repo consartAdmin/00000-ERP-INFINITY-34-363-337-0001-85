@@ -43,6 +43,7 @@ export async function ensureTable() {
       sped_profile             VARCHAR(5),
       sped_activity_type       VARCHAR(5),
       logo_url                 TEXT,
+      logo_pdf_size            INTEGER DEFAULT 100,
       slogan                   VARCHAR(255),
       document_notes           TEXT,
       pdf_footer               TEXT,
@@ -57,5 +58,11 @@ export async function ensureTable() {
       created_at               TIMESTAMP NOT NULL DEFAULT NOW(),
       updated_at               TIMESTAMP NOT NULL DEFAULT NOW()
     );
+  `);
+
+  // Tamanho da logo nos PDFs (%), adicionado depois da criação da tabela.
+  await pool.query(`
+    ALTER TABLE enterprises
+    ADD COLUMN IF NOT EXISTS logo_pdf_size INTEGER DEFAULT 100;
   `);
 }

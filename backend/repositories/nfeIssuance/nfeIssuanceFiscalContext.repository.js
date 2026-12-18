@@ -124,6 +124,9 @@ async function getSelectedFiscalOperation(operationTypeId, customerState) {
     cfop_internal: operation.cfop_internal,
     cfop_interstate: operation.cfop_interstate,
     force_cfop: forceCfop,
+    // 'internal' (idDest 1) ou 'interstate' (idDest 2): o CFOP de cada item
+    // precisa começar com 5 ou 6 conforme o destino (rejeição 733/734).
+    destination: isInternal ? 'internal' : 'interstate',
     generates_receivable: Boolean(operation.generates_receivable),
     moves_stock: Boolean(operation.moves_stock),
   };

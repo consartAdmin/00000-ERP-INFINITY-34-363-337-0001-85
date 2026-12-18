@@ -22,6 +22,12 @@ import {
   importNfeXml,
   syncNfeInboxFromDfe,
 } from '../controllers/nfeInboxController.js';
+import {
+  inboxAccountingSummary,
+  inboxAccountingZip,
+  inboxAccountingSend,
+} from '../controllers/nfeAccountingController.js';
+import { attachUserIfPresent } from '../middleware/authMiddleware.js';
 
 const router = Router();
 
@@ -38,6 +44,11 @@ router.get('/api/nfe-inbox', listNfeInbox);
 // ✅✅✅ ROTAS FIXAS ANTES DO /:id
 router.get('/api/nfe-inbox/xml-lote', downloadNfeXmlLote);
 router.get('/api/nfe-inbox/sync-status', getNfeInboxSyncStatus);
+
+// Enviar à contabilidade: ZIP (XMLs do filtro + relatório PDF/Excel) e e-mail
+router.get('/api/nfe-inbox/contabilidade/resumo', attachUserIfPresent, inboxAccountingSummary);
+router.get('/api/nfe-inbox/contabilidade/zip', attachUserIfPresent, inboxAccountingZip);
+router.post('/api/nfe-inbox/contabilidade/enviar', attachUserIfPresent, inboxAccountingSend);
 
 // por ID
 router.get('/api/nfe-inbox/:id', getNfeInboxById);

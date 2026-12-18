@@ -1,0 +1,35 @@
+/* Aba Fornecedores (vários fornecedores por produto) */
+#aba-fornecedores .sup-actions { display: flex; align-items: center; gap: 10px; }
+#aba-fornecedores .sup-kpis {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0;
+}
+#aba-fornecedores .sup-kpi {
+  border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; background: #fff;
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+#aba-fornecedores .sup-kpi span { font-size: 12px; color: #64748b; }
+#aba-fornecedores .sup-kpi strong {
+  font-size: 18px; color: #0f172a; font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#aba-fornecedores .sup-kpi strong.sup-best { color: #047857; }
+#aba-fornecedores .sup-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+#aba-fornecedores .sup-table .sup-l { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#aba-fornecedores .sup-star {
+  border: 0; background: transparent; cursor: pointer; font-size: 18px; line-height: 1; color: #cbd5e1; padding: 2px 6px;
+}
+#aba-fornecedores .sup-star.is-on { color: #f59e0b; }
+#aba-fornecedores .sup-code {
+  width: 100%; height: 30px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 8px; text-align: center; font-weight: 600;
+}
+#aba-fornecedores .sup-tag {
+  display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; border: 1px solid;
+}
+#aba-fornecedores .sup-tag--NFE { color: #1d4ed8; border-color: #93c5fd; background: #eff6ff; }
+#aba-fornecedores .sup-tag--MANUAL { color: #475569; border-color: #cbd5e1; background: #f8fafc; }
+#aba-fornecedores .sup-tag--COMPRA { color: #7c3aed; border-color: #c4b5fd; background: #f5f3ff; }
+#aba-fornecedores .sup-del {
+  border: 0; background: transparent; cursor: pointer; color: #b91c1c; font-size: 16px; padding: 4px 8px;
+}
+#aba-fornecedores .sup-best-cell { color: #047857; }
+#aba-fornecedores .sup-note { margin-top: 10px; font-size: 12px; color: #64748b; }

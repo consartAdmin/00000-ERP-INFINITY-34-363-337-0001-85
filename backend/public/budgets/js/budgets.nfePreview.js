@@ -1030,6 +1030,34 @@ async function issueNfeFromBudget(event) {
 
         if (NFE_AUTHORIZED_STATUSES.has(status)) {
 
+            // Autorizada, mas a gravação em NF-e Emitidas/estoque falhou:
+            // mostra o motivo em vez de redirecionar em silêncio.
+            const reconcile = result?.data?.reconcile;
+
+            if (reconcile && reconcile.ok !== false && notifyReconcileIssues(reconcile)) {
+                if (button) {
+                    button.disabled = true;
+                    button.innerHTML =
+                        '<i>✅</i><span>NF-e autorizada</span>';
+                }
+                return;
+            }
+
+            if (reconcile && reconcile.ok === false) {
+                if (button) {
+                    button.disabled = true;
+                    button.innerHTML =
+                        '<i>✅</i><span>NF-e autorizada</span>';
+                }
+
+                toast.error(
+                    'NF-e autorizada, mas não sincronizada',
+                    `${reconcile.message || reconcile.error || 'Falha ao gravar em NF-e Emitidas.'} (${reconcile.error || ''})`
+                );
+
+                return;
+            }
+
             if (button) {
                 button.disabled = true;
 
@@ -1132,6 +1160,28 @@ async function issueNfeFromBudget(event) {
     }
 }
 
+/** Avisa falhas de estoque / contas a receber de uma NF-e autorizada. */
+function notifyReconcileIssues(data) {
+    const issues = [];
+
+    if (data?.stock_sync?.ok === false) {
+        issues.push(`Estoque: ${data.stock_sync.message || data.stock_sync.error}`);
+    }
+
+    const boleto = data?.boleto_sync;
+
+    if (boleto?.ok === false) {
+        issues.push(`Contas a receber/Asaas: ${boleto.error || boleto.message || 'falha'}`);
+    } else if (Array.isArray(boleto?.failed) && boleto.failed.length) {
+        issues.push(`Contas a receber/Asaas: ${boleto.failed.map((f) => f?.error || f?.message || JSON.stringify(f)).join('; ')}`);
+    }
+
+    if (!issues.length) return false;
+
+    toast.error('NF-e autorizada com pendências', issues.join(' | '));
+    return true;
+}
+
 function wait(milliseconds) {
     return new Promise((resolve) => {
         window.setTimeout(resolve, milliseconds);
@@ -1230,12 +1280,25 @@ async function refreshIssueButtonState(budgetId) {
     try {
         const data = await fetchBudgetNfeStatus(budgetId);
         configureIssueButton(data.status);
+        notifyReconcileIssues(data);
         return data;
     } catch (error) {
         console.debug(
             '[BUDGET NFE][STATUS][INITIAL]',
             error?.message || String(error)
         );
+
+        // NF-e autorizada que não conseguiu sincronizar (NF-e Emitidas/estoque)
+        if (
+            Number(error?.httpStatus) !== 404 &&
+            error?.code &&
+            !['BUDGET_NFE_NOT_FOUND', 'NFE_PROVIDER_STATUS_FAILED'].includes(String(error.code))
+        ) {
+            toast.error(
+                'Sincronização da NF-e',
+                `${error.message} (${error.code})`
+            );
+        }
 
         const noAttempt =
             Number(error?.httpStatus) === 404 &&

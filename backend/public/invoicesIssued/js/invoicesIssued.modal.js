@@ -163,6 +163,18 @@ CONSART ERP
   `.trim();
 }
 
+// Token do usuário logado: o backend usa a conta padrão dele (E-mails por Usuário)
+function authHeader() {
+    const stores = [localStorage, sessionStorage];
+    for (const store of stores) {
+        for (const key of ['auth_token', 'token']) {
+            const value = String(store.getItem(key) || '').replace(/^Bearer\s+/i, '').trim();
+            if (value) return { Authorization: `Bearer ${value}` };
+        }
+    }
+    return {};
+}
+
 function getApiErrorMessage(response, data) {
     const messages = [];
 
@@ -173,6 +185,11 @@ function getApiErrorMessage(response, data) {
         null;
 
     if (rootMessage) messages.push(safe(rootMessage));
+
+    // Motivo técnico (ex.: SMTP recusou login) vem em details
+    if (data?.details && typeof data.details === 'string' && safe(data.details) !== safe(rootMessage)) {
+        messages.push(safe(data.details));
+    }
 
     if (Array.isArray(data?.boletoErrors)) {
         for (const item of data.boletoErrors) {
@@ -366,10 +383,10 @@ export async function sendInvoiceEmail() {
                 headers: {
                     Accept: 'application/json',
                     'Content-Type': 'application/json',
+                    ...authHeader(),
                 },
                 cache: 'no-store',
                 body: JSON.stringify({
-                    account_id: 1,
                     to,
                     subject,
                     message,

@@ -13,7 +13,7 @@
 // ║ ✅ Atualiza resumo inline + resumo do modal                          ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
-import { $, state } from './budgets.core.js';
+import { $, state, budgetSettings } from './budgets.core.js';
 import { authHeaders, fetchSafe, handleAuthFail, toast } from './budgets.infra.js';
 import {
     findBankAccount,
@@ -325,18 +325,26 @@ export async function applyDefaultPixCashPaymentForNewBudget() {
         loadActiveBankAccounts().catch(() => [])
     ]);
 
-    const pix = findDefaultPixMethod();
+    /*
+     * Forma de pagamento padrão dos Parâmetros globais do orçamento
+     * (com a conta bancária padrão). Sem configuração: PIX à vista.
+     */
+    const configuredMethod = findMethodById(budgetSettings.default_payment_method_id);
+    const method = configuredMethod || findDefaultPixMethod();
+    const account = configuredMethod
+        ? findBankAccount(budgetSettings.default_bank_account_id)
+        : null;
     const totalOrcamento = getExpectedBudgetTotal();
 
-    if (pix) {
+    if (method) {
         state.editing.payments = [
             createEmptyPaymentLine({
-                payment_method_id: pix.id,
-                payment_method_name: pix.name,
-                payment_method_type: pix.type,
-                bank_account_id: null,
-                collection_provider: 'NO_INTEGRATION',
-                boleto_mode: 'NONE',
+                payment_method_id: method.id,
+                payment_method_name: method.name,
+                payment_method_type: method.type,
+                bank_account_id: account?.id ?? null,
+                collection_provider: account?.integration_provider || 'NO_INTEGRATION',
+                boleto_mode: account?.boleto_mode || 'NONE',
                 amount: totalOrcamento,
                 notes: ''
             })

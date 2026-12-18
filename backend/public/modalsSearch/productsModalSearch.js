@@ -55,6 +55,8 @@ export function openProductsModalSearch({
 
   // se true, completa Estoque/Unidade/Preço mesmo que /api/products/search não traga
   autoHydrate = true,
+  // texto já digitado na tela de origem: preenche a busca e pesquisa ao abrir
+  initialQuery = '',
 } = {}) {
   apiBase = (apiBase || '').replace(/\/$/, '');
 
@@ -1917,5 +1919,12 @@ export function openProductsModalSearch({
   document.addEventListener('keydown', navKeyHandler, true);
 
   // foco inicial
-  setTimeout(() => q.focus(), 0);
+  setTimeout(() => {
+    q.focus();
+    const initial = String(initialQuery || '').trim();
+    if (initial) {
+      q.value = initial;
+      buscar();
+    }
+  }, 0);
 }

@@ -1006,6 +1006,9 @@ export function collectPayload() {
       it.refFab ??
       '',
 
+    customer_order_number: it.customer_order_number ?? '',
+    customer_order_item: it.customer_order_item ?? '',
+
     description: it.description,
     unit: it.unit,
     unit_factor: Number(it.unit_factor || 1) || 1,
@@ -1039,6 +1042,7 @@ export function collectPayload() {
     status: $('#status')?.value || 'ABERTO',
     operation_type_id: Number($('#budgetOperationTypeId')?.value) || null,
     notes: $('#obs')?.value || '',
+    customer_order_number: ($('#customerOrderNumber')?.value || '').trim(),
     freight_value: Number($('#frete')?.value || 0),
 
     global_discount_type: globalDiscountType,
@@ -1144,6 +1148,26 @@ export async function openPdf(id) {
     fallbackName: (budgetId) => `${budgetId}.pdf`,
     errorTitle: 'Erro ao gerar PDF',
     errorText: (budgetId) => `Não foi possível gerar o PDF do orçamento #${budgetId}.`,
+  });
+}
+
+// Ticket da Venda Direta (bobina 80 mm ou A4, conforme Parâmetros)
+export async function openDirectSaleTicket(id) {
+  return downloadBudgetPdf(id, {
+    url: ROUTES.directSaleTicket,
+    fallbackName: (budgetId) => `venda-direta-VD-${budgetId}-ticket.pdf`,
+    errorTitle: 'Erro ao gerar o ticket',
+    errorText: (budgetId) => `Não foi possível gerar o ticket da Venda Direta VD-${budgetId}.`,
+  });
+}
+
+// Prévia do ticket antes de finalizar a Venda Direta (orçamento salvo, marcado PRÉVIA)
+export async function openDirectSaleTicketPreview(id) {
+  return downloadBudgetPdf(id, {
+    url: (budgetId) => `${ROUTES.directSaleTicket(budgetId)}?preview=1`,
+    fallbackName: (budgetId) => `previa-venda-direta-VD-${budgetId}-ticket.pdf`,
+    errorTitle: 'Erro ao gerar a prévia do ticket',
+    errorText: (budgetId) => `Não foi possível gerar a prévia do ticket do orçamento #${budgetId}.`,
   });
 }
 
@@ -1348,6 +1372,7 @@ export async function reloadBudgetByIdIntoEditor(id) {
     $('#budgetOperationTypeId').value = String(b.operation_type_id || '');
   }
   $('#obs') && ($('#obs').value = b.notes || '');
+  $('#customerOrderNumber') && ($('#customerOrderNumber').value = b.customer_order_number || '');
 
   $('#numero') && ($('#numero').value = String(b.budget_id || b.id || ''));
 

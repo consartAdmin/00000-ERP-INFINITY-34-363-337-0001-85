@@ -212,20 +212,6 @@ export async function reconcileBudgetNfe(budgetId) {
   if (status === 'AUTORIZADA') {
     const budget = await getBudgetIssuedData(reference.budget_id);
 
-    // ========================================================================
-    // ORÇAMENTO → NF-e AUTORIZADA → ESTOQUE
-    // ========================================================================
-    stockSync = isTestInvoice
-      ? { ok: true, skipped: true, reason: 'NF-e de homologação (NF-e API)' }
-      : await stockFromBudgetsService
-        .applyStockFromBudget(
-          budget,
-          {
-            attemptId:
-              reference.attempt_id,
-          },
-        );
-
     const authorizationDate = String(
       document?.dataAutorizacao || document?.emissao || '',
     ).trim();
@@ -320,10 +306,42 @@ export async function reconcileBudgetNfe(budgetId) {
       );
     }
 
+    // ========================================================================
+    // ORÇAMENTO → NF-e AUTORIZADA → ESTOQUE
+    // (depois de gravar invoicesIssued: a nota autorizada sempre aparece em
+    // Notas Fiscais Emitidas, mesmo se a baixa de estoque falhar)
+    // ========================================================================
+    // Falha na baixa de estoque não pode impedir contas a receber/boletos de
+    // uma NF-e já autorizada: registra o erro e segue (orçamento não vira FATURADO).
+    try {
+      stockSync = isTestInvoice
+        ? { ok: true, skipped: true, reason: 'NF-e de homologação (NF-e API)' }
+        : await stockFromBudgetsService
+          .applyStockFromBudget(
+            budget,
+            {
+              attemptId:
+                reference.attempt_id,
+            },
+          );
+    } catch (error) {
+      console.error('[BUDGET NFE][ESTOQUE][ERRO]', {
+        budget_id: reference.budget_id,
+        code: error?.code,
+        message: error?.message,
+        details: error?.details,
+      });
+      stockSync = {
+        ok: false,
+        error: error?.code || 'BUDGET_STOCK_SYNC_FAILED',
+        message: error?.message || 'Falha na baixa de estoque.',
+      };
+    }
+
     // O orçamento só se torna FATURADO depois que estoque e invoicesIssued
     // terminam com sucesso. Operações com moves_stock=false são marcadas pelo
     // serviço de estoque como ignoradas, sem gerar baixa.
-    if (!isTestInvoice) {
+    if (!isTestInvoice && stockSync?.ok !== false) {
       await pool.query(
         `
           UPDATE public.budgets

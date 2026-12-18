@@ -1,155 +1,233 @@
+<!-- ╔════════════════════════════════════════════════════════════════════════════╗
+     ║ nfeOperationTypes.html — Operações Fiscais da NF-e | CONSART ERP           ║
+     ║ Path: backend/public/nfeOperationTypes/nfeOperationTypes.html              ║
+     ║                                                                            ║
+     ║ Padrão CONSART (mesmo da Classificação Fiscal):                            ║
+     ║  - Lista: table-layout-integrated + sortableTable + table-footer           ║
+     ║  - Ações: actionIcons.js · Avisos/confirmações: centerAlertModal.js        ║
+     ║  - Cadastro/edição: modals.css + modal.js                                  ║
+     ║ API: /api/nfe-operation-types                                              ║
+     ╚════════════════════════════════════════════════════════════════════════════╝ -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OPERAÇÕES FISCAIS | CONSART ERP</title>
 
+  <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
 
-    <!-- 🟦 Favicons CONSART -->
-    <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/public/imagens/brasaoConsartInfinity.png">
-    <link rel="icon" type="image/png" sizes="64x64" href="/public/imagens/brasaoConsartInfinity.png">
-    <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
-
-    <title>OPERAÇÕES FISCAIS | CONSART ERP</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-
-    <!-- 🎨 Design System CONSART -->
-    <link rel="stylesheet" href="/public/includes/css/style.css">
-
-    <link rel="stylesheet" href="./css/nfeOperationTypes.css">
+  <!-- Design system CONSART (importa modals, fields, summary, sortableTable, actionIcons...) -->
+  <link rel="stylesheet" href="/public/includes/css/style.css">
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr">
-    <main class="consart-container consart-container--full consart-container--ultraslim">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
 
-        <div class="header">
-            <div>
-                <h1>Operações fiscais da NF-e</h1>
-                <p>Configura natureza, CFOP e comportamento financeiro/estoque.</p>
-            </div>
-            <button id="opNew" class="btn btn-new btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova operação</span></button>
+    <section class="table-layout-integrated table-max-height-700">
+
+      <!-- FILTROS + AÇÕES (div, não <header>: topGradientBar injeta o título) -->
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+
+          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+            <label for="opSearch">Buscar</label>
+            <input id="opSearch" type="search" placeholder="Código, nome, natureza ou CFOP..." autocomplete="off">
+          </div>
+
+          <div class="fields fields-h-6 fields-w-8 fields-font-3">
+            <label for="opFilterReceivable">Receber</label>
+            <select id="opFilterReceivable">
+              <option value="all" selected>Todos</option>
+              <option value="true">Sim</option>
+              <option value="false">Não</option>
+            </select>
+          </div>
+
+          <div class="fields fields-h-6 fields-w-8 fields-font-3">
+            <label for="opFilterStock">Estoque</label>
+            <select id="opFilterStock">
+              <option value="all" selected>Todos</option>
+              <option value="true">Sim</option>
+              <option value="false">Não</option>
+            </select>
+          </div>
+
+          <div class="fields fields-h-6 fields-w-8 fields-font-3">
+            <label for="opFilterActive">Status</label>
+            <select id="opFilterActive">
+              <option value="true" selected>Ativas</option>
+              <option value="false">Inativas</option>
+              <option value="all">Todas</option>
+            </select>
+          </div>
+
+          <button id="btnBuscar" type="button" class="btn btn-filter btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar Filtros</span></button>
+          <button id="btnLimparFiltros" type="button" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
+
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnExportPdf" type="button" class="btn btn-toolbar btn-tool-icon" title="Exportar PDF (segue os filtros)" aria-label="Exportar PDF (segue os filtros)"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
+            <button id="btnExportExcel" type="button" class="btn btn-toolbar btn-tool-icon" title="Exportar Excel (segue os filtros)" aria-label="Exportar Excel (segue os filtros)"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
+            <button id="btnNovo" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova operação</span></button>
+            <button id="btnRecarregar" type="button" class="btn btn-load btn-sm" title="Recarregar" aria-label="Recarregar" style="width:var(--btn-sm-height);min-width:var(--btn-sm-height);padding:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- LISTA -->
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="nfeoperationtypes.opbody">
+        <table id="opTable" class="table table-zebra table-zebra-hover table-sticky-head">
+          <thead>
+            <tr>
+              <th class="table-col-w-2 table-sortable" data-sort-column="operation_type_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="code" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Código <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-left" data-sort-column="name" aria-sort="ascending"><button type="button" class="table-sort-button is-sorted" data-sort-button data-sort-direction="asc">Operação <span data-sort-icon aria-hidden="true">↑</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="cfop_internal" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>CFOP interno <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="cfop_interstate" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>CFOP interestadual <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-3 table-sortable" data-sort-column="generates_receivable" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Gera receber <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-3 table-sortable" data-sort-column="moves_stock" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Mov. estoque <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-3 table-sortable" data-sort-column="active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="opBody"></tbody>
+        </table>
+      </div>
+
+      <!-- RODAPÉ PADRÃO -->
+      <footer class="table-footer">
+        <div class="table-footer__info">
+          <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
+            <span id="apTableInfo">0 registros encontrados</span>
+          </div>
+
+          <div class="summary summary--center summary-gap-8">
+            <div class="summary-pill summary-pill--primary" id="sumActive">0 ativas</div>
+            <div class="summary-pill summary-pill--danger" id="sumInactive">0 inativas</div>
+            <div class="summary-pill summary-pill--warning" id="sumMissingCfop" style="display:none">0 sem CFOP</div>
+          </div>
         </div>
 
-        <section class="table-layout-integrated table-max-height-600">
-            <!-- Container for all vertical lines -->
-            <div class="table-layout-integrated__filter">
+        <div class="table-footer__pagination">
+          <button type="button" id="btnPrev" class="btn btn-clean btn-sm">Anterior</button>
+          <span id="paginacaoInfo">Página 1 de 1</span>
+          <button type="button" id="btnNext" class="btn btn-new btn-sm">Próxima</button>
+        </div>
 
-                <div class="fields-inline fields-gap-3">
-                    <div class="fields fields-h-6 fields-w-20 fields-font-3">
-                        <form id="opFilter">
+        <div class="table-footer__page-size">
+          <label for="pageSize">Mostrar</label>
+          <select id="pageSize" class="table-footer__page-size-select" name="pageSize">
+            <option value="10">10 linhas</option>
+            <option value="20">20 linhas</option>
+            <option value="50" selected>50 linhas</option>
+            <option value="100">100 linhas</option>
+          </select>
+        </div>
+      </footer>
+    </section>
+  </main>
 
-                            Buscar<input id="opSearch" type="search">
-                    </div>
+  <!-- ╭──────────────────────────────────────────────╮
+       │ MODAL — NOVA / EDITAR OPERAÇÃO                │
+       ╰──────────────────────────────────────────────╯ -->
+  <div class="modal modal-width-8 modal-header-color-3 modal-footer-color-3" id="opModal" role="dialog"
+    aria-modal="true" aria-labelledby="opTitle" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="opTitle">Nova operação</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
 
-                    <div class="fields fields-h-6 fields-w-10 fields-font-3">
-                        Status<select id="opActive">
-                            <option value="">Todas</option>
-                            <option value="true">Ativas</option>
-                            <option value="false">Inativas</option>
-                        </select>
-                    </div>
+        <form id="opForm" class="modal__body modal-section" autocomplete="off" novalidate>
+          <input type="hidden" id="opId">
 
-                    <div class="btn-inline btn-gap-3">
-                        <button class="btn btn-search btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar</span></button>
-                    </div>
-                    </form>
-                </div>
+          <div class="modal-form-grid modal-form-grid--6 fields-value-bold">
+
+            <!-- IDENTIFICAÇÃO -->
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>Identificação</h4>
             </div>
 
-            <!-- 📄 Tabela -->
-            <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="nfeoperationtypes.opbody">
-                <table class="table table-zebra table-zebra-hover table-sticky-head">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Código</th>
-                            <th>Nome</th>
-                            <th>Natureza</th>
-                            <th>CFOP interno</th>
-                            <th>CFOP interestadual</th>
-                            <th>Receber</th>
-                            <th>Estoque</th>
-                            <th>Status</th>
-                            <th>Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody id="opBody"></tbody>
-                </table>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="opCode">Código *</label>
+              <input id="opCode" type="text" maxlength="30" required placeholder="Ex.: REVENDA">
             </div>
 
-            <footer class="table-footer">
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="opName">Nome *</label>
+              <input id="opName" type="text" maxlength="100" required placeholder="Ex.: Revenda de mercadoria">
+            </div>
 
-                <div class="table-footer__info">
-                    <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
-                        <span id="apTableInfo">0 registros encontrados</span>
-                    </div>
-                </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="opEnabled">Status</label>
+              <select id="opEnabled">
+                <option value="true" selected>Ativa</option>
+                <option value="false">Inativa</option>
+              </select>
+            </div>
 
-                <div class="table-footer__pagination">
+            <div class="modal-divider modal-divider--soft modal-field--span-full"></div>
 
-                    <button type="button" id="pagAnterior" class="btn btn-clean btn-sm">
-                        Anterior
-                    </button>
+            <!-- NF-E -->
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>NF-e</h4>
+              <small>CFOP com 4 dígitos</small>
+            </div>
 
-                    <span id="infoPagina">Página 1 de 1</span>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-full">
+              <label for="opNature">Natureza da operação *</label>
+              <input id="opNature" type="text" maxlength="120" required placeholder="Texto que sai na NF-e (natOp)">
+            </div>
 
-                    <button type="button" id="pagProxima" class="btn btn-new btn-sm">
-                        Próxima
-                    </button>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="opCfopInternal">CFOP interno (mesmo estado)</label>
+              <input id="opCfopInternal" type="text" inputmode="numeric" maxlength="4" placeholder="Ex.: 5102">
+            </div>
 
-                </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="opCfopInterstate">CFOP interestadual</label>
+              <input id="opCfopInterstate" type="text" inputmode="numeric" maxlength="4" placeholder="Ex.: 6102">
+            </div>
 
-                <div class="table-footer__page-size">
-                    <label for="apRowsPerPage">Mostrar</label>
+            <div class="modal-divider modal-divider--soft modal-field--span-full"></div>
 
-                    <select id="apRowsPerPage" class="table-footer__page-size-select" name="rowsPerPage">
-                        <option value="10">10 linhas</option>
-                        <option value="20">20 linhas</option>
-                        <option value="30">30 linhas</option>
-                        <option value="50" selected>50 linhas</option>
-                        <option value="100">100 linhas</option>
-                    </select>
-                </div>
+            <!-- COMPORTAMENTO -->
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>Comportamento</h4>
+            </div>
 
-            </footer>
-        </section>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="opReceivable">Gera contas a receber</label>
+              <select id="opReceivable">
+                <option value="true">Sim</option>
+                <option value="false" selected>Não</option>
+              </select>
+            </div>
 
-        </div>
-    </main>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="opStock">Movimenta estoque</label>
+              <select id="opStock">
+                <option value="true" selected>Sim</option>
+                <option value="false">Não</option>
+              </select>
+            </div>
+          </div>
+        </form>
 
-    <div id="opModal" class="modal" hidden>
-        <div class="modal__backdrop" data-op-close></div>
-        <div class="modal__dialog modal-width-7 modal-height-7">
-            <section class="modal__panel">
-                <header class="modal__header modal-header-color-3">
-                    <h2 id="opTitle">Nova operação</h2><button type="button" class="modal__close"
-                        data-op-close>×</button>
-                </header>
-                <div class="modal__body">
-                    <form id="opForm" class="op-form"><input id="opId" type="hidden"><label>Código<input id="opCode"
-                                maxlength="30" required></label><label>Nome<input id="opName" maxlength="100"
-                                required></label><label class="op-span">Natureza da operação<input id="opNature"
-                                maxlength="120" required></label><label>CFOP interno<input id="opCfopInternal"
-                                inputmode="numeric" maxlength="4" pattern="[0-9]{4}"></label><label>CFOP
-                            interestadual<input id="opCfopInterstate" inputmode="numeric" maxlength="4"
-                                pattern="[0-9]{4}"></label><label class="op-check"><input id="opReceivable"
-                                type="checkbox"> Gera contas a receber</label><label class="op-check"><input
-                                id="opStock" type="checkbox" checked> Movimenta estoque</label><label
-                            class="op-check"><input id="opEnabled" type="checkbox" checked> Operação ativa</label>
-                    </form>
-                </div>
-                <footer class="modal__footer"><button type="button" class="btn btn-secondary"
-                        data-op-close>Fechar</button><button class="btn btn-primary" type="submit"
-                        form="opForm">Salvar</button></footer>
-            </section>
-        </div>
+        <footer class="modal__footer">
+          <button id="btnToggleActive" type="button" class="btn btn-danger btn-sm btn-position-left" style="display:none">⏸ Desativar</button>
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
+          <button id="btnSalvar" type="submit" form="opForm" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span></button>
+        </footer>
+      </section>
     </div>
+  </div>
 
-    <script type="module" src="/public/includes/js/core.js"></script>
-
-    <script type="module" src="./js/nfeOperationTypes.init.js"></script>
+  <script type="module" src="/public/includes/js/core.js"></script>
+  <script type="module" src="/public/nfeOperationTypes/js/nfeOperationTypes.init.js?v=2"></script>
 </body>
 
 </html>

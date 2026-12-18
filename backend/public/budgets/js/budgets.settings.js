@@ -11,6 +11,15 @@ import {
   toast,
 } from './budgets.infra.js';
 
+import {
+  loadActiveBankAccounts,
+  getBankAccountLabel,
+} from './budgets.bankAccounts.js';
+
+import {
+  loadPaymentMethods,
+} from './budgets.payments.js';
+
 const OUT_OF_STOCK_MODES = Object.freeze({
   BLOCK: 'BLOCK',
   PASSWORD: 'PASSWORD',
@@ -32,6 +41,91 @@ function normalizeOutOfStockMode(value, legacyAllow = null) {
   if (legacyAllow === false) return OUT_OF_STOCK_MODES.BLOCK;
 
   return OUT_OF_STOCK_MODES.BLOCK;
+}
+
+const SEPARATION_PDF_FORMATS = new Set(['A4', 'BOBINA_80']);
+
+function normalizeSeparationPdfFormat(value) {
+  const format = String(value || '').trim().toUpperCase();
+  return SEPARATION_PDF_FORMATS.has(format) ? format : 'A4';
+}
+
+function normalizeOptionalId(value) {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function fillSelect(select, emptyLabel, rows, selectedId) {
+  if (!select) return;
+
+  const selected = selectedId == null ? '' : String(selectedId);
+  const options = [`<option value="">${escapeHtml(emptyLabel)}</option>`];
+  let found = selected === '';
+
+  for (const row of rows) {
+    const value = String(row.value);
+    if (value === selected) found = true;
+    options.push(`<option value="${escapeHtml(value)}">${escapeHtml(row.label)}</option>`);
+  }
+
+  // Mantém o valor salvo visível mesmo se o cadastro foi inativado.
+  if (!found) {
+    options.push(`<option value="${escapeHtml(selected)}">#${escapeHtml(selected)} (inativo)</option>`);
+  }
+
+  select.innerHTML = options.join('');
+  select.value = selected;
+}
+
+async function loadOperationTypesForSettings() {
+  const out = await fetchSafe(
+    '/api/nfe-operation-types?active=true&limit=500&offset=0',
+    { method: 'GET', headers: authHeaders() },
+  );
+  if (!out.ok) return [];
+  const rows = Array.isArray(out.json?.rows) ? out.json.rows : [];
+  return rows.map((row) => ({
+    value: row.operation_type_id,
+    label: `${row.code} — ${row.name}`,
+  }));
+}
+
+async function fillDefaultSelects() {
+  const [operations, methods, accounts] = await Promise.all([
+    loadOperationTypesForSettings().catch(() => []),
+    Promise.resolve(loadPaymentMethods()).catch(() => []),
+    loadActiveBankAccounts().catch(() => []),
+  ]);
+
+  fillSelect(
+    $('#settingDefaultOperationTypeId'),
+    'Automático (REVENDA)',
+    operations,
+    budgetSettings.default_operation_type_id,
+  );
+
+  fillSelect(
+    $('#settingDefaultPaymentMethodId'),
+    'Automático (PIX à vista)',
+    (methods || []).map((m) => ({ value: m.id, label: m.name })),
+    budgetSettings.default_payment_method_id,
+  );
+
+  fillSelect(
+    $('#settingDefaultBankAccountId'),
+    'Sem conta bancária',
+    (accounts || []).map((a) => ({ value: a.id, label: getBankAccountLabel(a) })),
+    budgetSettings.default_bank_account_id,
+  );
 }
 
 function applySettingsToEditor() {
@@ -85,6 +179,10 @@ function applySettingsToEditor() {
     'hidden',
     !budgetSettings.can_manage
   );
+  // Engrenagem na barra de filtros da lista (ao lado do Buscar)
+  document.querySelectorAll('.js-budget-settings-list').forEach((el) => {
+    el.classList.toggle('hidden', !budgetSettings.can_manage);
+  });
 }
 
 function fillModal() {
@@ -131,9 +229,31 @@ function fillModal() {
       budgetSettings.max_discount_percent ?? 0
     );
   }
+
+  const separationPdfFormat =
+    $('#settingSeparationPdfFormat');
+
+  if (separationPdfFormat) {
+    separationPdfFormat.value =
+      normalizeSeparationPdfFormat(
+        budgetSettings.separation_pdf_format
+      );
+  }
+
+  const budgetPdfOrientation = $('#settingBudgetPdfOrientation');
+  if (budgetPdfOrientation) {
+    budgetPdfOrientation.value =
+      budgetSettings.budget_pdf_orientation === 'landscape' ? 'landscape' : 'portrait';
+  }
+
+  const directSaleTicketFormat = $('#settingDirectSaleTicketFormat');
+  if (directSaleTicketFormat) {
+    directSaleTicketFormat.value =
+      budgetSettings.direct_sale_ticket_format === 'A4' ? 'A4' : 'BOBINA_80';
+  }
 }
 
-function openModal() {
+async function openModal() {
   if (!budgetSettings.can_manage) {
     toast.warn(
       'Acesso restrito',
@@ -144,6 +264,14 @@ function openModal() {
   }
 
   fillModal();
+  sepDraft = null;
+  vdDraft = null;
+
+  try {
+    await fillDefaultSelects();
+  } catch (error) {
+    console.warn('[budgets][settings] padrões:', error?.message || error);
+  }
 
   $('#budgetSettingsBackdrop')
     ?.classList.remove('hidden');
@@ -216,6 +344,38 @@ export async function loadBudgetSettings() {
         )
       ),
 
+    separation_pdf_format:
+      normalizeSeparationPdfFormat(
+        data.separation_pdf_format
+      ),
+
+    default_operation_type_id:
+      normalizeOptionalId(data.default_operation_type_id),
+
+    default_payment_method_id:
+      normalizeOptionalId(data.default_payment_method_id),
+
+    default_bank_account_id:
+      normalizeOptionalId(data.default_bank_account_id),
+
+    separation_print_settings:
+      clone(data.separation_print_settings),
+
+    separation_print_defaults:
+      clone(data.separation_print_defaults),
+
+    direct_sale_ticket_format:
+      data.direct_sale_ticket_format === 'A4' ? 'A4' : 'BOBINA_80',
+
+    direct_sale_print_settings:
+      clone(data.direct_sale_print_settings),
+
+    direct_sale_print_defaults:
+      clone(data.direct_sale_print_defaults),
+
+    budget_pdf_orientation:
+      data.budget_pdf_orientation === 'landscape' ? 'landscape' : 'portrait',
+
     can_manage:
       !!data.can_manage,
   });
@@ -271,6 +431,32 @@ async function saveSettings() {
 
     max_discount_percent:
       maxDiscount,
+
+    separation_pdf_format:
+      normalizeSeparationPdfFormat(
+        $('#settingSeparationPdfFormat')?.value
+      ),
+
+    default_operation_type_id:
+      normalizeOptionalId($('#settingDefaultOperationTypeId')?.value),
+
+    default_payment_method_id:
+      normalizeOptionalId($('#settingDefaultPaymentMethodId')?.value),
+
+    default_bank_account_id:
+      normalizeOptionalId($('#settingDefaultBankAccountId')?.value),
+
+    separation_print_settings:
+      clone(sepDraft || budgetSettings.separation_print_settings),
+
+    direct_sale_ticket_format:
+      $('#settingDirectSaleTicketFormat')?.value === 'A4' ? 'A4' : 'BOBINA_80',
+
+    direct_sale_print_settings:
+      clone(vdDraft || budgetSettings.direct_sale_print_settings),
+
+    budget_pdf_orientation:
+      $('#settingBudgetPdfOrientation')?.value === 'landscape' ? 'landscape' : 'portrait',
   };
 
   const out = await fetchSafe(
@@ -322,10 +508,21 @@ async function saveSettings() {
           ? state.stockMode?.requireLot === true
           : !!responseData.require_stock_lot,
 
+      default_operation_type_id:
+        normalizeOptionalId(responseData.default_operation_type_id),
+
+      default_payment_method_id:
+        normalizeOptionalId(responseData.default_payment_method_id),
+
+      default_bank_account_id:
+        normalizeOptionalId(responseData.default_bank_account_id),
+
       can_manage: true,
     }
   );
 
+  sepDraft = null;
+  vdDraft = null;
   applySettingsToEditor();
   closeModal();
 
@@ -335,8 +532,207 @@ async function saveSettings() {
   );
 }
 
+// ── Parâmetros de impressão do PDF de separação (um conjunto por formato) ──
+let sepDraft = null;
+let vdDraft = null;
+
+const clone = (v) => JSON.parse(JSON.stringify(v ?? {}));
+
+function sepFormatSelected() {
+  return $('#settingSeparationPdfFormat')?.value === 'BOBINA_80' ? 'BOBINA_80' : 'A4';
+}
+
+function sepDefaults(fmt) {
+  return clone(budgetSettings.separation_print_defaults?.[fmt] || {});
+}
+
+function fillSeparationPrintForm(cfg) {
+  const modal = $('#separationPrintModal');
+  if (!modal) return;
+  modal.querySelectorAll('tr[data-sep-text]').forEach((tr) => {
+    const t = cfg?.texts?.[tr.dataset.sepText];
+    if (!t) return;
+    tr.querySelector('[data-f="show"]').checked = t.show !== false;
+    tr.querySelector('[data-f="size"]').value = t.size;
+    tr.querySelector('[data-f="bold"]').checked = !!t.bold;
+  });
+  modal.querySelectorAll('[data-sep-col]').forEach((el) => {
+    el.checked = cfg?.columns?.[el.dataset.sepCol] !== false;
+  });
+  const sort = $('#sepPrintSort');
+  if (sort) sort.value = cfg?.sort === 'BUDGET' ? 'BUDGET' : 'LOCATION';
+  const summary = $('#sepPrintSummary');
+  if (summary) summary.checked = cfg?.summary !== false;
+  const orientation = $('#sepPrintOrientation');
+  if (orientation) orientation.value = cfg?.orientation === 'portrait' ? 'portrait' : 'landscape';
+}
+
+function readSeparationPrintForm() {
+  const modal = $('#separationPrintModal');
+  const texts = {};
+  modal.querySelectorAll('tr[data-sep-text]').forEach((tr) => {
+    texts[tr.dataset.sepText] = {
+      show: tr.querySelector('[data-f="show"]').checked,
+      size: Number(tr.querySelector('[data-f="size"]').value) || 8,
+      bold: tr.querySelector('[data-f="bold"]').checked,
+    };
+  });
+  const columns = {};
+  modal.querySelectorAll('[data-sep-col]').forEach((el) => {
+    columns[el.dataset.sepCol] = el.checked;
+  });
+  return {
+    texts,
+    columns,
+    sort: $('#sepPrintSort')?.value === 'BUDGET' ? 'BUDGET' : 'LOCATION',
+    summary: !!$('#sepPrintSummary')?.checked,
+    ...(modal.getAttribute('data-format') === 'A4'
+      ? { orientation: $('#sepPrintOrientation')?.value === 'portrait' ? 'portrait' : 'landscape' }
+      : {}),
+  };
+}
+
+function showSeparationPrint(show) {
+  $('#separationPrintBackdrop')?.classList.toggle('hidden', !show);
+  $('#separationPrintModal')?.classList.toggle('hidden', !show);
+}
+
+function initSeparationPrintModal() {
+  $('#btnSeparationPrintSettings')?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    // Os parâmetros seguem o formato escolhido no select (A4 ou bobina 80 mm)
+    const fmt = sepFormatSelected();
+    if (!sepDraft) sepDraft = clone(budgetSettings.separation_print_settings);
+    const tag = $('#separationPrintFormatTag');
+    if (tag) tag.textContent = fmt === 'BOBINA_80' ? 'Bobina 80 mm' : 'A4';
+    document.querySelectorAll('#separationPrintModal .js-sep-a4-only')
+      .forEach((el) => el.classList.toggle('hidden', fmt !== 'A4'));
+    $('#separationPrintModal')?.setAttribute('data-format', fmt);
+    fillSeparationPrintForm(sepDraft[fmt] || sepDefaults(fmt));
+    showSeparationPrint(true);
+  });
+
+  $('#btnResetSeparationText')?.addEventListener('click', () => {
+    const fmt = $('#separationPrintModal')?.getAttribute('data-format') || 'A4';
+    const current = readSeparationPrintForm();
+    fillSeparationPrintForm({ ...current, texts: sepDefaults(fmt).texts });
+  });
+
+  $('#btnApplySeparationPrint')?.addEventListener('click', () => {
+    const fmt = $('#separationPrintModal')?.getAttribute('data-format') || 'A4';
+    if (!sepDraft) sepDraft = clone(budgetSettings.separation_print_settings);
+    sepDraft[fmt] = readSeparationPrintForm();
+    showSeparationPrint(false);
+  });
+
+  ['#btnCloseSeparationPrint', '#btnCancelSeparationPrint', '#separationPrintBackdrop']
+    .forEach((sel) => $(sel)?.addEventListener('click', () => showSeparationPrint(false)));
+}
+
+// ── Parâmetros de impressão do ticket da Venda Direta ──
+function vdFormatSelected() {
+  return $('#settingDirectSaleTicketFormat')?.value === 'A4' ? 'A4' : 'BOBINA_80';
+}
+
+function vdDefaults() {
+  return clone(budgetSettings.direct_sale_print_defaults || {});
+}
+
+function fillDirectSalePrintForm(cfg) {
+  const modal = $('#directSalePrintModal');
+  if (!modal) return;
+  const bob = cfg?.BOBINA_80 || {};
+  modal.querySelectorAll('tr[data-vd-text]').forEach((tr) => {
+    const t = bob.texts?.[tr.dataset.vdText];
+    if (!t) return;
+    tr.querySelector('[data-f="show"]').checked = t.show !== false;
+    tr.querySelector('[data-f="size"]').value = t.size;
+    tr.querySelector('[data-f="bold"]').checked = !!t.bold;
+  });
+  const sku = $('#vdPrintShowSku');
+  if (sku) sku.checked = bob.show_sku !== false;
+  const sig = $('#vdPrintSignature');
+  if (sig) sig.checked = bob.signature !== false;
+  const orientation = $('#vdPrintOrientation');
+  if (orientation) orientation.value = cfg?.A4?.orientation === 'landscape' ? 'landscape' : 'portrait';
+}
+
+function readDirectSalePrintForm() {
+  const modal = $('#directSalePrintModal');
+  const texts = {};
+  modal.querySelectorAll('tr[data-vd-text]').forEach((tr) => {
+    texts[tr.dataset.vdText] = {
+      show: tr.querySelector('[data-f="show"]').checked,
+      size: Number(tr.querySelector('[data-f="size"]').value) || 8,
+      bold: tr.querySelector('[data-f="bold"]').checked,
+    };
+  });
+  return {
+    A4: { orientation: $('#vdPrintOrientation')?.value === 'landscape' ? 'landscape' : 'portrait' },
+    BOBINA_80: {
+      texts,
+      show_sku: !!$('#vdPrintShowSku')?.checked,
+      signature: !!$('#vdPrintSignature')?.checked,
+    },
+  };
+}
+
+function showDirectSalePrint(show) {
+  $('#directSalePrintBackdrop')?.classList.toggle('hidden', !show);
+  $('#directSalePrintModal')?.classList.toggle('hidden', !show);
+}
+
+function initDirectSalePrintModal() {
+  $('#btnDirectSalePrintSettings')?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const fmt = vdFormatSelected();
+    if (!vdDraft) vdDraft = clone(budgetSettings.direct_sale_print_settings);
+    const tag = $('#directSalePrintFormatTag');
+    if (tag) tag.textContent = fmt === 'BOBINA_80' ? 'Bobina 80 mm' : 'A4';
+    document.querySelectorAll('#directSalePrintModal .js-vd-a4-only')
+      .forEach((el) => el.classList.toggle('hidden', fmt !== 'A4'));
+    document.querySelectorAll('#directSalePrintModal .js-vd-bob-only')
+      .forEach((el) => el.classList.toggle('hidden', fmt !== 'BOBINA_80'));
+    fillDirectSalePrintForm(vdDraft);
+    showDirectSalePrint(true);
+  });
+
+  $('#btnResetDirectSaleText')?.addEventListener('click', () => {
+    const current = readDirectSalePrintForm();
+    current.BOBINA_80.texts = vdDefaults().BOBINA_80?.texts || current.BOBINA_80.texts;
+    fillDirectSalePrintForm(current);
+  });
+
+  $('#btnApplyDirectSalePrint')?.addEventListener('click', () => {
+    vdDraft = readDirectSalePrintForm();
+    showDirectSalePrint(false);
+  });
+
+  ['#btnCloseDirectSalePrint', '#btnCancelDirectSalePrint', '#directSalePrintBackdrop']
+    .forEach((sel) => $(sel)?.addEventListener('click', () => showDirectSalePrint(false)));
+}
+
 export function initBudgetSettings() {
+  // O modal fica dentro do painel do editor no HTML; move para o <body>
+  // para abrir também pela engrenagem da lista (editor oculto).
+  ['#budgetSettingsBackdrop', '#budgetSettingsModal', '#separationPrintBackdrop', '#separationPrintModal',
+    '#directSalePrintBackdrop', '#directSalePrintModal'].forEach((sel) => {
+    const el = $(sel);
+    if (el && el.parentElement !== document.body) document.body.appendChild(el);
+  });
+
   $('#btnBudgetSettings')
+    ?.addEventListener(
+      'click',
+      openModal
+    );
+
+  initSeparationPrintModal();
+  initDirectSalePrintModal();
+
+  $('#btnBudgetSettingsList')
     ?.addEventListener(
       'click',
       openModal

@@ -2,251 +2,266 @@
 // ║ generationSalesReportExcel.js — Exportação Excel                    ║
 // ║ CONSART ERP — Relatório de Vendas (Completo / Produto / Pedido)     ║
 // ║ Usa os mesmos dados dos PDFs (repositories/salesReport).            ║
+// ║ Layout no padrão novo (consartStandardExcel.js): faixa CONSART,     ║
+// ║ KPIs e tabela com linha de TOTAL, uma aba por visão.                ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
-import ExcelJS from 'exceljs';
 import {
   getFullSalesReport,
   getSalesByProduct,
   getSalesOrders,
   getSalesOrderItems,
 } from '../repositories/salesReport/salesReport.index.js';
+import { SALE_KIND_FILTER_LABEL } from '../repositories/salesReport/salesReport.constants.js';
+import {
+  ARGB, FMT, num, excelDate, periodLabel, createWorkbook, addStandardSheet, workbookToBuffer,
+} from './consartStandardExcel.js';
 
-const MONEY_FMT = 'R$ #,##0.00';
-const QTY_FMT = '#,##0.###';
-const DATE_FMT = 'dd/mm/yyyy';
-
-function num(value) {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : 0;
-}
-
-function toDate(value) {
-  if (!value) return null;
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
-  const iso = String(value).slice(0, 10);
-  const d = new Date(`${iso}T12:00:00`);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
+const REPORT_TITLE = 'Relatório de Vendas';
+const MODE_LABEL = { full: 'Completo', products: 'Por produto', orders: 'Por pedido' };
 
 function costModeLabel(costMode) {
-  return costMode === 'saleDay' ? 'Custo do dia da venda' : 'Custo atual';
+  return costMode === 'saleDay' ? 'Dia da venda' : 'Atual';
 }
 
-function brDate(iso) {
-  if (!iso) return '';
-  const [y, m, d] = String(iso).slice(0, 10).split('-');
-  return d && m && y ? `${d}/${m}/${y}` : String(iso);
-}
-
-/**
- * Cria uma aba com cabeçalho no padrão dos outros Excels (azul, congelado, filtro).
- * columns: [{ header, key, width, fmt? }]
- */
-function addSheet(workbook, name, columns, rows) {
-  const sheet = workbook.addWorksheet(name);
-  sheet.columns = columns.map(({ header, key, width }) => ({ header, key, width }));
-  rows.forEach((row) => sheet.addRow(row));
-
-  const head = sheet.getRow(1);
-  head.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-  head.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF174A7E' } };
-  head.alignment = { vertical: 'middle' };
-  sheet.views = [{ state: 'frozen', ySplit: 1 }];
-  if (rows.length) {
-    sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: columns.length } };
-  }
-
-  columns.forEach((col, index) => {
-    if (col.fmt) sheet.getColumn(index + 1).numFmt = col.fmt;
-  });
-  return sheet;
-}
-
-function addSummarySheet(workbook, filters, summary = {}) {
-  const orders = num(summary.orders_count);
-  const total = num(summary.total_amount);
-  const cost = num(summary.total_cost);
-  const profit = summary.gross_profit != null && Number.isFinite(Number(summary.gross_profit))
-    ? num(summary.gross_profit)
-    : total - cost;
-
-  const period = filters.dateStart || filters.dateEnd
-    ? `${brDate(filters.dateStart) || 'início'} a ${brDate(filters.dateEnd) || 'hoje'}`
-    : 'Últimos 30 dias';
-
-  const rows = [
-    { label: 'Período', value: period },
-    { label: 'Modo de custo', value: costModeLabel(filters.costMode) },
-    { label: 'Total vendido', value: total, fmt: MONEY_FMT },
-    { label: 'Pedidos', value: orders },
-    { label: 'Itens vendidos', value: num(summary.total_items), fmt: QTY_FMT },
-    { label: 'Ticket médio', value: orders > 0 ? total / orders : 0, fmt: MONEY_FMT },
-    { label: 'Custo total', value: cost, fmt: MONEY_FMT },
-    { label: 'Lucro bruto', value: profit, fmt: MONEY_FMT },
-    { label: 'Margem bruta (%)', value: total > 0 ? profit / total : 0, fmt: '0.00%' },
+function filterPairs(filters = {}, mode = 'full') {
+  return [
+    ['Período', periodLabel(filters.dateStart, filters.dateEnd, 'Últimos 30 dias')],
+    ['Tipo', MODE_LABEL[mode] || MODE_LABEL.full],
+    ['Custo', costModeLabel(filters.costMode)],
+    ['Vendedor', filters.sellerId || ''],
+    ['Cliente', filters.customerId || ''],
+    ['Produto', filters.productId || ''],
+    ['Tipo de venda', SALE_KIND_FILTER_LABEL[filters.saleKind] || SALE_KIND_FILTER_LABEL.todas],
   ];
+}
 
-  const sheet = addSheet(
-    workbook,
-    'Resumo',
-    [
-      { header: 'Indicador', key: 'label', width: 22 },
-      { header: 'Valor', key: 'value', width: 26 },
-    ],
-    rows.map(({ label, value }) => ({ label, value })),
-  );
-  rows.forEach((row, index) => {
-    if (row.fmt) sheet.getCell(index + 2, 2).numFmt = row.fmt;
-    sheet.getCell(index + 2, 2).alignment = { horizontal: 'left' };
-  });
-  sheet.autoFilter = undefined;
+function profitOf(item) {
+  const total = num(item.total_amount);
+  const cost = num(item.total_cost);
+  return item.gross_profit != null && Number.isFinite(Number(item.gross_profit))
+    ? num(item.gross_profit)
+    : total - cost;
+}
+
+function sheetBase(filters, mode, subtitle) {
+  return { title: REPORT_TITLE, subtitle, filters: filterPairs(filters, mode) };
 }
 
 const PRODUCT_COLUMNS = [
-  { header: 'Código', key: 'sku', width: 16 },
-  { header: 'Descrição', key: 'description', width: 44 },
-  { header: 'U.M.', key: 'unit', width: 9 },
-  { header: 'Qtd.', key: 'qty', width: 11, fmt: QTY_FMT },
-  { header: 'Preço méd. unit.', key: 'avgPrice', width: 16, fmt: MONEY_FMT },
-  { header: 'Custo méd. unit.', key: 'avgCost', width: 16, fmt: MONEY_FMT },
-  { header: 'Total vendido', key: 'total', width: 16, fmt: MONEY_FMT },
-  { header: 'Custo total', key: 'cost', width: 16, fmt: MONEY_FMT },
-  { header: 'Lucro bruto', key: 'profit', width: 16, fmt: MONEY_FMT },
+  { header: 'Código', width: 16, strong: true },
+  { header: 'Descrição', width: 44 },
+  { header: 'U.M.', width: 8, align: 'center' },
+  { header: 'Qtd.', width: 11, align: 'right', fmt: FMT.qty, sum: true },
+  { header: 'Preço méd. unit.', width: 16, align: 'right', fmt: FMT.money },
+  { header: 'Custo méd. unit.', width: 16, align: 'right', fmt: FMT.money },
+  { header: 'Total vendido', width: 16, align: 'right', fmt: FMT.money, sum: true },
+  { header: 'Custo total', width: 16, align: 'right', fmt: FMT.money, sum: true },
+  { header: 'Lucro bruto', width: 16, align: 'right', fmt: FMT.money, sum: true },
 ];
 
 function productRows(byProduct = []) {
-  return byProduct.map((item) => {
-    const total = num(item.total_amount);
-    const cost = num(item.total_cost);
-    const profit = Number.isFinite(Number(item.gross_profit)) ? num(item.gross_profit) : total - cost;
-    return {
-      sku: item.product_sku || item.product_code || item.product_id || '',
-      description: item.product_description || '',
-      unit: item.product_unit || item.unit || '',
-      qty: num(item.total_items),
-      avgPrice: num(item.avg_unit_price),
-      avgCost: num(item.avg_unit_cost ?? item.avg_cost_price),
-      total,
-      cost,
-      profit,
-    };
-  });
+  return byProduct.map((item) => [
+    String(item.product_sku || item.product_code || item.product_id || ''),
+    item.product_description || '',
+    item.product_unit || item.unit || '',
+    num(item.total_items),
+    num(item.avg_unit_price),
+    num(item.avg_unit_cost ?? item.avg_cost_price),
+    num(item.total_amount),
+    num(item.total_cost),
+    profitOf(item),
+  ]);
+}
+
+function productKpis(rows) {
+  const sum = (i) => rows.reduce((acc, r) => acc + num(r[i]), 0);
+  const total = sum(6);
+  const profit = sum(8);
+  return [
+    { label: 'Produtos (filtrados)', value: rows.length, fmt: FMT.int, countOf: 'Código' },
+    { label: 'Quantidade', value: sum(3), fmt: FMT.qty, sumOf: 'Qtd.' },
+    { label: 'Total vendido', value: total, fmt: FMT.money, sumOf: 'Total vendido' },
+    { label: 'Custo total', value: sum(7), fmt: FMT.money, sumOf: 'Custo total' },
+    { label: 'Lucro bruto', value: profit, fmt: FMT.money, sumOf: 'Lucro bruto', color: profit < 0 ? ARGB.red : ARGB.green },
+  ];
+}
+
+function summaryKpis(summary = {}) {
+  const orders = num(summary.orders_count);
+  const total = num(summary.total_amount);
+  const profit = profitOf(summary);
+  return [
+    { label: 'Total vendido', value: total, fmt: FMT.money },
+    { label: 'Pedidos', value: orders, fmt: FMT.int },
+    { label: 'Itens vendidos', value: num(summary.total_items), fmt: FMT.qty },
+    { label: 'Ticket médio', value: orders > 0 ? total / orders : 0, fmt: FMT.money },
+    { label: 'Lucro bruto', value: profit, fmt: FMT.money, color: profit < 0 ? ARGB.red : ARGB.green },
+    { label: 'Margem bruta', value: total > 0 ? profit / total : 0, fmt: FMT.percent },
+  ];
 }
 
 async function buildFull(workbook, filters) {
   const data = await getFullSalesReport(filters);
-  addSummarySheet(workbook, filters, data.summary || {});
+  const kpis = summaryKpis(data.summary || {});
 
-  addSheet(
-    workbook,
-    'Por dia',
-    [
-      { header: 'Data', key: 'day', width: 13, fmt: DATE_FMT },
-      { header: 'Pedidos', key: 'orders', width: 10 },
-      { header: 'Itens', key: 'items', width: 12, fmt: QTY_FMT },
-      { header: 'Total vendido', key: 'total', width: 16, fmt: MONEY_FMT },
+  addStandardSheet(workbook, {
+    ...sheetBase(filters, 'full', 'Vendas por dia'),
+    sheetName: 'Por dia',
+    kpis,
+    columns: [
+      { header: 'Data', width: 14, align: 'center', fmt: FMT.date },
+      { header: 'Pedidos', width: 12, align: 'right', fmt: FMT.int, sum: true },
+      { header: 'Itens', width: 12, align: 'right', fmt: FMT.qty, sum: true },
+      { header: 'Total vendido', width: 18, align: 'right', fmt: FMT.money, sum: true, strong: true },
+      { header: 'Ticket médio', width: 16, align: 'right', fmt: FMT.money },
+      { header: '% do total', width: 12, align: 'right', fmt: FMT.percent },
     ],
-    (data.byDay || []).map((item) => ({
-      day: toDate(item.day),
-      orders: num(item.orders_count),
-      items: num(item.total_items),
-      total: num(item.total_amount),
-    })),
-  );
+    rows: (() => {
+      const days = data.byDay || [];
+      const grand = days.reduce((acc, d) => acc + num(d.total_amount), 0);
+      return days.map((d) => {
+        const orders = num(d.orders_count);
+        const total = num(d.total_amount);
+        return [excelDate(d.day), orders, num(d.total_items), total, orders > 0 ? total / orders : 0, grand > 0 ? total / grand : 0];
+      });
+    })(),
+  });
 
-  addSheet(
-    workbook,
-    'Por cliente',
-    [
-      { header: 'Cliente', key: 'name', width: 44 },
-      { header: 'ID', key: 'id', width: 10 },
-      { header: 'Pedidos', key: 'orders', width: 10 },
-      { header: 'Total vendido', key: 'total', width: 16, fmt: MONEY_FMT },
+  addStandardSheet(workbook, {
+    ...sheetBase(filters, 'full', 'Vendas por cliente'),
+    sheetName: 'Por cliente',
+    kpis,
+    columns: [
+      { header: 'ID', width: 9, align: 'center' },
+      { header: 'Cliente', width: 46, strong: true, count: true },
+      { header: 'Pedidos', width: 12, align: 'right', fmt: FMT.int, sum: true },
+      { header: 'Total vendido', width: 18, align: 'right', fmt: FMT.money, sum: true },
+      { header: 'Ticket médio', width: 16, align: 'right', fmt: FMT.money },
+      { header: '% do total', width: 12, align: 'right', fmt: FMT.percent },
     ],
-    (data.byCustomer || []).map((item) => ({
-      name: item.customer_name || '(Sem nome)',
-      id: item.customer_id ?? '',
-      orders: num(item.orders_count),
-      total: num(item.total_amount),
-    })),
-  );
+    rows: (() => {
+      const list = data.byCustomer || [];
+      const grand = list.reduce((acc, c) => acc + num(c.total_amount), 0);
+      return list.map((c) => {
+        const orders = num(c.orders_count);
+        const total = num(c.total_amount);
+        return [c.customer_id ?? null, c.customer_name || '(Sem nome)', orders, total, orders > 0 ? total / orders : 0, grand > 0 ? total / grand : 0];
+      });
+    })(),
+  });
 
-  addSheet(workbook, 'Por produto', PRODUCT_COLUMNS, productRows(data.byProduct));
+  addStandardSheet(workbook, {
+    ...sheetBase(filters, 'full', 'Vendas por produto'),
+    sheetName: 'Por produto',
+    kpis,
+    columns: PRODUCT_COLUMNS,
+    rows: productRows(data.byProduct),
+  });
 }
 
 async function buildProducts(workbook, filters) {
-  addSheet(workbook, 'Por produto', PRODUCT_COLUMNS, productRows(await getSalesByProduct(filters)));
+  const rows = productRows(await getSalesByProduct(filters));
+  addStandardSheet(workbook, {
+    ...sheetBase(filters, 'products', 'Vendas por produto'),
+    sheetName: 'Por produto',
+    kpis: productKpis(rows),
+    columns: PRODUCT_COLUMNS,
+    rows,
+  });
 }
 
 async function buildOrders(workbook, filters) {
   const orders = await getSalesOrders(filters);
 
-  const orderRows = orders.map((order) => ({
-    number: order.order_number,
-    date: toDate(order.issued_date),
-    customer: order.customer_name || '',
-    nfe: order.nfe_number || '',
-    items: num(order.total_items),
-    total: num(order.total_amount),
-    cost: num(order.total_cost),
-    profit: num(order.gross_profit),
-  }));
+  const orderRows = orders.map((order) => [
+    order.order_number ?? null,
+    order.sale_kind_label || 'NF-e',
+    excelDate(order.issued_date),
+    order.customer_name || '',
+    order.nfe_number || '',
+    num(order.total_items),
+    num(order.total_amount),
+    num(order.total_cost),
+    num(order.gross_profit),
+  ]);
 
-  addSheet(
-    workbook,
-    'Pedidos',
-    [
-      { header: 'Pedido', key: 'number', width: 11 },
-      { header: 'Data', key: 'date', width: 13, fmt: DATE_FMT },
-      { header: 'Cliente', key: 'customer', width: 40 },
-      { header: 'NF-e', key: 'nfe', width: 12 },
-      { header: 'Itens', key: 'items', width: 10, fmt: QTY_FMT },
-      { header: 'Total', key: 'total', width: 16, fmt: MONEY_FMT },
-      { header: 'Custo', key: 'cost', width: 16, fmt: MONEY_FMT },
-      { header: 'Lucro bruto', key: 'profit', width: 16, fmt: MONEY_FMT },
+  const sum = (i) => orderRows.reduce((acc, r) => acc + num(r[i]), 0);
+  const total = sum(6);
+  const profit = sum(8);
+  const kpis = [
+    { label: 'Pedidos (filtrados)', value: orderRows.length, fmt: FMT.int, countOf: 'Cliente' },
+    { label: 'Itens', value: sum(5), fmt: FMT.qty, sumOf: 'Itens' },
+    { label: 'Total vendido', value: total, fmt: FMT.money, sumOf: 'Total' },
+    { label: 'Custo', value: sum(7), fmt: FMT.money, sumOf: 'Custo' },
+    { label: 'Lucro bruto', value: profit, fmt: FMT.money, sumOf: 'Lucro bruto', color: profit < 0 ? ARGB.red : ARGB.green },
+  ];
+
+  addStandardSheet(workbook, {
+    ...sheetBase(filters, 'orders', 'Pedidos do período'),
+    sheetName: 'Pedidos',
+    kpis,
+    columns: [
+      { header: 'Pedido', width: 11, align: 'center', strong: true },
+      { header: 'Tipo', width: 14, align: 'center' },
+      { header: 'Data', width: 13, align: 'center', fmt: FMT.date },
+      { header: 'Cliente', width: 40, count: true },
+      { header: 'NF-e', width: 12, align: 'center' },
+      { header: 'Itens', width: 11, align: 'right', fmt: FMT.qty, sum: true },
+      { header: 'Total', width: 16, align: 'right', fmt: FMT.money, sum: true },
+      { header: 'Custo', width: 16, align: 'right', fmt: FMT.money, sum: true },
+      { header: 'Lucro bruto', width: 16, align: 'right', fmt: FMT.money, sum: true },
     ],
-    orderRows,
-  );
+    rows: orderRows,
+  });
 
   const itemRows = [];
   for (const order of orders) {
-    const items = await getSalesOrderItems(order.order_id, filters);
-    items.forEach((item) => itemRows.push({
-      number: order.order_number,
-      date: toDate(order.issued_date),
-      customer: order.customer_name || '',
-      sku: item.sku || '',
-      description: item.description || '',
-      unit: item.unit || '',
-      qty: num(item.quantity),
-      unitPrice: num(item.unit_price),
-      unitCost: num(item.unit_cost),
-      total: num(item.total_amount),
-      cost: num(item.total_cost),
-      profit: num(item.gross_profit),
-    }));
+    const items = await getSalesOrderItems(order, filters);
+    items.forEach((item) => itemRows.push([
+      order.order_number ?? null,
+      excelDate(order.issued_date),
+      order.customer_name || '',
+      item.sku || '',
+      item.description || '',
+      item.unit || '',
+      num(item.quantity),
+      num(item.unit_price),
+      num(item.unit_cost),
+      num(item.total_amount),
+      num(item.total_cost),
+      num(item.gross_profit),
+    ]));
   }
 
-  addSheet(
-    workbook,
-    'Itens dos pedidos',
-    [
-      { header: 'Pedido', key: 'number', width: 11 },
-      { header: 'Data', key: 'date', width: 13, fmt: DATE_FMT },
-      { header: 'Cliente', key: 'customer', width: 34 },
-      { header: 'Código', key: 'sku', width: 16 },
-      { header: 'Descrição', key: 'description', width: 40 },
-      { header: 'U.M.', key: 'unit', width: 9 },
-      { header: 'Qtd.', key: 'qty', width: 10, fmt: QTY_FMT },
-      { header: 'Preço unit.', key: 'unitPrice', width: 14, fmt: MONEY_FMT },
-      { header: 'Custo unit.', key: 'unitCost', width: 14, fmt: MONEY_FMT },
-      { header: 'Total', key: 'total', width: 15, fmt: MONEY_FMT },
-      { header: 'Custo total', key: 'cost', width: 15, fmt: MONEY_FMT },
-      { header: 'Lucro bruto', key: 'profit', width: 15, fmt: MONEY_FMT },
+  const isum = (i) => itemRows.reduce((acc, r) => acc + num(r[i]), 0);
+  const iprofit = isum(11);
+  addStandardSheet(workbook, {
+    ...sheetBase(filters, 'orders', 'Itens dos pedidos'),
+    sheetName: 'Itens dos pedidos',
+    kpis: [
+      { label: 'Linhas (filtradas)', value: itemRows.length, fmt: FMT.int, countOf: 'Descrição' },
+      { label: 'Quantidade', value: isum(6), fmt: FMT.qty, sumOf: 'Qtd.' },
+      { label: 'Total', value: isum(9), fmt: FMT.money, sumOf: 'Total' },
+      { label: 'Custo total', value: isum(10), fmt: FMT.money, sumOf: 'Custo total' },
+      { label: 'Lucro bruto', value: iprofit, fmt: FMT.money, sumOf: 'Lucro bruto', color: iprofit < 0 ? ARGB.red : ARGB.green },
     ],
-    itemRows,
-  );
+    columns: [
+      { header: 'Pedido', width: 10, align: 'center', strong: true },
+      { header: 'Data', width: 12, align: 'center', fmt: FMT.date },
+      { header: 'Cliente', width: 32 },
+      { header: 'Código', width: 15 },
+      { header: 'Descrição', width: 40, count: true },
+      { header: 'U.M.', width: 8, align: 'center' },
+      { header: 'Qtd.', width: 10, align: 'right', fmt: FMT.qty, sum: true },
+      { header: 'Preço unit.', width: 14, align: 'right', fmt: FMT.money },
+      { header: 'Custo unit.', width: 14, align: 'right', fmt: FMT.money },
+      { header: 'Total', width: 15, align: 'right', fmt: FMT.money, sum: true },
+      { header: 'Custo total', width: 15, align: 'right', fmt: FMT.money, sum: true },
+      { header: 'Lucro bruto', width: 15, align: 'right', fmt: FMT.money, sum: true },
+    ],
+    rows: itemRows,
+  });
 }
 
 /**
@@ -256,15 +271,13 @@ async function buildOrders(workbook, filters) {
  * @returns {Promise<Buffer>}
  */
 export async function generateSalesReportExcel(filters = {}, mode = 'full') {
-  const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'CONSART ERP';
-  workbook.created = new Date();
+  const workbook = createWorkbook(REPORT_TITLE);
 
   if (mode === 'products') await buildProducts(workbook, filters);
   else if (mode === 'orders') await buildOrders(workbook, filters);
   else await buildFull(workbook, filters);
 
-  return Buffer.from(await workbook.xlsx.writeBuffer());
+  return workbookToBuffer(workbook);
 }
 
 export default { generateSalesReportExcel };

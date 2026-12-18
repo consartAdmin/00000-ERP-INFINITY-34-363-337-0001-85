@@ -8,6 +8,10 @@
 import {
   ensureSchema,
   listCatalog,
+  searchCustomers,
+  createSavedReceipt,
+  receiptStatus,
+  upsertSavedSale,
   getOpenSession,
   getLastClosed,
   openSession,
@@ -21,8 +25,12 @@ import {
   emitSaleNfce,
   nfceView,
   getIssuerForReceipt,
+  cancelSale,
+  createReturn,
+  getReturnable,
   PAYMENT_METHODS,
   NFCE_NON_FISCAL,
+  NFCE_CANCEL_MINUTES,
 } from '../repositories/pdvStarter/pdvStarter.index.js';
 import { verifyCredentials } from '../repositories/pdv_logins/pdv_logins.index.js';
 import { signPdvToken } from '../middleware/requirePdvAuth.js';
@@ -42,7 +50,8 @@ function sendError(res, error) {
   return res.status(status).json({
     success: false,
     error: error?.code || 'INTERNAL_ERROR',
-    message: status >= 500 ? 'Erro interno no servidor.' : error.message,
+    // O caixa mostra esta mensagem na tela: no erro interno vai o motivo também, para o suporte saber o que houve
+    message: status >= 500 ? `Erro interno no servidor: ${String(error?.message || 'sem descrição').slice(0, 300)}` : error.message,
     details: error?.details,
   });
 }
@@ -76,7 +85,9 @@ export async function getConfig(req, res) {
       server_time: new Date().toISOString(),
       nfce: { enabled, issuer },
       // O caixa só mostra o botão "Cupom sem valor fiscal" quando o ERP anuncia este recurso
-      features: { non_fiscal: true },
+      // cancel/returns: botões Cancelar e Devolução na tela Vendas do caixa (PDV 1.14.0+)
+      features: { non_fiscal: true, customers: true, cancel: true, returns: true },
+      cancel_minutes: NFCE_CANCEL_MINUTES,
     },
   });
 }
@@ -88,7 +99,7 @@ async function emitWithLimit(sale) {
   if (!isNfceEnabled() || !sale || ['AUTORIZADA', 'CANCELADA', NFCE_NON_FISCAL].includes(sale.nfce_status)) return sale;
   const emission = emitSaleNfce(sale.sale_id).catch((error) => {
     console.error('[pdvStarterController] NFC-e:', error);
-    return sale;
+    return { ...sale, nfce_status: sale.nfce_status || 'PENDENTE', nfce_message: `Erro no ERP ao emitir a NFC-e: ${error?.message || 'sem descrição'}. Tente Retransmitir.` };
   });
   const timeout = new Promise((resolve) => setTimeout(() => resolve(null), NFCE_WAIT_MS));
   return (await Promise.race([emission, timeout])) || { ...sale, nfce_status: 'PROCESSANDO', nfce_message: 'SEFAZ demorando a responder. Consulte a NFC-e em instantes.' };
@@ -99,6 +110,64 @@ export async function getCatalog(req, res) {
   try {
     const data = await listCatalog({ limit: req.query.limit, offset: req.query.offset });
     return res.json({ success: true, ...data });
+  } catch (error) {
+    return sendError(res, error);
+  }
+}
+
+// GET /api/pdv/clientes?q=  — busca de clientes (nome, fantasia, CPF/CNPJ ou código)
+export async function getCustomers(req, res) {
+  try {
+    return res.json({ success: true, data: await searchCustomers({ q: req.query.q, limit: req.query.limit }) });
+  } catch (error) {
+    return sendError(res, error);
+  }
+}
+
+/* Endereço público do ERP para montar o link (X-Forwarded-* + APP_BASE_PATH; PDV_PUBLIC_URL fixa tudo). */
+function publicBase(req) {
+  const fixed = String(process.env.PDV_PUBLIC_URL || '').trim().replace(/\/+$/, '');
+  if (fixed) return fixed;
+  const proto = String(req.get('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
+  const host = String(req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
+  // Atrás do gateway (erp.consart.com.br/<empresa>) o app roda com APP_BASE_PATH=/<empresa>:
+  // sem o prefixo, o link cairia no ERP padrão do gateway (outra empresa).
+  const raw = String(process.env.APP_BASE_PATH || '').trim().replace(/\/+$/, '');
+  const base = raw && !raw.startsWith('/') ? `/${raw}` : raw;
+  return `${proto}://${host}${base}`;
+}
+
+// POST /api/pdv/vendas-salvas/comprovantes  { parked }  — gera o link do comprovante desta versão
+export async function postSavedReceipt(req, res) {
+  try {
+    const parked = req.body?.parked;
+    const data = await createSavedReceipt(parked, {
+      user: req.pdvUser,
+      terminal: parked?.terminal || req.pdvUser?.terminal,
+      storeName: req.body?.store_name || process.env.PDV_COMPANY_NAME || process.env.DB_NAME || '',
+    });
+    return res.status(201).json({ success: true, data: { ...data, url: `${publicBase(req)}/api/pdv/r/${data.token}` } });
+  } catch (error) {
+    return sendError(res, error);
+  }
+}
+
+// GET /api/pdv/vendas-salvas/comprovantes/status?tokens=a,b
+export async function getSavedReceiptStatus(req, res) {
+  try {
+    const tokens = String(req.query.tokens || '').split(',');
+    return res.json({ success: true, data: await receiptStatus(tokens) });
+  } catch (error) {
+    return sendError(res, error);
+  }
+}
+
+// PUT /api/pdv/vendas-salvas/:id  { parked, status: ABERTA|CONCLUIDA|EXCLUIDA, sale_uuid }
+// O caixa envia a versão atual de cada venda salva (tela "Controle do PDV" do ERP)
+export async function putSavedSale(req, res) {
+  try {
+    const data = await upsertSavedSale(req.params.id, req.body ?? {}, req.pdvUser);
+    return res.json({ success: true, data });
   } catch (error) {
     return sendError(res, error);
   }
@@ -213,6 +282,42 @@ export async function postSaleNfce(req, res) {
     if (sale.nfce_status === NFCE_NON_FISCAL) return res.status(409).json({ success: false, message: 'Venda concluída com cupom sem valor fiscal: não emite NFC-e.' });
     const updated = await emitWithLimit(sale);
     return res.json({ success: true, nfce: nfceView(updated) });
+  } catch (error) {
+    return sendError(res, error);
+  }
+}
+
+// POST /api/pdv/vendas/:uuid/cancelar  { reason, restock } — cancela a venda (e a NFC-e na SEFAZ)
+export async function postCancelSale(req, res) {
+  try {
+    const data = await cancelSale(req.params.uuid, req.body ?? {}, req.pdvUser);
+    return res.json({ success: true, data: { ...data, nfce: nfceView(data.sale) } });
+  } catch (error) {
+    return sendError(res, error);
+  }
+}
+
+// GET /api/pdv/vendas/:uuid/devolucoes — itens que ainda podem voltar e devoluções feitas
+export async function getSaleReturns(req, res) {
+  try {
+    return res.json({ success: true, data: await getReturnable(req.params.uuid) });
+  } catch (error) {
+    return sendError(res, error);
+  }
+}
+
+// POST /api/pdv/vendas/:uuid/devolucoes  { return_uuid, items:[{item_number, quantity}], customer_name, customer_doc,
+//   reason, refund_method, restock, session_id, terminal, authorizer:{username,password} }
+export async function postSaleReturn(req, res) {
+  try {
+    const { ret, duplicated, busy } = await createReturn(req.params.uuid, req.body ?? {}, req.pdvUser);
+    const status = ret.status === 'CONCLUIDA' ? (duplicated ? 200 : 201) : ret.status === 'ERRO' ? 422 : 202;
+    return res.status(status).json({
+      success: ret.status === 'CONCLUIDA',
+      busy: Boolean(busy),
+      message: ret.status === 'ERRO' ? ret.message : ret.status === 'CONCLUIDA' ? null : (ret.message || 'SEFAZ processando a nota de devolução. Tente de novo em instantes.'),
+      data: ret,
+    });
   } catch (error) {
     return sendError(res, error);
   }

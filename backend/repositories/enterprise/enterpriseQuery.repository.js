@@ -136,6 +136,7 @@ export async function findForPdf({ enterpriseId = null } = {}) {
       email,
       website,
       logo_url,
+      logo_pdf_size,
       slogan,
       document_notes,
       pdf_footer

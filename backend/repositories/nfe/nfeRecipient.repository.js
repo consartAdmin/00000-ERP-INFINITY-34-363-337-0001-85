@@ -292,6 +292,31 @@ export async function loadBudgetObservation(budgetId) {
   }
 }
 
+/**
+ * Pedido de compra do cliente (xPed) gravado no orçamento.
+ * Coluna criada no boot; se ainda não existir, devolve null sem travar a NF-e.
+ */
+export async function loadBudgetCustomerOrder(budgetId) {
+  if (!budgetId) return null;
+
+  try {
+    const { rows } = await pool.query(
+      `
+      SELECT NULLIF(TRIM(customer_order_number), '') AS customer_order_number
+      FROM public."budgets"
+      WHERE budget_id = $1
+      LIMIT 1
+      `,
+      [budgetId],
+    );
+
+    return rows[0]?.customer_order_number || null;
+  } catch (err) {
+    console.error('[NFE] Erro ao buscar pedido do cliente do orçamento:', err.message || err);
+    return null;
+  }
+}
+
 export async function loadBudgetPaymentDescription(budgetId) {
   if (!budgetId) return null;
 

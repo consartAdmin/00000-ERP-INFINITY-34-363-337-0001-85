@@ -20,8 +20,8 @@
 
   <!-- 🎨 CSS — Design System CONSART -->
   <link rel="stylesheet" href="/public/includes/css/style.css" />
-  <link rel="stylesheet" href="/public/products/css/products.camera.css" />
-  <link rel="stylesheet" href="/public/products/css/products.css?v=10" />
+  <link rel="stylesheet" href="/public/products/css/products.camera.css?v=2" />
+  <link rel="stylesheet" href="/public/products/css/products.css?v=14" />
 </head>
 
 <body class="page consart-theme p-page pw-page--full ph-page--xr">
@@ -35,7 +35,7 @@
         <!-- Line 1: fields side by side -->
         <div class="fields-inline fields-gap-3">
 
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+          <div class="fields fields-h-6 fields-w-16 fields-font-3">
             <label for="txtBusca"><b>Buscar</b></label>
             <input type="text" id="txtBusca" placeholder="Código, descrição, ref. fabricante, cód. barras…" />
           </div>
@@ -84,40 +84,37 @@
             </select>
           </div>
 
-          <button type="button" id="btnBuscar" class="btn btn-search btn-h-5 btn-w-2" title="Buscar">
+          <button type="button" id="btnBuscar" class="btn btn-search btn-sm" title="Buscar">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Buscar</span>
           </button>
 
-          <button id="btnClearFilters" class="btn btn-clean btn-h-5 btn-w-2" type="button" title="Limpar filtros">
+          <button id="btnClearFilters" class="btn btn-clean btn-sm" type="button" title="Limpar filtros">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span>
           </button>
 
-          <div class="btn-position-right">
+          <div class="btn-inline btn-gap-3 btn-position-right">
+            <button type="button" id="btnNovoProduto" class="btn btn-new btn-icon-only products-tool-btn" title="Criar novo produto" aria-label="Criar novo produto"
+              onclick="window.location.href='/public/createProduct/createProduct.html'">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8.5V7.6a1 1 0 0 0-.55-.9l-8-4a1 1 0 0 0-.9 0l-8 4A1 1 0 0 0 3 7.6v8.8a1 1 0 0 0 .55.9l8 4a1 1 0 0 0 .9 0l1.55-.78"/><path d="M3.3 7 12 11.4 20.7 7"/><path d="M12 21.5V11.4"/><path d="M19 15v6M16 18h6"/></svg>
+            </button>
 
-            <img id="btnExport" class="img img-action img-w-9 img-h-9" src="/iconsImagens/excelIcons.png"
-              alt="Exportar planilha de produtos" title="Exportar planilha de produtos" role="button" tabindex="0">
+            <button type="button" id="btnPosicaoEstoque" class="btn btn-toolbar btn-icon-only products-tool-btn"
+              title="Gerar PDF de Posição de Estoque (Custo x Quantidade)" aria-label="Gerar PDF de Posição de Estoque">
+              <svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg>
+              
+            </button>
 
-            <img id="btnPosicaoEstoque" class="img img-action img-w-15 img-h-17"
-              src="/public/invoicesIssued/icons/pdf.png" alt="Gerar PDF de Posição de Estoque"
-              title="Gerar PDF de Posição de Estoque (Custo x Quantidade)" role="button" tabindex="0">
-
-            <img id="btnNovoProduto" class="img img-action img-w-10 img-h-10"
-              src="/public/invoicesIssued/icons/newProduct.png" alt="Criar novo produto" title="Criar novo produto"
-              role="button" tabindex="0" onclick="window.location.href='/public/createProduct/createProduct.html'"
-              onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.click(); }">
-
-            <div class="products-columns">
-              <button type="button" id="btnColumnsSettings" class="products-columns__trigger"
-                title="Configurar tabela" aria-label="Configurar tabela" aria-haspopup="dialog"
-                aria-expanded="false" aria-controls="tableSettingsModal">⚙️</button>
-            </div>
+            <button type="button" id="btnExport" class="btn btn-toolbar btn-icon-only products-tool-btn" title="Exportar planilha de produtos" aria-label="Exportar planilha de produtos">
+              <svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg>
+              
+            </button>
           </div>
         </div>
       </div>
 
       <!-- ✅ TABELA ROLÁVEL DENTRO DO CARD -->
       <div class="table-scroll table-height-600 table-row-h-20" data-table-settings-manual>
-        <table class="table table-zebra table-zebra-hover table-sticky-head table-freeze-left-3 table-freeze-right-1">
+        <table class="table table-zebra table-zebra-hover table-sticky-head table-freeze-left-3">
           <thead>
             <tr id="productsTableHeader">
               <th class="col-id">ID</th>
@@ -133,7 +130,6 @@
               <th class="col-ativo">Status</th>
               <th class="col-fiscal">Prod. Fiscal</th>
               <!-- Imagem: inserida via JS conforme a appFeature PRODUCT_SEARCH_IMAGE_MODE -->
-              <th class="text-center col-actions">Ações</th>
             </tr>
           </thead>
           <tbody id="tableBody"></tbody>

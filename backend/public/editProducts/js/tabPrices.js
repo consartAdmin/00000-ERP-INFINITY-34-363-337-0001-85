@@ -126,7 +126,8 @@ export async function initPricesTab(ctx, { productCode }) {
 
           return resp?.data ?? resp;
         } catch (err) {
-          lastErr = err;
+          // A rota alternativa pode não existir (404): não deixa ela esconder o erro real da primeira.
+          if (!lastErr || err?.status !== 404) lastErr = err;
         }
       }
 

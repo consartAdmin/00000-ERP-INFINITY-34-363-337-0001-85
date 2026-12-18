@@ -14,10 +14,13 @@ import {
   request,
 } from './nfeApiClient.repository.js';
 import { toApiInvoicePayload, toProviderDocument } from './nfeApi.mappers.js';
+import { isEmitenteSemIbsCbs, removerIbsCbsDaNota } from '../nfe/nfe.reformaTributaria.js';
+import { aplicarTextosLegaisSimples } from '../nfe/nfe.textosLegais.js';
 import * as cce from './nfeApiCce.repository.js';
 import { inutilizarNumeracao } from './nfeApiInutilizacao.repository.js';
 
 const ACCESS_KEY = /^\d{44}$/;
+const digitsOnly = (value) => String(value ?? '').replace(/\D/g, '');
 
 const failure = (response, context) => {
   const message = errorMessageFrom(response);
@@ -29,17 +32,55 @@ const failure = (response, context) => {
   };
 };
 
+/** Próximo número da série na NF-e API (menor liberado ou lastNumber + 1), sem reservar. */
+async function peekNextApiNumber(cnpj, series) {
+  try {
+    const res = await request('GET', `/v1/companies/${digitsOnly(cnpj)}/sequences?document=nfe`);
+    if (res.status !== 200) return null;
+    const entry = res.data?.series?.[String(series)] || {};
+    const released = (Array.isArray(entry.released) ? entry.released : [])
+      .map(Number).filter((n) => Number.isSafeInteger(n) && n > 0).sort((x, y) => x - y);
+    return released.length ? released[0] : (Number(entry.lastNumber) || 0) + 1;
+  } catch (error) {
+    console.warn('[NFE][NFE-API] Numeração da API indisponível para o nFat.', error.message);
+    return null;
+  }
+}
+
 /* =========================================================================
  * 📤 Emitir NF-e
  * ========================================================================= */
 export async function emitirNFe(dadosNFe) {
-  const nfe = Array.isArray(dadosNFe) ? dadosNFe[0] : dadosNFe;
+  const original = Array.isArray(dadosNFe) ? dadosNFe[0] : dadosNFe;
+
+  // Simples Nacional (CRT 1) / MEI (CRT 4): IBS/CBS não vai para a NF-e em 2026.
+  // CRT vem do cadastro da empresa na NF-e API; sem ele, deduz pelos CSOSN dos itens.
+  let crt = '';
+  try {
+    const { company } = await getCompanyEnvironment(digitsOnly(original?.emitente?.cpfCnpj) || undefined);
+    crt = String(company?.taxRegime ?? '');
+  } catch (error) {
+    console.warn('[NFE][NFE-API] CRT da empresa indisponível; usando CSOSN dos itens.', error.message);
+  }
+  const semIbsCbs = isEmitenteSemIbsCbs(crt, original?.itens);
+  const nfeBase = semIbsCbs ? removerIbsCbsDaNota(original) : original;
+  // Simples/MEI: aviso legal (CGSN 140/2018) nas Informações Complementares.
+  const nfe = aplicarTextosLegaisSimples(nfeBase, crt);
+  if (semIbsCbs) console.log('[NFE][NFE-API] Emitente do Simples Nacional/MEI: IBS/CBS não destacado.', { crt: crt || 'deduzido (CSOSN)' });
 
   let body;
   try {
     body = toApiInvoicePayload(nfe);
   } catch (error) {
     return { ok: false, status: error.status || 422, message: error.message, error: { message: error.message, code: error.code, context: 'NfeApi.emitirNFe' } };
+  }
+
+  // Fatura (<cobr><fat>) sem nFat é rejeitada pela SEFAZ (905). Com a numeração
+  // feita pela API o ERP não sabe o número da nota, então usa o próximo número
+  // da sequência da API (só leitura; o nFat é texto livre, não precisa ser único).
+  if (body.billing && !body.billing.invoiceNumber) {
+    const proximo = await peekNextApiNumber(body.issuerCnpj, body.series);
+    body.billing.invoiceNumber = String(proximo ?? original?.idIntegracao ?? '1').replace(/\D/g, '').slice(0, 60) || '1';
   }
 
   console.log('[NFE][NFE-API][ENVIO]', JSON.stringify({ idIntegracao: body.externalId, numero: body.number ?? 'automático (NF-e API)', serie: body.series }));
@@ -131,8 +172,8 @@ export async function cancelarNFe(idNota, justificativa = 'Cancelamento solicita
 /**
  * Onde a próxima NF-e de orçamento será emitida.
  *   · TecnoSpeed: NFE_AMBIENTE do ERP, numeração do ERP (public.nfe).
- *   · NF-e API: ambiente escolhido no painel. Em homologação a própria API
- *     numera (sequência de testes) e a sequência real do ERP não é consumida.
+ *   · NF-e API: ambiente escolhido no painel. A própria API numera (sequência
+ *     do painel, por ambiente) e a sequência do ERP (public.nfe) não é consumida.
  * @returns {Promise<{ environment: string, apiNumbering: boolean, provider: string }>}
  */
 export async function resolveBudgetIssueTarget() {
@@ -140,7 +181,9 @@ export async function resolveBudgetIssueTarget() {
     return { provider: 'tecnospeed', environment: process.env.NFE_AMBIENTE || null, apiNumbering: false };
   }
   const { environment } = await getCompanyEnvironment();
-  return { provider: 'nfe-api', environment, apiNumbering: isHomologationEnvironment(environment) };
+  // A numeração da NF-e vem sempre da API Consart (painel /admin → Numeração),
+  // em homologação e em produção: o ERP não envia número nem consome public.nfe.
+  return { provider: 'nfe-api', environment, apiNumbering: true };
 }
 
 /** Nota de testes da NF-e API: não deve mexer em estoque, status do orçamento nem boletos. */

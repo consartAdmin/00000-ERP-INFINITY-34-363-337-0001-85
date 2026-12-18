@@ -68,6 +68,21 @@ async function getStockOverrideStatus() {
   };
 }
 
+async function loadCompositeAvailability(sku) {
+  const code = String(sku || '').trim();
+  if (!code) return null;
+  try {
+    const out = await fetchSafe(`${API_BASE}/api/products-composition/${encodeURIComponent(code)}`, {
+      method: 'GET',
+    });
+    const data = out?.json?.data;
+    if (!out?.ok || !data?.is_composite) return null;
+    return toNumberSafe(data.available_qty, 0);
+  } catch {
+    return null;
+  }
+}
+
 function getTotalItemInCart(sku, ignoreIndex = null) {
   return (state.editing?.items || [])
     .filter((it, idx) => it.sku === sku && idx !== ignoreIndex)
@@ -1635,6 +1650,12 @@ export async function applyProductSelection(p) {
     resolvedStock = lotsTotal;
   }
 
+  // Produto industrializado: estoque = quanto dá para produzir com as matérias-primas
+  const compositeAvailable = await loadCompositeAvailability(sku);
+  if (compositeAvailable != null) {
+    resolvedStock = compositeAvailable;
+  }
+
   state.currentProduct.stock_available = resolvedStock;
   $('#prodBusca').dataset.stock = String(resolvedStock);
 
@@ -1738,6 +1759,10 @@ export async function addItem() {
       return toast.warn('Atenção', 'Selecione um produto.');
     }
 
+    // Editando um item (clique direito → Editar item): substitui na mesma posição
+    const editPos = state.editingItemRef ? (state.editing?.items || []).indexOf(state.editingItemRef) : -1;
+    const editIndex = editPos >= 0 ? editPos : null;
+
     const tabelaIdRaw = isSinglePriceMode()
       ? String(SINGLE_PRICE_ID)
       : ($('#tabela')?.value || '');
@@ -1806,6 +1831,7 @@ export async function addItem() {
         quantity: qtd,
         stock: resolvedProductStock,
         lotQty: lotAvailableQty,
+        ignoreIndex: editIndex,
       });
 
       if (!lotValidation.ok) {
@@ -1831,6 +1857,7 @@ export async function addItem() {
         quantity: qtd,
         stock: resolvedProductStock,
         lotQty: null,
+        ignoreIndex: editIndex,
       });
 
       if (!stockValidation.ok) {
@@ -1871,7 +1898,7 @@ export async function addItem() {
 
     const gradeTx = (gradeOpt?.textContent || '').trim() || null;
 
-    state.editing.items.push({
+    const newItem = ({
       product_id: pid || null,
       sku: skuCode,
 
@@ -1926,6 +1953,19 @@ export async function addItem() {
       override_stock: overrideStock,
       override_token: overrideToken,
     });
+
+    if (editIndex != null) {
+      const prev = state.editing.items[editIndex] || {};
+      // mantém campos do item que não estão nos campos de cima (pedido do cliente, ids)
+      for (const k of ['budget_item_id', 'id', 'customer_order_number', 'customer_order_item']) {
+        if (prev[k] != null && newItem[k] == null) newItem[k] = prev[k];
+      }
+      state.editing.items.splice(editIndex, 1, newItem);
+    } else {
+      state.editing.items.push(newItem);
+    }
+    state.editingItemRef = null;
+    document.dispatchEvent(new CustomEvent('budget:item-edit-end'));
 
     resetTabelaSelect();
     resetUMSelect();
@@ -2460,6 +2500,53 @@ async function enrichItemsOptionsAfterRender() {
   }
 }
 
+function escapeAttrXped(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;');
+}
+
+function escapeHtmlItem(v) {
+  return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/** Texto da opção marcada no HTML de <option>s (o "—" vazio vira ''). */
+function selectedOptionText(optionsHtml) {
+  const sel = document.createElement('select');
+  sel.innerHTML = optionsHtml || '';
+  const opt = sel.selectedOptions?.[0];
+  if (!opt || !opt.value) return '';
+  return opt.textContent.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Grade/U.M na tabela (só leitura): com mais de uma opção vira um select discreto
+ * (texto + setinha) para trocar ali mesmo; com uma só, texto puro.
+ */
+function pickCellHtml(idx, field, optionsHtml, fallbackText) {
+  const sel = document.createElement('select');
+  sel.innerHTML = optionsHtml || '';
+  const real = Array.from(sel.options).filter((o) => o.value !== '');
+  const text = selectedOptionText(optionsHtml) || fallbackText;
+  if (real.length < 2) return escapeHtmlItem(text);
+  const title = field === 'u' ? 'Trocar a U.M' : 'Trocar a grade';
+  // texto + setinha visíveis; o <select> nativo fica transparente por cima (abre a lista ao clicar)
+  return `<span class="tbl-pick-wrap" title="${title}">${escapeHtmlItem(text)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><select class="tbl-pick" data-idx="${idx}" data-f="${field}" aria-label="${title}">${optionsHtml}</select></span>`;
+}
+
+function fmtQtyItem(q) {
+  return Number(q || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+}
+
+/** Exclui o item da posição i (menu do clique direito). */
+export function removeBudgetItem(i) {
+  if (!Number.isInteger(i) || !state.editing?.items?.[i]) return;
+  state.editing.items.splice(i, 1);
+  renderItems();
+  recalcTotals();
+}
+
 export function renderItems() {
   const tbody = $('#productsTableBody');
 
@@ -2474,6 +2561,12 @@ export function renderItems() {
 
   tbody.innerHTML = '';
 
+  // item em edição (clique direito → Editar) foi excluído ou outro orçamento abriu
+  if (state.editingItemRef && !state.editing.items.includes(state.editingItemRef)) {
+    state.editingItemRef = null;
+    document.dispatchEvent(new CustomEvent('budget:item-edit-end'));
+  }
+
   state.editing.items.forEach((it, idx) => {
     const qty = toNumberSafe(it.quantity, 0);
     const unitPrice = toNumberSafe(it.unit_price, 0);
@@ -2482,88 +2575,62 @@ export function renderItems() {
 
     const tr = document.createElement('tr');
 
+    // Arrastar a linha (desktop) para mudar a ordem; no toque, use ▲ ▼.
+    tr.draggable = true;
+    tr.dataset.rowIdx = String(idx);
+    if (it === state.editingItemRef) tr.classList.add('is-editing');
+
+    // Tabela só de leitura (Renato 2026-12-16): editar/mover/excluir pelo clique direito
     tr.innerHTML = `
-  <td>${it.sku || ''}</td>
+  <td>${escapeHtmlItem(it.sku || '')}</td>
 
-  <td>${it.manufacturer_ref || ''}</td>
+  <td>${escapeHtmlItem(it.manufacturer_ref || '')}</td>
 
-  <td>${it.description || ''}</td>
+  <td>${escapeHtmlItem(it.description || '')}</td>
 
-  <td>
-        <select class="tbl-select" data-idx="${idx}" data-f="g">
-          ${buildGradeOptionsForItem(it)}
-        </select>
-      </td>
+  <td>${pickCellHtml(idx, 'g', buildGradeOptionsForItem(it), it.grade || '')}</td>
 
-      <td>
-        <select class="tbl-select" data-idx="${idx}" data-f="u">
-          ${buildUnitOptionsForItem(it)}
-        </select>
-      </td>
+  <td>${pickCellHtml(idx, 'u', buildUnitOptionsForItem(it), String(it.unit || 'UN').toUpperCase())}</td>
 
-      <td>
-        <select class="tbl-select" data-idx="${idx}" data-f="l">
-          ${buildLotOptionsForItem(it)}
-        </select>
-      </td>
+  <td class="js-lot-only">${escapeHtmlItem(selectedOptionText(buildLotOptionsForItem(it)))}</td>
 
-      <td>
-        <select class="tbl-select" data-idx="${idx}" data-f="t" ${state.editing?.header?.price_id ? 'disabled' : ''}>
-          ${buildTabelaOptionsForItem(it)}
-        </select>
-      </td>
+  <td>${escapeHtmlItem(selectedOptionText(buildTabelaOptionsForItem(it)))}</td>
 
-      <td>
+  <td class="tbl-inline-cell" data-inline="q" data-idx="${idx}" title="Duplo clique para alterar">${fmtQtyItem(qty)}</td>
+
+  <td>${fmtMoney(unitPrice)}</td>
+
+  <td class="tbl-inline-cell" data-inline="d" data-idx="${idx}" title="Duplo clique para alterar">${fmtMoney(discount)}</td>
+
+  <td>${fmtMoney(total)}</td>
+
+      <td class="js-xped-item-only">
         <input
           class="tbl-input"
           data-idx="${idx}"
-          data-f="q"
-          type="number"
-          min="1"
-          step="1"
-          value="${qty}"
+          data-f="xped"
+          type="text"
+          maxlength="15"
+          autocomplete="off"
+          placeholder="${escapeAttrXped(document.getElementById('customerOrderNumber')?.value || '')}"
+          title="Vazio = pedido do orçamento"
+          value="${escapeAttrXped(it.customer_order_number || '')}"
         />
       </td>
 
-      <td>
-        <input
-          class="tbl-input tbl-input--readonly"
-          data-idx="${idx}"
-          data-f="p"
-          type="number"
-          step="0.01"
-          min="0"
-          value="${unitPrice.toFixed(2)}"
-          readonly
-          tabindex="-1"
-        />
-      </td>
-
-      <td>
+      <td class="js-xped-item-only">
         <input
           class="tbl-input"
           data-idx="${idx}"
-          data-f="d"
-          type="number"
-          step="0.01"
-          min="0"
-          value="${discount.toFixed(2)}"
+          data-f="nitemped"
+          type="text"
+          inputmode="numeric"
+          maxlength="6"
+          autocomplete="off"
+          value="${escapeAttrXped(it.customer_order_item || '')}"
         />
       </td>
 
-      <td>${fmtMoney(total)}</td>
-
-      <td class="col-acoes">
-        <button
-        type="button"
-        class="btn btn-icon"
-        data-remove="${idx}"
-        title="Excluir item"
-        aria-label="Excluir item"
-      >
-      🗑️
-    </button>
-   </td>
     `;
 
     tbody.appendChild(tr);
@@ -2580,7 +2647,8 @@ export function renderItems() {
     if (!element) return;
 
     // Do not update quantity for every typed digit.
-    if (element.dataset.f === 'q') {
+    // Campos abertos com duplo clique (Qtd/Desc) só gravam ao confirmar.
+    if (element.dataset.f === 'q' || element.dataset.inlineEdit) {
       return;
     }
 
@@ -2610,6 +2678,13 @@ export function renderItems() {
   };
 
   tbody.onclick = (e) => {
+    const moveBtn = e.target.closest('[data-move]');
+    if (moveBtn) {
+      const from = Number(moveBtn.dataset.move);
+      moveBudgetItem(from, from + Number(moveBtn.dataset.dir || 0));
+      return;
+    }
+
     const el = e.target.closest('[data-remove]');
     if (!el) return;
 
@@ -2622,11 +2697,100 @@ export function renderItems() {
     recalcTotals();
   };
 
+  bindItemsDragAndDrop(tbody);
+
   setTimeout(() => {
     enrichItemsOptionsAfterRender().catch((err) => {
       console.warn('[budgets][items] erro ao enriquecer opções dos itens:', err);
     });
   }, 0);
+}
+
+/* ──────────────────────────────────────────────────────────────
+   ORDEM DOS ITENS
+   A ordem do array é a ordem gravada: ao salvar, os itens são
+   regravados nessa sequência (budget_item_id crescente).
+────────────────────────────────────────────────────────────── */
+export function moveBudgetItem(from, to) {
+  const items = state.editing?.items;
+  if (!Array.isArray(items)) return;
+  if (!Number.isInteger(from) || !Number.isInteger(to)) return;
+  if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return;
+
+  const [item] = items.splice(from, 1);
+  items.splice(to, 0, item);
+
+  renderItems();
+  recalcTotals();
+
+  // Mantém o foco no botão do item movido (útil para mover várias posições).
+  const dir = to < from ? '-1' : '1';
+  document
+    .querySelector(`#productsTableBody [data-move="${to}"][data-dir="${dir}"]:not([disabled])`)
+    ?.focus();
+}
+
+function bindItemsDragAndDrop(tbody) {
+  let dragFrom = null;
+
+  const clearMarks = () => {
+    tbody.querySelectorAll('.is-drop-before, .is-drop-after, .is-dragging')
+      .forEach((row) => row.classList.remove('is-drop-before', 'is-drop-after', 'is-dragging'));
+  };
+
+  tbody.ondragstart = (e) => {
+    const row = e.target.closest?.('tr[data-row-idx]');
+    // Não inicia arraste a partir de campos editáveis.
+    if (!row || e.target.closest?.('input, select, textarea, button')) {
+      e.preventDefault?.();
+      return;
+    }
+    dragFrom = Number(row.dataset.rowIdx);
+    row.classList.add('is-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', String(dragFrom)); } catch { /* IE */ }
+  };
+
+  tbody.ondragover = (e) => {
+    if (dragFrom === null) return;
+    const row = e.target.closest?.('tr[data-row-idx]');
+    if (!row) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+
+    const rect = row.getBoundingClientRect();
+    const after = e.clientY > rect.top + rect.height / 2;
+    tbody.querySelectorAll('.is-drop-before, .is-drop-after')
+      .forEach((r) => r.classList.remove('is-drop-before', 'is-drop-after'));
+    row.classList.add(after ? 'is-drop-after' : 'is-drop-before');
+  };
+
+  tbody.ondrop = (e) => {
+    if (dragFrom === null) return;
+    const row = e.target.closest?.('tr[data-row-idx]');
+    e.preventDefault();
+
+    if (row) {
+      const target = Number(row.dataset.rowIdx);
+      const rect = row.getBoundingClientRect();
+      const after = e.clientY > rect.top + rect.height / 2;
+      let to = after ? target + 1 : target;
+      if (dragFrom < to) to -= 1;
+      const from = dragFrom;
+      dragFrom = null;
+      clearMarks();
+      moveBudgetItem(from, to);
+      return;
+    }
+
+    dragFrom = null;
+    clearMarks();
+  };
+
+  tbody.ondragend = () => {
+    dragFrom = null;
+    clearMarks();
+  };
 }
 
 async function onItemEdit(e) {
@@ -2638,6 +2802,19 @@ async function onItemEdit(e) {
   const it = state.editing.items?.[i];
 
   if (!it) return;
+
+  // Pedido do cliente por item (NF-e xPed / nItemPed)
+  if (f === 'xped') {
+    it.customer_order_number = String(el.value || '').trim().slice(0, 15);
+    return;
+  }
+
+  if (f === 'nitemped') {
+    const digits = String(el.value || '').replace(/\D/g, '').slice(0, 6);
+    if (el.value !== digits) el.value = digits;
+    it.customer_order_item = digits;
+    return;
+  }
 
   // ─────────────────────────────────────────────
   // QTD

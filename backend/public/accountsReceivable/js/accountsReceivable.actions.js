@@ -1,5 +1,5 @@
 import { showCenterModal } from './accountsReceivable.alert.js';
-import { boletoUrl, cancelBoleto, excelUrl, listAccounts, pdfUrl, syncAsaasStream } from './accountsReceivable.api.js';
+import { boletoUrl, cancelBoleto, excelUrl, getAsaasLinkCandidates, linkAsaasPayment, listAccounts, pdfUrl, syncAsaasStream } from './accountsReceivable.api.js';
 import { openEdit } from './accountsReceivable.form.js';
 import { openReceiveModal } from './accountsReceivable.modal.js';
 import { renderTable, statusBR, updatePagination, updateSummary } from './accountsReceivable.render.js';
@@ -259,7 +259,15 @@ export function openBoleto(row) {
 export async function cancelBoletoFromRow(row, button) {
   const id = row?.dataset.id;
   if (!id) return showCenterModal({ type: 'error', title: 'Conta não identificada', message: 'ID da conta não localizado na linha.' });
-  if (!confirm('Confirmar CANCELAMENTO do boleto?\n\n✅ Isso cancela a cobrança no ASAAS e marca como CANCELLED no ERP.\n⚠️ Não é reversível no ASAAS.')) return;
+  const confirmed = await showCenterModal({
+    variant: 'warning',
+    title: 'Cancelar boleto',
+    message: 'Confirmar o CANCELAMENTO do boleto?\n\nIsso cancela a cobrança no Asaas e marca a conta como Cancelada no ERP.\nNão é possível desfazer no Asaas.',
+    okText: 'Cancelar boleto',
+    closeText: 'Voltar',
+    timeoutMs: null,
+  });
+  if (confirmed !== true) return;
   const oldText = button.textContent;
   try {
     button.disabled = true; button.textContent = '⏳';
@@ -280,47 +288,84 @@ function dueDateBR(value) {
   return match ? `${match[3]}/${match[2]}/${match[1]}` : (dateBR(value) || '—');
 }
 
+/** Texto curto da cobrança: "#100 · 5777/001 · CLIENTE" ou, sem conta no ERP, a descrição do Asaas. */
+function syncItemLabel(item) {
+  if (item.accountsReceivableId) {
+    return `#${item.accountsReceivableId} · ${item.invoiceNumber || '—'} · ${item.customerName || '—'}`;
+  }
+  return [
+    item.description || item.asaasPaymentId || 'Cobrança do Asaas',
+    item.customerName,
+    item.value ? moneyBR(item.value) : null,
+    item.dueDate ? `venc. ${dueDateBR(item.dueDate)}` : null,
+  ].filter(Boolean).join(' · ');
+}
+
+function syncItemStatus(item) {
+  const changed = item.ok && item.statusAfter !== item.statusBefore;
+  if (!item.ok) return '<span class="ar-sync-error">Falhou</span>';
+  if (item.imported && item.linkedExisting) return `Vinculada → <b>${escapeHtml(statusBR(item.statusAfter))}</b>`;
+  if (item.imported) return `Nova → <b>${escapeHtml(statusBR(item.statusAfter))}</b>`;
+  if (changed) return `${escapeHtml(statusBR(item.statusBefore))} → <b>${escapeHtml(statusBR(item.statusAfter))}</b>`;
+  return escapeHtml(statusBR(item.statusAfter));
+}
+
+const canLinkManually = (item) => !item.ok && item.imported && item.asaasPaymentId;
+
 /** Modal com a lista das contas atualizadas na sincronização com o Asaas. */
 function showSyncResultModal(result = {}) {
   const items = Array.isArray(result.items) ? result.items : [];
   const failed = items.filter((item) => !item.ok);
-  const changed = items.filter((item) => item.ok && item.statusAfter !== item.statusBefore);
+  const importedItems = items.filter((item) => item.imported && item.ok && !item.linkedExisting);
+  const linkedItems = items.filter((item) => item.imported && item.ok && item.linkedExisting);
+  const changed = items.filter((item) => item.ok && !item.imported && item.statusAfter !== item.statusBefore);
 
   const summary = `
     <div class="ar-sync-summary">
-      <span><b>${result.synced ?? 0}</b> de <b>${result.total ?? items.length}</b> atualizada(s)</span>
+      <span><b>${result.synced ?? 0}</b> de <b>${result.total ?? items.length}</b> sincronizada(s)</span>
+      ${importedItems.length ? `<span class="ar-sync-pill ar-sync-pill--changed"><b>${importedItems.length}</b> nova(s) importada(s) do Asaas</span>` : ''}
+      ${linkedItems.length ? `<span class="ar-sync-pill ar-sync-pill--changed"><b>${linkedItems.length}</b> vinculada(s) a conta existente</span>` : ''}
       <span class="ar-sync-pill ar-sync-pill--changed"><b>${changed.length}</b> mudou(aram) de status</span>
       ${failed.length ? `<span class="ar-sync-pill ar-sync-pill--failed"><b>${failed.length}</b> falha(s)</span>` : ''}
     </div>
+    ${result.importError ? `<p class="ar-sync-error">Não foi possível buscar cobranças novas no Asaas: ${escapeHtml(result.importError)}</p>` : ''}
   `;
 
   if (!items.length) {
     showCenterModal({
-      variant: 'info',
+      variant: result.importError ? 'warning' : 'info',
       title: 'Sincronização com Asaas',
-      message: 'Nenhuma cobrança Pendente ou Vencida vinculada ao Asaas para atualizar.',
+      message: result.importError
+        ? `Não foi possível buscar cobranças no Asaas: ${result.importError}`
+        : 'Nenhuma cobrança Pendente ou Vencida no Asaas para importar ou atualizar.',
     });
     return;
   }
 
   const rows = items.map((item) => {
     const statusChanged = item.ok && item.statusAfter !== item.statusBefore;
-    const status = !item.ok
-      ? `<span class="ar-sync-error" title="${escapeHtml(item.error)}">Falhou</span>`
-      : statusChanged
-        ? `${escapeHtml(statusBR(item.statusBefore))} → <b>${escapeHtml(statusBR(item.statusAfter))}</b>`
-        : escapeHtml(statusBR(item.statusAfter));
+    const rowClass = !item.ok ? 'is-failed' : (statusChanged || item.imported) ? 'is-changed' : '';
+    const linkButton = canLinkManually(item)
+      ? `<button type="button" class="ar-sync-link-btn" data-sync-link="${escapeHtml(item.asaasPaymentId)}">🔗 Vincular a uma conta</button>`
+      : '';
 
-    return `
-      <tr class="${!item.ok ? 'is-failed' : statusChanged ? 'is-changed' : ''}">
-        <td>${escapeHtml(item.accountsReceivableId)}</td>
-        <td>${escapeHtml(item.invoiceNumber || '—')}</td>
+    const main = `
+      <tr class="${rowClass}">
+        <td>${item.accountsReceivableId ? escapeHtml(item.accountsReceivableId) : (item.imported ? 'Nova do Asaas' : '—')}</td>
+        <td>${escapeHtml(item.invoiceNumber || item.description || '—')}</td>
         <td class="ar-sync-customer">${escapeHtml(item.customerName || '—')}</td>
         <td>${escapeHtml(dueDateBR(item.dueDate))}</td>
         <td class="ar-sync-right">${escapeHtml(moneyBR(item.value))}</td>
-        <td>${status}</td>
+        <td>${syncItemStatus(item)}${linkButton}</td>
       </tr>
     `;
+
+    // Motivo da falha sempre visível (antes só no title, ao passar o mouse)
+    const reason = !item.ok && item.error
+      ? `<tr class="is-failed ar-sync-reason"><td colspan="6">Motivo: ${escapeHtml(item.error)}</td></tr>`
+      : '';
+
+    return main + reason;
   }).join('');
 
   showCenterModal({
@@ -342,6 +387,103 @@ function showSyncResultModal(result = {}) {
       </div>
     `,
   });
+
+  // Botões "Vincular a uma conta" das cobranças que falharam
+  document.querySelectorAll('[data-sync-link]').forEach((button) => {
+    button.addEventListener('click', () => openAsaasLinkModal(button.dataset.syncLink));
+  });
+}
+
+const MATCH_LABELS = {
+  REFERENCE: 'Mesma referência',
+  INVOICE: 'Mesma fatura',
+  VALUE: 'Mesmo valor',
+};
+
+/** Escolher a conta a receber que vai usar uma cobrança do Asaas sem vínculo. */
+export async function openAsaasLinkModal(paymentId) {
+  let data;
+  try {
+    data = await getAsaasLinkCandidates(paymentId);
+  } catch (error) {
+    showCenterModal({ variant: 'error', title: 'Vincular cobrança do Asaas', message: error.message || 'Não foi possível buscar as contas.' });
+    return;
+  }
+
+  const payment = data?.payment || {};
+  const candidates = Array.isArray(data?.candidates) ? data.candidates : [];
+  const paymentText = [
+    payment.description || payment.id,
+    payment.customerName,
+    moneyBR(payment.value),
+    payment.dueDate ? `venc. ${dueDateBR(payment.dueDate)}` : null,
+    payment.billingType,
+  ].filter(Boolean).join(' · ');
+
+  const rows = candidates.map((c, index) => `
+    <tr>
+      <td><input type="radio" name="arLinkTarget" value="${escapeHtml(c.id)}" ${index === 0 ? 'checked' : ''}></td>
+      <td>#${escapeHtml(c.id)}</td>
+      <td>${escapeHtml(c.invoiceNumber || '—')}</td>
+      <td class="ar-sync-customer">${escapeHtml(c.customerName || '—')}</td>
+      <td>${escapeHtml(dueDateBR(c.dueDate))}</td>
+      <td class="ar-sync-right">${escapeHtml(moneyBR(c.value))}</td>
+      <td>${escapeHtml(c.bankName || '—')}</td>
+      <td class="ar-link-match">${escapeHtml(MATCH_LABELS[c.match] || '—')}</td>
+    </tr>
+  `).join('');
+
+  const body = `
+    <div class="ar-link-payment"><b>Cobrança no Asaas:</b> ${escapeHtml(paymentText)}</div>
+    ${candidates.length ? `
+      <p class="ar-link-hint">Contas a receber em aberto ${payment.customerId ? 'deste cliente' : 'com a mesma referência, fatura ou valor'}, sem cobrança do Asaas. Ao vincular, a conta passa a usar o boleto, o status e o pagamento desta cobrança. Nenhuma conta nova é criada.</p>
+      <div class="ar-sync-table-wrap">
+        <table class="ar-sync-table">
+          <thead><tr><th></th><th>ID</th><th>Nº Fatura</th><th>Cliente</th><th>Vencimento</th><th>Valor</th><th>Banco</th><th>Situação</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    ` : '<p class="ar-link-hint">Nenhuma conta a receber em aberto e sem cobrança do Asaas foi encontrada para este cliente.</p>'}
+  `;
+
+  const linked = await showCenterModal({
+    variant: 'info',
+    title: 'Vincular cobrança do Asaas a uma conta a receber',
+    className: 'ar-sync-modal',
+    timeoutMs: null,
+    html: true,
+    message: body,
+    buttons: [
+      { label: 'Cancelar', variant: 'cancel' },
+      ...(candidates.length ? [{
+        label: 'Vincular',
+        variant: 'primary',
+        action: async ({ card }) => {
+          const selected = card.querySelector('input[name="arLinkTarget"]:checked');
+          if (!selected) return undefined;
+          try {
+            return await linkAsaasPayment(payment.id || paymentId, Number(selected.value));
+          } catch (error) {
+            return { ok: false, error: error.message };
+          }
+        },
+      }] : []),
+    ],
+  });
+
+  if (!linked || linked.label) return; // cancelado
+
+  if (linked.ok === false) {
+    showCenterModal({ variant: 'error', title: 'Vincular cobrança do Asaas', message: linked.error || 'Não foi possível vincular.' });
+    return;
+  }
+
+  await loadAccounts();
+  showCenterModal({
+    variant: 'success',
+    title: 'Cobrança vinculada',
+    message: `A cobrança do Asaas agora está na conta #${linked.accountsReceivableId}.`,
+  });
 }
 
 /** Modal de progresso: fica aberto e é atualizado a cada conta processada. */
@@ -357,7 +499,7 @@ function openSyncProgressModal() {
     message: `
       <div class="ar-sync-progress">
         <div class="ar-sync-progress__head">
-          <span id="arSyncProgressText">Buscando cobranças Pendentes e Vencidas…</span>
+          <span id="arSyncProgressText">Buscando cobranças Pendentes e Vencidas no Asaas…</span>
           <b id="arSyncProgressCount"></b>
         </div>
         <div class="ar-sync-progress__bar"><span id="arSyncProgressBar"></span></div>
@@ -374,7 +516,7 @@ function openSyncProgressModal() {
       el('arSyncProgressCount') && (el('arSyncProgressCount').textContent = `0 de ${total}`);
       el('arSyncProgressText') && (el('arSyncProgressText').textContent = total
         ? 'Consultando cobranças no Asaas…'
-        : 'Nenhuma cobrança em aberto para atualizar.');
+        : 'Nenhuma cobrança em aberto para importar ou atualizar.');
     },
     item({ index, total, item }) {
       const percent = total ? Math.round((index / total) * 100) : 100;
@@ -385,18 +527,17 @@ function openSyncProgressModal() {
       if (!log || !item) return;
 
       const changed = item.ok && item.statusAfter !== item.statusBefore;
-      const status = !item.ok
-        ? `<span class="ar-sync-error">falhou</span>`
-        : changed
-          ? `${escapeHtml(statusBR(item.statusBefore))} → <b>${escapeHtml(statusBR(item.statusAfter))}</b>`
-          : escapeHtml(statusBR(item.statusAfter));
+      const tag = item.imported && !item.accountsReceivableId
+        ? '<span class="ar-sync-tag">Nova do Asaas</span>'
+        : '';
 
       const li = document.createElement('li');
       li.className = !item.ok ? 'is-failed' : changed ? 'is-changed' : '';
       li.innerHTML = `
         <span class="ar-sync-progress__icon">${item.ok ? '✓' : '✕'}</span>
-        <span class="ar-sync-progress__name">#${escapeHtml(item.accountsReceivableId)} · ${escapeHtml(item.invoiceNumber || '—')} · ${escapeHtml(item.customerName || '—')}</span>
-        <span>${status}</span>
+        <span class="ar-sync-progress__name">${tag}${escapeHtml(syncItemLabel(item))}</span>
+        <span>${syncItemStatus(item)}</span>
+        ${!item.ok && item.error ? `<span class="ar-sync-progress__reason">Motivo: ${escapeHtml(item.error)}</span>` : ''}
       `;
       log.prepend(li);
     },
@@ -407,7 +548,7 @@ export async function syncWithAsaas() {
   const confirmed = await showCenterModal({
     variant: 'info',
     title: 'Sincronizar com o Asaas',
-    message: 'Deseja atualizar com o Asaas as cobranças Pendentes e Vencidas?',
+    message: 'Deseja importar as cobranças novas do Asaas e atualizar as Pendentes e Vencidas?',
     okText: 'Sincronizar',
     closeText: 'Cancelar',
     timeoutMs: null,
@@ -434,5 +575,13 @@ export async function syncWithAsaas() {
   }
 }
 
-export function exportExcel() { window.open(excelUrl(filterParams(false)), '_blank'); }
-export function exportPdf() { window.open(pdfUrl(filterParams(false)), '_blank'); }
+// Exports: mesmos filtros e mesma ordenação da tela (todas as páginas).
+function exportParams() {
+  const params = filterParams(false);
+  params.set('orderBy', state.orderBy || 'created_at');
+  params.set('orderDirection', state.orderDirection || 'desc');
+  return params;
+}
+
+export function exportExcel() { window.open(excelUrl(exportParams()), '_blank'); }
+export function exportPdf() { window.open(pdfUrl(exportParams()), '_blank'); }

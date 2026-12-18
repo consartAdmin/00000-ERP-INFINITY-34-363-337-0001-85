@@ -13,12 +13,7 @@
   cursor: pointer;
 }
 
-[role="tab"][aria-selected="true"],
-[role="tab"].is-active {
-  background-color: var(--color-primary, #2563eb);
-  border-color: var(--color-primary, #2563eb);
-  color: #fff;
-}
+/* Aba ativa: estilo padrão do .tab-list (o azul com texto branco antigo deixava o texto invisível) */
 
 /* Evita que as tabelas ultrapassem o espaço disponível */
 .sr-tab-panel .table-scroll {
@@ -56,3 +51,28 @@
     width: 100%;
   }
 }
+/* Ícones PDF / Excel encostados à direita do cabeçalho */
+.report-export-actions {
+  margin-left: auto;
+}
+
+/* Sem a linha de botões antiga: respiro embaixo do cabeçalho */
+.consart-container > .header {
+  flex-shrink: 0;
+  padding-bottom: 14px;
+}
+
+/* Espaço entre o título e a linha de filtros */
+.header > .fields-inline + .fields-inline {
+  margin-top: 10px;
+}
+
+/* Por cupom: tipo de venda + botões Cupom / XML por linha */
+#tbody-by-product .summary-pill { white-space: nowrap; }
+.pdv-col-actions { width: 90px; text-align: center; }
+#tbody-by-product td.pdv-col-actions .action-icons { justify-content: center; }
+#tbody-by-product .action-icon.is-loading { opacity: .45; pointer-events: none; }
+
+/* Rodapé: contador + totais das vendas filtradas */
+.table-footer__info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pdv-total-pill { white-space: nowrap; }

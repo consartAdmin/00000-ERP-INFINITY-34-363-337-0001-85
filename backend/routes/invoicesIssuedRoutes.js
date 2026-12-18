@@ -10,6 +10,13 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import express from 'express';
+import multer from 'multer';
+import { attachUserIfPresent } from '../middleware/authMiddleware.js';
+import {
+  issuedAccountingSummary,
+  issuedAccountingZip,
+  issuedAccountingSend,
+} from '../controllers/nfeAccountingController.js';
 
 import {
   createInvoiceIssued,
@@ -27,6 +34,8 @@ import {
   downloadInvoicesXmlZip,
   downloadInvoicesDanfeZip,
   getInvoicesIssuedKpis,
+  importInvoicesByKeys,
+  importInvoicesByXml,
 } from '../controllers/invoicesIssuedController.js';
 
 import {
@@ -35,6 +44,11 @@ import {
 } from '../controllers/invoicesIssuedEmailController.js';
 
 const router = express.Router();
+
+const xmlUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 500 },
+});
 
 // ======================================================================
 // LISTAGEM / BUSCA
@@ -66,6 +80,14 @@ router.post(
 );
 
 // ======================================================================
+// IMPORTAÇÃO DE NOTAS DO SISTEMA ANTIGO
+// ======================================================================
+
+router.post('/import/keys', importInvoicesByKeys);
+
+router.post('/import/xml', xmlUpload.array('files', 500), importInvoicesByXml);
+
+// ======================================================================
 // DOWNLOADS EM LOTE
 // Sempre antes de /:id
 // ======================================================================
@@ -79,6 +101,11 @@ router.get(
   '/downloads/danfes',
   downloadInvoicesDanfeZip
 );
+
+// Enviar à contabilidade: ZIP (XMLs do filtro + relatório PDF/Excel) e e-mail
+router.get('/contabilidade/resumo', attachUserIfPresent, issuedAccountingSummary);
+router.get('/contabilidade/zip', attachUserIfPresent, issuedAccountingZip);
+router.post('/contabilidade/enviar', attachUserIfPresent, issuedAccountingSend);
 
 // ======================================================================
 // CRIAÇÃO MANUAL
@@ -105,6 +132,7 @@ router.get(
 
 router.post(
   '/:id(\\d+)/send-email',
+  attachUserIfPresent, // envia pela conta padrão do usuário logado (E-mails por Usuário)
   sendInvoiceIssuedEmail
 );
 

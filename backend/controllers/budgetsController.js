@@ -26,7 +26,19 @@ import {
 import orderDeliveryApi from '../repositories/ordersDelivery/ordersDelivery.index.js';
 import sellersApi from '../repositories/sellers/sellers.index.js';
 import { generateOrderSeparationPdf } from '../generationPdf/generationOrdersSeparationPdf.js';
+import { generateBudgetSeparationThermalPdf } from '../generationPdf/generationBudgetsSeparationThermalPdf.js';
 import { budgetPdfFilename } from '../generationPdf/generationBudgetsPdf/generationBudgetsPdf.filename.js';
+import {
+  finishBudgetAsDirectSale,
+  assertNotDirectSale,
+  directSaleNumber,
+} from '../repositories/budgets/budgetsDirectSale.repository.js';
+import { generateDirectSaleTicketPdf } from '../generationPdf/generationDirectSaleTicketPdf.js';
+import { generateBudgetPdf as generateBudgetPdfSimple } from '../generationPdf/generationBudgetsPdf/generationBudgetsPdf.simple.js.js';
+import {
+  normalizeDirectSaleTicketFormat,
+  normalizeDirectSalePrintSettings,
+} from '../services/directSaleTicketSettings.js';
 import {
   getBudgetSettings,
 } from '../repositories/budgetSettings/budgetSettings.index.js';
@@ -551,6 +563,11 @@ async function resolvePayloadFromRequest(body) {
       body?.header?.budget_operation_type_id ??
       null,
     notes: body?.notes ?? body?.header?.notes ?? null,
+    // undefined (campo não enviado) preserva o valor gravado no update
+    customer_order_number:
+      body?.customer_order_number ??
+      body?.header?.customer_order_number ??
+      undefined,
 
     freight_value: normalizeMoney(
       body?.freight_value ??
@@ -1293,6 +1310,12 @@ export async function updateBudget(req, res) {
       return res.status(401).json({ ok: false, error: 'UNAUTHORIZED' });
     }
 
+    try {
+      await assertNotDirectSale(id, undefined, 'alterar o orçamento');
+    } catch (lockError) {
+      return res.status(409).json({ ok: false, error: lockError.message, code: lockError.code });
+    }
+
     const { header, items } = await resolvePayloadFromRequest(req.body ?? {});
 
     await validateBudgetGlobalRules(
@@ -1391,6 +1414,12 @@ export async function deleteBudget(req, res) {
       return res.status(400).json({ ok: false, error: 'ID inválido' });
     }
 
+    try {
+      await assertNotDirectSale(id, undefined, 'excluir o orçamento');
+    } catch (lockError) {
+      return res.status(409).json({ ok: false, error: lockError.message, message: lockError.message, code: lockError.code });
+    }
+
     const out = await budgetsApi.remove(id);
 
     if (!out?.ok) {
@@ -1439,6 +1468,12 @@ export async function transformBudgetToOrder(req, res) {
     const id = Number(req.params.id);
     if (!Number.isFinite(id) || id <= 0) {
       return res.status(400).json({ ok: false, error: 'ID inválido' });
+    }
+
+    try {
+      await assertNotDirectSale(id, undefined, 'transformar em pedido');
+    } catch (lockError) {
+      return res.status(409).json({ ok: false, error: lockError.message, message: lockError.message, code: lockError.code });
     }
 
     const out = await ordersApi.createFromBudget(id);
@@ -1582,6 +1617,7 @@ function mapEnterpriseToPdfCompany(enterprise) {
     site: enterprise.website || '',
     logoPath: enterprise.logo_url || '',
     logoUrl: enterprise.logo_url || '',
+    logoPdfSize: Number(enterprise.logo_pdf_size) || 100,
     pdfFooter: enterprise.pdf_footer || '',
   };
 }
@@ -1608,7 +1644,16 @@ async function loadBudgetPdfContext(id) {
     }
   };
 
-  return { budget, company, paymentMethodResolver };
+  // Orientação da folha (Parâmetros globais > PDF do orçamento).
+  let orientation = 'portrait';
+  try {
+    const settings = await getBudgetSettings(pool);
+    if (settings?.budget_pdf_orientation === 'landscape') orientation = 'landscape';
+  } catch (err) {
+    console.error('[PDF] parâmetros do orçamento indisponíveis, usando retrato:', err?.message || err);
+  }
+
+  return { budget, company, paymentMethodResolver, orientation };
 }
 
 // PDF do orçamento em memória: { budget, company, filename, content }
@@ -1620,6 +1665,7 @@ export async function buildBudgetPdfAttachment(id) {
     company: ctx.company,
     output: 'buffer',
     paymentMethodResolver: ctx.paymentMethodResolver,
+    orientation: ctx.orientation,
     debug: false,
   });
 
@@ -1646,7 +1692,7 @@ export async function getBudgetPdf(req, res) {
       return res.status(404).json({ ok: false, error: 'Orçamento não encontrado.' });
     }
 
-    const { budget, company, paymentMethodResolver } = ctx;
+    const { budget, company, paymentMethodResolver, orientation } = ctx;
 
     // Content-Type e Content-Disposition ("<número> - <cliente>.pdf") são
     // definidos pelo gerador do template
@@ -1655,6 +1701,7 @@ export async function getBudgetPdf(req, res) {
       output: 'response',
       res,
       paymentMethodResolver,
+      orientation,
       debug: false,
     });
   } catch (err) {
@@ -1743,6 +1790,27 @@ async function attachBarcodesToItems(items = []) {
   });
 }
 
+// Formato do PDF de separação: ?format=a4|bobina força um formato; sem ele,
+// vale o parâmetro global do orçamento (budgetSettings.separation_pdf_format).
+async function resolveSeparationPdfFormat(req) {
+  const query = String(req.query?.format || '').trim().toUpperCase();
+  let settings = null;
+
+  try {
+    settings = await getBudgetSettings(pool);
+  } catch (err) {
+    console.error('[budgets][separation-pdf] parâmetros:', err?.message || err);
+  }
+
+  let format = settings?.separation_pdf_format === 'BOBINA_80' ? 'BOBINA_80' : 'A4';
+  if (query === 'A4') format = 'A4';
+  if (query === 'BOBINA' || query === 'BOBINA_80' || query === '80MM') format = 'BOBINA_80';
+
+  // Parâmetros de impressão do formato escolhido (textos, colunas, ordem, resumo)
+  const printSettings = settings?.separation_print_settings?.[format] || null;
+  return { format, printSettings };
+}
+
 export async function getBudgetSeparationPdf(req, res) {
   setNoCache(res);
 
@@ -1773,9 +1841,13 @@ export async function getBudgetSeparationPdf(req, res) {
 
     const itemsWithBarcode = await attachBarcodesToItems(items);
 
+    // Venda Direta: mesma separação, identificada como VD-<nº>
+    const isDirectSale = String(budget.status || '').trim().toUpperCase() === 'VENDA_DIRETA';
+    const separationLabel = isDirectSale ? 'Venda Direta' : 'Orçamento';
+
     const document = {
       order_id: budget.budget_id ?? id,
-      number: budget.budget_id ?? id,
+      number: isDirectSale ? `VD-${budget.budget_id ?? id}` : (budget.budget_id ?? id),
       issue_date: budget.issue_date || budget.created_at,
       created_at: budget.created_at,
       total_amount: Number(budget.total_amount || 0),
@@ -1788,14 +1860,29 @@ export async function getBudgetSeparationPdf(req, res) {
       items: itemsWithBarcode,
     };
 
+    const { format, printSettings } = await resolveSeparationPdfFormat(req);
+
+    if (format === 'BOBINA_80') {
+      await generateBudgetSeparationThermalPdf(document, {
+        output: 'response',
+        res,
+        company,
+        filename: separationFilename(budget).replace(/\.pdf$/, '-bobina.pdf'),
+        printSettings,
+        documentLabel: isDirectSale ? separationLabel : null,
+      });
+      return;
+    }
+
     await generateOrderSeparationPdf(document, {
       output: 'response',
       res,
       company,
       filename: separationFilename(budget),
       hydrateBudget: false,
-      documentLabel: 'Orçamento',
-      sortByLocation: true,
+      documentLabel: separationLabel,
+      sortByLocation: printSettings?.sort !== 'BUDGET',
+      printSettings,
     });
   } catch (err) {
     console.error('[budgets][separation-pdf] erro:', err);
@@ -2177,5 +2264,160 @@ export async function validateStockOverrideBatch(req, res) {
     return res.status(status).json(
       errorPayload(err)
     );
+  }
+}
+
+
+// ======================================================================
+// VENDA DIRETA — finaliza o orçamento como venda sem NF-e
+// (baixa de estoque + contas a receber + comprovante sem valor fiscal)
+// ======================================================================
+export async function finishDirectSale(req, res) {
+  setNoCache(res);
+
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id) || id <= 0) {
+      return res.status(400).json({ ok: false, error: 'ID inválido' });
+    }
+
+    if (req.body?.confirm !== true) {
+      return res.status(400).json({
+        ok: false,
+        error: 'DIRECT_SALE_CONFIRMATION_REQUIRED',
+        message: 'Confirme a Venda Direta.',
+      });
+    }
+
+    const out = await finishBudgetAsDirectSale(id, {
+      userId: getUserIdFromReq(req),
+    });
+
+    return res.json(out);
+  } catch (err) {
+    console.error('[budgetsController.finishDirectSale] erro:', err);
+    const code = Number(err?.status) >= 400 && Number(err?.status) < 600
+      ? Number(err.status)
+      : 500;
+    return res.status(code).json({
+      ok: false,
+      error: err?.code || 'BUDGET_DIRECT_SALE_FAILED',
+      message: err?.message || 'Não foi possível finalizar a Venda Direta.',
+    });
+  }
+}
+
+
+// ======================================================================
+// TICKET DA VENDA DIRETA — bobina 80 mm (padrão) ou A4 (retrato/paisagem)
+// Formato e textos em Parâmetros do orçamento → Ticket da Venda Direta.
+// ?format=a4|bobina força um formato.
+// ======================================================================
+export async function getDirectSaleTicketPdf(req, res) {
+  setNoCache(res);
+
+  const id = Number(req.params.id);
+  if (!Number.isFinite(id) || id <= 0) {
+    return res.status(400).json({ ok: false, error: 'ID de orçamento inválido.' });
+  }
+
+  try {
+    const ctx = await loadBudgetPdfContext(id);
+    if (!ctx) {
+      return res.status(404).json({ ok: false, error: 'Orçamento não encontrado.' });
+    }
+
+    const { budget, company, paymentMethodResolver } = ctx;
+
+    // ?preview=1 imprime o ticket antes de finalizar (marcado como PRÉVIA).
+    const isDirectSale = String(budget.status || '').trim().toUpperCase() === 'VENDA_DIRETA';
+    const preview = !isDirectSale && ['1', 'true', 'sim'].includes(String(req.query?.preview || '').trim().toLowerCase());
+    if (!isDirectSale && !preview) {
+      return res.status(409).json({
+        ok: false,
+        error: 'O ticket só existe para orçamento finalizado como Venda Direta.',
+      });
+    }
+
+    let settings = null;
+    try {
+      settings = await getBudgetSettings(pool);
+    } catch (err) {
+      console.error('[budgets][direct-sale-ticket] parâmetros:', err?.message || err);
+    }
+
+    const query = String(req.query?.format || '').trim().toUpperCase();
+    let format = normalizeDirectSaleTicketFormat(settings?.direct_sale_ticket_format);
+    if (query === 'A4') format = 'A4';
+    if (query === 'BOBINA' || query === 'BOBINA_80' || query === '80MM') format = 'BOBINA_80';
+
+    const printSettings = normalizeDirectSalePrintSettings(settings?.direct_sale_print_settings);
+
+    let directSaleAt = null;
+    try {
+      const { rows } = await pool.query(
+        'SELECT direct_sale_at FROM public."budgets" WHERE budget_id = $1',
+        [id],
+      );
+      directSaleAt = rows[0]?.direct_sale_at || null;
+    } catch {
+      // coluna criada na primeira Venda Direta; sem ela usa a data do orçamento
+    }
+
+    // Endereço e celular do cadastro do cliente (fallback: dados gravados no orçamento).
+    let customerContact = null;
+    if (budget.customer_id) {
+      try {
+        const { rows } = await pool.query(
+          `SELECT mobile_number, phone_number, postal_code, street_type, street_name, street_number,
+                  address_complement, neighborhood, city, state
+             FROM public."customers" WHERE customer_id = $1 LIMIT 1`,
+          [budget.customer_id],
+        );
+        customerContact = rows[0] || null;
+      } catch (err) {
+        console.error('[budgets][direct-sale-ticket] cliente:', err?.message || err);
+      }
+    }
+    const hasCustomerAddress = Boolean(customerContact?.street_name || customerContact?.city);
+
+    const ticketBudget = {
+      ...budget,
+      customer_address: hasCustomerAddress ? customerContact : budget,
+      customer_mobile: customerContact?.mobile_number || null,
+      customer_landline: customerContact?.phone_number || null,
+      number: budget.budget_id ?? id,
+      status: 'VENDA_DIRETA',
+      direct_sale_preview: preview,
+      direct_sale_number: directSaleNumber(id),
+      direct_sale_at: preview ? null : directSaleAt,
+      seller_name: budget.seller_name || await resolveSellerName(budget.seller_id),
+    };
+
+    const baseName = budgetPdfFilename(budget).replace(/\.pdf$/i, '');
+
+    if (format === 'A4') {
+      await generateBudgetPdfSimple(ticketBudget, {
+        company,
+        output: 'response',
+        res,
+        paymentMethodResolver,
+        orientation: printSettings.A4.orientation,
+        filename: `${preview ? 'PREVIA-' : ''}VD-${id} - ${baseName.replace(/^\d+\s*-\s*/, '')}.pdf`,
+      });
+      return;
+    }
+
+    await generateDirectSaleTicketPdf(ticketBudget, {
+      company,
+      settings: printSettings.BOBINA_80,
+      output: 'response',
+      res,
+      filename: `${preview ? 'previa-' : ''}venda-direta-VD-${id}-ticket.pdf`,
+    });
+  } catch (err) {
+    console.error('[budgets][direct-sale-ticket] erro:', err);
+    if (res.headersSent) return res.destroy(err);
+    return res.status(err?.status || 500).json({ ok: false, error: 'Erro ao gerar o ticket da Venda Direta.' });
   }
 }

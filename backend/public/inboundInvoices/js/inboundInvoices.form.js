@@ -197,6 +197,7 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
 
     if (!items || !items.length) {
       if (refs.itemsEmpty) refs.itemsEmpty.style.display = '';
+      state.actions.refreshCosts?.();
       return;
     }
 
@@ -330,7 +331,14 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
         <td>${item.unit_price != null ? Number(item.unit_price).toFixed(2) : ''}</td>
         <td>${item.total_price != null ? Number(item.total_price).toFixed(2) : ''}</td>
         <td>${item.ipi != null ? Number(item.ipi).toFixed(2) : ''}</td>
-        <td>${item.icms != null ? Number(item.icms).toFixed(2) : ''}</td>
+        <td data-cost="discount"></td>
+        <td data-cost="freight"></td>
+        <td data-cost="icms_st"></td>
+        <td data-cost="cte_freight"></td>
+        <td class="cost-col">
+          <button type="button" class="cost-cell-btn" data-cost="unit" data-index="${idx}"
+            title="Ver a composição do custo deste item"></button>
+        </td>
       `;
 
       tr.dataset.productGradeId = item.product_grade_id || '';
@@ -341,6 +349,7 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
     }
 
     applyReadOnlyMode(Boolean(state.inboundInvoiceReadOnly));
+    state.actions.refreshCosts?.();
   }
 
   function renderInstallmentsTable(rows) {
@@ -374,6 +383,7 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
 
     state.currentItems = [];
     state.currentInstallments = [];
+    state.actions.resetCte?.();
 
     clearLotsCaches(state);
 
@@ -441,6 +451,7 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
       if (refs.fldIssueDate) refs.fldIssueDate.value = String(row.issue_date || '').slice(0, 10);
       if (refs.fldEntryDate) refs.fldEntryDate.value = String(row.entry_date || '').slice(0, 10);
       if (refs.fldStatus) refs.fldStatus.value = row.status || '';
+      state.actions.fillCte?.(row);
 
       state.currentItems = (Array.isArray(itemsJson) ? itemsJson : []).map((it) => ({
         ...it,

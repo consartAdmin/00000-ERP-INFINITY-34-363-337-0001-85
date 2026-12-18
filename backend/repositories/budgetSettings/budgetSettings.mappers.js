@@ -3,7 +3,12 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import { SETTINGS_ID, DEFAULTS } from './budgetSettings.catalog.js';
-import { normalizeMode } from './budgetSettings.sanitizers.js';
+import { normalizeSeparationPrintSettings } from '../../services/separationPrintSettings.js';
+import {
+  normalizeDirectSaleTicketFormat,
+  normalizeDirectSalePrintSettings,
+} from '../../services/directSaleTicketSettings.js';
+import { normalizeMode, normalizeSeparationPdfFormat, normalizeOptionalId, normalizeBudgetPdfOrientation } from './budgetSettings.sanitizers.js';
 
 export function normalizeRow(row) {
   if (!row) return null;
@@ -19,5 +24,13 @@ export function normalizeRow(row) {
     allow_manual_unit_price: row.allow_manual_unit_price !== false,
     // numeric chega do driver pg como string.
     max_discount_percent: Number(row.max_discount_percent ?? DEFAULTS.max_discount_percent),
+    separation_pdf_format: normalizeSeparationPdfFormat(row.separation_pdf_format),
+    default_operation_type_id: normalizeOptionalId(row.default_operation_type_id),
+    default_payment_method_id: normalizeOptionalId(row.default_payment_method_id),
+    default_bank_account_id: normalizeOptionalId(row.default_bank_account_id),
+    separation_print_settings: normalizeSeparationPrintSettings(row.separation_print_settings),
+    direct_sale_ticket_format: normalizeDirectSaleTicketFormat(row.direct_sale_ticket_format),
+    direct_sale_print_settings: normalizeDirectSalePrintSettings(row.direct_sale_print_settings),
+    budget_pdf_orientation: normalizeBudgetPdfOrientation(row.budget_pdf_orientation),
   };
 }

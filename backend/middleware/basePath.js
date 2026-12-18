@@ -53,7 +53,12 @@ function storageScopeScript(base) {
     + `var P=${JSON.stringify(prefix)},K=${JSON.stringify(SCOPED_STORAGE_KEYS)},S=Storage.prototype,`
     + `g=S.getItem,s=S.setItem,r=S.removeItem;function m(k){k=String(k);return K.indexOf(k)>=0?P+k:k}`
     + `S.getItem=function(k){return g.call(this,m(k))};S.setItem=function(k,v){return s.call(this,m(k),v)};`
-    + `S.removeItem=function(k){return r.call(this,m(k))};})();</script>`;
+    + `S.removeItem=function(k){return r.call(this,m(k))};`
+    // window.open(url, '_blank', 'noopener,noreferrer') vai sem Referer: o ERP não sabe o sistema
+    // e mandava '/api/...' para o sistema da raiz (outra empresa). Prefixa caminhos absolutos aqui.
+    + `var B=${JSON.stringify(base)},O=window.open;window.open=function(u){`
+    + `if(typeof u==='string'&&u.charAt(0)==='/'&&u.charAt(1)!=='/'&&u!==B&&u.indexOf(B+'/')!==0&&u.indexOf(B+'?')!==0)`
+    + `{arguments[0]=B+u}return O.apply(window,arguments)};})();</script>`;
 }
 
 function rewriteBody(base, type, body) {

@@ -47,6 +47,18 @@ export async function ensureProductsSuppliersTable() {
         ON ${TB} (supplier_id);
     `);
 
+    // 5) Colunas da aba Fornecedores do produto (2026-12-18)
+    //    is_active: vínculo removido na aba fica inativo (a NF-e não o recria sozinha)
+    //    source: NFE | MANUAL | COMPRA
+    //    supplier_product_code: código do produto no fornecedor (manual)
+    await client.query(`
+      ALTER TABLE ${TB}
+        ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true,
+        ADD COLUMN IF NOT EXISTS source VARCHAR(20) NOT NULL DEFAULT 'MANUAL',
+        ADD COLUMN IF NOT EXISTS supplier_product_code VARCHAR(60),
+        ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT now();
+    `);
+
     console.log('[productsSuppliersApi] Tabela public."productsSuppliers" verificada/criada.');
     return ok(true);
   } catch (err) {

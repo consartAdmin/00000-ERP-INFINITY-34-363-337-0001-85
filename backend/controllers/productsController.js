@@ -24,6 +24,9 @@ import * as productMovementsApi from '../repositories/productMovements/productMo
 import { generateStockPositionPdf as buildStockPositionPdf } from '../generationPdf/generateStockPositionPdf.js';
 import { generateReportsProductsStockExcel } from '../generationExcel/generationReportsProductsStockExcel.js';
 import { generateProductsExcel } from '../generationExcel/generationProductsExcel.js';
+import { recalculateCompositeCosts, getCompositeAvailabilityByCodes } from '../services/productComposition.js';
+import { costUserFromReq } from '../repositories/products/productsCostHistory.repository.js';
+import { getVariantsByProductCodes } from '../services/productSearchVariants.js';
 
 // ---------------------------------------------------------------------------
 // Constantes
@@ -182,6 +185,36 @@ export async function search(req, res) {
       result = await productsApi.search({ ...req.query, q: digits });
     }
 
+    // ?composite=1 → industrializados trazem o estoque "quanto dá para produzir"
+    if (String(req.query.composite ?? '') === '1' && result.rows?.length) {
+      try {
+        const map = await getCompositeAvailabilityByCodes(result.rows.map((r) => r.product_code));
+        for (const row of result.rows) {
+          const code = String(row.product_code);
+          if (Object.prototype.hasOwnProperty.call(map, code)) {
+            row.is_composite = true;
+            row.composite_available_qty = map[code];
+          }
+        }
+      } catch (err) {
+        console.warn('[products.search] composição indisponível:', err?.message || err);
+      }
+    }
+
+    // ?variants=1 → cada produto traz as grades e unidades (U.M) ativas
+    if (String(req.query.variants ?? '') === '1' && result.rows?.length) {
+      try {
+        const map = await getVariantsByProductCodes(result.rows.map((r) => r.product_code));
+        for (const row of result.rows) {
+          const v = map[String(row.product_code)] || { units: [], grades: [] };
+          row.units = v.units;
+          row.grades = v.grades;
+        }
+      } catch (err) {
+        console.warn('[products.search] grades/unidades indisponíveis:', err?.message || err);
+      }
+    }
+
     return res.json({ ok: true, ...result });
   } catch (err) {
     return sendError(res, err, 'search', 'Erro ao pesquisar produtos.');
@@ -234,7 +267,15 @@ export async function update(req, res) {
     const updated = await productsApi.updateByCode(
       req.params.product_code,
       omitBlankFields(req.body),
+      { costContext: { source: 'MANUAL', ...costUserFromReq(req) } },
     );
+
+    // Produto industrializado: custo vem sempre das matérias-primas
+    if (Object.prototype.hasOwnProperty.call(req.body ?? {}, 'cost_price')) {
+      const code = String(req.params.product_code ?? '').trim();
+      await recalculateCompositeCosts({ componentCode: code, productCode: code })
+        .catch((e) => console.warn('[products.update] recalculo industrializados:', e.message));
+    }
 
     return res.json({
       ok: true,

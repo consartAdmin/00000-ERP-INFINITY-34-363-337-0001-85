@@ -5,6 +5,7 @@
 
 import { EMAIL_ACCOUNTS_TABLE } from './emailAccounts.constants.js';
 import { withClient } from './emailAccounts.utils.js';
+import { decryptAccountSecrets } from './emailAccounts.secrets.js';
 import { toBool, normStr } from './emailAccounts.sanitizers.js';
 
 export async function listAccounts(pgPool, { onlyActive = true, search = '', limit = 100, offset = 0 } = {}) {
@@ -70,6 +71,8 @@ export async function getAccountById(pgPool, id, { includeSecrets = false } = {}
           `,
       [numericId]
     );
-    return rows[0] || null;
+    const row = rows[0] || null;
+    // includeSecrets é só para uso interno (envio/leitura): abre as senhas
+    return includeSecrets ? decryptAccountSecrets(row) : row;
   });
 }

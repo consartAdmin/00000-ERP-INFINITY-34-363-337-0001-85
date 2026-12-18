@@ -1,0 +1,154 @@
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║ inboundInvoicesCost.css — Composição do custo / frete CT-e       ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+
+.cte-box {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid #c7d7ea;
+  border-radius: 8px;
+  background: #f5f9ff;
+}
+
+.cte-box__title {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 4px;
+  font-size: .8rem;
+  color: #1e3a5f;
+}
+
+.cte-box__hint {
+  font-weight: 400;
+  color: #475569;
+}
+
+.cte-box__actions {
+  align-self: flex-end;
+}
+
+.cte-box__info {
+  margin-top: 6px;
+  padding: 4px 8px;
+  border: 1px solid #b7e1c7;
+  border-radius: 6px;
+  background: #e8f6ee;
+  color: #0f5132;
+  font-size: .75rem;
+}
+
+.cte-box__info.is-warning {
+  border-color: #f3d28b;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+#tab-form.is-read-only #btnImportCte,
+#tab-form.is-read-only #btnClearCte {
+  display: none;
+}
+
+#cte_freight_value {
+  text-align: right;
+}
+
+.cost-col {
+  background: #fff7e0 !important;
+}
+
+th.cost-col {
+  background: #fde9b0 !important;
+}
+
+.cost-cell-btn {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.cost-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 8px 0 4px;
+  font-size: .78rem;
+}
+
+.cost-summary span {
+  padding: 3px 8px;
+  border: 1px solid #d6dee8;
+  border-radius: 999px;
+  background: #eef2f7;
+  white-space: nowrap;
+}
+
+.cost-summary .plus { color: #14532d; }
+.cost-summary .minus { color: #991b1b; }
+
+.cost-summary .total {
+  border-color: #e5c66a;
+  background: #fde9b0;
+  color: #4a3500;
+}
+
+.cost-pop {
+  position: fixed;
+  z-index: 3000;
+  min-width: 260px;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  font-size: .75rem;
+}
+
+.cost-pop table { width: 100%; border-collapse: collapse; }
+.cost-pop td { padding: 1px 4px; }
+.cost-pop td:last-child { text-align: right; white-space: nowrap; }
+.cost-pop tr.t td { border-top: 1px solid #cbd5e1; padding-top: 3px; }
+
+#costSettingsModal[hidden] { display: none !important; }
+
+.cost-settings-body .setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 7px;
+  padding: 9px 12px;
+  border: 1px solid #dbe4ee;
+  border-radius: 8px;
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+.cost-settings-body .setting-row span { display: grid; gap: 2px; }
+.cost-settings-body .setting-row small { color: #64748b; font-size: .72rem; }
+
+.cost-settings-body .setting-row input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+}
+
+.cost-settings-body .setting-row select { max-width: 260px; }
+
+.setting-note {
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: .72rem;
+}
+
+.cost-settings-body {
+  max-height: calc(calc(100vh / var(--ui-zoom, 1)) - 230px);
+  overflow-y: auto;
+}

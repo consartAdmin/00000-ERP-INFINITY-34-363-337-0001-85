@@ -164,7 +164,9 @@ async function jfetch(url, opts = {}) {
   const json = await res.json().catch(() => ({}));
   if (!res.ok || json?.ok === false) {
     const msg = json?.error || json?.message || `${res.status} ${res.statusText}`;
-    throw new Error(msg);
+    const err = new Error(msg);
+    err.status = res.status;
+    throw err;
   }
   return json;
 }
@@ -694,7 +696,7 @@ const PriceApi = (() => {
         const body = cand.body(productId, prices);
         const resp = await jfetch(cand.url, { method: 'POST', body: JSON.stringify(body) });
         return resp?.data ?? resp;
-      } catch (err) { lastErr = err; }
+      } catch (err) { if (!lastErr || err?.status !== 404) lastErr = err; }
     }
     throw lastErr || new Error('Não foi possível salvar preços');
   }

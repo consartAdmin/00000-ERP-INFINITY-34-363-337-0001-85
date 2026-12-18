@@ -1,0 +1,208 @@
+<!-- ╔════════════════════════════════════════════════════════════════════════════╗
+     ║ purchaseOrders.html — Ordens de Compra | CONSART ERP                      ║
+     ║ Criadas pela Cotação de Compra (1 por fornecedor vencedor) ou à mão.      ║
+     ║ Recebimento: Nota de Entrada lançada do fornecedor baixa a OC.            ║
+     ║ ?id=N abre a ordem. API: /api/purchasing/orders                           ║
+     ╚════════════════════════════════════════════════════════════════════════════╝ -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ORDENS DE COMPRA | CONSART ERP</title>
+  <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
+  <link rel="stylesheet" href="/public/includes/css/style.css">
+  <link rel="stylesheet" href="/public/purchaseQuotations/purchasing.css?v=1">
+</head>
+
+<body class="consart-theme p-page pw-page--full ph-page--xr">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
+    <section class="table-layout-integrated table-max-height-700">
+
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+            <label for="ocSearch">Buscar</label>
+            <input id="ocSearch" type="search" placeholder="Nº, fornecedor, CNPJ ou produto..." autocomplete="off">
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="ocStatus">Status</label>
+            <select id="ocStatus">
+              <option value="ACTIVE" selected>Em aberto</option>
+              <option value="OPEN">Abertas</option>
+              <option value="SENT">Enviadas</option>
+              <option value="PARTIAL">Recebidas parcial</option>
+              <option value="RECEIVED">Recebidas</option>
+              <option value="CANCELLED">Canceladas</option>
+              <option value="">Todas</option>
+            </select>
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="ocFrom">Emissão de</label>
+            <input id="ocFrom" type="date">
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="ocTo">Até</label>
+            <input id="ocTo" type="date">
+          </div>
+          <button id="btnBuscar" type="button" class="btn btn-filter btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar Filtros</span></button>
+          <button id="btnLimpar" type="button" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
+
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <a href="../purchaseQuotations/purchaseQuotations.html" class="btn btn-toolbar btn-sm"><span>🧾 Cotações</span></a>
+            <button id="btnExportPdf" type="button" class="btn btn-toolbar btn-tool-icon" title="Exportar PDF (segue os filtros)" aria-label="Exportar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
+            <button id="btnExportExcel" type="button" class="btn btn-toolbar btn-tool-icon" title="Exportar Excel (segue os filtros)" aria-label="Exportar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
+            <button id="btnNova" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova ordem (sem cotação)</span></button>
+            <button id="btnRecarregar" type="button" class="btn btn-load btn-sm" title="Recarregar" aria-label="Recarregar" style="width:var(--btn-sm-height);min-width:var(--btn-sm-height);padding:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="purchaseorders.body">
+        <table id="ocTable" class="table table-zebra table-zebra-hover table-sticky-head">
+          <thead>
+            <tr>
+              <th class="table-col-w-5 table-sortable" data-sort-column="order_number" aria-sort="descending"><button type="button" class="table-sort-button is-sorted" data-sort-button data-sort-direction="desc">Nº OC <span data-sort-icon aria-hidden="true">↓</span></button></th>
+              <th class="table-sortable th-left" data-sort-column="supplier_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Fornecedor <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="quotation_number" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Cotação <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="issue_date" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Emissão <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="expected_date" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Entrega prevista <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-5 table-sortable" data-sort-column="payment_terms" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Pagamento <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-3 table-sortable" data-sort-column="items_count" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Itens <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-5 table-sortable" data-sort-column="total" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Total <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-5 table-sortable" data-sort-column="status" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-3 table-sortable" data-sort-column="received_pct" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Recebido <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-5">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="ocBody"></tbody>
+        </table>
+      </div>
+
+      <footer class="table-footer">
+        <div class="table-footer__info">
+          <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
+            <span id="ocInfo">0 registros encontrados</span>
+          </div>
+          <div class="summary summary--center summary-gap-8">
+            <div class="summary-pill summary-pill--primary" id="sumOpen">0 em aberto</div>
+            <div class="summary-pill summary-pill--warning" id="sumPartial" style="display:none">0 recebida parcial</div>
+            <div class="summary-pill summary-pill--danger" id="sumLate" style="display:none">0 atrasadas</div>
+          </div>
+        </div>
+        <div class="table-footer__pagination">
+          <button type="button" id="btnPrev" class="btn btn-clean btn-sm">Anterior</button>
+          <span id="pageInfo">Página 1 de 1</span>
+          <button type="button" id="btnNext" class="btn btn-new btn-sm">Próxima</button>
+        </div>
+        <div class="table-footer__page-size">
+          <label for="pageSize">Mostrar</label>
+          <select id="pageSize" class="table-footer__page-size-select">
+            <option value="20">20 linhas</option>
+            <option value="50" selected>50 linhas</option>
+            <option value="100">100 linhas</option>
+          </select>
+        </div>
+      </footer>
+      <div class="pc-hint">Recebido: ao lançar a Nota de Entrada do fornecedor (mesmo CNPJ), as quantidades baixam sozinhas nas ordens abertas dele. Na ordem dá para vincular ou desvincular uma nota à mão.</div>
+    </section>
+  </main>
+
+  <!-- MODAL: ORDEM DE COMPRA -->
+  <div class="modal modal-width-10 modal-header-color-3 modal-footer-color-3" id="ocModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="ocTitle">Ordem de compra</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
+        <div class="modal__body modal-section">
+          <div class="modal-form-grid modal-form-grid--6 fields-value-bold">
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="ocSupplier">Fornecedor *</label>
+              <input id="ocSupplier" type="search" placeholder="Buscar fornecedor / CNPJ..." autocomplete="off">
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="ocEmail">E-mail do fornecedor</label>
+              <input id="ocEmail" type="text" class="pc-email">
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label>Status</label>
+              <div id="ocStatusPill" style="display:flex;align-items:center;height:34px"></div>
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="ocIssue">Emissão</label>
+              <input id="ocIssue" type="date">
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="ocExpected">Entrega prevista</label>
+              <input id="ocExpected" type="date">
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="ocPayment">Condição de pagamento</label>
+              <input id="ocPayment" type="text" maxlength="120" placeholder="a combinar">
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="ocFreightType">Frete</label>
+              <select id="ocFreightType"><option value="CIF">CIF (fornecedor)</option><option value="FOB">FOB (nós)</option></select>
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="ocFreight">Valor do frete</label>
+              <input id="ocFreight" type="text" inputmode="decimal" placeholder="0,00">
+            </div>
+
+            <div class="modal-divider modal-divider--soft modal-field--span-full"></div>
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>Itens</h4>
+              <div class="fields fields-h-6 fields-w-30 fields-font-3" id="ocAddWrap" style="margin:0">
+                <input id="ocAddProduct" type="search" placeholder="+ adicionar produto (SKU, descrição...)" autocomplete="off">
+              </div>
+            </div>
+            <div class="modal-field--span-full pc-scroll" style="max-height:calc(36vh / var(--ui-zoom, 1))">
+              <table class="pc-table">
+                <thead><tr><th>#</th><th class="pc-left">Produto</th><th>UM</th><th>Quantidade</th><th>Preço unit.</th><th>Total</th><th>Recebido</th><th></th></tr></thead>
+                <tbody id="ocItems"></tbody>
+              </table>
+            </div>
+            <div class="modal-field--span-full pc-totals">
+              <span>Itens: <b id="ocItemsTotal">R$ 0,00</b></span>
+              <span>Frete: <b id="ocFreightTotal">—</b></span>
+              <span>Total da ordem: <b id="ocTotal">R$ 0,00</b></span>
+            </div>
+
+            <div class="modal-divider modal-divider--soft modal-field--span-full" id="ocRecDivider"></div>
+            <div class="summary summary--between summary-gap-8 modal-field--span-full" id="ocRecHead">
+              <h4>Recebimento (Notas de Entrada)</h4>
+              <div style="display:flex;gap:6px;align-items:center">
+                <select id="ocInboundSel" class="pc-input pc-input--wide" style="width:300px;height:30px"></select>
+                <button type="button" class="btn btn-toolbar btn-sm" id="btnLinkInbound"><span>Vincular nota</span></button>
+              </div>
+            </div>
+            <div class="modal-field--span-full" id="ocReceipts"></div>
+
+            <div class="fields fields-w-full fields-font-3 modal-field--span-full">
+              <label for="ocNotes">Observações (saem no PDF)</label>
+              <textarea id="ocNotes" rows="2" class="pc-textarea" style="min-height:56px"></textarea>
+            </div>
+          </div>
+        </div>
+        <footer class="modal__footer">
+          <button id="btnOcCancel" type="button" class="btn btn-danger btn-sm btn-position-left"><span>Cancelar ordem</span></button>
+          <button id="btnOcDelete" type="button" class="btn btn-toolbar btn-sm"><span>Excluir</span></button>
+          <button id="btnOcPdf" type="button" class="btn btn-toolbar btn-sm"><span>📄 PDF</span></button>
+          <button id="btnOcEmail" type="button" class="btn btn-toolbar btn-sm"><span>✉️ Enviar por e-mail</span></button>
+          <button id="btnOcSent" type="button" class="btn btn-toolbar btn-sm"><span>Marcar enviada</span></button>
+          <button id="btnOcReceived" type="button" class="btn btn-toolbar btn-sm" title="Fecha a ordem mesmo sem receber tudo"><span>Encerrar (recebida)</span></button>
+          <button id="btnOcSave" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span></button>
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="/public/includes/js/core.js"></script>
+  <script type="module" src="/public/purchaseOrders/js/purchaseOrders.js?v=1"></script>
+</body>
+
+</html>

@@ -24,6 +24,7 @@ import { initQuickUnit } from './inboundInvoices.quickUnit.js';
 import { initSave } from './inboundInvoices.validation.js';
 import { loadUnits } from './inboundInvoices.api.js';
 import { initInboundStockMode } from './inboundInvoices.stock.js';
+import { initCostUi } from './inboundInvoices.costUi.js?v=20261218-outras-1';
 
 const SORTABLE_COLUMNS = Object.freeze([
   'id',
@@ -175,6 +176,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     initForm({ core, ROUTES, state, refs, switchTab });
+    initCostUi({ core, ROUTES, state, refs });
     initLinkProduct({ core, ROUTES, state, refs });
     initQuickProduct({ core, ROUTES, state, refs });
     initQuickLot({ core, ROUTES, state, refs });
@@ -185,6 +187,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     initImportFromDfe({ core, ROUTES, state, refs });
 
     await state.actions.loadInvoices?.();
+
+    // ?id=<inbound_id> abre a nota direto (ex.: Memória de cálculo do custo do produto)
+    const openId = Number(new URLSearchParams(window.location.search).get('id'));
+    if (Number.isInteger(openId) && openId > 0) {
+      await state.actions.openFormEdit?.(openId);
+    }
   } catch (err) {
     console.error('[INBOUND][INDEX][INIT_ERROR]', err);
 

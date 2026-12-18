@@ -910,6 +910,8 @@ export function initSave({ core, ROUTES, state, refs, switchTab }) {
         xml_url: xmlUrl,
         danfe_url: danfeUrl,
         items: itemsPayload,
+        // Frete do CT-e (composição do custo)
+        ...(state.actions.readCtePayload?.() || {}),
         traceId,
       };
 

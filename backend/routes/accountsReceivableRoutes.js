@@ -37,6 +37,8 @@ router.get('/chart-of-accounts', ctrl.chartOfAccounts);
 router.get('/export/pdf', ctrl.exportPdf);
 router.get('/export/excel', ctrl.exportExcel);
 router.post('/sync-asaas', ctrl.syncAsaasHandler);
+router.get('/asaas-link-candidates', ctrl.asaasLinkCandidates);
+router.post('/asaas-link', ctrl.asaasLink);
 router.post('/batch-update', ctrl.batchUpdate);
 
 /* ------------------------------------------------------------------

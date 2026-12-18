@@ -48,10 +48,10 @@ export async function listUserEmailAccounts(req, res) {
 export async function getUserEmailAccountById(req, res) {
   try {
     const id = toIntOrNull(req.params.id);
-    if (!id) return bad(res, 'Invalid id', 400);
+    if (!id) return bad(res, 'ID inválido.', 400);
 
     const item = await getById(pool, id);
-    if (!item) return bad(res, 'Link not found', 404);
+    if (!item) return bad(res, 'Vínculo não encontrado.', 404);
 
     return ok(res, { item });
   } catch (error) {
@@ -94,7 +94,7 @@ export async function createUserEmailAccount(req, res) {
     console.error('[userEmailAccountsController.createUserEmailAccount]', error);
 
     if (error.code === 'VALIDATION_ERROR') {
-      return bad(res, 'Validation error', 400, { details: error.details || [] });
+      return bad(res, 'Selecione o usuário e a conta de e-mail.', 400, { details: error.details || [] });
     }
 
     if (error.code === 'USER_NOT_FOUND') {
@@ -116,17 +116,17 @@ export async function createUserEmailAccount(req, res) {
 export async function updateUserEmailAccount(req, res) {
   try {
     const id = toIntOrNull(req.params.id);
-    if (!id) return bad(res, 'Invalid id', 400);
+    if (!id) return bad(res, 'ID inválido.', 400);
 
     const item = await update(pool, id, req.body || {});
-    if (!item) return bad(res, 'Link not found', 404);
+    if (!item) return bad(res, 'Vínculo não encontrado.', 404);
 
     return ok(res, { item });
   } catch (error) {
     console.error('[userEmailAccountsController.updateUserEmailAccount]', error);
 
     if (error.code === 'VALIDATION_ERROR') {
-      return bad(res, 'Validation error', 400, { details: error.details || [] });
+      return bad(res, 'Selecione o usuário e a conta de e-mail.', 400, { details: error.details || [] });
     }
 
     if (error.code === 'USER_NOT_FOUND') {
@@ -148,10 +148,10 @@ export async function updateUserEmailAccount(req, res) {
 export async function deleteUserEmailAccount(req, res) {
   try {
     const id = toIntOrNull(req.params.id);
-    if (!id) return bad(res, 'Invalid id', 400);
+    if (!id) return bad(res, 'ID inválido.', 400);
 
     const deleted = await remove(pool, id);
-    if (!deleted) return bad(res, 'Link not found', 404);
+    if (!deleted) return bad(res, 'Vínculo não encontrado.', 404);
 
     return ok(res, { deleted: true });
   } catch (error) {

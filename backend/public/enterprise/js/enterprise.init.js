@@ -13,7 +13,7 @@ import {
   uploadSelectedEnterpriseLogo,
 } from './enterprise.actions.js';
 import { SELECTORS } from './enterprise.config.js';
-import { bindEnterpriseFormMasks, getEnterpriseFormElement } from './enterprise.form.js';
+import { bindEnterpriseFormMasks, getEnterpriseFormElement, updateEnterpriseLogoSizePreview } from './enterprise.form.js';
 import { setupEnterpriseModal } from './enterprise.modal.js';
 import { $ } from './enterprise.utils.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
@@ -39,6 +39,8 @@ function bindListEvents() {
 }
 
 function bindFormEvents() {
+  $(SELECTORS.logo_pdf_size)?.addEventListener('input', updateEnterpriseLogoSizePreview);
+
   $(SELECTORS.btnSelectEnterpriseLogo)?.addEventListener('click', () => {
     $(SELECTORS.enterpriseLogoFile)?.click();
   });

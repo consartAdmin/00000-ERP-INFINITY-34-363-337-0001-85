@@ -10,3 +10,15 @@
 @import url("./css/modal.css");
 @import url("./css/responsive.css");
 
+
+/* Importar notas do sistema anterior */
+#importLegacyKeys { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.import-legacy-summary { margin: 4px 0 8px; font-size: 13px; }
+.import-legacy-summary.is-error { color: #b42318; }
+.import-legacy-table-wrap { max-height: 260px; overflow: auto; border: 1px solid #e4e7ec; border-radius: 6px; }
+.import-legacy-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.import-legacy-table th, .import-legacy-table td { padding: 6px 8px; border-bottom: 1px solid #eef0f3; text-align: left; vertical-align: top; }
+.import-legacy-table th { position: sticky; top: 0; background: #f8fafc; }
+.import-legacy-table td.mono { font-family: ui-monospace, Consolas, monospace; word-break: break-all; }
+.import-legacy-table tr.is-error td { color: #b42318; }
+.import-legacy-table tr.is-skipped td { color: #667085; }

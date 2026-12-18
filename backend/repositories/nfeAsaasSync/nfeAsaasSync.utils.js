@@ -112,8 +112,15 @@ export function buildInvoiceNumber(nfeNumber, sequence) {
   return `${cleanText(nfeNumber || 'SN')}/${String(sequence).padStart(3, '0')}`;
 }
 
-export function buildDescription(nfeNumber, sequence) {
-  return `NF-e ${cleanText(nfeNumber || 'SN')} - Parcela ${String(sequence).padStart(3, '0')}`;
+// documentLabel: 'NF-e' (padrão) ou 'Venda Direta' (orçamento finalizado sem NF-e)
+export function buildDescription(nfeNumber, sequence, documentLabel = 'NF-e') {
+  return `${documentLabel || 'NF-e'} ${cleanText(nfeNumber || 'SN')} - Parcela ${String(sequence).padStart(3, '0')}`;
+}
+
+export function receivableOriginNote(documentLabel = 'NF-e') {
+  return !documentLabel || documentLabel === 'NF-e'
+    ? 'Criado automaticamente após autorização da NF-e.'
+    : `Criado automaticamente pela ${documentLabel} (sem NF-e).`;
 }
 
 export function buildFinancialInstallments(rows = []) {

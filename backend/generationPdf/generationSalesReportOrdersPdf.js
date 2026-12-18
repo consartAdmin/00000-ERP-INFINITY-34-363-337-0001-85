@@ -25,6 +25,7 @@ import {
   getSalesOrders,
   getSalesOrderItems,
 } from '../repositories/salesReport/salesReport.index.js';
+import { SALE_KIND_FILTER_LABEL } from '../repositories/salesReport/salesReport.constants.js';
 
 // Mesmas tabelas do módulo de pedidos
 const TB_ORDERS = 'public."orders"';
@@ -232,6 +233,9 @@ function drawOrderHeader(doc, x, y, w, order, { cont = false } = {}) {
   const orderNo = order.number ?? order.order_number ?? order.orderNo ?? order.order_id ?? order.id ?? '-';
   const date = formatDateBR(order.issue_date ?? order.created_at ?? order.date ?? order.createdAt);
   const customer = order.customer_name || order.customerName || `(Cliente ID ${order.customer_id || '-'})`;
+  const kindTitle = order.sale_kind === 'VENDA_DIRETA'
+    ? 'Venda Direta'
+    : order.sale_kind === 'NFE_ANTIGA' ? 'NF-e antiga' : 'Pedido';
 
   doc.rect(x, y, w, 22).fill(C.totalFill);
   doc.rect(x, y, 3, 22).fill(C.teal);
@@ -241,7 +245,7 @@ function drawOrderHeader(doc, x, y, w, order, { cont = false } = {}) {
     .fontSize(11)
     .fillColor(C.navy)
     .text(
-      `Pedido ${orderNo}${cont ? ' (cont.)' : ''}  •  ${date}  •  Cliente: ${customer}`,
+      `${kindTitle} ${orderNo}${cont ? ' (cont.)' : ''}  •  ${date}  •  Cliente: ${customer}`,
       x + 10,
       y + 6,
       { width: w - 20, lineBreak: false, ellipsis: true }
@@ -429,10 +433,11 @@ export async function generateSalesReportOrdersPdf(filters = {}) {
   const orders = [];
 
   for (const order of baseOrders) {
-    const items = await getSalesOrderItems(order.order_id, filters);
+    const items = await getSalesOrderItems(order, filters);
 
     orders.push({
       order_id: order.order_id,
+      sale_kind: order.sale_kind,
       number: order.order_number,
       issue_date: order.issued_date,
       customer_id: order.customer_id,
@@ -489,6 +494,9 @@ export async function generateSalesReportOrdersPdf(filters = {}) {
     ];
     if (filters.customerId) headerInfo.push(['Cliente ID', filters.customerId]);
     if (filters.productId) headerInfo.push(['Produto', filters.productId]);
+    if (SALE_KIND_FILTER_LABEL[filters.saleKind] && filters.saleKind !== 'todas') {
+      headerInfo.push(['Tipo de venda', SALE_KIND_FILTER_LABEL[filters.saleKind]]);
+    }
 
     doc.y = drawFullHeader(doc, {
       title: reportTitle,

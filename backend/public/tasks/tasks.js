@@ -1,525 +1,90 @@
 // ╔══════════════════════════════════════════════════════════════════════╗
-// ║ FILE: tasks.js                                                     ║
-// ║ MODULE: Tasks / Tarefas                                            ║
-// ║ CONSART ERP | Frontend ESM                                         ║
-// ║ ✅ Lista / Dashboard / Kanban / Relatórios                          ║
-// ║ ✅ Grupo/Classificação via /api/task-groups                         ║
+// ║ FILE: tasks.js                                                       ║
+// ║ MODULE: Tasks / Tarefas                                              ║
+// ║ CONSART ERP | Frontend ESM — layout padrão (style.css + modal.js)    ║
+// ║ ✅ Lista paginada / Kanban (arrastar muda status) / Relatórios        ║
+// ║ ✅ Confirmações e avisos pelo centerAlertModal                        ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 'use strict';
 
-import { ensureTasksNewModal } from './modal/tasksNewModal.js';
+import { Modal } from '/public/includes/js/modal.js';
+import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+
+Modal.setup();
 
 const API_URL = '/api/tasks';
 const TASK_GROUPS_URL = '/api/task-groups';
+const USERS_URL = '/api/users';
 
-let tasks = [];
-let taskGroups = [];
-let editingTaskId = null;
+const STATUS = {
+  OPEN: { label: 'Aberta', color: '#f59e0b' },
+  IN_PROGRESS: { label: 'Em andamento', color: '#3b82f6' },
+  REVIEW: { label: 'Em revisão', color: '#8b5cf6' },
+  FINISHED: { label: 'Finalizada', color: '#22c55e' },
+};
+
+const PRIORITY = {
+  URGENT: { label: 'Urgente', color: '#dc2626', rank: 0 },
+  HIGH: { label: 'Alta', color: '#ea580c', rank: 1 },
+  NORMAL: { label: 'Normal', color: '#0284c7', rank: 2 },
+  LOW: { label: 'Baixa', color: '#94a3b8', rank: 3 },
+};
+
+const state = {
+  tasks: [],
+  groups: [],
+  users: [],
+  filtered: [],
+  page: 1,
+  limit: 50,
+  editingId: null,
+  tab: 'tableTab',
+};
 
 const $ = (id) => document.getElementById(id);
 
-document.addEventListener('DOMContentLoaded', boot);
-
-async function boot() {
-  ensureTasksNewModal();
-
-  bindEvents();
-  openTab('tableTab');
-
-  await loadTaskGroups();
-  await loadTasks();
-}
-
-function bindEvents() {
-  $('btnReloadTasks')?.addEventListener('click', loadTasks);
-  $('btnNewTask')?.addEventListener('click', openNewTaskModal);
-
-  $('btnCloseModal')?.addEventListener('click', closeModal);
-  $('taskForm')?.addEventListener('submit', saveTask);
-
-  $('btnDeleteTask')?.addEventListener('click', deleteCurrentTask);
-  $('btnFinishTask')?.addEventListener('click', finishCurrentTask);
-
-  $('searchTask')?.addEventListener('input', renderAll);
-  $('filterStatus')?.addEventListener('change', renderAll);
-  $('filterTaskGroup')?.addEventListener('change', renderAll);
-  $('filterActive')?.addEventListener('change', renderAll);
-
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
-    btn.addEventListener('click', () => openTab(btn.dataset.tab));
-  });
-}
-
-async function loadTaskGroups() {
-  try {
-    const res = await fetch(`${TASK_GROUPS_URL}?active=true`);
-    const json = await res.json();
-
-    if (!res.ok || json.ok === false) {
-      throw new Error(json.error || 'Erro ao carregar grupos de tarefas.');
-    }
-
-    taskGroups = Array.isArray(json)
-      ? json
-      : Array.isArray(json.rows)
-        ? json.rows
-        : Array.isArray(json.data)
-          ? json.data
-          : [];
-
-    renderTaskGroupSelects();
-  } catch (error) {
-    console.error('[tasks] loadTaskGroups error:', error);
-    taskGroups = [];
-    renderTaskGroupSelects();
-  }
-}
-
-function renderTaskGroupSelects() {
-  const options = taskGroups.map((group) => {
-    const id = group.task_group_id;
-    const icon = group.icon || '';
-    const name = group.name || `Grupo #${id}`;
-
-    return `
-      <option value="${escapeHtml(id)}">
-        ${escapeHtml(`${icon} ${name}`.trim())}
-      </option>
-    `;
-  }).join('');
-
-  const filter = $('filterTaskGroup');
-  if (filter) {
-    const current = filter.value;
-
-    filter.innerHTML = `
-      <option value="">Todos os grupos</option>
-      ${options}
-    `;
-
-    filter.value = current || '';
-  }
-
-  const modalSelect = $('taskGroupId');
-  if (modalSelect) {
-    const current = modalSelect.value;
-
-    modalSelect.innerHTML = `
-      <option value="">Sem grupo</option>
-      ${options}
-    `;
-
-    modalSelect.value = current || '';
-  }
-}
-
-async function loadTasks() {
-  try {
-    const res = await fetch(API_URL);
-    const json = await res.json();
-
-    if (!res.ok || json.ok === false) {
-      throw new Error(json.error || 'Erro ao carregar tarefas.');
-    }
-
-    tasks = Array.isArray(json)
-      ? json
-      : Array.isArray(json.data)
-        ? json.data
-        : Array.isArray(json.rows)
-          ? json.rows
-          : [];
-
-    renderAll();
-  } catch (error) {
-    console.error('[tasks] loadTasks error:', error);
-    alert('Erro ao carregar tarefas.');
-  }
-}
-
-function renderAll() {
-  const filtered = getFilteredTasks();
-
-  renderDashboard(filtered);
-  renderTable(filtered);
-  renderKanban(filtered);
-  renderReports(filtered);
-}
-
-function getFilteredTasks() {
-  const search = $('searchTask')?.value?.toLowerCase().trim() || '';
-  const status = $('filterStatus')?.value || '';
-  const taskGroupId = $('filterTaskGroup')?.value || '';
-  const active = $('filterActive')?.value || '';
-
-  return tasks.filter((task) => {
-    const matchSearch =
-      !search ||
-      String(task.title || '').toLowerCase().includes(search) ||
-      String(task.description || '').toLowerCase().includes(search) ||
-      String(task.observations || '').toLowerCase().includes(search);
-
-    const matchStatus = !status || task.status === status;
-
-    const matchGroup =
-      !taskGroupId ||
-      String(task.task_group_id || '') === String(taskGroupId);
-
-    const matchActive =
-      active === '' ||
-      String(Boolean(task.active)) === active;
-
-    return matchSearch && matchStatus && matchGroup && matchActive;
-  });
-}
-
-function renderDashboard(data) {
-  $('kpiTotal').textContent = data.length;
-  $('kpiOpen').textContent = data.filter((t) => t.status === 'OPEN').length;
-  $('kpiProgress').textContent = data.filter((t) => t.status === 'IN_PROGRESS').length;
-  $('kpiFinished').textContent = data.filter((t) => t.status === 'FINISHED').length;
-}
-
-function renderReports(data) {
-  $('reportHigh').textContent = data.filter((t) => t.priority === 'HIGH' || t.priority === 'URGENT').length;
-  $('reportNormal').textContent = data.filter((t) => t.priority === 'NORMAL').length;
-  $('reportLow').textContent = data.filter((t) => t.priority === 'LOW').length;
-  $('reportInactive').textContent = data.filter((t) => !t.active).length;
-}
-
-function renderTable(data) {
-  const tbody = $('tasksTableBody');
-  if (!tbody) return;
-
-  if (!data.length) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="9" class="empty-row">Nenhuma tarefa encontrada.</td>
-      </tr>
-    `;
-    return;
-  }
-
-  tbody.innerHTML = data.map((task) => `
-    <tr>
-      <td>${task.id}</td>
-
-      <td>
-        <strong>${escapeHtml(task.title)}</strong>
-        <br>
-        <small>${escapeHtml(task.description || '')}</small>
-      </td>
-
-      <td>${groupBadge(task)}</td>
-
-      <td>${statusBadge(task.status)}</td>
-      <td>${priorityBadge(task.priority)}</td>
-      <td>${formatDate(task.created_at)}</td>
-      <td>${formatDate(task.finished_at)}</td>
-      <td>${task.active ? 'Sim' : 'Não'}</td>
-
-      <td>
-        <div class="table-actions">
-          <button class="btn btn-icon-sm-size" type="button" onclick="window.editTask(${task.id})">
-            Editar
-          </button>
-
-          <button class="btn btn-icon-sm-size" type="button" onclick="window.finishTaskById(${task.id})">
-            Finalizar
-          </button>
-
-          <button class="btn btn-icon-sm-size" type="button" onclick="window.deleteTaskById(${task.id})">
-            🗑️
-          </button>
-        </div>
-      </td>
-    </tr>
-  `).join('');
-}
-
-function renderKanban(data) {
-  const columns = {
-    OPEN: $('kanbanOpen'),
-    IN_PROGRESS: $('kanbanProgress'),
-    REVIEW: $('kanbanReview'),
-    FINISHED: $('kanbanFinished'),
-  };
-
-  Object.values(columns).forEach((col) => {
-    if (col) col.innerHTML = '';
-  });
-
-  data.forEach((task) => {
-    const col = columns[task.status] || columns.OPEN;
-    if (!col) return;
-
-    const card = document.createElement('div');
-    card.className = 'kanban-card';
-    card.onclick = () => openEditTaskModal(task.id);
-
-    card.innerHTML = `
-      <h4>${escapeHtml(task.title)}</h4>
-      <p>${escapeHtml(task.description || '')}</p>
-
-      <div class="kanban-card-footer">
-        ${groupBadge(task)}
-        ${priorityBadge(task.priority)}
-        <small>#${task.id}</small>
-      </div>
-    `;
-
-    col.appendChild(card);
-  });
-}
-
-function openTab(tabId) {
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.tab === tabId);
-  });
-
-  document.querySelectorAll('.tab-content').forEach((tab) => {
-    const isActive = tab.id === tabId;
-
-    tab.classList.toggle('active', isActive);
-    tab.classList.toggle('hidden', !isActive);
-  });
-}
-
-function openNewTaskModal() {
-  editingTaskId = null;
-
-  $('modalTitle').textContent = 'Nova Tarefa';
-  $('taskForm').reset();
-
-  $('taskId').value = '';
-  $('taskGroupId').value = '';
-  $('taskStatus').value = 'OPEN';
-  $('taskPriority').value = 'NORMAL';
-  $('taskActive').checked = true;
-
-  $('btnDeleteTask').classList.add('hidden');
-  $('btnFinishTask').classList.add('hidden');
-
-  openModal();
-}
-
-function openEditTaskModal(id) {
-  const task = tasks.find((t) => Number(t.id) === Number(id));
-  if (!task) return;
-
-  editingTaskId = task.id;
-
-  $('modalTitle').textContent = `Editar Tarefa #${task.id}`;
-  $('taskId').value = task.id;
-  $('taskTitle').value = task.title || '';
-  $('taskDescription').value = task.description || '';
-  $('taskGroupId').value = task.task_group_id || '';
-  $('taskStatus').value = task.status || 'OPEN';
-  $('taskPriority').value = task.priority || 'NORMAL';
-  $('taskAssignedTo').value = task.assigned_to || '';
-  $('taskCreatedBy').value = task.created_by || '';
-  $('taskStartedAt').value = toDatetimeLocal(task.started_at);
-  $('taskFinishedAt').value = toDatetimeLocal(task.finished_at);
-  $('taskObservations').value = task.observations || '';
-  $('taskActive').checked = task.active !== false;
-
-  $('btnDeleteTask').classList.remove('hidden');
-  $('btnFinishTask').classList.remove('hidden');
-
-  openModal();
-}
-
-function openModal() {
-  const modal = $('taskModal');
-  if (!modal) return;
-
-  if (typeof modal.showModal === 'function') {
-    modal.showModal();
-  } else {
-    modal.setAttribute('open', 'open');
-  }
-}
-
-function closeModal() {
-  const modal = $('taskModal');
-  if (!modal) return;
-
-  if (typeof modal.close === 'function') {
-    modal.close();
-  } else {
-    modal.removeAttribute('open');
-  }
-}
-
-async function saveTask(event) {
-  event.preventDefault();
-
-  const payload = {
-    title: $('taskTitle').value.trim(),
-    description: $('taskDescription').value.trim() || null,
-    task_group_id: toNumberOrNull($('taskGroupId').value),
-    status: $('taskStatus').value,
-    priority: $('taskPriority').value,
-    assigned_to: toNumberOrNull($('taskAssignedTo').value),
-    created_by: toNumberOrNull($('taskCreatedBy').value),
-    started_at: $('taskStartedAt').value || null,
-    finished_at: $('taskFinishedAt').value || null,
-    observations: $('taskObservations').value.trim() || null,
-    active: $('taskActive').checked,
-  };
-
-  if (!payload.title) {
-    alert('Informe o título da tarefa.');
-    return;
-  }
-
-  try {
-    const isEdit = Boolean(editingTaskId);
-    const url = isEdit ? `${API_URL}/${editingTaskId}` : API_URL;
-    const method = isEdit ? 'PUT' : 'POST';
-
-    const res = await fetch(url, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-
-    const json = await res.json();
-
-    if (!res.ok || json.ok === false) {
-      throw new Error(json.error || 'Erro ao salvar tarefa.');
-    }
-
-    closeModal();
-    await loadTasks();
-  } catch (error) {
-    console.error('[tasks] saveTask error:', error);
-    alert(error.message);
-  }
-}
-
-async function finishCurrentTask() {
-  if (!editingTaskId) return;
-  await finishTaskById(editingTaskId);
-  closeModal();
-}
-
-async function deleteCurrentTask() {
-  if (!editingTaskId) return;
-  await deleteTaskById(editingTaskId);
-  closeModal();
-}
-
-async function finishTaskById(id) {
-  if (!confirm('Deseja finalizar esta tarefa?')) return;
-
-  try {
-    const res = await fetch(`${API_URL}/${id}/finish`, {
-      method: 'PATCH',
-    });
-
-    const json = await res.json();
-
-    if (!res.ok || json.ok === false) {
-      throw new Error(json.error || 'Erro ao finalizar tarefa.');
-    }
-
-    await loadTasks();
-  } catch (error) {
-    console.error('[tasks] finishTaskById error:', error);
-    alert(error.message);
-  }
-}
-
-async function deleteTaskById(id) {
-  if (!confirm('Deseja excluir esta tarefa?')) return;
-
-  try {
-    const res = await fetch(`${API_URL}/${id}`, {
-      method: 'DELETE',
-    });
-
-    const json = await res.json();
-
-    if (!res.ok || json.ok === false) {
-      throw new Error(json.error || 'Erro ao excluir tarefa.');
-    }
-
-    await loadTasks();
-  } catch (error) {
-    console.error('[tasks] deleteTaskById error:', error);
-    alert(error.message);
-  }
-}
-
-function groupBadge(task) {
-  if (!task.task_group_id) return '-';
-
-  const icon = task.task_group_icon || '';
-  const name = task.task_group_name || 'Grupo';
-
-  return `
-    <span class="badge-group">
-      ${escapeHtml(icon)} ${escapeHtml(name)}
-    </span>
-  `;
-}
-
-function statusBadge(status = 'OPEN') {
-  const map = {
-    OPEN: 'badge-open',
-    IN_PROGRESS: 'badge-progress',
-    REVIEW: 'badge-review',
-    FINISHED: 'badge-finished',
-  };
-
-  return `<span class="badge ${map[status] || 'badge-open'}">${escapeHtml(status)}</span>`;
-}
-
-function priorityBadge(priority = 'NORMAL') {
-  const cls = {
-    LOW: 'badge-low',
-    NORMAL: 'badge-normal',
-    HIGH: 'badge-high',
-    URGENT: 'badge-urgent',
-  };
-
-  return `<span class="badge ${cls[priority] || 'badge-normal'}">${escapeHtml(priority)}</span>`;
-}
-
-function formatDate(value) {
-  if (!value) return '-';
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '-';
-
-  return date.toLocaleString('pt-BR');
-}
-
-function toDatetimeLocal(value) {
-  if (!value) return '';
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-
-  const pad = (n) => String(n).padStart(2, '0');
-
-  const yyyy = date.getFullYear();
-  const mm = pad(date.getMonth() + 1);
-  const dd = pad(date.getDate());
-  const hh = pad(date.getHours());
-  const mi = pad(date.getMinutes());
-
-  return `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
-}
-
-function toNumberOrNull(value) {
-  if (value === '' || value === null || value === undefined) return null;
-
-  const n = Number(value);
-  return Number.isFinite(n) ? n : null;
-}
+const el = {
+  search: $('searchTask'),
+  status: $('filterStatus'),
+  group: $('filterTaskGroup'),
+  priority: $('filterPriority'),
+  active: $('filterActive'),
+  range: $('filterCreatedRange'),
+  btnClear: $('btnClearFilters'),
+  btnReload: $('btnReloadTasks'),
+  btnNew: $('btnNewTask'),
+  tbody: $('tasksTableBody'),
+  tableInfo: $('tableInfo'),
+  pageInfo: $('pageInfo'),
+  btnPrev: $('btnPreviousPage'),
+  btnNext: $('btnNextPage'),
+  rowsPerPage: $('rowsPerPage'),
+  modal: $('taskModal'),
+  modalTitle: $('modalTitle'),
+  form: $('taskForm'),
+  formError: $('formError'),
+  btnDelete: $('btnDeleteTask'),
+  btnFinish: $('btnFinishTask'),
+  btnSave: $('btnSave'),
+  btnSaveLabel: $('btnSaveLabel'),
+  f: {
+    title: $('taskTitle'),
+    description: $('taskDescription'),
+    group: $('taskGroupId'),
+    status: $('taskStatus'),
+    priority: $('taskPriority'),
+    active: $('taskActive'),
+    assignedTo: $('taskAssignedTo'),
+    createdBy: $('taskCreatedBy'),
+    startedAt: $('taskStartedAt'),
+    finishedAt: $('taskFinishedAt'),
+    observations: $('taskObservations'),
+  },
+};
+
+// ───────────────────────── helpers ─────────────────────────
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -530,6 +95,661 @@ function escapeHtml(value) {
     .replaceAll("'", '&#039;');
 }
 
-window.editTask = openEditTaskModal;
-window.finishTaskById = finishTaskById;
-window.deleteTaskById = deleteTaskById;
+function formatDateTime(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(date);
+}
+
+function toLocalIsoDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function toDatetimeLocal(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${toLocalIsoDate(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+// datetime-local (hora local) → ISO com fuso, para o banco gravar a hora certa
+function fromDatetimeLocal(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function toNumberOrNull(value) {
+  if (value === '' || value === null || value === undefined) return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+function currentUserId() {
+  try {
+    const token = localStorage.getItem('token') || localStorage.getItem('auth_token')
+      || sessionStorage.getItem('token') || sessionStorage.getItem('auth_token');
+    if (!token) return null;
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return toNumberOrNull(payload.id ?? payload.user_id ?? payload.sub);
+  } catch {
+    return null;
+  }
+}
+
+async function request(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers ?? {}) },
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || body.ok === false) {
+    throw new Error(body.error || body.message || `Erro HTTP ${response.status}.`);
+  }
+  return body;
+}
+
+function pickArray(json, ...keys) {
+  if (Array.isArray(json)) return json;
+  for (const key of keys) if (Array.isArray(json?.[key])) return json[key];
+  return [];
+}
+
+function notify(variant, message) {
+  return showCenterModal({ variant, title: 'Tarefas', message: escapeHtml(message) });
+}
+
+function confirmAction(title, message, okText) {
+  return showCenterModal({
+    variant: 'warning',
+    title: escapeHtml(title),
+    message: escapeHtml(message),
+    okText,
+    closeText: 'Cancelar',
+  }).then((result) => result === true);
+}
+
+function userName(id) {
+  if (id === null || id === undefined || id === '') return '';
+  const user = state.users.find((u) => Number(u.user_id) === Number(id));
+  return user ? user.name : `Usuário #${id}`;
+}
+
+function statusBadge(status) {
+  const key = STATUS[status] ? status : 'OPEN';
+  return `<span class="tk-badge tk-badge--${key}">${STATUS[key].label}</span>`;
+}
+
+function priorityBadge(priority) {
+  const key = PRIORITY[priority] ? priority : 'NORMAL';
+  return `<span class="tk-badge tk-badge--${key}">${PRIORITY[key].label}</span>`;
+}
+
+function groupLabel(task) {
+  if (!task.task_group_id) return '—';
+  const color = task.task_group_color || '#94a3b8';
+  const name = `${task.task_group_icon || ''} ${task.task_group_name || `Grupo #${task.task_group_id}`}`.trim();
+  return `<span class="tk-group" style="--tk-group-color:${escapeHtml(color)}"><span class="tk-group__dot"></span>${escapeHtml(name)}</span>`;
+}
+
+// ───────────────────────── carga ─────────────────────────
+
+async function loadGroups() {
+  try {
+    state.groups = pickArray(await request(`${TASK_GROUPS_URL}?active=true`), 'rows', 'data');
+  } catch (error) {
+    console.error('[tasks] grupos:', error);
+    state.groups = [];
+  }
+
+  const options = state.groups.map((g) => {
+    const name = `${g.icon || ''} ${g.name || `Grupo #${g.task_group_id}`}`.trim();
+    return `<option value="${escapeHtml(g.task_group_id)}">${escapeHtml(name)}</option>`;
+  }).join('');
+
+  el.group.innerHTML = `<option value="">Todos</option>${options}`;
+  el.f.group.innerHTML = `<option value="">Sem grupo</option>${options}`;
+}
+
+async function loadUsers() {
+  try {
+    state.users = pickArray(await request(`${USERS_URL}?limit=200&is_active=true&sort=name&dir=asc`), 'rows', 'data');
+  } catch (error) {
+    console.error('[tasks] usuários:', error);
+    state.users = [];
+  }
+
+  const options = state.users
+    .map((u) => `<option value="${escapeHtml(u.user_id)}">${escapeHtml(u.name || u.email || `#${u.user_id}`)}</option>`)
+    .join('');
+
+  el.f.assignedTo.innerHTML = `<option value="">Sem responsável</option>${options}`;
+  el.f.createdBy.innerHTML = `<option value="">—</option>${options}`;
+}
+
+async function loadTasks() {
+  el.btnReload.disabled = true;
+  try {
+    state.tasks = pickArray(await request(API_URL), 'data', 'rows');
+    renderAll();
+  } catch (error) {
+    console.error('[tasks] tarefas:', error);
+    state.tasks = [];
+    renderAll();
+    notify('error', `Erro ao carregar tarefas: ${error.message}`);
+  } finally {
+    el.btnReload.disabled = false;
+  }
+}
+
+// ───────────────────────── filtros ─────────────────────────
+
+function applyFilters() {
+  const search = el.search.value.toLowerCase().trim();
+  const status = el.status.value;
+  const group = el.group.value;
+  const priority = el.priority.value;
+  const active = el.active.value;
+  const range = el.range?.value || {};
+  const from = String(range.startDate || '');
+  const to = String(range.endDate || '');
+
+  state.filtered = state.tasks.filter((task) => {
+    if (search) {
+      const text = `${task.title || ''} ${task.description || ''} ${task.observations || ''}`.toLowerCase();
+      if (!text.includes(search)) return false;
+    }
+    if (status && task.status !== status) return false;
+    if (group && String(task.task_group_id || '') !== group) return false;
+    if (priority && task.priority !== priority) return false;
+    if (active !== '' && String(task.active !== false) !== active) return false;
+    if (from || to) {
+      const created = toLocalIsoDate(task.created_at);
+      if (!created) return false;
+      if (from && created < from) return false;
+      if (to && created > to) return false;
+    }
+    return true;
+  });
+}
+
+function renderAll() {
+  applyFilters();
+  renderSummary();
+  renderTable();
+  renderKanban();
+  renderReports();
+}
+
+function refilter() {
+  state.page = 1;
+  renderAll();
+}
+
+// ───────────────────────── resumo ─────────────────────────
+
+function renderSummary() {
+  const data = state.filtered;
+  const count = (s) => data.filter((t) => t.status === s).length;
+  $('kpiTotal').textContent = data.length;
+  $('kpiOpen').textContent = count('OPEN');
+  $('kpiProgress').textContent = count('IN_PROGRESS');
+  $('kpiReview').textContent = count('REVIEW');
+  $('kpiFinished').textContent = count('FINISHED');
+}
+
+// ───────────────────────── lista ─────────────────────────
+
+function renderTable() {
+  const total = state.filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / state.limit));
+  if (state.page > totalPages) state.page = totalPages;
+
+  const start = (state.page - 1) * state.limit;
+  const rows = state.filtered.slice(start, start + state.limit);
+
+  el.tableInfo.textContent = `${total} registro(s)`;
+  el.pageInfo.textContent = `Página ${state.page} de ${totalPages}`;
+  el.btnPrev.disabled = state.page <= 1;
+  el.btnNext.disabled = state.page >= totalPages;
+
+  if (!rows.length) {
+    el.tbody.innerHTML = '<tr><td colspan="10" class="tk-empty">Nenhuma tarefa encontrada.</td></tr>';
+    return;
+  }
+
+  el.tbody.innerHTML = rows.map((task) => {
+    const finished = task.status === 'FINISHED';
+    const actions = [
+      { action: 'edit', title: 'Editar tarefa', attrs: { 'data-action': 'edit', 'data-id': task.id } },
+      finished
+        ? { action: 'undo', title: 'Reabrir tarefa', attrs: { 'data-action': 'reopen', 'data-id': task.id } }
+        : { action: 'confirm', title: 'Finalizar tarefa', attrs: { 'data-action': 'finish', 'data-id': task.id } },
+      { action: 'delete', title: 'Excluir tarefa', attrs: { 'data-action': 'delete', 'data-id': task.id } },
+    ];
+
+    return `
+      <tr data-id="${task.id}">
+        <td class="col-id">${task.id}</td>
+        <td class="col-title">
+          <strong>${escapeHtml(task.title)}</strong>
+          ${task.description ? `<small title="${escapeHtml(task.description)}">${escapeHtml(task.description)}</small>` : ''}
+        </td>
+        <td>${groupLabel(task)}</td>
+        <td>${statusBadge(task.status)}</td>
+        <td>${priorityBadge(task.priority)}</td>
+        <td>${escapeHtml(userName(task.assigned_to)) || '—'}</td>
+        <td>${formatDateTime(task.created_at)}</td>
+        <td>${formatDateTime(task.finished_at)}</td>
+        <td><span class="tk-badge ${task.active !== false ? 'tk-badge--active' : 'tk-badge--inactive'}">${task.active !== false ? 'Sim' : 'Não'}</span></td>
+        <td class="col-acoes">${actionIconsHtml(actions)}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ───────────────────────── kanban ─────────────────────────
+
+const KANBAN_COLUMNS = {
+  OPEN: ['kanbanOpen', 'countOpen'],
+  IN_PROGRESS: ['kanbanProgress', 'countProgress'],
+  REVIEW: ['kanbanReview', 'countReview'],
+  FINISHED: ['kanbanFinished', 'countFinished'],
+};
+
+function renderKanban() {
+  Object.entries(KANBAN_COLUMNS).forEach(([status, [listId, countId]]) => {
+    const items = state.filtered
+      .filter((t) => (STATUS[t.status] ? t.status : 'OPEN') === status)
+      .sort((a, b) => (PRIORITY[a.priority]?.rank ?? 2) - (PRIORITY[b.priority]?.rank ?? 2));
+
+    $(countId).textContent = items.length;
+    $(listId).innerHTML = items.length
+      ? items.map((task) => `
+          <article class="kanban-card" draggable="true" data-id="${task.id}" title="Clique para editar">
+            <h4 class="kanban-card__title">${escapeHtml(task.title)}</h4>
+            ${task.description ? `<p class="kanban-card__description">${escapeHtml(task.description)}</p>` : ''}
+            ${task.task_group_id ? `<div>${groupLabel(task)}</div>` : ''}
+            <div class="kanban-card__meta">
+              ${priorityBadge(task.priority)}
+              <span>${escapeHtml(userName(task.assigned_to)) || 'Sem responsável'}</span>
+              <span>#${task.id}</span>
+            </div>
+          </article>
+        `).join('')
+      : '<div class="tk-kanban-empty">Nenhuma tarefa</div>';
+  });
+}
+
+function bindKanban() {
+  const board = document.querySelector('.tk-kanban');
+  let draggingId = null;
+
+  board.addEventListener('click', (event) => {
+    const card = event.target.closest('.kanban-card');
+    if (card) openModal(findTask(card.dataset.id));
+  });
+
+  board.addEventListener('dragstart', (event) => {
+    const card = event.target.closest('.kanban-card');
+    if (!card) return;
+    draggingId = card.dataset.id;
+    card.classList.add('is-dragging');
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', draggingId);
+  });
+
+  board.addEventListener('dragend', (event) => {
+    event.target.closest('.kanban-card')?.classList.remove('is-dragging');
+    board.querySelectorAll('.is-drop-target').forEach((c) => c.classList.remove('is-drop-target'));
+    draggingId = null;
+  });
+
+  board.addEventListener('dragover', (event) => {
+    const column = event.target.closest('.kanban-column');
+    if (!column || !draggingId) return;
+    event.preventDefault();
+    board.querySelectorAll('.is-drop-target').forEach((c) => c !== column && c.classList.remove('is-drop-target'));
+    column.classList.add('is-drop-target');
+  });
+
+  board.addEventListener('drop', async (event) => {
+    const column = event.target.closest('.kanban-column');
+    if (!column || !draggingId) return;
+    event.preventDefault();
+    column.classList.remove('is-drop-target');
+
+    const task = findTask(draggingId);
+    const status = column.dataset.status;
+    if (!task || task.status === status) return;
+
+    if (status === 'FINISHED') {
+      await finishTask(task, { ask: false });
+      return;
+    }
+
+    try {
+      const body = { status, finished_at: null };
+      if (status === 'IN_PROGRESS' && !task.started_at) body.started_at = new Date().toISOString();
+      await request(`${API_URL}/${task.id}`, { method: 'PUT', body: JSON.stringify(body) });
+      await loadTasks();
+    } catch (error) {
+      notify('error', `Não foi possível mudar o status: ${error.message}`);
+    }
+  });
+}
+
+// ───────────────────────── relatórios ─────────────────────────
+
+function barsHtml(entries) {
+  const max = Math.max(1, ...entries.map((e) => e.value));
+  if (!entries.length) return '<div class="tk-empty">Sem dados.</div>';
+  return entries.map((e) => `
+    <div class="tk-bar">
+      <span class="tk-bar__label" title="${escapeHtml(e.label)}">${escapeHtml(e.label)}</span>
+      <span class="tk-bar__track"><span class="tk-bar__fill" style="width:${(e.value / max) * 100}%;--tk-bar-color:${escapeHtml(e.color || '#3b82f6')}"></span></span>
+      <span class="tk-bar__value">${e.value}</span>
+    </div>
+  `).join('');
+}
+
+function groupCount(data, keyFn, labelFn, colorFn) {
+  const map = new Map();
+  data.forEach((t) => {
+    const key = keyFn(t);
+    map.set(key, (map.get(key) || 0) + 1);
+  });
+  return [...map.entries()]
+    .map(([key, value]) => ({ label: labelFn(key), value, color: colorFn?.(key) }))
+    .sort((a, b) => b.value - a.value);
+}
+
+function renderReports() {
+  const data = state.filtered;
+
+  $('reportStatus').innerHTML = barsHtml(
+    Object.entries(STATUS).map(([key, s]) => ({
+      label: s.label, color: s.color, value: data.filter((t) => t.status === key).length,
+    }))
+  );
+
+  $('reportPriority').innerHTML = barsHtml(
+    Object.entries(PRIORITY).map(([key, p]) => ({
+      label: p.label, color: p.color, value: data.filter((t) => (t.priority || 'NORMAL') === key).length,
+    }))
+  );
+
+  $('reportGroup').innerHTML = barsHtml(groupCount(
+    data,
+    (t) => t.task_group_id || '',
+    (key) => {
+      if (!key) return 'Sem grupo';
+      const t = data.find((x) => String(x.task_group_id) === String(key));
+      return `${t?.task_group_icon || ''} ${t?.task_group_name || `Grupo #${key}`}`.trim();
+    },
+    (key) => data.find((x) => String(x.task_group_id) === String(key))?.task_group_color || '#94a3b8'
+  ));
+
+  $('reportAssignee').innerHTML = barsHtml(groupCount(
+    data,
+    (t) => t.assigned_to ?? '',
+    (key) => (key === '' ? 'Sem responsável' : userName(key)),
+    () => '#0ea5e9'
+  ));
+
+  const finished = data.filter((t) => t.status === 'FINISHED');
+  $('reportDoneRate').textContent = data.length ? `${Math.round((finished.length / data.length) * 100)}%` : '0%';
+
+  const durations = finished
+    .map((t) => new Date(t.finished_at) - new Date(t.started_at || t.created_at))
+    .filter((ms) => Number.isFinite(ms) && ms >= 0);
+  $('reportAvgTime').textContent = durations.length
+    ? formatDuration(durations.reduce((a, b) => a + b, 0) / durations.length)
+    : '—';
+
+  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  $('reportStale').textContent = data.filter((t) => t.status !== 'FINISHED' && new Date(t.created_at).getTime() < weekAgo).length;
+  $('reportNoAssignee').textContent = data.filter((t) => t.status !== 'FINISHED' && !t.assigned_to).length;
+}
+
+function formatDuration(ms) {
+  const hours = ms / 3600000;
+  if (hours < 1) return `${Math.max(1, Math.round(ms / 60000))} min`;
+  if (hours < 48) return `${hours.toFixed(1).replace('.', ',')} h`;
+  return `${(hours / 24).toFixed(1).replace('.', ',')} dias`;
+}
+
+// ───────────────────────── abas ─────────────────────────
+
+function openTab(tabId) {
+  state.tab = tabId;
+  document.querySelectorAll('.tk-view').forEach((btn) => {
+    const active = btn.dataset.tab === tabId;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.tk-tab').forEach((tab) => {
+    tab.hidden = tab.id !== tabId;
+  });
+}
+
+// ───────────────────────── modal ─────────────────────────
+
+function findTask(id) {
+  return state.tasks.find((t) => Number(t.id) === Number(id));
+}
+
+function openModal(task = null) {
+  if (task === undefined) return;
+  state.editingId = task?.id ?? null;
+  el.form.reset();
+  el.formError.hidden = true;
+
+  el.modalTitle.textContent = task ? `Editar Tarefa #${task.id}` : 'Nova Tarefa';
+  el.f.title.value = task?.title ?? '';
+  el.f.description.value = task?.description ?? '';
+  el.f.group.value = task?.task_group_id ?? '';
+  el.f.status.value = task?.status ?? 'OPEN';
+  el.f.priority.value = task?.priority ?? 'NORMAL';
+  el.f.active.value = String(task ? task.active !== false : true);
+  setSelectValue(el.f.assignedTo, task?.assigned_to);
+  setSelectValue(el.f.createdBy, task ? task.created_by : currentUserId());
+  el.f.startedAt.value = toDatetimeLocal(task?.started_at);
+  el.f.finishedAt.value = toDatetimeLocal(task?.finished_at);
+  el.f.observations.value = task?.observations ?? '';
+
+  el.btnDelete.hidden = !task;
+  el.btnFinish.hidden = !task || task.status === 'FINISHED';
+
+  Modal.open(el.modal, { focusSelector: '#taskTitle' });
+}
+
+// Mantém um usuário que não está mais na lista (ex.: inativo) visível no select
+function setSelectValue(select, value) {
+  const v = value === null || value === undefined ? '' : String(value);
+  if (v && ![...select.options].some((o) => o.value === v)) {
+    select.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(v)}">${escapeHtml(userName(v))}</option>`);
+  }
+  select.value = v;
+}
+
+function closeModal() {
+  Modal.close(el.modal);
+}
+
+function showFormError(message) {
+  el.formError.textContent = message;
+  el.formError.hidden = false;
+}
+
+async function saveTask(event) {
+  event.preventDefault();
+
+  const payload = {
+    title: el.f.title.value.trim(),
+    description: el.f.description.value.trim() || null,
+    task_group_id: toNumberOrNull(el.f.group.value),
+    status: el.f.status.value,
+    priority: el.f.priority.value,
+    assigned_to: toNumberOrNull(el.f.assignedTo.value),
+    created_by: toNumberOrNull(el.f.createdBy.value),
+    started_at: fromDatetimeLocal(el.f.startedAt.value),
+    finished_at: fromDatetimeLocal(el.f.finishedAt.value),
+    observations: el.f.observations.value.trim() || null,
+    active: el.f.active.value === 'true',
+  };
+
+  if (!payload.title) {
+    showFormError('Informe o título da tarefa.');
+    el.f.title.focus();
+    return;
+  }
+
+  // Status Finalizada sem data → grava agora; reaberta → limpa a data
+  if (payload.status === 'FINISHED' && !payload.finished_at) payload.finished_at = new Date().toISOString();
+  if (payload.status !== 'FINISHED') payload.finished_at = null;
+  if (payload.status === 'IN_PROGRESS' && !payload.started_at) payload.started_at = new Date().toISOString();
+
+  const id = state.editingId;
+  el.btnSave.disabled = true;
+  el.btnSaveLabel.textContent = 'Salvando...';
+  el.formError.hidden = true;
+
+  try {
+    await request(id ? `${API_URL}/${id}` : API_URL, {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify(payload),
+    });
+    closeModal();
+    await loadTasks();
+    notify('success', id ? 'Tarefa atualizada com sucesso.' : 'Tarefa criada com sucesso.');
+  } catch (error) {
+    showFormError(error.message);
+  } finally {
+    el.btnSave.disabled = false;
+    el.btnSaveLabel.textContent = 'Salvar Tarefa';
+  }
+}
+
+// ───────────────────────── ações ─────────────────────────
+
+async function finishTask(task, { ask = true } = {}) {
+  if (!task) return false;
+  if (ask && !(await confirmAction('Finalizar tarefa', `Deseja finalizar a tarefa #${task.id} "${task.title}"?`, 'Sim, finalizar'))) {
+    return false;
+  }
+  try {
+    await request(`${API_URL}/${task.id}/finish`, { method: 'PATCH' });
+    await loadTasks();
+    notify('success', 'Tarefa finalizada.');
+    return true;
+  } catch (error) {
+    notify('error', `Não foi possível finalizar: ${error.message}`);
+    return false;
+  }
+}
+
+async function reopenTask(task) {
+  if (!task) return;
+  if (!(await confirmAction('Reabrir tarefa', `Deseja reabrir a tarefa #${task.id} "${task.title}"?`, 'Sim, reabrir'))) return;
+  try {
+    await request(`${API_URL}/${task.id}`, { method: 'PUT', body: JSON.stringify({ status: 'OPEN', finished_at: null }) });
+    await loadTasks();
+  } catch (error) {
+    notify('error', `Não foi possível reabrir: ${error.message}`);
+  }
+}
+
+async function deleteTask(task) {
+  if (!task) return false;
+  if (!(await confirmAction('Excluir tarefa', `Excluir permanentemente a tarefa #${task.id} "${task.title}"?`, 'Sim, excluir'))) {
+    return false;
+  }
+  try {
+    await request(`${API_URL}/${task.id}`, { method: 'DELETE' });
+    await loadTasks();
+    notify('success', 'Tarefa excluída.');
+    return true;
+  } catch (error) {
+    notify('error', `Não foi possível excluir: ${error.message}`);
+    return false;
+  }
+}
+
+// ───────────────────────── eventos ─────────────────────────
+
+function bindEvents() {
+  el.btnNew.addEventListener('click', () => openModal(null));
+  el.btnReload.addEventListener('click', loadTasks);
+  el.btnClear.addEventListener('click', () => {
+    el.search.value = '';
+    el.status.value = '';
+    el.group.value = '';
+    el.priority.value = '';
+    el.active.value = 'true';
+    el.range?.clear?.();
+    refilter();
+  });
+
+  el.search.addEventListener('input', refilter);
+  [el.status, el.group, el.priority, el.active].forEach((s) => s.addEventListener('change', refilter));
+  el.range?.addEventListener('range-change', refilter);
+
+  el.btnPrev.addEventListener('click', () => { if (state.page > 1) { state.page -= 1; renderTable(); } });
+  el.btnNext.addEventListener('click', () => { state.page += 1; renderTable(); });
+  el.rowsPerPage.addEventListener('change', () => {
+    state.limit = Number(el.rowsPerPage.value) || 50;
+    state.page = 1;
+    renderTable();
+  });
+
+  document.querySelectorAll('.tk-view').forEach((btn) => btn.addEventListener('click', () => openTab(btn.dataset.tab)));
+
+  el.tbody.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    const task = findTask(button.dataset.id);
+    if (!task) return;
+    if (button.dataset.action === 'edit') openModal(task);
+    if (button.dataset.action === 'finish') finishTask(task);
+    if (button.dataset.action === 'reopen') reopenTask(task);
+    if (button.dataset.action === 'delete') deleteTask(task);
+  });
+
+  el.tbody.addEventListener('dblclick', (event) => {
+    if (event.target.closest('[data-action]')) return;
+    const row = event.target.closest('tr[data-id]');
+    if (row) openModal(findTask(row.dataset.id));
+  });
+
+  el.form.addEventListener('submit', saveTask);
+
+  el.btnFinish.addEventListener('click', async () => {
+    const task = findTask(state.editingId);
+    closeModal();
+    await finishTask(task);
+  });
+
+  el.btnDelete.addEventListener('click', async () => {
+    const task = findTask(state.editingId);
+    closeModal();
+    await deleteTask(task);
+  });
+
+  bindKanban();
+}
+
+async function boot() {
+  bindEvents();
+  openTab('tableTab');
+  await Promise.all([loadGroups(), loadUsers()]);
+  await loadTasks();
+}
+
+boot();

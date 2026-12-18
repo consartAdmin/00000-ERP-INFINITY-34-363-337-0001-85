@@ -4,14 +4,47 @@
 // ╚════════════════════════════════════════════════════════════════════╝
 
 import pool from '../../config/db.js';
-import { TB_ORDER_ITEMS, TB_BUDGET_ITEMS, TB_PRODUCTS } from './salesReport.constants.js';
-import { costUnitPerItemSql } from './salesReport.sql.js';
+import {
+  TB_ORDER_ITEMS,
+  TB_BUDGET_ITEMS,
+  TB_PRODUCTS,
+  TB_IMPORTED_ITEMS,
+} from './salesReport.constants.js';
+import { costUnitPerItemSql, prepareSalesSources } from './salesReport.sql.js';
 
-export async function getSalesOrderItems(orderId, filters = {}) {
-  const parsedOrderId = Number.parseInt(orderId, 10);
-  if (!Number.isInteger(parsedOrderId) || parsedOrderId <= 0) {
-    throw new TypeError('orderId inválido.');
+const positiveIntOrNull = (value) => {
+  const n = Number.parseInt(value, 10);
+  return Number.isInteger(n) && n > 0 ? n : null;
+};
+
+/**
+ * Itens de uma venda do relatório.
+ * - Linha de getSalesOrders (objeto): usa o pedido, o orçamento ou, para
+ *   NF-e antiga, os itens lidos do XML (invoice_id).
+ * - Número (uso antigo): pedido e orçamento com esse número.
+ */
+function sourceIds(orderOrId) {
+  if (orderOrId && typeof orderOrId === 'object') {
+    const order = orderOrId;
+    if (order.sale_kind === 'NFE_ANTIGA') {
+      return { orderId: null, budgetId: null, importedInvoiceId: positiveIntOrNull(order.invoice_id) };
+    }
+    const orderId = positiveIntOrNull(order.original_order_id);
+    return {
+      orderId,
+      budgetId: orderId ? null : positiveIntOrNull(order.budget_id),
+      importedInvoiceId: null,
+    };
   }
+  const id = positiveIntOrNull(orderOrId);
+  if (!id) throw new TypeError('orderId inválido.');
+  return { orderId: id, budgetId: id, importedInvoiceId: null };
+}
+
+export async function getSalesOrderItems(orderOrId, filters = {}) {
+  const { orderId, budgetId, importedInvoiceId } = sourceIds(orderOrId);
+  if (!orderId && !budgetId && !importedInvoiceId) return [];
+  if (importedInvoiceId) await prepareSalesSources();
 
   const cost = costUnitPerItemSql(filters.costMode);
   const sql = `
@@ -46,7 +79,24 @@ export async function getSalesOrderItems(orderId, filters = {}) {
         bi.discount_value,
         to_jsonb(bi) ->> 'cost_price_at_sale' AS cost_price_at_sale
       FROM ${TB_BUDGET_ITEMS} bi
-      WHERE bi.budget_id = $1
+      WHERE bi.budget_id = $2
+
+      UNION ALL
+
+      SELECT
+        'I' || lpad(imp.item_number::text, 4, '0') AS item_id,
+        NULL::bigint AS order_id,
+        NULL::bigint AS budget_id,
+        COALESCE(imp.product_code, imp.xml_product_code) AS product_code,
+        imp.description,
+        imp.unit_code,
+        1::numeric AS conversion_factor,
+        imp.quantity,
+        imp.unit_price,
+        imp.discount_value,
+        NULL::text AS cost_price_at_sale
+      FROM ${TB_IMPORTED_ITEMS} imp
+      WHERE imp.invoice_id = $3
     )
     SELECT
       oi.item_id AS order_item_id,
@@ -71,6 +121,6 @@ export async function getSalesOrderItems(orderId, filters = {}) {
     ORDER BY oi.item_id ASC;
   `;
 
-  const { rows } = await pool.query(sql, [parsedOrderId]);
+  const { rows } = await pool.query(sql, [orderId, budgetId, importedInvoiceId]);
   return rows;
 }

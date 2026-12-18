@@ -14,6 +14,8 @@ export function setupObsModal() {
   const modal = document.getElementById('obsModal');
   const txt = document.getElementById('obsModalText');
   const btnSave = document.getElementById('btnObsSave');
+  const orderInput = document.getElementById('customerOrderNumber');
+  const orderModal = document.getElementById('obsModalCustomerOrder');
 
   if (!obsInput || !btnOpen || !modal || !txt || !btnSave) {
     return;
@@ -33,25 +35,33 @@ export function setupObsModal() {
 
   const open = () => {
     txt.value = obsInput.value || '';
-    Modal.open(modal, { focusSelector: '#obsModalText' });
+    if (orderModal) orderModal.value = orderInput?.value || '';
+    Modal.open(modal, { focusSelector: orderModal ? '#obsModalCustomerOrder' : '#obsModalText' });
   };
 
   const applyPreview = () => {
     const value = (obsInput.value || '').trim();
+    const order = (orderInput?.value || '').trim();
 
     if (!preview) {
       return;
     }
 
-    preview.textContent = value
-      ? value.replace(/\s+/g, ' ')
-      : 'Sem observação';
+    const text = [
+      order ? `Pedido do cliente: ${order}` : '',
+      value.replace(/\s+/g, ' '),
+    ].filter(Boolean).join(' | ');
+
+    preview.textContent = text || 'Sem observação';
   };
 
   btnOpen.addEventListener('click', open);
 
   btnSave.addEventListener('click', () => {
     obsInput.value = (txt.value || '').trim();
+    if (orderInput && orderModal) {
+      orderInput.value = (orderModal.value || '').trim().slice(0, 15);
+    }
 
     obsInput.dispatchEvent(new Event('input', { bubbles: true }));
     obsInput.dispatchEvent(new Event('change', { bubbles: true }));
@@ -271,8 +281,14 @@ export function setupInvoicePreviewModal() {
       header.phone ?? getFieldValue('cliTel'),
       header.email ?? getFieldValue('cliEmail'),
     ].filter(Boolean).join(' | '));
+    const customerOrder = String(
+      header.customer_order_number ?? getFieldValue('customerOrderNumber') ?? '',
+    ).trim();
     setTextContent('invoiceAdditionalInformation',
-      header.notes ?? getFieldValue('obs'), 'Sem informações complementares.');
+      [
+        customerOrder ? `Pedido do cliente: ${customerOrder}` : '',
+        header.notes ?? getFieldValue('obs'),
+      ].filter(Boolean).join(' | '), 'Sem informações complementares.');
 
     renderItems(items);
     renderPayments(payments, installments);

@@ -21,6 +21,10 @@ import { initUnitsTab } from './tabUnits.js';
 import { initGradesTab } from './tabGrades.js';
 import { initEstoqueTab } from './tabStock.js';
 import { initProductMovementsTab } from './productsMovements.js';
+import { initCompositionTab } from './tabComposition.js';
+import { initCostMemory } from './costMemory.js';
+import { getAuthToken } from '/public/includes/js/apiFetch.js';
+import { initSuppliersTab } from './tabSuppliers.js';
 import { initProductImages } from './productImages.js';
 import { initQuickCreate } from './quickCreate.js';
 
@@ -247,7 +251,13 @@ function toast(message, type = 'info', title) {
 }
 
 async function jfetch(url, opts = {}) {
-  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  const token = getAuthToken();
+  const headers = {
+    'Content-Type': 'application/json',
+    // usuário logado vai para o histórico do custo (quem alterou)
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(opts.headers || {}),
+  };
   const res = await fetch(url, { ...opts, headers });
 
   const ct = res.headers.get('content-type') || '';
@@ -943,6 +953,9 @@ async function boot() {
     await initUnitsTab(ctx, { productId, productCode });
     await initGradesTab(ctx, { productId, productCode });
     initProductMovementsTab(ctx, { productCode });
+    initCompositionTab(ctx, { productCode }).catch((e) => console.warn('[editProducts] composição:', e));
+    try { initCostMemory(ctx, { productCode }); } catch (e) { console.warn('[editProducts] memória de cálculo:', e); }
+    initSuppliersTab(ctx, { productCode }).catch((e) => console.warn('[editProducts] fornecedores:', e));
     initProductImages(ctx, { productCode });
 
     // handlers de salvar da aba geral (submit)

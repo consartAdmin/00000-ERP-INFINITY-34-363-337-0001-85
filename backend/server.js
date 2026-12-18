@@ -19,8 +19,16 @@ import { runMenuVendasCompras20261109 } from './services/oneTime/menuVendasCompr
 import { runMenuConfiguracoes20261110 } from './services/oneTime/menuConfiguracoes20261110.js';
 import { runMenuRelatorios20261112 } from './services/oneTime/menuRelatorios20261112.js';
 import { runMenuPromocoes20261209 } from './services/oneTime/menuPromocoes20261209.js';
+import { runMenuProdutosIndustrializados20261216 } from './services/oneTime/menuProdutosIndustrializados20261216.js';
+import { runMenuCompras20261218 } from './services/oneTime/menuCompras20261218.js';
+import { ensurePurchasingBoot } from './controllers/purchasingController.js';
+import { ensureProductsCompositionTable, recalculateCompositeCosts } from './services/productComposition.js';
+import { ensureCostHistory } from './repositories/products/productsCostHistory.repository.js';
+import { syncProductSuppliers } from './services/productSuppliersTab.js';
 import { ensureProductsFamiliesTable } from './repositories/productsFamilies/productsFamilies.index.js';
 import { ensureSessionTimeOutConfigTable } from './controllers/sessionTimeOutConfigController.js';
+import { ensureBudgetCustomerOrderColumn } from './repositories/budgets/budgetsSchema.repository.js';
+import { ensureBudgetItemCustomerOrderFeature } from './services/budgetItemCustomerOrderSetting.js';
 import { queueErrorEmail, sendErrorEmail } from "./errorEmailReporter.js";
 
 import jwt from "jsonwebtoken";
@@ -492,6 +500,8 @@ app.use('/api/pdv-logins', pdvLoginsRoutes);
 // Caixa Windows Consart Starter (frente de caixa)
 import pdvStarterRoutes from './routes/pdvStarterRoutes.js';
 app.use('/api/pdv', pdvStarterRoutes);
+import pdvControlRoutes from './routes/pdvControlRoutes.js';
+app.use('/api/pdv-control', pdvControlRoutes);
 
 import customerPriceTablesRoutes from './routes/customerPriceTablesRoutes.js';
 
@@ -714,6 +724,10 @@ app.use('/api/promotions', productsPromotionsRoutes);
 import manufacturesOrdersRoutes from './routes/manufacturesOrdersRoutes.js';
 app.use('/api/manufactures-orders', manufacturesOrdersRoutes);
 
+// Compras: cotações (comparativo de fornecedores) e ordens de compra
+import purchasingRoutes from './routes/purchasingRoutes.js';
+app.use('/api/purchasing', purchasingRoutes);
+
 import dreGerencialRoutes from './routes/dreGerencialRoutes.js';
 app.use('/api/dre-gerencial', dreGerencialRoutes);
 
@@ -801,6 +815,7 @@ import emailSignaturesRoutes from './routes/emailSignaturesRoutes.js';
 app.use('/api/email/signatures', emailSignaturesRoutes);
 
 import emailAccountsRoutes from './routes/emailAccountsRoutes.js';
+import { migrateEmailAccountSecrets } from './repositories/emailAccounts/emailAccounts.index.js';
 app.use('/api/email/accounts', emailAccountsRoutes);
 
 import userEmailAccountsRoutes from './routes/userEmailAccountsRoutes.js';
@@ -1276,6 +1291,18 @@ app.use('/api/productsStock', productsStockRoutes);
 import productsKitsRoutes from './routes/productsKitsRoutes.js';
 app.use('/api/products-kits', productsKitsRoutes);
 
+/* ╔══════════════════════════════════════════════════════════╗
+   ║ ROTA: "productsCompositionRoutes" (produto industrializado) ║
+   ╚══════════════════════════════════════════════════════════╝ */
+import productsCompositionRoutes from './routes/productsCompositionRoutes.js';
+app.use('/api/products-composition', productsCompositionRoutes);
+
+/* ╔══════════════════════════════════════════════════════════╗
+   ║ ROTA: "productSuppliersTabRoutes" (vários fornecedores)    ║
+   ╚══════════════════════════════════════════════════════════╝ */
+import productSuppliersTabRoutes from './routes/productSuppliersTabRoutes.js';
+app.use('/api/products-supplier-links', productSuppliersTabRoutes);
+
 // ╔═══════════════════════════════════════════════════════════════════════════╗
 // ║ API — Subgrupos de Produtos (CONSART ERP)                                 ║
 // ╚═══════════════════════════════════════════════════════════════════════════╝
@@ -1711,6 +1738,12 @@ async function runStartupJobs() {
    console.log("[boot] Inicializando módulos assíncronos...");
 
    const jobs = [
+      // Senhas SMTP/IMAP de "emailAccounts": criptografa as que ainda estão em texto puro
+      { name: "migrateEmailAccountSecrets", fn: async () => console.log("[boot] migrateEmailAccountSecrets:", JSON.stringify(await migrateEmailAccountSecrets(pool))) },
+      // Coluna budgets.customer_order_number (pedido do cliente / NF-e xPed), lida em todo SELECT de orçamento
+      { name: "ensureBudgetCustomerOrderColumn", fn: () => ensureBudgetCustomerOrderColumn() },
+      // Funcionalidade BUDGET_ITEM_CUSTOMER_ORDER (colunas Ped. cliente / Item ped.), criada DESLIGADA
+      { name: "ensureBudgetItemCustomerOrderFeature", fn: () => ensureBudgetItemCustomerOrderFeature() },
       // Primeiro: cria "productsFamilies", products.product_family_id e products.is_promotional (usadas no RETURNING de produtos)
       { name: "ensureProductsFamiliesTable", fn: () => ensureProductsFamiliesTable() },
       // Coluna token_hours (validade do login) na tabela do Timeout de Sessão
@@ -1727,6 +1760,17 @@ async function runStartupJobs() {
       { name: "menuRelatorios20261112", fn: async () => console.log("[boot] menuRelatorios20261112:", JSON.stringify(await runMenuRelatorios20261112())) },
       // Menu: link "Promoções" (Painel de Promoções) em Vendas > Operação
       { name: "menuPromocoes20261209", fn: async () => console.log("[boot] menuPromocoes20261209:", JSON.stringify(await runMenuPromocoes20261209())) },
+      // Memória de cálculo: tabela productsCostHistory + trigger em products.cost_price (antes do recálculo dos industrializados)
+      { name: "productsCostHistory", fn: () => ensureCostHistory() },
+      // Produto industrializado: tabela productsComposition + custo alinhado com as matérias-primas
+      { name: "productsComposition", fn: async () => { await ensureProductsCompositionTable(); console.log("[boot] productsComposition custos recalculados:", await recalculateCompositeCosts()); } },
+      // Fornecedores do produto: vínculos a partir das Notas de Entrada já lançadas
+      { name: "productSuppliersFromInbound", fn: async () => console.log("[boot] productSuppliersFromInbound:", JSON.stringify(await syncProductSuppliers())) },
+      // Menu: Gestão ERP > Produtos > Produtos Industrializados
+      { name: "menuProdutosIndustrializados20261216", fn: async () => console.log("[boot] menuProdutosIndustrializados20261216:", JSON.stringify(await runMenuProdutosIndustrializados20261216())) },
+      // Compras: tabelas de cotações/ordens + menu Gestão ERP > Compras / Parceiros
+      { name: "purchasingSchema", fn: () => ensurePurchasingBoot() },
+      { name: "menuCompras20261218", fn: async () => console.log("[boot] menuCompras20261218:", JSON.stringify(await runMenuCompras20261218())) },
    ];
 
    for (const job of jobs) {

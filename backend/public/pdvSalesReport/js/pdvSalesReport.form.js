@@ -4,15 +4,16 @@ export const elements = {
   btnApplyFilters: document.getElementById('btn-apply-filters'),
   btnResetFilters: document.getElementById('btn-reset-filters'),
 
-  btnPdfFull: document.getElementById('btn-pdf-full'),
-  btnPdfProducts: document.getElementById('btn-pdf-products'),
-  btnPdfOrders: document.getElementById('btn-pdf-orders'),
+  btnExportPdf: document.getElementById('btn-export-pdf'),
+  btnExportXlsx: document.getElementById('btn-export-xlsx'),
+  btnGenerateReport: document.getElementById('btn-generate-report'),
+  exportReportType: document.getElementById('sel-pdv-report-type'),
+  exportModalTitle: document.getElementById('pdv-export-title'),
 
-  btnExportCsv: document.getElementById('btn-export-csv'),
   btnDownloadXmls: document.getElementById('btn-download-xmls'),
 
-  filterDateStart: document.getElementById('filter-date-start'),
-  filterDateEnd: document.getElementById('filter-date-end'),
+  filterDateRange: document.getElementById('filter-date-range'),
+  filterSaleType: document.getElementById('filter-sale-type'),
   filterCustomerId: document.getElementById('filter-customer-id'),
   filterProductId: document.getElementById('filter-product-id'),
   filterMonth: document.getElementById('filter-month'),
@@ -23,14 +24,37 @@ export const elements = {
 
   tbodyByDay: document.getElementById('tbody-by-day'),
   tbodyByCustomer: document.getElementById('tbody-by-customer'),
-  tbodyByProduct: document.getElementById('tbody-by-product')
+  tbodyByProduct: document.getElementById('tbody-by-product'),
+
+  // Rodapé: contador e paginação
+  tableInfo: document.getElementById('apTableInfo'),
+  totalAll: document.getElementById('pdvTotalAll'),
+  totalNfce: document.getElementById('pdvTotalNfce'),
+  totalNonFiscal: document.getElementById('pdvTotalNonFiscal'),
+  pageInfo: document.getElementById('apPageInfo'),
+  btnPreviousPage: document.getElementById('btnPreviousPage'),
+  btnNextPage: document.getElementById('btnNextPage'),
+  rowsPerPage: document.getElementById('apRowsPerPage')
 };
+
+// Período escolhido no <date-range-field> (datas ISO aaaa-mm-dd ou '').
+export function getDateRange() {
+  const range = elements.filterDateRange?.value || {};
+  return {
+    startDate: String(range.startDate || '').trim(),
+    endDate: String(range.endDate || '').trim()
+  };
+}
 
 export function buildQueryParams() {
   const params = new URLSearchParams();
+  const { startDate, endDate } = getDateRange();
+  if (startDate) params.set('startDate', startDate);
+  if (endDate) params.set('endDate', endDate);
+  const saleType = elements.filterSaleType?.value;
+  if (saleType && saleType !== 'TODAS') params.set('saleType', saleType);
+
   const fields = [
-    ['startDate', elements.filterDateStart],
-    ['endDate', elements.filterDateEnd],
     ['month', elements.filterMonth],
     ['year', elements.filterYear],
     ['customerId', elements.filterCustomerId],
@@ -43,10 +67,33 @@ export function buildQueryParams() {
   return params;
 }
 
+// Período e Mês/Ano não se misturam: escolher um limpa o outro
+// (mesmo comportamento do Relatório de Vendas).
+export function setupDateRangeFilter() {
+  const range = elements.filterDateRange;
+  if (!range || range.dataset.bound === 'true') return;
+
+  range.addEventListener('range-change', () => {
+    const { startDate, endDate } = getDateRange();
+    if (!startDate && !endDate) return;
+    if (elements.filterMonth) elements.filterMonth.value = '';
+    if (elements.filterYear) elements.filterYear.value = '';
+  });
+
+  elements.filterMonth?.addEventListener('change', () => {
+    if (!elements.filterMonth.value) return;
+    range.value = { startDate: '', endDate: '' };
+  });
+
+  range.dataset.bound = 'true';
+}
+
 export function clearFilters() {
+  if (elements.filterDateRange) {
+    elements.filterDateRange.value = { startDate: '', endDate: '' };
+  }
+  if (elements.filterSaleType) elements.filterSaleType.value = 'TODAS';
   [
-    elements.filterDateStart,
-    elements.filterDateEnd,
     elements.filterCustomerId,
     elements.filterProductId,
     elements.filterMonth,

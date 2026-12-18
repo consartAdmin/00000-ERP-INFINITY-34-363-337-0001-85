@@ -88,6 +88,11 @@
                             <span data-btn-label>Sincronizar</span>
                         </button>
 
+                        <button id="btnImportLegacy" class="btn btn-toolbar btn-sm" type="button" title="Importar notas emitidas no sistema anterior">
+                            <span aria-hidden="true">📥</span>
+                            <span>Importar notas</span>
+                        </button>
+
                         <button id="btnDownloadXmls" class="btn btn-toolbar btn-sm" type="button" title="Baixar XMLs">
                             <img src="/iconsImagens/xmlDanfe.png" alt="" width="20" height="20" aria-hidden="true" />
                             <span>Baixar XMLs</span>
@@ -96,6 +101,13 @@
                         <button id="btnDownloadPdfs" class="btn btn-toolbar btn-sm" type="button" title="Baixar PDFs">
                             <img src="/iconsImagens/pdf.png" alt="" width="20" height="20" aria-hidden="true" />
                             <span>Baixar PDFs</span>
+                        </button>
+
+                        <!-- Envia ZIP (XMLs das notas do filtro + relatório PDF) ao e-mail da contabilidade -->
+                        <button id="btnAccounting" class="btn btn-toolbar btn-sm" type="button"
+                            title="Enviar à contabilidade: XMLs de todas as notas do filtro + relatório, num só arquivo .zip">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                            <span>Enviar à contabilidade</span>
                         </button>
                     </div>
 
@@ -431,8 +443,135 @@ CONSART ERP</textarea>
 
 
     <!-- ============================================================= -->
+    <!-- MODAL IMPORTAR NOTAS DO SISTEMA ANTERIOR                      -->
+    <!-- ============================================================= -->
+
+    <div id="importLegacyModal" class="modal modal-width-5 modal-height-5 is-hidden" aria-hidden="true">
+        <div class="modal__backdrop" data-import-close></div>
+
+        <div class="modal__dialog">
+            <section class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="importLegacyTitle">
+                <header class="modal__header modal-header-color-3">
+                    <h3 id="importLegacyTitle">📥 Importar notas do sistema anterior</h3>
+                    <button type="button" data-import-close class="btn btn-new btn-sm btn-icon" aria-label="Fechar">✕</button>
+                </header>
+
+                <div class="modal__body">
+                    <div class="modal-section">
+                        <div class="fields-lines fields-v-gap-3">
+                            <div class="fields-inline fields-gap-3">
+                                <div class="fields fields-w-full fields-h-10">
+                                    <label for="importLegacyKeys">Chaves de acesso (uma por linha)</label>
+                                    <textarea id="importLegacyKeys" rows="6" spellcheck="false"
+                                        placeholder="3125 1210 7519 6200 0136 5500 1000 0012 3410 0000 1234"></textarea>
+                                    <small>A situação (autorizada ou cancelada), o protocolo e a data são consultados na SEFAZ. Cliente e valor vêm do XML.</small>
+                                </div>
+                            </div>
+
+                            <div class="fields-inline fields-gap-3">
+                                <div class="fields fields-w-full fields-h-5">
+                                    <label for="importLegacyFiles">Arquivos XML (opcional, pode selecionar vários)</label>
+                                    <input type="file" id="importLegacyFiles" accept=".xml,text/xml,application/xml" multiple />
+                                    <small id="importLegacyFilesInfo">Completa cliente, valor e data, e permite baixar XML e DANFE.</small>
+                                </div>
+                            </div>
+
+                            <div id="importLegacyResult" class="import-legacy-result" aria-live="polite"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <footer class="modal__footer modal-footer-color-3">
+                    <button type="button" data-import-close class="btn btn-toolbar btn-sm">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Fechar</span>
+                    </button>
+                    <button type="button" id="btnRunImportLegacy" class="btn btn-new btn-sm">📥 Importar</button>
+                </footer>
+            </section>
+        </div>
+    </div>
+
+    <!-- ============================================================= -->
     <!-- SCRIPTS                                                       -->
     <!-- ============================================================= -->
+
+
+  <!-- ╭──────────────────────────────────────────────╮
+       │ MODAL — ENVIAR À CONTABILIDADE                 │
+       │ ZIP = XMLs das notas do filtro + relatório PDF │
+       ╰──────────────────────────────────────────────╯ -->
+  <div class="modal modal-width-7 modal-header-color-3 modal-footer-color-3" id="accModal" role="dialog"
+    aria-modal="true" aria-labelledby="accTitle" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="accTitle">Enviar à contabilidade</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
+
+        <form id="accForm" class="modal__body modal-section" autocomplete="off" novalidate>
+          <div class="modal-form-grid modal-form-grid--6 fields-value-bold">
+
+            <!-- NOTAS DO FILTRO -->
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>Notas do filtro atual</h4>
+              <small id="accFilterText">—</small>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="accCount">Notas</label>
+              <input id="accCount" type="text" readonly>
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="accAmount">Valor total</label>
+              <input id="accAmount" type="text" readonly>
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="accXmls">XMLs no arquivo</label>
+              <input id="accXmls" type="text" readonly>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-full">
+              <label for="accFile">Arquivo anexo (um só .zip)</label>
+              <input id="accFile" type="text" readonly>
+            </div>
+
+            <div class="modal-divider modal-divider--soft modal-field--span-full"></div>
+
+            <!-- E-MAIL -->
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>E-mail</h4>
+              <small id="accFromText">Enviado pela sua conta padrão (E-mails por Usuário)</small>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-full">
+              <label for="accTo">Para (contabilidade) *</label>
+              <input id="accTo" type="text" required placeholder="contabilidade@escritorio.com.br"
+                autocomplete="email" inputmode="email">
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-full">
+              <label for="accSubject">Assunto *</label>
+              <input id="accSubject" type="text" maxlength="200" required>
+            </div>
+
+            <div class="fields fields-w-full fields-font-3 modal-field--span-full">
+              <label for="accMessage">Mensagem</label>
+              <textarea id="accMessage" rows="5"></textarea>
+            </div>
+          </div>
+        </form>
+
+        <footer class="modal__footer">
+          <button id="btnAccDownload" type="button" class="btn btn-toolbar btn-sm btn-position-left"
+            title="Baixar o mesmo arquivo para conferir antes de enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Baixar .zip</span></button>
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
+          <button id="btnAccSend" type="submit" form="accForm" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg><span>Enviar</span></button>
+        </footer>
+      </section>
+    </div>
+  </div>
 
     <script type="module" src="/public/invoicesIssued/js/invoicesIssued.init.js"></script>
 

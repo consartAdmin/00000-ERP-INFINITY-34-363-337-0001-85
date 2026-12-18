@@ -1,7 +1,8 @@
 import {
   REPORT_ENDPOINT,
   REPORT_PDF_ENDPOINT,
-  REPORT_CSV_ENDPOINT
+  REPORT_CSV_ENDPOINT,
+  REPORT_XLSX_ENDPOINT
 } from './pdvSalesReport.config.js';
 
 export async function fetchReport(params) {
@@ -23,4 +24,10 @@ export function buildCsvUrl(params, view) {
   const query = new URLSearchParams(params);
   query.set('view', view);
   return `${REPORT_CSV_ENDPOINT}?${query}`;
+}
+
+export function buildXlsxUrl(params, view) {
+  const query = new URLSearchParams(params);
+  query.set('view', view);
+  return `${REPORT_XLSX_ENDPOINT}?${query}`;
 }

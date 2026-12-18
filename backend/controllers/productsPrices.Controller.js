@@ -47,6 +47,15 @@ function sendResult(res, result, successStatus = 200) {
 function sendControllerError(res, error, operation) {
   console.error(`[productsPrices.controller:${operation}] error:`, error);
 
+  // Postgres 22003 = número maior do que a coluna aceita (ex.: markup acima do limite).
+  if (error?.code === '22003') {
+    return res.status(400).json({
+      ok: false,
+      error: 'Valor numérico acima do limite permitido (markup, lucro ou preço).',
+      code: 'PRODUCT_PRICE_NUMERIC_OVERFLOW',
+    });
+  }
+
   const status = Number.isInteger(error?.statusCode)
     ? error.statusCode
     : 500;

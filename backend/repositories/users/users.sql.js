@@ -35,7 +35,7 @@ export function buildWhereAndParams({ q, is_active, access_level } = {}) {
   if (access_level && String(access_level).trim()) {
     params.push(String(access_level).trim());
     const p = `$${params.length}`;
-    where.push(`${ALIAS}.access_level = ${p}`);
+    where.push(`UPPER(${ALIAS}.access_level) = UPPER(${p})`);
   }
 
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';

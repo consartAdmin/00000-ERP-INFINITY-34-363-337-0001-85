@@ -43,3 +43,47 @@ export async function setActive(req, res) {
     res.json({ ok: true, data });
   } catch (error) { sendError(res, error); }
 }
+
+/**
+ * POST /api/v2/fiscal-classifications/export
+ * Body: { format: 'pdf' | 'xlsx', ids: number[], filters: { query, ncm, cest, profileName, active } }
+ * A tela filtra/ordena a lista; envia os IDs na ordem exibida e os rótulos dos filtros.
+ */
+export async function exportReport(req, res) {
+  try {
+    const format = String(req.body?.format || '').toLowerCase();
+    if (!['pdf', 'xlsx'].includes(format)) {
+      return res.status(400).json({ ok: false, code: 'INVALID_FORMAT', message: 'Formato inválido (pdf ou xlsx).' });
+    }
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.slice(0, 20000) : [];
+    const src = req.body?.filters || {};
+    const filters = {
+      query: String(src.query ?? '').slice(0, 120),
+      ncm: String(src.ncm ?? '').slice(0, 20),
+      cest: String(src.cest ?? '').slice(0, 20),
+      profileName: String(src.profileName ?? '').slice(0, 120),
+      active: ['true', 'false', 'all'].includes(String(src.active)) ? String(src.active) : 'all',
+    };
+    const rows = await svc.listByIds(ids);
+    const stamp = new Date().toISOString().slice(0, 10);
+
+    if (format === 'pdf') {
+      const { generateFiscalClassificationsPdf } = await import('../generationPdf/generationFiscalClassificationsPdf.js');
+      const pdf = await generateFiscalClassificationsPdf({ rows, filters });
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="classificacoes-fiscais-${stamp}.pdf"`);
+      res.setHeader('Content-Length', pdf.length);
+      return res.end(pdf);
+    }
+
+    const { buildFiscalClassificationsWorkbook } = await import('../generationPdf/generationFiscalClassificationsExcel.js');
+    const workbook = await buildFiscalClassificationsWorkbook({ rows, filters });
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="classificacoes-fiscais-${stamp}.xlsx"`);
+    await workbook.xlsx.write(res);
+    return res.end();
+  } catch (error) {
+    console.error('[fiscalClassificationV2] export ERR:', error);
+    if (!res.headersSent) sendError(res, error);
+  }
+}

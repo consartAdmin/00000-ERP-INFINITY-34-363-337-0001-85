@@ -98,6 +98,11 @@ export async function listItemsByInvoice(inboundId) {
         raw_tax_payload,
         created_at,
         updated_at,
+        -- custo final gravado no lançamento (colunas criadas sob demanda)
+        (to_jsonb(iii)->>'cte_freight_share')::numeric AS cte_freight_share,
+        (to_jsonb(iii)->>'final_total_cost')::numeric AS final_total_cost,
+        (to_jsonb(iii)->>'final_unit_cost')::numeric AS final_unit_cost,
+        to_jsonb(iii)->'cost_breakdown' AS cost_breakdown,
         (
           SELECT p.description
             FROM public.products p

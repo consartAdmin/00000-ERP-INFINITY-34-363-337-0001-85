@@ -46,5 +46,6 @@ export function getFiltersFromDOM() {
     productId: safeTrim(dom.product?.dataset.productCode || dom.product?.value) || null,
     sellerId: safeTrim(dom.seller?.dataset.sellerId) || null,
     costMode: getCostMode(),
+    saleKind: dom.saleKind?.value && dom.saleKind.value !== 'todas' ? dom.saleKind.value : null,
   };
 }

@@ -8,6 +8,9 @@ import { normalizeAccountPayload } from './emailAccounts.sanitizers.js';
 import { createAccount } from './emailAccountsCreate.repository.js';
 import { updateAccount } from './emailAccountsUpdate.repository.js';
 import { listAccounts, getAccountById } from './emailAccountsQuery.repository.js';
+import { migrateEmailAccountSecrets } from './emailAccounts.secrets.js';
+
+export { migrateEmailAccountSecrets };
 
 export { EMAIL_ACCOUNTS_TABLE };
 

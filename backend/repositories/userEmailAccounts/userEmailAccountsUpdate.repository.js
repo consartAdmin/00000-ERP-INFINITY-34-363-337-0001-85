@@ -11,6 +11,7 @@ import {
   ensureEmailAccountExists,
   clearDefaultFromOtherLinks,
   maybePromoteOneDefault,
+  findDuplicateLink,
 } from './userEmailAccountsLinks.repository.js';
 import { getById } from './userEmailAccountsQuery.repository.js';
 
@@ -77,6 +78,17 @@ export async function update(pgPool, id, patch = {}) {
         throw err;
       }
 
+      const duplicate = await findDuplicateLink(client, {
+        user_id: nextUserId,
+        email_account_id: nextEmailAccountId,
+        except_id: rowId,
+      });
+      if (duplicate) {
+        const err = new Error('Este usuário já está vinculado a esta conta de e-mail.');
+        err.code = 'DUPLICATE_LINK';
+        throw err;
+      }
+
       if (nextIsDefault) {
         await clearDefaultFromOtherLinks(client, { user_id: nextUserId, except_id: rowId });
       }
@@ -112,7 +124,7 @@ export async function update(pgPool, id, patch = {}) {
       await client.query('ROLLBACK');
 
       if (error?.code === '23505') {
-        const err = new Error('Duplicate link or conflicting default email for this user');
+        const err = new Error('Vínculo repetido ou conflito de conta padrão para este usuário.');
         err.code = 'DUPLICATE_LINK';
         throw err;
       }

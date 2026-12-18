@@ -1,0 +1,294 @@
+<!-- ╔════════════════════════════════════════════════════════════════════════════╗
+     ║ purchaseQuotation.html — Cotação de Compra (editor) | CONSART ERP         ║
+     ║ ?id=N abre uma cotação; sem id cria nova ao salvar.                       ║
+     ║ 1) Itens e fornecedores  2) Preços e comparativo  3) Ordens de compra     ║
+     ║ Cálculo: js/purchaseQuotations.calc.js (o mesmo do backend)               ║
+     ╚════════════════════════════════════════════════════════════════════════════╝ -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>COTAÇÃO DE COMPRA | CONSART ERP</title>
+  <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
+  <link rel="stylesheet" href="/public/includes/css/style.css">
+  <link rel="stylesheet" href="/public/purchaseQuotations/purchasing.css?v=1">
+</head>
+
+<body class="consart-theme p-page pw-page--full ph-page--xr">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
+    <section class="table-layout-integrated pc-section">
+
+      <!-- CABEÇALHO DA COTAÇÃO -->
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <a href="purchaseQuotations.html" class="btn btn-toolbar btn-sm" title="Voltar para a lista"><span>← Cotações</span></a>
+          <div class="fields fields-h-6 fields-w-8 fields-font-3">
+            <label for="qNumber">Nº</label>
+            <input id="qNumber" type="text" readonly placeholder="(nova)">
+          </div>
+          <div class="fields fields-h-6 fields-w-16 fields-font-3">
+            <label for="qTitle">Título</label>
+            <input id="qTitle" type="text" maxlength="200" placeholder="Ex.: Reposição limpeza dezembro">
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="qDate">Data</label>
+            <input id="qDate" type="date">
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="qDue">Responder até</label>
+            <input id="qDue" type="date">
+          </div>
+          <div class="fields fields-h-6 fields-w-8 fields-font-3">
+            <label>Status</label>
+            <div id="qStatus" style="height:var(--fields-h-6, 34px);display:flex;align-items:center"></div>
+          </div>
+
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnComparisonPdf" type="button" class="btn btn-toolbar btn-tool-icon" title="Mapa comparativo (PDF)" aria-label="Mapa comparativo (PDF)"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Mapa comparativo</span></button>
+            <button id="btnDuplicate" type="button" class="btn btn-toolbar btn-sm" title="Nova cotação com os mesmos itens e fornecedores, sem preços"><span>Duplicar</span></button>
+            <button id="btnCancelQ" type="button" class="btn btn-danger btn-sm"><span>Cancelar cotação</span></button>
+            <button id="btnSave" type="button" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span></button>
+            <button id="btnGenerate" type="button" class="btn btn-new btn-sm"><span>🧾 Gerar ordens de compra</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASSOS -->
+      <div class="pc-steps" role="tablist">
+        <button type="button" class="pc-step is-on" data-step="1" id="step1">1. Itens e fornecedores</button>
+        <button type="button" class="pc-step" data-step="2" id="step2">2. Preços e comparativo</button>
+        <button type="button" class="pc-step" data-step="3" id="step3">3. Ordens de compra</button>
+        <span class="pc-dirty" id="qDirty" hidden>● alterações não salvas</span>
+      </div>
+
+      <!-- 1. ITENS E FORNECEDORES -->
+      <div class="pc-panel" id="panel1">
+        <div class="pc-split">
+          <div>
+            <div class="pc-bar">
+              <div class="fields fields-h-6 fields-w-30 fields-font-3">
+                <label for="addProduct">Adicionar produto</label>
+                <input id="addProduct" type="search" placeholder="SKU, descrição ou código de barras..." autocomplete="off">
+              </div>
+              <button id="btnImportRepl" type="button" class="btn btn-toolbar btn-sm" title="Produtos que a Reposição de estoque manda comprar"><span>📦 Importar sugestão de reposição</span></button>
+              <button id="btnImportMin" type="button" class="btn btn-toolbar btn-sm" title="Produtos com estoque no mínimo ou abaixo"><span>⚠️ Abaixo do mínimo</span></button>
+            </div>
+            <div class="pc-scroll">
+              <table class="pc-table" id="itemsTable">
+                <thead>
+                  <tr>
+                    <th>#</th><th class="pc-left">Produto</th><th>UM</th><th>Estoque</th><th>Mín / Máx</th>
+                    <th>Qtd a cotar</th><th>Últ. custo</th><th>Fornecedores do produto</th><th></th>
+                  </tr>
+                </thead>
+                <tbody id="itemsBody"></tbody>
+              </table>
+            </div>
+            <div class="pc-hint" style="padding-left:0">"Fornecedores do produto" vêm do cadastro (aba Fornecedores, ★ = principal) e das Notas de Entrada. Azul = já está nesta cotação.</div>
+          </div>
+
+          <div>
+            <div class="pc-bar">
+              <div class="fields fields-h-6 fields-w-20 fields-font-3">
+                <label for="addSupplier">Fornecedores da cotação</label>
+                <input id="addSupplier" type="search" placeholder="Buscar fornecedor / CNPJ..." autocomplete="off">
+              </div>
+              <button id="btnSuggestSup" type="button" class="btn btn-new btn-sm"><span>✨ Sugerir pelos produtos</span></button>
+            </div>
+            <div class="pc-scroll">
+              <table class="pc-table" id="supTable">
+                <thead>
+                  <tr><th class="pc-left">Fornecedor</th><th>Itens que fornece</th><th>E-mail</th><th>Pedido de cotação</th><th></th></tr>
+                </thead>
+                <tbody id="supBody"></tbody>
+              </table>
+            </div>
+            <div class="pc-hint" style="padding-left:0">O pedido de cotação é um PDF com produtos e quantidades (sem preços): envie por e-mail ou baixe para mandar pelo WhatsApp.</div>
+            <div class="fields fields-w-full fields-font-3" style="margin-top:8px">
+              <label for="qNotes">Observações (saem no pedido de cotação)</label>
+              <textarea id="qNotes" rows="3" class="pc-textarea" style="min-height:70px"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. PREÇOS E COMPARATIVO -->
+      <div class="pc-panel" id="panel2" hidden>
+        <div class="pc-kpis">
+          <div class="pc-kpi"><small>Último custo (total)</small><b id="kLast">—</b></div>
+          <div class="pc-kpi"><small>Vencedores escolhidos (+ frete)</small><b id="kWin">—</b><span class="summary-pill summary-pill--success" id="kWinSup"></span></div>
+          <div class="pc-kpi"><small>Melhor fornecedor único</small><b id="kSingle">—</b><span class="summary-pill" id="kSingleSup"></span></div>
+          <div class="pc-kpi"><small>Economia vs último custo</small><b id="kSave">—</b></div>
+        </div>
+        <div class="pc-bar" style="padding:0 16px">
+          <span class="pc-muted" style="font-size:12px;align-self:center">Escolher vencedor:</span>
+          <button id="btnLowest" type="button" class="btn btn-new btn-sm"><span>Menor preço por item</span></button>
+          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+            <select id="selSingle"><option value="">Tudo com um fornecedor…</option></select>
+          </div>
+          <span class="pc-muted" style="margin-left:auto;font-size:11.5px;align-self:center">Digite o preço (Tab/Enter vai para o próximo) · ⊘ = não cota · bolinha = vencedor · clique no fornecedor para prazo, pagamento e frete</span>
+        </div>
+        <div style="padding:8px 16px 4px">
+          <div class="pc-scroll" style="max-height:calc(64vh / var(--ui-zoom, 1))">
+            <table class="pc-table pc-matrix" id="matrix">
+              <thead id="mHead"></thead>
+              <tbody id="mBody"></tbody>
+              <tfoot id="mFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+        <div class="pc-hint">Verde = menor preço do item · Contorno azul = vencedor escolhido · Frete FOB do fornecedor entra no total dele.</div>
+      </div>
+
+      <!-- 3. ORDENS DE COMPRA -->
+      <div class="pc-panel" id="panel3" hidden>
+        <div class="pc-order-list" id="ordersList"></div>
+        <div class="pc-hint">Uma ordem de compra por fornecedor vencedor. Acompanhe envio e recebimento em Gestão ERP &gt; Compras / Parceiros &gt; Ordens de Compra.</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: importar produtos (reposição / abaixo do mínimo) -->
+  <div class="modal modal-width-9 modal-header-color-3 modal-footer-color-3" id="importModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="importTitle">Importar produtos</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
+        <div class="modal__body modal-section">
+          <div class="pc-bar">
+            <div class="fields fields-h-6 fields-w-20 fields-font-3">
+              <label for="importFilter">Filtrar</label>
+              <input id="importFilter" type="search" placeholder="Produto ou fornecedor..." autocomplete="off">
+            </div>
+            <label style="font-size:12px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="importAll" checked> Marcar todos</label>
+            <span class="pc-muted" id="importInfo" style="font-size:12px;margin-left:auto"></span>
+          </div>
+          <div class="pc-scroll" style="max-height:calc(56vh / var(--ui-zoom, 1))">
+            <table class="pc-table">
+              <thead><tr><th></th><th class="pc-left">Produto</th><th>UM</th><th>Estoque</th><th>Mín / Máx</th><th>Qtd a cotar</th><th>Fornecedor principal</th></tr></thead>
+              <tbody id="importBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <footer class="modal__footer">
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><span>Cancelar</span></button>
+          <button type="button" class="btn btn-new btn-sm" id="btnImportConfirm"><span>Adicionar selecionados</span></button>
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <!-- MODAL: fornecedores sugeridos -->
+  <div class="modal modal-width-7 modal-header-color-3 modal-footer-color-3" id="suggestModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title">Fornecedores sugeridos pelos produtos</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
+        <div class="modal__body modal-section">
+          <div class="pc-scroll" style="max-height:calc(56vh / var(--ui-zoom, 1))">
+            <table class="pc-table">
+              <thead><tr><th></th><th class="pc-left">Fornecedor</th><th>Itens que fornece</th><th>Principal em</th><th>E-mail</th></tr></thead>
+              <tbody id="suggestBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <footer class="modal__footer">
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><span>Cancelar</span></button>
+          <button type="button" class="btn btn-new btn-sm" id="btnSuggestConfirm"><span>Adicionar selecionados</span></button>
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <!-- MODAL: condições do fornecedor -->
+  <div class="modal modal-width-6 modal-header-color-3 modal-footer-color-3" id="supModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="supModalTitle">Condições do fornecedor</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
+        <form id="supForm" class="modal__body modal-section" autocomplete="off" novalidate>
+          <div class="modal-form-grid modal-form-grid--6 fields-value-bold">
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="supDays">Prazo de entrega (dias)</label>
+              <input id="supDays" type="number" min="0" max="999" step="1">
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-4">
+              <label for="supPayment">Condição de pagamento</label>
+              <input id="supPayment" type="text" maxlength="120" placeholder="Ex.: 28/35 dias, à vista, boleto 30 dias">
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="supFreightType">Frete</label>
+              <select id="supFreightType">
+                <option value="CIF">CIF (fornecedor paga)</option>
+                <option value="FOB">FOB (nós pagamos)</option>
+              </select>
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="supFreightValue">Valor do frete (FOB)</label>
+              <input id="supFreightValue" type="text" inputmode="decimal" placeholder="0,00">
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="supValid">Validade da proposta</label>
+              <input id="supValid" type="date">
+            </div>
+            <div class="fields fields-w-full fields-font-3 modal-field--span-full">
+              <label for="supNotes">Observações</label>
+              <textarea id="supNotes" rows="3" class="pc-textarea" style="min-height:70px"></textarea>
+            </div>
+          </div>
+        </form>
+        <footer class="modal__footer">
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><span>Cancelar</span></button>
+          <button type="submit" form="supForm" class="btn btn-new btn-sm"><span>Aplicar</span></button>
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <!-- MODAL: gerar ordens de compra -->
+  <div class="modal modal-width-9 modal-header-color-3 modal-footer-color-3" id="genModal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="genTitle">🧾 Gerar ordens de compra</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
+        <div class="modal__body modal-section">
+          <p class="pc-muted" style="margin:0 0 10px;font-size:12.5px">Será criada uma ordem de compra para cada fornecedor vencedor marcado. Confira a entrega e o pagamento de cada uma:</p>
+          <table class="pc-table">
+            <thead><tr><th></th><th class="pc-left">Fornecedor</th><th>Itens</th><th class="pc-left">Produtos</th><th>Frete</th><th>Total</th><th>Entrega prevista</th><th>Pagamento</th></tr></thead>
+            <tbody id="genBody"></tbody>
+            <tfoot id="genFoot"></tfoot>
+          </table>
+          <div class="pc-muted" id="genWarn" style="font-size:12px;margin-top:6px"></div>
+          <div class="pc-checklist" style="margin-top:10px">
+            <label><input type="checkbox" id="genLink" checked> Incluir o fornecedor vencedor na aba Fornecedores dos produtos</label>
+            <label><input type="checkbox" id="genEmail"> Enviar cada ordem por e-mail ao fornecedor agora (PDF anexo)</label>
+            <label><input type="checkbox" id="genFinish" checked> Marcar a cotação como FINALIZADA</label>
+          </div>
+        </div>
+        <footer class="modal__footer">
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><span>Cancelar</span></button>
+          <button type="button" class="btn btn-new btn-sm" id="btnGenConfirm"><span>Gerar ordens</span></button>
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="/public/includes/js/core.js"></script>
+  <script type="module" src="/public/purchaseQuotations/js/purchaseQuotation.editor.js?v=1"></script>
+</body>
+
+</html>

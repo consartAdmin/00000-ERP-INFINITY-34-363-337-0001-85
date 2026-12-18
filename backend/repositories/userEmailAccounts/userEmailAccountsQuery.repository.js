@@ -30,7 +30,7 @@ export async function getById(pgPool, id) {
 
 export async function list(pgPool, filters = {}) {
   const page = Math.max(1, toInt(filters.page, 1));
-  const pageSize = Math.min(200, Math.max(1, toInt(filters.pageSize, 50)));
+  const pageSize = Math.min(1000, Math.max(1, toInt(filters.pageSize, 50)));
   const offset = (page - 1) * pageSize;
 
   const clauses = [];
@@ -99,7 +99,7 @@ export async function list(pgPool, filters = {}) {
     const countSql = `
       SELECT COUNT(*)::int AS total
       FROM ${USER_EMAIL_ACCOUNTS_TABLE} uea
-      LEFT JOIN ${USERS_TABLE} u ON u.id = uea.user_id
+      LEFT JOIN ${USERS_TABLE} u ON u.user_id = uea.user_id
       LEFT JOIN ${EMAIL_ACCOUNTS_TABLE} ea ON ea.id = uea.email_account_id
       ${where}
     `;

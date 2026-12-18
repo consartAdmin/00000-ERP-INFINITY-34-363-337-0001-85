@@ -50,6 +50,12 @@ function toISODateOrNull(value) {
   return normalized;
 }
 
+// Filtro "Tipo de venda": todas | com_nfe | venda_direta
+function normalizeSaleKind(value) {
+  const kind = String(value ?? '').trim().toLowerCase();
+  return kind === 'com_nfe' || kind === 'venda_direta' ? kind : 'todas';
+}
+
 function toPositiveIntOrNull(value) {
   if (value === null || value === undefined || value === '') return null;
   const parsed = Number.parseInt(String(value).trim(), 10);
@@ -111,6 +117,7 @@ function buildFiltersFromQuery(query = {}) {
     productId,
     sellerId: toPositiveIntOrNull(query.sellerId),
     costMode: normalizeCostMode(query.costMode),
+    saleKind: normalizeSaleKind(query.saleKind),
   };
 }
 

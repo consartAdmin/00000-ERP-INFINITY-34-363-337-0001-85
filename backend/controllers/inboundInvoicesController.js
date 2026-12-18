@@ -15,6 +15,7 @@
 
 const INBOUND_CONTROLLER_VERSION = 'NAMED_IDS_FISCAL_V6_SYNC_2026-09-13';
 
+import { linkSuppliersFromInvoice } from '../services/productSuppliersTab.js';
 import {
   listInvoices,
   getInvoiceById,
@@ -50,6 +51,28 @@ import {
   MOVEMENT_TYPES,
 } from '../repositories/productMovements/productMovements.index.js';
 import { queueErrorEmail } from '../errorEmailReporter.js';
+import { recalculateCompositeCosts } from '../services/productComposition.js';
+import {
+  ensureCostHistory,
+  setCostContext,
+  costUserFromReq,
+  buildInboundDetails,
+} from '../repositories/products/productsCostHistory.repository.js';
+import {
+  ensureCostColumns,
+  getCostSettings,
+  saveCostSettings,
+  parseCteXml,
+  findInvoiceTotalsByKeys,
+} from '../repositories/inboundInvoices/inboundCost.repository.js';
+import {
+  computeInboundCosts,
+  normalizeApportion,
+} from '../public/inboundInvoices/js/inboundInvoices.cost.js';
+import {
+  applyInboundInvoiceToPurchaseOrders,
+  removeInboundReceipts,
+} from '../repositories/purchasing/purchaseOrders.repository.js';
 
 function reportInboundError(...args) {
   console.error(...args);
@@ -1540,6 +1563,8 @@ async function postInvoiceInternal(
   req = null
 ) {
   const debug = [];
+  // Histórico do custo (trigger em products). Falha aqui não impede o lançamento.
+  await ensureCostHistory().catch((err) => console.warn('[INBOUND] Histórico de custo indisponível:', err.message));
   const stockMode = await resolveInboundStockModeForPosting();
   const isSimpleStock = stockMode === 'STOCK_SIMPLE';
 
@@ -1551,8 +1576,11 @@ async function postInvoiceInternal(
   });
 
   const invRes = await client.query(
-    `SELECT inbound_id, status, stock_applied, access_key, invoice_number, series
-       FROM public."inboundInvoices"
+    `SELECT inbound_id, status, stock_applied, access_key, invoice_number, series,
+            (to_jsonb(inv)->>'cte_freight_value')::numeric AS cte_freight_value,
+            to_jsonb(inv)->>'cte_apportion' AS cte_apportion,
+            (to_jsonb(inv)->>'manual_other_expenses')::numeric AS manual_other_expenses
+       FROM public."inboundInvoices" inv
       WHERE inbound_id = $1
       FOR UPDATE`,
     [invoiceId]
@@ -1577,7 +1605,8 @@ async function postInvoiceInternal(
             to_jsonb(i)->>'product_grade_id' AS product_grade_id,
             to_jsonb(i)->>'nfe_key' AS nfe_key,
             to_jsonb(i)->>'nfe_item_seq' AS nfe_item_seq,
-            to_jsonb(i)->'raw_product_payload' AS raw_product_payload
+            to_jsonb(i)->'raw_product_payload' AS raw_product_payload,
+            to_jsonb(i) AS cost_source
        FROM public."inboundInvoiceItems" i
       WHERE inbound_id = $1
       ORDER BY inbound_item_id`,
@@ -1586,6 +1615,63 @@ async function postInvoiceInternal(
 
   const items = itemsRes.rows;
   if (!items.length) throw new Error('NO_ITEMS_TO_POST');
+
+  // Composição do custo: produtos − desconto + frete/seguro/outras + IPI + ST + frete CT-e rateado.
+  const costSettings = await getCostSettings().catch((err) => {
+    logInbound('WARN', '[INBOUND][POST_INTERNAL][COST_SETTINGS_DEFAULT]', { traceId, message: err?.message });
+    return undefined;
+  });
+  const costCalc = computeInboundCosts(
+    items.map((it) => it.cost_source || it),
+    {
+      settings: costSettings,
+      cteFreight: Number(invoice.cte_freight_value || 0),
+      apportion: invoice.cte_apportion ? normalizeApportion(invoice.cte_apportion) : undefined,
+      manualOther: Number(invoice.manual_other_expenses || 0),
+    }
+  );
+  const costByItemId = new Map(
+    items.map((it, idx) => [Number(it.inbound_item_id), costCalc.rows[idx]])
+  );
+
+  logInbound('INFO', '[INBOUND][POST_INTERNAL][COST_COMPOSITION]', {
+    traceId,
+    invoiceId,
+    settings: costCalc.settings,
+    apportion: costCalc.apportion,
+    totals: costCalc.totals,
+  });
+
+  try {
+    await client.query('SAVEPOINT sp_item_costs');
+    for (const it of items) {
+      const c = costByItemId.get(Number(it.inbound_item_id));
+      if (!c) continue;
+      await client.query(
+        `UPDATE public."inboundInvoiceItems"
+            SET cte_freight_share = $2,
+                final_total_cost = $3,
+                final_unit_cost = $4,
+                cost_breakdown = $5::jsonb
+          WHERE inbound_item_id = $1`,
+        [
+          it.inbound_item_id,
+          c.cte_freight,
+          c.total,
+          c.unit_cost,
+          JSON.stringify({ ...c, settings: costCalc.settings, apportion: costCalc.apportion }),
+        ]
+      );
+    }
+    await client.query('RELEASE SAVEPOINT sp_item_costs');
+  } catch (costSaveError) {
+    await client.query('ROLLBACK TO SAVEPOINT sp_item_costs').catch(() => {});
+    logInbound('WARN', '[INBOUND][POST_INTERNAL][COST_SAVE_SKIPPED]', {
+      traceId,
+      invoiceId,
+      message: costSaveError?.message,
+    });
+  }
 
   logInbound('INFO', '[INBOUND][POST_INTERNAL][ITEMS_LOADED]', {
     traceId,
@@ -1828,7 +1914,11 @@ async function postInvoiceInternal(
     }
 
     const qtyBase = qty * factor;
-    const priceRaw = Number(it.unit_price || 0);
+    // Custo final da composição (na unidade da nota); sem cálculo, cai no vUnCom.
+    const composedUnitCost = costByItemId.get(Number(it.inbound_item_id))?.unit_cost;
+    const priceRaw = Number.isFinite(composedUnitCost) && composedUnitCost > 0
+      ? composedUnitCost
+      : Number(it.unit_price || 0);
     const costUnit =
       priceRaw > 0 && Number.isFinite(factor) && factor > 0
         ? priceRaw / factor
@@ -1980,6 +2070,30 @@ async function postInvoiceInternal(
 
     if (priceRaw > 0) {
       const costBase = priceRaw / factor;
+
+      // Memória de cálculo: o trigger de products grava no histórico do custo
+      try {
+        await client.query('SAVEPOINT sp_cost_ctx');
+        await setCostContext(client, {
+          source: 'NFE',
+          product_code: prod.product_code,
+          ...costUserFromReq(req),
+          details: buildInboundDetails({
+            item: it.cost_source || it,
+            parts: costByItemId.get(Number(it.inbound_item_id))
+              ? { ...costByItemId.get(Number(it.inbound_item_id)), settings: costCalc.settings, apportion: costCalc.apportion }
+              : null,
+            factor,
+            inboundId: invoiceId,
+            invoice,
+          }),
+        });
+        await client.query('RELEASE SAVEPOINT sp_cost_ctx');
+      } catch (ctxError) {
+        await client.query('ROLLBACK TO SAVEPOINT sp_cost_ctx').catch(() => {});
+        console.warn('[INBOUND] Contexto do histórico de custo ignorado:', ctxError.message);
+      }
+
       await client.query(
         `UPDATE public.products
             SET cost_price = $1,
@@ -1987,6 +2101,16 @@ async function postInvoiceInternal(
           WHERE product_id = $2`,
         [costBase, prod.product_id]
       );
+
+      // Produto industrializado: recalcula o custo de quem usa esta matéria-prima
+      try {
+        await client.query('SAVEPOINT sp_composite_cost');
+        await recalculateCompositeCosts({ componentCode: prod.product_code }, client);
+        await client.query('RELEASE SAVEPOINT sp_composite_cost');
+      } catch (compositeError) {
+        await client.query('ROLLBACK TO SAVEPOINT sp_composite_cost').catch(() => {});
+        console.warn('[INBOUND] Recalculo de custo dos industrializados ignorado:', compositeError.message);
+      }
     }
 
     itemDbg.ok = true;
@@ -2015,7 +2139,22 @@ async function postInvoiceInternal(
     stockMode,
   });
 
-  return { ok: true, alreadyPosted: false, stockMode, debug };
+  // Compras: baixa as ordens de compra abertas do fornecedor (mesmo CNPJ do
+  // emitente) que têm estes produtos. Falha aqui não impede o lançamento.
+  let purchaseOrders = null;
+  try {
+    await client.query('SAVEPOINT sp_purchase_orders');
+    purchaseOrders = await applyInboundInvoiceToPurchaseOrders(client, invoiceId);
+    await client.query('RELEASE SAVEPOINT sp_purchase_orders');
+    if (purchaseOrders?.orders?.length) {
+      logInbound('INFO', '[INBOUND][POST_INTERNAL][PURCHASE_ORDERS]', { traceId, invoiceId, ...purchaseOrders });
+    }
+  } catch (purchaseError) {
+    await client.query('ROLLBACK TO SAVEPOINT sp_purchase_orders').catch(() => {});
+    console.warn('[INBOUND] Baixa das ordens de compra ignorada:', purchaseError.message);
+  }
+
+  return { ok: true, alreadyPosted: false, stockMode, debug, purchaseOrders };
 }
 
 async function createInvoiceWithChildren({
@@ -2381,6 +2520,8 @@ async function createInvoiceWithChildren({
 
     await client.query('COMMIT');
 
+    if (postResult) linkSuppliersFromInvoice(invoiceRow.inbound_id);
+
     const finalInvoice = await getInvoiceById(invoiceRow.inbound_id);
 
     logInbound('INFO', '[INBOUND][CREATE_WITH_CHILDREN][DONE]', {
@@ -2529,6 +2670,9 @@ export async function autoImportFromDfeCtrl(req, res) {
     });
 
     await ensureColumnsForPosting();
+    await ensureCostColumns().catch((err) => {
+      logInbound('WARN', '[AUTO_IMPORT][COST_COLUMNS]', { traceId, message: err?.message });
+    });
 
     const resolvedXml = await resolveXmlForAutoImport(req);
 
@@ -2826,6 +2970,66 @@ export async function createInvoiceCtrl(req, res) {
   }
 }
 
+// Campos do frete CT-e no cabeçalho: só entram no UPDATE se vierem no body.
+function normalizeCteHeaderPayload(body = {}) {
+  const out = {};
+  if (body.cte_access_key !== undefined) {
+    out.cte_access_key = String(body.cte_access_key || '').replace(/\D/g, '').slice(0, 44) || null;
+  }
+  if (body.cte_number !== undefined) out.cte_number = toStrOrNull(body.cte_number)?.slice(0, 20) ?? null;
+  if (body.cte_carrier_name !== undefined) out.cte_carrier_name = toStrOrNull(body.cte_carrier_name)?.slice(0, 160) ?? null;
+  if (body.cte_carrier_tax_id !== undefined) {
+    out.cte_carrier_tax_id = String(body.cte_carrier_tax_id || '').replace(/\D/g, '').slice(0, 20) || null;
+  }
+  if (body.cte_total_value !== undefined) out.cte_total_value = toNumOrNull(body.cte_total_value);
+  if (body.cte_freight_value !== undefined) out.cte_freight_value = Math.max(0, toNumOrZero(body.cte_freight_value));
+  if (body.cte_apportion !== undefined) out.cte_apportion = normalizeApportion(body.cte_apportion);
+  if (body.manual_other_expenses !== undefined) {
+    out.manual_other_expenses = Math.max(0, toNumOrZero(body.manual_other_expenses));
+  }
+  return out;
+}
+
+// ====================================================================
+// COMPOSIÇÃO DO CUSTO — parâmetros e CT-e
+// ====================================================================
+export async function getCostSettingsCtrl(_req, res) {
+  try {
+    return ok(res, { ok: true, settings: await getCostSettings() });
+  } catch (err) {
+    reportInboundError('[INBOUND][COST_SETTINGS][GET]', err);
+    return boom(res, err);
+  }
+}
+
+export async function saveCostSettingsCtrl(req, res) {
+  try {
+    const userName = req?.user?.name || req?.user?.username || req?.user?.email || null;
+    const settings = await saveCostSettings(req.body?.settings ?? req.body ?? {}, userName);
+    return ok(res, { ok: true, settings });
+  } catch (err) {
+    reportInboundError('[INBOUND][COST_SETTINGS][SAVE]', err);
+    return boom(res, err);
+  }
+}
+
+export async function parseCteCtrl(req, res) {
+  try {
+    if (!req.file) return bad(res, 'Arquivo XML do CT-e não enviado (campo "xml").');
+    const cte = await parseCteXml(req.file.buffer.toString('utf8'));
+    const knownTotals = await findInvoiceTotalsByKeys(cte.nfe_keys);
+    return ok(res, { ok: true, data: { ...cte, known_totals: knownTotals } });
+  } catch (err) {
+    if (err?.code === 'INFCTE_NOT_FOUND') return bad(res, err.message);
+    reportInboundError('[INBOUND][CTE][PARSE]', err);
+    return res.status(500).json({
+      ok: false,
+      error: 'Falha ao ler o XML do CT-e. Verifique se o arquivo é válido.',
+      detail: err?.message,
+    });
+  }
+}
+
 export async function updateInvoiceCtrl(req, res) {
   const id = Number(req.params.inboundId ?? req.params.id);
   const traceId = getInboundTrace(req, 'SAVE');
@@ -2877,7 +3081,12 @@ export async function updateInvoiceCtrl(req, res) {
       stock_applied_at: body.stock_applied_at,
       xml_url: body.xml_url,
       danfe_url: body.danfe_url,
+      ...normalizeCteHeaderPayload(body),
     };
+
+    if (Object.keys(normalizeCteHeaderPayload(body)).length) {
+      await ensureCostColumns();
+    }
 
     logInbound('INFO', '[INBOUND][UPDATE][HEADER_PAYLOAD]', {
       traceId,
@@ -3186,10 +3395,11 @@ export async function deleteInvoiceCtrl(req, res) {
             });
           }
 
+          // Excluir a nota estorna a entrada mesmo que o saldo atual seja
+          // menor (parte já vendida): o estoque pode ficar negativo.
           const previousStock = Number(locked.rows[0]?.stock_qty || 0);
           if (previousStock < qtyBase) {
-            await client.query('ROLLBACK');
-            return bad(res, 'SIMPLE_STOCK_REVERT_FAILED_INSUFFICIENT_QTY', {
+            logInbound('WARN', '[INBOUND][DELETE][STOCK_SIMPLE_GOING_NEGATIVE]', {
               invoiceId,
               item_id: it.inbound_item_id,
               product_stock_id: prod.product_stock_id,
@@ -3233,18 +3443,18 @@ export async function deleteInvoiceCtrl(req, res) {
           lotCols
         );
 
+        // Igual à baixa confirmada de venda: o lote pode ficar negativo.
         const up = await client.query(
           `UPDATE public."productsStockLots"
-              SET qty_on_hand = qty_on_hand - $2
+              SET qty_on_hand = COALESCE(qty_on_hand, 0) - $2
             WHERE lot_id = $1
-              AND qty_on_hand >= $2
             RETURNING lot_id, qty_on_hand`,
           [Number(it.lot_id), qtyBase]
         );
 
         if (!up.rowCount) {
           await client.query('ROLLBACK');
-          return bad(res, 'LOT_REVERT_FAILED_INSUFFICIENT_QTY', {
+          return bad(res, 'LOT_NOT_FOUND_TO_REVERT', {
             invoiceId,
             item_id: it.inbound_item_id,
             lot_id: it.lot_id,
@@ -3324,6 +3534,16 @@ export async function deleteInvoiceCtrl(req, res) {
         WHERE inbound_id = $1`,
       [invoiceId]
     );
+
+    // Compras: desfaz a baixa que esta nota fez nas ordens de compra
+    try {
+      await client.query('SAVEPOINT sp_purchase_orders_delete');
+      await removeInboundReceipts(client, invoiceId);
+      await client.query('RELEASE SAVEPOINT sp_purchase_orders_delete');
+    } catch (purchaseError) {
+      await client.query('ROLLBACK TO SAVEPOINT sp_purchase_orders_delete').catch(() => {});
+      console.warn('[INBOUND] Estorno da baixa das ordens de compra ignorado:', purchaseError.message);
+    }
 
     await client.query('COMMIT');
     return ok(res, {
@@ -3793,6 +4013,10 @@ export async function postInvoiceCtrl(req, res) {
       invoiceId,
     });
 
+    await ensureCostColumns().catch((err) => {
+      logInbound('WARN', '[INBOUND][POST][COST_COLUMNS]', { traceId, message: err?.message });
+    });
+
     await client.query('BEGIN');
     await ensureColumnsForPosting();
 
@@ -3804,6 +4028,9 @@ export async function postInvoiceCtrl(req, res) {
     );
 
     await client.query('COMMIT');
+
+    // Fornecedores do produto: a nota lançada vincula o fornecedor aos produtos
+    linkSuppliersFromInvoice(invoiceId);
 
     logInbound('INFO', '[INBOUND][POST][DONE]', {
       traceId,

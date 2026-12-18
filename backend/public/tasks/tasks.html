@@ -1,168 +1,153 @@
 <!-- ╔══════════════════════════════════════════════════════════════════════╗
      ║ FILE: tasks.html                                                   ║
      ║ MODULE: Tasks / Tarefas                                            ║
-     ║ CONSART ERP                                                        ║
+     ║ CONSART ERP | layout padrão (style.css, igual a Usuários do PDV)   ║
      ╚══════════════════════════════════════════════════════════════════════╝ -->
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-  <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="/public/imagens/brasaoConsartInfinity.png">
-  <link rel="icon" type="image/png" sizes="64x64" href="/public/imagens/brasaoConsartInfinity.png">
-  <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
-
-  <title>Tasks | CONSART ERP</title>
-
-  <link rel="stylesheet" href="/public/includes/css/style.css">
-
-  <link rel="stylesheet" href="./tasks.css">
-
+  <link rel="icon" type="image/png" href="/public/imagens/brasaoConsartInfinity.png" />
+  <title>TAREFAS | CONSART ERP</title>
+  <link rel="stylesheet" href="/public/includes/css/style.css" />
+  <link rel="stylesheet" href="/public/tasks/tasks.css?v=2" />
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
-
-    <div class="header">
-      <div class="page-header__actions header-btn-inline-2 header-btn-w-4">
-
-
-        <div class="btn-inline btn-gap-3"> <button id="btnReloadTasks" class="btn btn-load btn-sm">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Atualizar</span>
-          </button>
-
-          <button id="btnNewTask" class="btn btn-new btn-sm">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova Tarefa</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="ap-topbar__right summary summary--right summary-gap-8">
-        <div class="summary-pill summary-pill--success">
-          <span>Total</span>
-          <strong id="kpiTotal">0</strong>
-        </div>
-
-        <div class="summary-pill summary-pill--warning">
-          <span>Abertas</span>
-          <strong id="kpiOpen">0</strong>
-        </div>
-
-        <div class="summary-pill summary-pill--danger">
-          <span>Em Andamento</span>
-          <strong id="kpiProgress">0</strong>
-        </div>
-
-        <div class="summary-pill summary-pill--info">
-          <span>Finalizadas</span>
-          <strong id="kpiFinished">0</strong>
-        </div>
-      </div>
-    </div>
-
     <section class="table-layout-integrated">
       <div class="table-layout-integrated__filter">
-
         <div class="fields-inline fields-gap-3">
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
-            <input type="text" id="searchTask" placeholder="Pesquisar por título ou descrição..." />
+          <div class="fields fields-h-6 fields-w-30 fields-font-3">
+            <h1 class="tk-title">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#174a7e" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <rect x="4" y="3" width="16" height="18" rx="2" />
+                <path d="m8 9 1.5 1.5L12 8M8 15l1.5 1.5L12 14M14 9h2M14 15h2" />
+              </svg>
+              Tarefas
+            </h1>
+            <p class="tk-subtitle">Controle das tarefas da equipe por status, grupo e prioridade.</p>
           </div>
 
-          <div class="fields fields-h-6 fields-w-12 fields-font-3">
-            <select id="filterStatus">
-              <option value="">Todos os status</option>
-              <option value="OPEN">OPEN</option>
-              <option value="IN_PROGRESS">IN_PROGRESS</option>
-              <option value="REVIEW">REVIEW</option>
-              <option value="FINISHED">FINISHED</option>
-            </select>
-          </div>
+          <div class="fields-inline fields-gap-3">
+            <div class="fields fields-h-6 fields-w-20 fields-font-3">
+              <label for="searchTask">Buscar</label>
+              <input id="searchTask" type="search" placeholder="Título, descrição ou observação..." />
+            </div>
 
-          <div class="fields fields-h-6 fields-w-12 fields-font-3">
-            <select id="filterTaskGroup">
-              <option value="">Todos os grupos</option>
-            </select>
-          </div>
+            <div class="fields fields-h-6 fields-w-12 fields-font-3">
+              <label for="filterStatus">Status</label>
+              <select id="filterStatus">
+                <option value="">Todos</option>
+                <option value="OPEN">Aberta</option>
+                <option value="IN_PROGRESS">Em andamento</option>
+                <option value="REVIEW">Em revisão</option>
+                <option value="FINISHED">Finalizada</option>
+              </select>
+            </div>
 
-          <div class="fields fields-h-6 fields-w-12 fields-font-3">
-            <select id="filterActive">
-              <option value="">Todos</option>
-              <option value="true">Ativos</option>
-              <option value="false">Inativos</option>
-            </select>
-          </div>
+            <div class="fields fields-h-6 fields-w-12 fields-font-3">
+              <label for="filterTaskGroup">Grupo</label>
+              <select id="filterTaskGroup">
+                <option value="">Todos</option>
+              </select>
+            </div>
 
-          <div class="btn-inline btn-gap-3">
-            <button class="btn btn-new btn-sm" data-tab="tableTab">
-              📋 Lista
+            <div class="fields fields-h-6 fields-w-12 fields-font-3">
+              <label for="filterPriority">Prioridade</label>
+              <select id="filterPriority">
+                <option value="">Todas</option>
+                <option value="URGENT">Urgente</option>
+                <option value="HIGH">Alta</option>
+                <option value="NORMAL">Normal</option>
+                <option value="LOW">Baixa</option>
+              </select>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-10 fields-font-3">
+              <label for="filterActive">Situação</label>
+              <select id="filterActive">
+                <option value="true" selected>Ativas</option>
+                <option value="false">Inativas</option>
+                <option value="">Todas</option>
+              </select>
+            </div>
+
+            <date-range-field id="filterCreatedRange" class="drf-width-3 drf-height-3" label="Criada em"
+              locale="pt-BR" name-start="createdFrom" name-end="createdTo"></date-range-field>
+
+            <div class="btn-inline btn-gap-3">
+              <button type="button" id="btnClearFilters" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
+              <button type="button" id="btnReloadTasks" class="btn btn-search btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Atualizar</span></button>
+              <button type="button" id="btnNewTask" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova Tarefa</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tk-list-header">
+          <div class="tk-views" role="tablist" aria-label="Visualização">
+            <button type="button" class="tk-view is-active" role="tab" data-tab="tableTab" aria-selected="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Lista
             </button>
-
-            <button class="btn btn-new btn-sm" data-tab="kanbanTab">
-              🧩 Kanban
+            <button type="button" class="tk-view" role="tab" data-tab="kanbanTab" aria-selected="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/></svg>Kanban
             </button>
-
-            <button class="btn btn-new btn-sm" data-tab="reportsTab">
-              📊 Relatórios
+            <button type="button" class="tk-view" role="tab" data-tab="reportsTab" aria-selected="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17v-5M13 17V8M18 17v-9"/></svg>Relatórios
             </button>
+          </div>
+
+          <div class="tk-summary" aria-label="Resumo">
+            <span class="tk-summary__item">Total <strong id="kpiTotal">0</strong></span>
+            <span class="tk-summary__item tk-summary__item--open">Abertas <strong id="kpiOpen">0</strong></span>
+            <span class="tk-summary__item tk-summary__item--progress">Em andamento <strong id="kpiProgress">0</strong></span>
+            <span class="tk-summary__item tk-summary__item--review">Em revisão <strong id="kpiReview">0</strong></span>
+            <span class="tk-summary__item tk-summary__item--finished">Finalizadas <strong id="kpiFinished">0</strong></span>
           </div>
         </div>
       </div>
 
-      <section id="tableTab" class="tab-content active">
-        <div class="table-scroll table-height-500 table-row-h-20" data-table-settings="tasks.taskstablebody">
-          <table class="table table-zebra table-zebra-hover table-sticky-head">
+      <!-- ================= LISTA ================= -->
+      <div id="tableTab" class="tk-tab is-active">
+        <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="tasks.taskstablebody">
+          <table class="table tk-table table-zebra table-zebra-hover table-sticky-head">
             <thead>
               <tr>
-                <th>ID</th>
-                <th>Título</th>
+                <th class="col-id">ID</th>
+                <th class="col-title">Título</th>
                 <th>Grupo</th>
                 <th>Status</th>
                 <th>Prioridade</th>
-                <th>Criado em</th>
-                <th>Finalizado em</th>
-                <th>Ativo</th>
-                <th>Ações</th>
+                <th>Responsável</th>
+                <th>Criada em</th>
+                <th>Finalizada em</th>
+                <th>Ativa</th>
+                <th class="col-acoes">Ações</th>
               </tr>
             </thead>
-
             <tbody id="tasksTableBody">
-              <tr>
-                <td colspan="9" class="empty-row">
-                  Nenhuma tarefa carregada.
-                </td>
-              </tr>
+              <tr><td colspan="10" class="tk-empty">Carregando tarefas...</td></tr>
             </tbody>
           </table>
         </div>
 
         <footer class="table-footer">
-
           <div class="table-footer__info">
             <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
-              <span id="apTableInfo">0 Registros </span>
+              <span id="tableInfo">0 registro(s)</span>
             </div>
           </div>
-
           <div class="table-footer__pagination">
-            <button type="button" id="btnPreviousPage" class="btn btn-clean btn-sm">
-              Anterior
-            </button>
-
-            <span id="apPageInfo">Página 1 de 1</span>
-
-            <button type="button" id="btnNextPage" class="btn btn-new btn-sm">
-              Próxima
-            </button>
+            <button type="button" id="btnPreviousPage" class="btn btn-clean btn-sm">Anterior</button>
+            <span id="pageInfo">Página 1 de 1</span>
+            <button type="button" id="btnNextPage" class="btn btn-new btn-sm">Próxima</button>
           </div>
-
           <div class="table-footer__page-size">
-            <label for="apRowsPerPage">Mostrar</label>
-
-            <select id="apRowsPerPage" class="table-footer__page-size-select" name="rowsPerPage">
+            <label for="rowsPerPage">Mostrar</label>
+            <select id="rowsPerPage" class="table-footer__page-size-select" name="rowsPerPage">
               <option value="10">10 linhas</option>
               <option value="20">20 linhas</option>
               <option value="30">30 linhas</option>
@@ -170,72 +155,181 @@
               <option value="100">100 linhas</option>
             </select>
           </div>
-
         </footer>
-      </section>
+      </div>
 
-      <section id="kanbanTab" class="tab-content hidden">
-        <div class="kanban-board">
-
-          <div class="kanban-column" data-status="OPEN">
-            <h3>Aberto</h3>
+      <!-- ================= KANBAN ================= -->
+      <div id="kanbanTab" class="tk-tab" hidden>
+        <p class="tk-hint">Arraste um cartão para outra coluna para mudar o status. Clique no cartão para editar.</p>
+        <div class="kanban-board tk-kanban">
+          <div class="kanban-column tk-col tk-col--open" data-status="OPEN">
+            <h3>Abertas <span class="tk-col__count" id="countOpen">0</span></h3>
             <div id="kanbanOpen" class="kanban-list"></div>
           </div>
-
-          <div class="kanban-column" data-status="IN_PROGRESS">
-            <h3>Em Andamento</h3>
+          <div class="kanban-column tk-col tk-col--progress" data-status="IN_PROGRESS">
+            <h3>Em andamento <span class="tk-col__count" id="countProgress">0</span></h3>
             <div id="kanbanProgress" class="kanban-list"></div>
           </div>
-
-          <div class="kanban-column" data-status="REVIEW">
-            <h3>Revisão</h3>
+          <div class="kanban-column tk-col tk-col--review" data-status="REVIEW">
+            <h3>Em revisão <span class="tk-col__count" id="countReview">0</span></h3>
             <div id="kanbanReview" class="kanban-list"></div>
           </div>
-
-          <div class="kanban-column" data-status="FINISHED">
-            <h3>Finalizado</h3>
+          <div class="kanban-column tk-col tk-col--finished" data-status="FINISHED">
+            <h3>Finalizadas <span class="tk-col__count" id="countFinished">0</span></h3>
             <div id="kanbanFinished" class="kanban-list"></div>
           </div>
-
         </div>
-      </section>
+      </div>
 
-      <section id="reportsTab" class="tab-content hidden">
-        <div class="reports-card">
-          <h2>📊 Relatório de Tarefas</h2>
-
-          <div class="reports-grid">
-            <div>
-              <span>Prioridade Alta</span>
-              <strong id="reportHigh">0</strong>
+      <!-- ================= RELATÓRIOS ================= -->
+      <div id="reportsTab" class="tk-tab" hidden>
+        <p class="tk-hint">Os números seguem os filtros acima.</p>
+        <div class="tk-reports">
+          <section class="tk-report">
+            <h3>Por status</h3>
+            <div id="reportStatus" class="tk-bars"></div>
+          </section>
+          <section class="tk-report">
+            <h3>Por prioridade</h3>
+            <div id="reportPriority" class="tk-bars"></div>
+          </section>
+          <section class="tk-report">
+            <h3>Por grupo</h3>
+            <div id="reportGroup" class="tk-bars"></div>
+          </section>
+          <section class="tk-report">
+            <h3>Por responsável</h3>
+            <div id="reportAssignee" class="tk-bars"></div>
+          </section>
+          <section class="tk-report tk-report--kpis">
+            <h3>Indicadores</h3>
+            <div class="tk-kpis">
+              <div class="tk-kpi"><span>Concluídas</span><strong id="reportDoneRate">0%</strong></div>
+              <div class="tk-kpi"><span>Tempo médio até finalizar</span><strong id="reportAvgTime">—</strong></div>
+              <div class="tk-kpi"><span>Abertas há mais de 7 dias</span><strong id="reportStale">0</strong></div>
+              <div class="tk-kpi"><span>Sem responsável</span><strong id="reportNoAssignee">0</strong></div>
             </div>
-
-            <div>
-              <span>Prioridade Normal</span>
-              <strong id="reportNormal">0</strong>
-            </div>
-
-            <div>
-              <span>Prioridade Baixa</span>
-              <strong id="reportLow">0</strong>
-            </div>
-
-            <div>
-              <span>Inativas</span>
-              <strong id="reportInactive">0</strong>
-            </div>
-          </div>
+          </section>
         </div>
-      </section>
-
-      <div id="tasksNewModalMount"></div>
-
+      </div>
+    </section>
   </main>
 
+  <!-- ================================================================ -->
+  <!-- MODAL — NOVA / EDITAR TAREFA                                     -->
+  <!-- ================================================================ -->
+  <div id="taskModal" class="modal modal-width-5" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close></div>
+
+    <div class="modal__dialog">
+      <section class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <header class="modal__header modal-header-color-3">
+          <h2 id="modalTitle" class="modal__title">Nova Tarefa</h2>
+          <button type="button" data-modal-close class="modal__close" aria-label="Fechar">✕</button>
+        </header>
+
+        <form id="taskForm" class="modal__body stack" novalidate>
+          <input type="hidden" id="taskId" />
+
+          <div class="fields-inline fields-gap-3 tk-row-2-1">
+            <div class="fields fields-w-40 fields-h-5">
+              <label for="taskTitle">Título *</label>
+              <input id="taskTitle" maxlength="200" required />
+            </div>
+            <div class="fields fields-w-20 fields-h-5">
+              <label for="taskGroupId">Grupo</label>
+              <select id="taskGroupId"><option value="">Sem grupo</option></select>
+            </div>
+          </div>
+
+          <div class="fields tk-field-full">
+            <label for="taskDescription">Descrição</label>
+            <textarea id="taskDescription" rows="3"></textarea>
+          </div>
+
+          <div class="fields-inline fields-gap-3 tk-row-3">
+            <div class="fields fields-w-15 fields-h-5">
+              <label for="taskStatus">Status</label>
+              <select id="taskStatus">
+                <option value="OPEN">Aberta</option>
+                <option value="IN_PROGRESS">Em andamento</option>
+                <option value="REVIEW">Em revisão</option>
+                <option value="FINISHED">Finalizada</option>
+              </select>
+            </div>
+            <div class="fields fields-w-15 fields-h-5">
+              <label for="taskPriority">Prioridade</label>
+              <select id="taskPriority">
+                <option value="LOW">Baixa</option>
+                <option value="NORMAL" selected>Normal</option>
+                <option value="HIGH">Alta</option>
+                <option value="URGENT">Urgente</option>
+              </select>
+            </div>
+            <div class="fields fields-w-15 fields-h-5">
+              <label for="taskActive">Ativa</label>
+              <select id="taskActive">
+                <option value="true">Sim</option>
+                <option value="false">Não</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="fields-inline fields-gap-3 tk-row-2">
+            <div class="fields fields-w-25 fields-h-5">
+              <label for="taskAssignedTo">Responsável</label>
+              <select id="taskAssignedTo"><option value="">Sem responsável</option></select>
+            </div>
+            <div class="fields fields-w-25 fields-h-5">
+              <label for="taskCreatedBy">Criada por</label>
+              <select id="taskCreatedBy"><option value="">—</option></select>
+            </div>
+          </div>
+
+          <div class="fields-inline fields-gap-3 tk-row-2">
+            <div class="fields fields-w-25 fields-h-5">
+              <label for="taskStartedAt">Iniciada em</label>
+              <input id="taskStartedAt" type="datetime-local" />
+            </div>
+            <div class="fields fields-w-25 fields-h-5">
+              <label for="taskFinishedAt">Finalizada em</label>
+              <input id="taskFinishedAt" type="datetime-local" />
+            </div>
+          </div>
+
+          <div class="fields tk-field-full">
+            <label for="taskObservations">Observações</label>
+            <textarea id="taskObservations" rows="3"></textarea>
+          </div>
+
+          <div id="formError" class="tk-form-error" role="alert" hidden></div>
+        </form>
+
+        <footer class="modal__footer modal-footer-color-3 tk-modal-footer">
+          <div class="tk-modal-footer__left">
+            <button type="button" id="btnDeleteTask" class="btn btn-delete btn-sm" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg><span>Excluir</span>
+            </button>
+          </div>
+          <div class="tk-modal-footer__right">
+            <button type="button" data-modal-close class="btn btn-toolbar btn-sm">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span>
+            </button>
+            <button type="button" id="btnFinishTask" class="btn btn-search btn-sm" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Finalizar</span>
+            </button>
+            <button type="submit" form="taskForm" id="btnSave" class="btn btn-new btn-sm">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span id="btnSaveLabel">Salvar Tarefa</span>
+            </button>
+          </div>
+        </footer>
+      </section>
+    </div>
+  </div>
+
   <script type="module" src="/public/includes/js/core.js"></script>
-
-  <script type="module" src="./tasks.js"></script>
-
+  <script type="module" src="/public/includes/js/date-range-field.js"></script>
+  <script type="module" src="/public/tasks/tasks.js?v=2"></script>
 </body>
 
 </html>

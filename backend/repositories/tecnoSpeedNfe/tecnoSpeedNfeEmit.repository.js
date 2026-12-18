@@ -70,6 +70,16 @@ export async function emitirNFe(dadosNFe) {
 
       return {
         ...documentoNormalizado,
+        // pedidoCompra é campo da NF-e API Consart; não vai para a PlugNotas
+        ...(Array.isArray(documentoNormalizado.itens)
+          ? {
+            itens: documentoNormalizado.itens.map((item) => {
+              if (!item || !item.pedidoCompra) return item;
+              const { pedidoCompra, ...rest } = item;
+              return rest;
+            }),
+          }
+          : {}),
         config: {
           ...(documentoNormalizado.config || {}),
           producao: producaoFlag,

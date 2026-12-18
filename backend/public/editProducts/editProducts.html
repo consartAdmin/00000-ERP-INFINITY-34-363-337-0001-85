@@ -13,6 +13,9 @@
 
   <link rel="stylesheet" href="/public/includes/css/style.css" />
   <link rel="stylesheet" href="/public/editProducts/css/editProducts.css" />
+  <link rel="stylesheet" href="/public/editProducts/css/tabComposition.css" />
+  <link rel="stylesheet" href="/public/editProducts/css/costMemory.css" />
+  <link rel="stylesheet" href="/public/editProducts/css/tabSuppliers.css" />
 
   <link rel="stylesheet" href="/public/includes/css/productsLocationsModals.css" />
   <!-- CSS do modal de fornecedor (suppliers.quickModal.js); o id evita que o modal injete outro -->
@@ -669,6 +672,14 @@
           📦 Estoque / Grade
         </button>
 
+        <button type="button" class="btn btn-flat toolbar-btn aba-btn" data-aba="aba-composicao">
+          🏭 Composição
+        </button>
+
+        <button type="button" class="btn btn-flat toolbar-btn aba-btn" data-aba="aba-fornecedores">
+          🚚 Fornecedores
+        </button>
+
         <button class="btn btn-flat toolbar-btn aba-btn" data-aba="aba-registros">
           📜 Registros
         </button>
@@ -815,7 +826,10 @@
 
                     <div class="product-units-row">
                       <div class="fields fields-h-6 fields-w-full">
-                        <span>Unidade</span>
+                        <span>Unidade
+                          <button type="button" class="quick-add-btn" data-quick-add="unit"
+                            title="Cadastrar nova unidade" aria-label="Cadastrar nova unidade">+</button>
+                        </span>
                         <select id="unidadeSelect" name="unidadeSelect"></select>
                       </div>
                       <div class="fields fields-h-6 fields-w-full">
@@ -1043,6 +1057,33 @@
                 <input type="text" id="final_cost_price" class="price-input final-cost-input" readonly>
               </div>
 
+            </div>
+
+            <!-- 🏭 Matérias-primas (só leitura; aparece só em produto industrializado) -->
+            <div id="pricesCompositionBox" class="prices-comp" hidden>
+              <div class="prices-comp__title">
+                🏭 Matérias-primas do custo
+                <small>(somente leitura · editar na aba Composição)</small>
+              </div>
+              <table class="table table-fixed table-zebra prices-comp__table" aria-label="Matérias-primas do custo">
+                <thead>
+                  <tr>
+                    <th style="width:90px">SKU</th>
+                    <th class="th-left">Matéria-prima</th>
+                    <th style="width:50px">Un.</th>
+                    <th style="width:90px" class="num">Fração</th>
+                    <th style="width:100px" class="num">Custo un.</th>
+                    <th style="width:100px" class="num">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody id="pricesCompositionBody"></tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="5" class="num"><strong>CUSTO TOTAL</strong></td>
+                    <td class="num"><strong id="pricesCompositionTotal">R$ 0,00</strong></td>
+                  </tr>
+                </tfoot>
+              </table>
             </div>
 
             <section class="table-layout">
@@ -1650,6 +1691,154 @@
 
     </section>
 
+    <!-- 🏭 Composição (produto industrializado) -->
+    <section id="aba-composicao" class="aba" role="tabpanel" hidden>
+
+      <div class="consart-panel">
+
+        <header class="entity-header">
+
+          <div class="entity-header__top">
+            <div>
+              <div class="entity-header__title">🏭 Composição do Produto (Matéria-prima)</div>
+              <div class="entity-header__subtitle">
+                Produto industrializado: o custo é a soma das matérias-primas × fração, e o estoque
+                é baixado das matérias-primas na venda (orçamento, pedido e PDV).
+              </div>
+            </div>
+
+            <div class="comp-actions">
+              <label class="ep-toggle" for="compIsComposite">
+                <input type="checkbox" id="compIsComposite">
+                <span class="ep-toggle-track"><span class="ep-toggle-thumb"></span></span>
+                <span class="ep-toggle-text" data-off="Produto normal" data-on="Produto industrializado">Industrializado</span>
+              </label>
+
+              <button type="button" id="btnCompAdd" class="btn btn-new btn-sm" disabled>
+                <span>+ Matéria-prima</span>
+              </button>
+
+              <button type="button" id="btnCompSave" class="btn btn-save btn-sm">
+                <span>Salvar</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="comp-kpis" id="compKpis">
+            <div class="comp-kpi"><span>Matérias-primas</span><strong id="compKpiCount">0</strong></div>
+            <div class="comp-kpi"><span>Custo calculado</span><strong id="compKpiCost">R$ 0,00</strong></div>
+            <div class="comp-kpi"><span>Custo do produto (salvo)</span><strong id="compKpiSaved">R$ 0,00</strong></div>
+            <div class="comp-kpi"><span>Dá para produzir</span><strong id="compKpiAvail">0</strong></div>
+          </div>
+
+          <div class="entity-header__table">
+            <section class="table-layout">
+              <div class="table-scroll--rounded table-scroll--flex">
+                <table class="table table-fixed table-zebra table-zebra-hover table-sticky-head comp-table"
+                  aria-label="Matérias-primas do produto">
+                  <thead>
+                    <tr>
+                      <th style="width:110px">SKU</th>
+                      <th>Matéria-prima</th>
+                      <th style="width:70px">Un.</th>
+                      <th style="width:130px" class="num">Fração</th>
+                      <th style="width:120px" class="num">Custo un.</th>
+                      <th style="width:120px" class="num">Custo na fração</th>
+                      <th style="width:110px" class="num">Estoque</th>
+                      <th style="width:120px" class="num">Dá p/ produzir</th>
+                      <th style="width:60px"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="compBody">
+                    <tr><td colspan="9" class="muted" style="padding:12px 14px;">Carregando...</td></tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colspan="5" class="num"><strong>CUSTO TOTAL</strong></td>
+                      <td class="num"><strong id="compTotalCost">R$ 0,00</strong></td>
+                      <td colspan="3"></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </section>
+          </div>
+
+        </header>
+
+      </div>
+
+    </section>
+
+    <!-- 🚚 Fornecedores do produto (vários fornecedores) -->
+    <section id="aba-fornecedores" class="aba" role="tabpanel" hidden>
+
+      <div class="consart-panel">
+
+        <header class="entity-header">
+
+          <div class="entity-header__top">
+            <div>
+              <div class="entity-header__title">🚚 Fornecedores do Produto</div>
+              <div class="entity-header__subtitle">
+                Onde este produto é comprado. A Nota de Entrada adiciona o fornecedor sozinha; você também pode incluir manualmente.
+              </div>
+            </div>
+
+            <div class="sup-actions">
+              <button type="button" id="btnSupAdd" class="btn btn-new btn-sm">
+                <span>+ Fornecedor</span>
+              </button>
+
+              <button type="button" id="btnSupSave" class="btn btn-save btn-sm">
+                <span>Salvar</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="sup-kpis">
+            <div class="sup-kpi"><span>Fornecedores</span><strong id="supKpiCount">0</strong></div>
+            <div class="sup-kpi"><span>Principal</span><strong id="supKpiPrimary">—</strong></div>
+            <div class="sup-kpi"><span>Menor último custo</span><strong id="supKpiBest">—</strong></div>
+            <div class="sup-kpi"><span>Última compra</span><strong id="supKpiLast">—</strong></div>
+          </div>
+
+          <div class="entity-header__table">
+            <section class="table-layout">
+              <div class="table-scroll--rounded table-scroll--flex">
+                <table class="table table-fixed table-zebra table-zebra-hover table-sticky-head sup-table"
+                  aria-label="Fornecedores do produto">
+                  <thead>
+                    <tr>
+                      <th style="width:80px">Principal</th>
+                      <th class="sup-l">Fornecedor</th>
+                      <th style="width:170px">CNPJ</th>
+                      <th style="width:160px">Cód. no fornecedor</th>
+                      <th style="width:120px" class="num">Último custo</th>
+                      <th style="width:120px">Última compra</th>
+                      <th style="width:90px" class="num">Compras</th>
+                      <th style="width:100px">Origem</th>
+                      <th style="width:50px"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="supBody">
+                    <tr><td colspan="9" class="muted" style="padding:12px 14px;">Carregando...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <div class="sup-note">
+            ★ = fornecedor principal (é o mesmo campo "Fornecedor" da aba Dados Gerais). Último custo, data e código no fornecedor vêm da última Nota de Entrada lançada daquele fornecedor.
+          </div>
+
+        </header>
+
+      </div>
+
+    </section>
+
     <!-- 📜 Registros -->
     <section id="aba-registros" class="aba" role="tabpanel" hidden>
 
@@ -1748,7 +1937,7 @@
     <script type="module" src="/public/includes/js/productsLocationsModals.js"></script>
     <!-- appFeature PRODUCT_LOCATIONS: LOCATIONS_DISABLED → oculta [data-feature="PRODUCT_LOCATIONS"] -->
     <script type="module">import { initProductLocationsFeature } from "/public/includes/js/productLocationsFeature.js"; initProductLocationsFeature();</script>
-    <script type="module" src="/public/editProducts/js/selectLoads.js"></script>
+    <script type="module" src="/public/editProducts/js/selectLoads.js?v=20261218-01"></script>
     <script type="module" src="/public/editProducts/js/productsMovements.js?v=20260601-02"></script>
     <script type="module" src="/public/editProducts/js/productImages.js?v=20260820-01">
     </script>

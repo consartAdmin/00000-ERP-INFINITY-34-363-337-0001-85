@@ -27,6 +27,9 @@ import {
   signAttachmentDownload,
   deactivateAttachment,
   syncFromAsaas,
+  friendlySyncError,
+  listAsaasLinkCandidates,
+  linkAsaasPaymentToReceivable,
   cancelAsaasBoleto,
   updateBoletoLocalInfo,
   listCashCategories,
@@ -39,7 +42,7 @@ import {
 import { getBoletoPdf } from '../repositories/asaas/asaas.index.js';
 import { generateAccountsReceivablePdf } from '../generationPdf/generationAccountsReceivablePdf.js';
 
-import ExcelJS from 'exceljs';
+import { buildAccountsReceivableWorkbook } from '../generationPdf/generationAccountsReceivableExcel.js';
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                            */
@@ -340,6 +343,39 @@ export async function syncAsaasHandler(req, res) {
   }
 }
 
+// GET /api/accounts-receivable/asaas-link-candidates?paymentId=pay_...
+// Cobrança do Asaas sem conta no ERP + contas em aberto que podem recebê-la.
+export async function asaasLinkCandidates(req, res) {
+  try {
+    const data = await listAsaasLinkCandidates(req.query?.paymentId);
+    return res.json({ ok: true, ...data });
+  } catch (err) {
+    if (err?.status && err.status < 500) {
+      return res.status(err.status).json({ ok: false, error: err.message });
+    }
+    console.error('[ACCOUNTS-RECEIVABLE/ASAAS-LINK-CANDIDATES]', err);
+    return res.status(500).json({ ok: false, error: friendlySyncError(err) });
+  }
+}
+
+// POST /api/accounts-receivable/asaas-link { paymentId, accountsReceivableId }
+// Liga a cobrança do Asaas à conta escolhida (sem criar conta nova).
+export async function asaasLink(req, res) {
+  try {
+    const result = await linkAsaasPaymentToReceivable({
+      paymentId: req.body?.paymentId,
+      accountsReceivableId: req.body?.accountsReceivableId,
+    });
+    return res.json({ ok: true, ...result });
+  } catch (err) {
+    if (err?.status && err.status < 500) {
+      return res.status(err.status).json({ ok: false, error: err.message });
+    }
+    console.error('[ACCOUNTS-RECEIVABLE/ASAAS-LINK]', err);
+    return res.status(500).json({ ok: false, error: friendlySyncError(err) });
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* BOLETO — DOWNLOAD DIRETO (1 CLIQUE)                                */
 /* ------------------------------------------------------------------ */
@@ -566,67 +602,56 @@ export async function cancelBoleto(req, res) {
   }
 }
 
+/* EXPORTS (PDF / EXCEL) — layout do Relatório de Classificações Fiscais */
 /* ------------------------------------------------------------------ */
-/* EXPORT PDF                                                         */
-/* ------------------------------------------------------------------ */
+
+const EXPORT_FILTER_KEYS = [
+  'status', 'search', 'bankAccountId', 'dateType', 'fromDate', 'toDate',
+  'fromIssueDate', 'toIssueDate', 'fromDueDate', 'toDueDate',
+];
+
+// Mesmos filtros e ordenação da tela; todos os registros (sem paginação).
+async function loadExportData(query = {}) {
+  const filters = {};
+  EXPORT_FILTER_KEYS.forEach((k) => {
+    if (query[k] !== undefined && query[k] !== '') filters[k] = query[k];
+  });
+
+  const result = await listAccountsReceivable({
+    ...filters,
+    orderBy: query.orderBy || 'created_at',
+    orderDirection: query.orderDirection || 'desc',
+    page: 1,
+    pageSize: 20000,
+  });
+
+  if (/^\d+$/.test(String(filters.bankAccountId ?? '').trim())) {
+    try {
+      const banks = await listBankAccounts();
+      const bank = banks.find((b) => String(b.id) === String(filters.bankAccountId).trim());
+      if (bank?.name) filters.bankAccountName = bank.name;
+    } catch {
+      // sem nome do banco: o cabeçalho mostra o id
+    }
+  }
+
+  return { rows: result.data || [], filters };
+}
+
+function exportFileStamp() {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+}
 
 // GET /api/accounts-receivable/export/pdf
 export async function exportPdf(req, res) {
   try {
-    const {
-      status,
-      search,
-      bankAccountId,
-      dateType,
-      fromDate,
-      toDate,
-      fromIssueDate,
-      toIssueDate,
-      fromDueDate,
-      toDueDate,
-      orderBy = 'created_at',
-      orderDirection = 'desc',
-    } = req.query;
-
-    const result = await listAccountsReceivable({
-      status,
-      search,
-      bankAccountId,
-      dateType,
-      fromDate,
-      toDate,
-      fromIssueDate,
-      toIssueDate,
-      fromDueDate,
-      toDueDate,
-      orderBy,
-      orderDirection,
-      page: 1,
-      pageSize: 20000,
-    });
-
-    // Cada linha já inclui account_bank (nome do banco).
-    const items = result.data || [];
-    const pdf = await generateAccountsReceivablePdf({
-      rows: items,
-      filters: {
-        status,
-        search,
-        bankAccountId,
-        dateType,
-        fromDate,
-        toDate,
-        fromIssueDate,
-        toIssueDate,
-        fromDueDate,
-        toDueDate,
-      },
-    });
+    const { rows, filters } = await loadExportData(req.query);
+    const pdf = await generateAccountsReceivablePdf({ rows, filters });
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename="contas-a-receber.pdf"'
+      `attachment; filename="contas-a-receber-${exportFileStamp()}.pdf"`
     );
     res.setHeader('Content-Length', String(pdf.length));
     res.setHeader('Cache-Control', 'no-store');
@@ -636,99 +661,24 @@ export async function exportPdf(req, res) {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* EXPORT EXCEL                                                       */
-/* ------------------------------------------------------------------ */
-
 // GET /api/accounts-receivable/export/excel
 export async function exportExcel(req, res) {
   try {
-    const {
-      status,
-      search,
-      bankAccountId,
-      dateType,
-      fromDate,
-      toDate,
-      fromIssueDate,
-      toIssueDate,
-      fromDueDate,
-      toDueDate,
-      orderBy = 'created_at',
-      orderDirection = 'desc',
-    } = req.query;
+    const { rows, filters } = await loadExportData(req.query);
+    const workbook = await buildAccountsReceivableWorkbook({ rows, filters });
+    const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
 
-    // pega TODOS os registros (sem paginação), na mesma ordem da tela
-    const result = await listAccountsReceivable({
-      status,
-      search,
-      bankAccountId,
-      dateType,
-      fromDate,
-      toDate,
-      fromIssueDate,
-      toIssueDate,
-      fromDueDate,
-      toDueDate,
-      orderBy,
-      orderDirection,
-      page: 1,
-      pageSize: 10000, // ou mais se quiser
-    });
-
-    const items = result.data || [];
-
-    const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet('Contas a Receber');
-
-    // 🔹 Cabeçalhos
-    worksheet.columns = [
-      { header: 'ID', key: 'id', width: 10 },
-      { header: 'Cliente', key: 'cliente', width: 30 },
-      { header: 'Banco', key: 'banco', width: 20 },
-      { header: 'Fatura', key: 'fatura', width: 20 },
-      { header: 'Emissão', key: 'emissao', width: 15 },
-      { header: 'Vencimento', key: 'vencimento', width: 15 },
-      { header: 'Status', key: 'status', width: 15 },
-      { header: 'Valor', key: 'valor', width: 15 },
-      { header: 'Recebido', key: 'recebido', width: 15 },
-      { header: 'Saldo', key: 'saldo', width: 15 },
-    ];
-
-    // 🔹 Dados
-    for (const item of items) {
-      const saldo = Number(item.value || 0) - Number(item.paid_value || 0);
-
-      worksheet.addRow({
-        id: item.id,
-        cliente: item.customer_name,
-        banco: item.account_bank || '',
-        fatura: item.invoice_number,
-        emissao: item.issue_date,
-        vencimento: item.due_date,
-        status: item.status,
-        valor: item.value,
-        recebido: item.paid_value,
-        saldo: saldo,
-      });
-    }
-
-    // 🔹 Estilo header
-    worksheet.getRow(1).font = { bold: true };
-
-    // 🔹 Download
-    res.setHeader(
-      'Content-Disposition',
-      'attachment; filename=contas_receber.xlsx'
-    );
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     );
-
-    await workbook.xlsx.write(res);
-    res.end();
-
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="contas-a-receber-${exportFileStamp()}.xlsx"`
+    );
+    res.setHeader('Content-Length', String(buffer.length));
+    res.setHeader('Cache-Control', 'no-store');
+    return res.end(buffer);
   } catch (err) {
     return boom(res, err, 'EXPORT-EXCEL');
   }

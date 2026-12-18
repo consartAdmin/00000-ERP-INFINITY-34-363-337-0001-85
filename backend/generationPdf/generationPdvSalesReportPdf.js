@@ -439,7 +439,10 @@ export async function generatePdvSalesReportPdf(filters = {}, mode = 'full') {
           }
 
           doc.text(formatDateBR(r.date), cols[0].x, y, { width: cols[0].w });
-          doc.text(r.couponNumber || '', cols[1].x, y, {
+          const couponLabel = r.saleType === 'SEM_VALOR_FISCAL'
+            ? `S/ VALOR FISCAL (venda ${r.id})`
+            : (r.couponNumber || '');
+          doc.text(couponLabel, cols[1].x, y, {
             width: cols[1].w
           });
           doc.text(r.customer || 'CONSUMIDOR FINAL', cols[2].x, y, {

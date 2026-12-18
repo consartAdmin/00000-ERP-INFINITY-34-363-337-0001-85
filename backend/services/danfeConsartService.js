@@ -862,6 +862,10 @@ export async function generateDanfeFromXml({
   // New
   preview = false,
 
+  // Notas recebidas (Caixa de Entrada DF-e): DANFE sem nenhuma logo
+  // (nem do emitente, nem da Consart, nem marca d'água de produtos)
+  semLogos = false,
+
 } = {}) {
 
   console.log('🧩 generateDanfeFromXml params:', {
@@ -934,7 +938,7 @@ export async function generateDanfeFromXml({
   const ide = infNFe.ide || {};
   const emit = infNFe.emit || {};
   // Logo do emitente: a que a empresa (pelo CNPJ) enviou no painel da NF-e API
-  const issuerLogo = await getCompanyLogo(emit?.CNPJ);
+  const issuerLogo = semLogos ? null : await getCompanyLogo(emit?.CNPJ);
   const dest = infNFe.dest || {};
   const endDest = dest?.enderDest || dest?.ender || {};
   const naturezaOperacao = ide?.natOp || 'VENDA DE MERCADORIA';
@@ -1317,7 +1321,8 @@ export async function generateDanfeFromXml({
   const endEmit = emit?.enderEmit || {};
 
   const linha1 = (emit.xNome || '---').toUpperCase();
-  const linha2 = `${endEmit.xLgr || ''}, ${endEmit.nro || ''}`.trim();
+  const complEmit = String(endEmit.xCpl || '').trim();
+  const linha2 = `${endEmit.xLgr || ''}, ${endEmit.nro || ''}${complEmit ? ` - ${complEmit.toUpperCase()}` : ''}`.trim();
   const linha3 = `${(endEmit.xBairro || '').toUpperCase()} - CEP: ${fmtCEP(
     endEmit.CEP || ''
   )}`;
@@ -2753,7 +2758,7 @@ export async function generateDanfeFromXml({
       align: 'left',
     });
 
-  aplicarMarcaDAguaProdutos(doc, {
+  if (!semLogos) aplicarMarcaDAguaProdutos(doc, {
     x: margemX,
     y: yTabelaInicio + ALT_LINHA_PROD,
     w: LARGURA_TABELA,
@@ -2771,7 +2776,7 @@ export async function generateDanfeFromXml({
       stampDocumentStatusOnTop();
       doc.addPage();
       const topoNovaPagina = 40;
-      aplicarMarcaDAguaProdutos(doc, {
+      if (!semLogos) aplicarMarcaDAguaProdutos(doc, {
         x: margemX,
         y: topoNovaPagina + ALT_LINHA_PROD,
         w: LARGURA_TABELA,
@@ -3053,8 +3058,9 @@ export async function generateDanfeFromXml({
     // QUADRO CONSART ERP
     // Apenas elemento visual: não altera margens, paginação ou blocos
     // existentes do DANFE.
+    // Na Caixa de Entrada (semLogos) o quadro não é desenhado.
     // ================================================================
-    {
+    if (!semLogos) {
       const consartBoxW = 560;
       const consartBoxH = 22;
       const consartBoxX = margemX + (LARGURA_TABELA - consartBoxW) / 2;

@@ -846,3 +846,49 @@
   opacity: 0.35;
   pointer-events: none;
 }
+/* ====================================================================
+   BOTÃO SÓ COM ÍCONE (Exportar PDF / Excel, padrão Lista de Produtos)
+   O <span> com o nome fica oculto (leitores de tela e scripts que trocam
+   o texto para "Gerando..." continuam funcionando); o nome aparece no title.
+==================================================================== */
+:root .btn.btn-tool-icon {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+:root .btn.btn-tool-icon > svg,
+:root:not(.ui-classic) .btn.btn-tool-icon > svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:root .btn.btn-tool-icon > svg.btn-ico-pdf { color: #e5484d !important; }
+:root .btn.btn-tool-icon > svg.btn-ico-excel { color: #1f9d55 !important; }
+.btn.btn-tool-icon > .btn-tool-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.btn.btn-tool-icon:disabled > svg,
+.btn.btn-tool-icon[aria-busy="true"] > svg {
+  animation: btnToolBusy 1s ease-in-out infinite;
+}
+@keyframes btnToolBusy {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
+}

@@ -19,7 +19,7 @@ import { parseStringPromise } from 'xml2js';
 
 import * as nfeInboxApi from '../repositories/nfeInbox/nfeInbox.index.js';
 import tecnoSpeedDfeApi from '../repositories/tecnoSpeedDFe/tecnoSpeedDFe.index.js';
-import { generateDanfeFromXml } from '../services/danfeConsartServiceToNfeInbox.js';
+import { generateDanfeFromXml } from '../services/danfeConsartService.js';
 
 let autoSyncTimer = null;
 let syncInProgress = false;
@@ -451,6 +451,7 @@ export async function downloadNfePdf(req, res) {
       numero: row.numero || '000000000',
       serie: row.serie || '001',
       prot: { status: row.situacao || '' },
+      semLogos: true,
     });
 
     res.setHeader('Content-Type', 'application/pdf');

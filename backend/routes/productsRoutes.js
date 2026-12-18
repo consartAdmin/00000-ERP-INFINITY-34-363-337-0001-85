@@ -26,6 +26,7 @@
 // ║ Produto (:product_code):                                                  ║
 // ║   GET    /:product_code/units         → listUnits                         ║
 // ║   GET    /:product_code/registros     → getProductMovements               ║
+// ║   GET    /:product_code/cost-history  → memória de cálculo do custo (+/pdf, /excel) ║
 // ║   PUT    /:product_code/restore       → restore (reativar)                ║
 // ║   POST   /:product_code/imagem        → uploadImage (GCS)                 ║
 // ║   GET    /:product_code               → getById                           ║
@@ -38,6 +39,12 @@
 import { Router } from 'express';
 import { getTaxMap } from '../controllers/productsTaxMapController.js';
 import multer from 'multer';
+import { attachUserIfPresent } from '../middleware/authMiddleware.js';
+import {
+  getCostHistory,
+  getCostHistoryPdf,
+  getCostHistoryExcel,
+} from '../controllers/productsCostHistoryController.js';
 
 import {
   list,
@@ -128,13 +135,17 @@ router.put('/by-code/:product_code', updateBarcode);
 /* ──────────────────────────────────────────────────────────────
    🔎 Produto por SKU / product_code (rotas dinâmicas)
    ────────────────────────────────────────────────────────────── */
+// Memória de cálculo / histórico do preço de custo
+router.get('/:product_code/cost-history', getCostHistory);
+router.get('/:product_code/cost-history/pdf', getCostHistoryPdf);
+router.get('/:product_code/cost-history/excel', getCostHistoryExcel);
 router.get('/:product_code/units', listUnits);
 router.get('/:product_code/registros', getProductMovements);
 router.put('/:product_code/restore', restore);
 router.post('/:product_code/imagem', upload.any(), normalizeUpload, uploadImage);
 
 router.get('/:product_code', getById);
-router.put('/:product_code', update);
+router.put('/:product_code', attachUserIfPresent, update);
 router.delete('/:product_code', remove);
 
 export default router;

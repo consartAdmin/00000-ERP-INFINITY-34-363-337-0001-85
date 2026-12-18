@@ -5,6 +5,9 @@ const API_BASE =
 export const REPORT_ENDPOINT = `${API_BASE}/api/reports/pdv-sales`;
 export const REPORT_PDF_ENDPOINT = `${REPORT_ENDPOINT}/pdf`;
 export const REPORT_CSV_ENDPOINT = `${REPORT_ENDPOINT}/csv`;
+export const REPORT_XLSX_ENDPOINT = `${REPORT_ENDPOINT}/xlsx`;
+
+export const saleDocUrl = (saleId, kind) => `${REPORT_ENDPOINT}/vendas/${encodeURIComponent(saleId)}/${kind}`;
 
 export const DEFAULT_TAB = 'day';
 export const VALID_TABS = new Set(['day', 'customer', 'product']);

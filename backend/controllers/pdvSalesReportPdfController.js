@@ -7,6 +7,10 @@ import {
   generatePdvSalesReportPdf,
   generatePdvSalesReportCsv
 } from '../generationPdf/generationPdvSalesReportPdf.js';
+import {
+  generatePdvSalesReportExcel,
+  normalizePdvView
+} from '../generationExcel/generationPdvSalesReportExcel.js';
 
 function buildFiltersFromQuery(query = {}) {
   const {
@@ -15,7 +19,8 @@ function buildFiltersFromQuery(query = {}) {
     month,
     year,
     customerId,
-    productId
+    productId,
+    saleType
     // Se tiver mais filtros no futuro, adiciona aqui.
   } = query;
 
@@ -27,6 +32,7 @@ function buildFiltersFromQuery(query = {}) {
   if (year) filters.year = year;
   if (customerId) filters.customerId = customerId;
   if (productId) filters.productId = productId;
+  if (saleType) filters.saleType = saleType;
 
   return filters;
 }
@@ -76,6 +82,33 @@ export async function getPdvSalesReportCsv(req, res) {
     console.error('[pdvSalesReportPdfController] Erro CSV PDV:', err);
     return res.status(500).json({
       error: 'Erro ao gerar CSV do relatório de vendas PDV.',
+      details: err.message
+    });
+  }
+}
+
+// -------------------------------------------------------------------
+// GET /api/reports/pdv-sales/xlsx?view=day|customer|coupon&...
+// Excel no padrão novo (substitui o CSV na tela).
+// -------------------------------------------------------------------
+export async function getPdvSalesReportExcel(req, res) {
+  try {
+    const view = normalizePdvView(req.query?.view);
+    const filters = buildFiltersFromQuery(req.query);
+
+    const buffer = await generatePdvSalesReportExcel(filters, view);
+    const viewName = { day: 'por-dia', customer: 'por-cliente', coupon: 'por-cupom' }[view];
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Length', String(buffer.length));
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.setHeader('Content-Disposition', `attachment; filename="relatorio-vendas-pdv-${viewName}.xlsx"`);
+    return res.end(buffer);
+  } catch (err) {
+    console.error('[pdvSalesReportPdfController] Erro Excel PDV:', err);
+    if (res.headersSent) return res.end();
+    return res.status(500).json({
+      error: 'Erro ao gerar Excel do relatório de vendas PDV.',
       details: err.message
     });
   }

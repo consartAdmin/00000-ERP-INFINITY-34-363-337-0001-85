@@ -5,6 +5,7 @@
 
 import { state } from './products.state.js';
 import { dedupeById, fmtMoney, fmtNumber, qsa, sanitize } from './products.utils.js';
+import { bindRowActions } from './products.rowActions.js';
 import { getTableBody, setFooterInfo, setStatus } from './products.dom.js';
 import { loadFromApi } from './products.api.js';
 import { renderPagination } from './products.pagination.js';
@@ -111,7 +112,6 @@ export function renderTableHeader(additionalPriceColumns = []) {
     <th class="col-ativo">Status</th>
     <th class="col-fiscal">Prod. Fiscal</th>
     ${state.showImages ? '<th class="text-center col-img">Imagem</th>' : ''}
-    <th class="text-center col-actions">Ações</th>
   `;
 
   syncColumns({
@@ -261,6 +261,7 @@ export function renderTable(rows) {
 
   hideLocationTooltip();
   bindLocationTooltip(tbody);
+  bindRowActions(tbody);
 
   tbody.innerHTML = '';
   const additionalPriceColumns = getAdditionalPriceColumns(rows);
@@ -278,11 +279,11 @@ export function renderTable(rows) {
 
   for (const raw of rows) {
     const r = mapRow(raw);
-    const productCodeParam = encodeURIComponent(String(r.product_code ?? '').trim());
 
     const tr = document.createElement('tr');
     tr.dataset.id = r.product_id ?? '';
     tr.dataset.productCode = String(r.product_code ?? '').trim();
+    tr.title = 'Duplo clique: editar • Botão direito: copiar';
 
     const ativoBadge = r.is_active
       ? `<span class="badge ok">Ativo</span>`
@@ -290,6 +291,10 @@ export function renderTable(rows) {
 
     const precoCusto = fmtMoney(r.cost_price);
     const precoVarejo = fmtMoney(r.price_retail);
+    tr.dataset.description = String(r.description ?? '').trim();
+    tr.dataset.priceRetail = precoVarejo.replace(/\u00a0/g, ' ');
+    tr.dataset.imageUrl = String(r.image_url || '').trim();
+    tr.dataset.imagePath = String(r.image_path || '').trim();
     const additionalPrices = new Map(
       r.additional_prices.map((price) => [String(price.key).trim().toLowerCase(), price.value]),
     );
@@ -343,13 +348,6 @@ export function renderTable(rows) {
       </td>
       ` : ''}
 
-      <td class="col-actions">
-        <a
-          class="btn btn-toolbar btn-sm"
-          href="/public/editProducts/editProducts.html?product_code=${productCodeParam}"
-          title="Editar produto ${sanitize(r.product_code)}"
-        >✏️</a>
-      </td>
     `;
 
     tbody.appendChild(tr);

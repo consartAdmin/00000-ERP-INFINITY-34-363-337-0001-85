@@ -132,6 +132,11 @@ function mapItem(item) {
     pis: mapPisCofins(tributos.pis),
     cofins: mapPisCofins(tributos.cofins),
     ...(tributos.ibscbs ? { ibsCbs: mapIbsCbs(tributos.ibscbs) } : {}),
+    // prod/xPed (até 15) e prod/nItemPed (6 dígitos) na NF-e
+    ...(item.pedidoCompra?.numero ? { purchaseOrder: text(item.pedidoCompra.numero, 15) } : {}),
+    ...(/^\d{1,6}$/.test(String(item.pedidoCompra?.item ?? ''))
+      ? { purchaseOrderItem: String(item.pedidoCompra.item) }
+      : {}),
   };
 }
 

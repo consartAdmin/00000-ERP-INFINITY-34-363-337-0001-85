@@ -17,6 +17,11 @@ import ordersApi from '../repositories/orders/orders.index.js';
 import * as ordersNfeAttemptsApi from '../repositories/ordersNfeAttempts/ordersNfeAttempts.index.js';
 
 import { createAuditLog } from '../repositories/auditLogs/auditLogs.index.js';
+import {
+  getImportedXml,
+  importByKeys,
+  importByXmlFiles,
+} from '../repositories/invoicesIssued/importLegacy.repository.js';
 
 function getRequestUserId(req) {
   const value =
@@ -219,6 +224,12 @@ async function resolvePlugNotasIdFromInvoice(invoice) {
 // XML via roteador de provedor: chave de 44 dígitos → NF-e API (404 → TecnoSpeed);
 // outros ids (notas antigas da PlugNotas) → TecnoSpeed
 async function fetchInvoiceXml(plugId) {
+  // Notas importadas do sistema antigo: XML guardado na importação
+  if (/^\d{44}$/.test(String(plugId || ''))) {
+    const stored = await getImportedXml(plugId).catch(() => null);
+    if (stored) return stored;
+  }
+
   const result = await obterXml(plugId);
 
   if (!result?.ok || !result.xml) {
@@ -233,6 +244,14 @@ async function fetchInvoiceXml(plugId) {
   }
 
   return result.xml;
+}
+
+/** XML (string) de uma NF-e emitida, pelo mesmo caminho do download individual.
+ *  Usado pelo pacote "Enviar à contabilidade". Retorna null quando não há id. */
+export async function getIssuedInvoiceXml(invoice) {
+  const plugId = await resolvePlugNotasIdFromInvoice(invoice);
+  if (!plugId) return null;
+  return fetchInvoiceXml(plugId);
 }
 
 async function streamPlugNotasFile({
@@ -1010,5 +1029,37 @@ export async function finishInvoiceFromOrder(req, res) {
       ok: false,
       error: String(err?.message || err),
     });
+  }
+}
+
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║ IMPORTAÇÃO DE NOTAS DO SISTEMA ANTIGO (chave de acesso / XML)    ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+
+export async function importInvoicesByKeys(req, res) {
+  try {
+    const input = req.body?.keys ?? req.body?.text ?? '';
+    const out = await importByKeys(input, { userId: getRequestUserId(req) });
+    if (!out.results.length) {
+      return res.status(400).json({ ok: false, error: 'Informe ao menos uma chave de acesso.' });
+    }
+    return res.json(out);
+  } catch (err) {
+    console.error('[importInvoicesByKeys] EXC:', err);
+    return res.status(500).json({ ok: false, error: String(err?.message || err) });
+  }
+}
+
+export async function importInvoicesByXml(req, res) {
+  try {
+    const files = Array.isArray(req.files) ? req.files : [];
+    if (!files.length) {
+      return res.status(400).json({ ok: false, error: 'Envie ao menos um arquivo XML.' });
+    }
+    const out = await importByXmlFiles(files, { userId: getRequestUserId(req) });
+    return res.json(out);
+  } catch (err) {
+    console.error('[importInvoicesByXml] EXC:', err);
+    return res.status(500).json({ ok: false, error: String(err?.message || err) });
   }
 }

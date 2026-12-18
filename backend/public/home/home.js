@@ -541,63 +541,17 @@ document.addEventListener('keydown', (event) => {
 }, true);
 
 ////////////////////////////////////////////////////////////////////////////////
-// ⏳ Carrega permissões
+// ⏳ Login
+// Permissões do menu ficam com o securityModules.js (core.js).
+// Antes este bloco escondia todo [data-modulo-id] no DOMContentLoaded e buscava
+// /api/usuarios-modulos (rota que não existe → 404): se o menu já estivesse montado
+// (1º acesso após o login, scripts ainda sem cache), ele ficava escondido até o F5.
 ////////////////////////////////////////////////////////////////////////////////
 
-document.addEventListener('DOMContentLoaded', async () => {
-  const token = localStorage.getItem('token');
-
-  if (!token) {
+document.addEventListener('DOMContentLoaded', () => {
+  if (!localStorage.getItem('token')) {
     console.error('[LOGIN] Token não encontrado');
-
     logout();
-    return;
-  }
-
-  try {
-    const payloadBase64 = token.split('.')[1];
-
-    const payload = JSON.parse(atob(payloadBase64));
-
-    const usuarioId =
-      payload.userId ||
-      payload.usuarioId ||
-      payload.id;
-
-    console.log('[HOME][USER_ID]', usuarioId);
-
-    document.querySelectorAll('[data-modulo-id]').forEach((el) => {
-      el.style.display = 'none';
-    });
-
-    const resposta =
-      await fetch(`/api/usuarios-modulos/${usuarioId}/modulos`, {
-        headers: {
-          ...authHeaders(),
-          Accept: 'application/json',
-        },
-      });
-
-    if (!resposta.ok) {
-      throw new Error(`HTTP ${resposta.status}`);
-    }
-
-    const modulos = await resposta.json();
-
-    console.log('[HOME][MODULOS]', modulos);
-
-    modulos
-      .filter((m) => m?.pode_acessar)
-      .forEach((m) => {
-        document
-          .querySelectorAll(`[data-modulo-id="${m.id}"]`)
-          .forEach((el) => {
-            el.style.display = '';
-          });
-      });
-
-  } catch (erro) {
-    console.error('[MENU] Erro ao buscar módulos:', erro);
   }
 });
 

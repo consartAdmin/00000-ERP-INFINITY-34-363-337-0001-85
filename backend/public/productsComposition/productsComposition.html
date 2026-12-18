@@ -1,0 +1,106 @@
+<!-- ╔════════════════════════════════════════════════════════════════════════════╗
+     ║ productsComposition.html — Produtos Industrializados | CONSART ERP         ║
+     ║ Lista os produtos com composição (matéria-prima + fração).                 ║
+     ║ A composição é editada no cadastro do produto (aba 🏭 Composição).         ║
+     ║ API: /api/products-composition                                             ║
+     ╚════════════════════════════════════════════════════════════════════════════╝ -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PRODUTOS INDUSTRIALIZADOS | CONSART ERP</title>
+  <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
+  <link rel="stylesheet" href="/public/includes/css/style.css">
+  <style>
+    #pcTable td.num, #pcTable th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    #pcTable td.pc-comp { text-align: left; max-width: 520px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #475569; }
+    #pcTable tbody tr { cursor: pointer; }
+  </style>
+</head>
+
+<body class="consart-theme p-page pw-page--full ph-page--xr">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
+
+    <section class="table-layout-integrated table-max-height-700">
+
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+
+          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+            <label for="pcSearch">Buscar</label>
+            <input id="pcSearch" type="search" placeholder="SKU, produto ou matéria-prima..." autocomplete="off">
+          </div>
+
+          <div class="fields fields-h-6 fields-w-8 fields-font-3">
+            <label for="pcFilterActive">Status</label>
+            <select id="pcFilterActive">
+              <option value="true" selected>Ativos</option>
+              <option value="false">Inativos</option>
+              <option value="all">Todos</option>
+            </select>
+          </div>
+
+          <button id="btnLimparFiltros" type="button" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
+
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnNovo" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo industrializado</span></button>
+            <button id="btnRecarregar" type="button" class="btn btn-load btn-sm" title="Recarregar" aria-label="Recarregar" style="width:var(--btn-sm-height);min-width:var(--btn-sm-height);padding:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="productscomposition.pcbody">
+        <table id="pcTable" class="table table-zebra table-zebra-hover table-sticky-head">
+          <thead>
+            <tr>
+              <th class="table-col-w-3 table-sortable" data-sort-column="product_code" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>SKU <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-left" data-sort-column="description" aria-sort="ascending"><button type="button" class="table-sort-button is-sorted" data-sort-button data-sort-direction="asc">Produto <span data-sort-icon aria-hidden="true">↑</span></button></th>
+              <th class="th-left">Matérias-primas</th>
+              <th class="table-col-w-2 table-sortable num" data-sort-column="components" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Itens <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-3 table-sortable num" data-sort-column="cost_price" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Custo <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-3 table-sortable num" data-sort-column="available_qty" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Dá p/ produzir <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-2 table-sortable" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-2">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="pcBody"></tbody>
+        </table>
+      </div>
+
+      <footer class="table-footer">
+        <div class="table-footer__info">
+          <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
+            <span id="pcTableInfo">0 registros encontrados</span>
+          </div>
+          <div class="summary summary--center summary-gap-8">
+            <div class="summary-pill summary-pill--primary" id="sumActive">0 ativos</div>
+            <div class="summary-pill summary-pill--warning" id="sumNoStock">0 sem matéria-prima</div>
+          </div>
+        </div>
+
+        <div class="table-footer__pagination">
+          <button type="button" id="btnPrev" class="btn btn-clean btn-sm">Anterior</button>
+          <span id="paginacaoInfo">Página 1 de 1</span>
+          <button type="button" id="btnNext" class="btn btn-new btn-sm">Próxima</button>
+        </div>
+
+        <div class="table-footer__page-size">
+          <label for="pageSize">Mostrar</label>
+          <select id="pageSize" class="table-footer__page-size-select" name="pageSize">
+            <option value="10">10 linhas</option>
+            <option value="20">20 linhas</option>
+            <option value="50" selected>50 linhas</option>
+            <option value="100">100 linhas</option>
+          </select>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <script type="module" src="/public/includes/js/core.js"></script>
+  <script type="module" src="/public/productsComposition/js/productsComposition.init.js?v=1"></script>
+</body>
+
+</html>

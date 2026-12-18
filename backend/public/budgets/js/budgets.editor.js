@@ -20,8 +20,6 @@ import {
   applyProductSelection,
   renderItems,
   recalcTotals,
-  searchCustomerInline,
-  searchProductInline,
   searchProductByManufacturerRef,
   clearCustomerFields,
   fillCustomer,
@@ -33,10 +31,16 @@ import {
 } from './budgets.items.js';
 import { setPrintEnabled, saveBudget, openPdf, transformToOrder, copyBudget } from './budgets.actions.js';
 import { setupObsModal } from './budgets.modals.js';
+import { applyDirectSaleUI, bindDirectSaleButton } from './budgets.directSale.js';
 import { applyPriceModeToNewBudget } from './budgets.priceMode.js';
 
 import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearch.js';
+import { initProductSuggest } from './budgets.productSuggest.js';
+import { initCustomerSuggest } from './budgets.customerSuggest.js';
+import { initFieldBadges } from './budgets.fieldBadges.js';
+import { initItemEdit } from './budgets.itemEdit.js';
 import { openCustomersModalSearch } from '/public/modalsSearch/customersModalSearch.js';
+import { openCustomerQuickCreate } from './budgets.customerQuickCreate.js';
 import { openOrdersDeliveryModal } from '/public/modalsSearch/ordersDeliveryModal.js';
 
 import { openRentabilityBudgetsModal } from './modals/rentabilityBudgetsModal.js';
@@ -810,6 +814,8 @@ export function bindEditorUI() {
     transformToOrder(state.selectedId);
   });
 
+  try { bindDirectSaleButton(); } catch { }
+
   try { setupObsModal(); } catch { }
 
   bindOnce(btnVendedor, 'pickSeller', 'click', async () => {
@@ -836,24 +842,20 @@ export function bindEditorUI() {
     );
   });
 
-  const btnCliBuscar = $('#btnCliBuscar');
-  bindOnce(btnCliBuscar, 'customerSearchBtn', 'click', openCustomerPicker);
+  const btnCliNovo = $('#btnCliNovo');
+  bindOnce(btnCliNovo, 'customerNewBtn', 'click', () => openCustomerCreate($('#cliBusca')?.value || ''));
 
-  const cliBusca = $('#cliBusca');
-  bindOnce(cliBusca, 'customerSearchEnter', 'keydown', (e) => {
-    if (e.key === 'Enter') openCustomerPicker();
+  initFieldBadges();
+
+  // Digitar no campo Cliente abre a lista de sugestões (sem botão de busca).
+  initCustomerSuggest({
+    input: $('#cliBusca'),
+    async onPick(c) {
+      await applyPickedCustomer(c);
+      document.getElementById('prodBusca')?.focus();
+    },
+    onOpenFullSearch: openCustomerPicker,
   });
-
-  if (cliBusca && !cliBusca.dataset.boundCustomerInput) {
-    const handleClientTyping = debounce(async () => {
-      const q = cliBusca.value.trim();
-      if (q.length < 3) return;
-      await searchCustomerInline(q);
-    }, 450);
-
-    cliBusca.addEventListener('input', handleClientTyping);
-    cliBusca.dataset.boundCustomerInput = '1';
-  }
 
   const manufacturerRefInput = $('#manufacturerRef');
 
@@ -892,38 +894,27 @@ export function bindEditorUI() {
   });
 
   const prodInput = $('#prodBusca');
-  if (prodInput && !prodInput.dataset.boundProductInput) {
-    const handleProductTyping = debounce(async () => {
-      const q = prodInput.value.trim();
-      if (q.length < 3) return;
-      await searchProductInline(q);
-    }, 450);
-
-    prodInput.addEventListener('input', handleProductTyping);
-    prodInput.dataset.boundProductInput = '1';
-  }
-
-  bindOnce(prodInput, 'productEnter', 'keydown', (e) => {
-    if (e.key !== 'Enter') return;
-
-    e.preventDefault();
-    e.stopPropagation();
-
-    const q = prodInput.value.trim();
-
-    if (q.length >= 3) {
-      searchProductInline(q);
-      return;
-    }
-
-    openProductsModalSearch({
-      apiBase: getApiBase(),
-      async onPick(p) {
-        await applyProductSelection(p);
-        document.getElementById('qtd')?.focus();
-      },
-    });
+  // Digitar no campo abre a lista de sugestões (SKU, descrição, estoque à direita).
+  initProductSuggest({
+    input: prodInput,
+    async onPick(p) {
+      await applyProductSelection(p);
+      await applySuggestedGradeAndUnit(p);
+      document.getElementById('qtd')?.focus();
+    },
+    onOpenFullSearch() {
+      openProductsModalSearch({
+        apiBase: getApiBase(),
+        initialQuery: prodInput?.value?.trim() || '',
+        async onPick(p) {
+          await applyProductSelection(p);
+          document.getElementById('qtd')?.focus();
+        },
+      });
+    },
   });
+
+  initItemEdit();
 
   const btnAddItem = $('#btnAddItem');
 
@@ -932,12 +923,14 @@ export function bindEditorUI() {
       const m = await import('./budgets.items.js');
 
       const beforeCount = state.editing?.items?.length || 0;
+      const wasEditing = !!state.editingItemRef;
 
       await m.addItem();
 
       const afterCount = state.editing?.items?.length || 0;
+      const editSaved = wasEditing && !state.editingItemRef;
 
-      if (afterCount <= beforeCount) {
+      if (afterCount <= beforeCount && !editSaved) {
         return;
       }
 
@@ -1025,7 +1018,7 @@ export function bindEditorUI() {
           : (shipping.gross_weight ?? h.gross_weight ?? 0),
       net_weight: shipping.net_weight ?? h.net_weight,
 
-      notes: shipping.notes ?? h.notes,
+      notes: shipping.notes ?? '',
     });
 
     if (!out?.ok) return;
@@ -1368,6 +1361,7 @@ export async function openEditor(id) {
   $('#itemsTableBody') && ($('#itemsTableBody').innerHTML = '');
   $('#frete') && ($('#frete').value = '0.00');
   $('#obs') && ($('#obs').value = '');
+  $('#customerOrderNumber') && ($('#customerOrderNumber').value = '');
 
   const formaPagamento = $('#formaPagamento');
   if (formaPagamento) formaPagamento.value = '';
@@ -1431,6 +1425,8 @@ export async function openEditor(id) {
     }
   }
 
+  try { applyDirectSaleUI(); } catch { }
+
   recalcTotals();
 }
 
@@ -1467,6 +1463,7 @@ export function hydrateEditor(b) {
     setBudgetOperationType(b.operation_type_id ?? null);
   });
   $('#obs') && ($('#obs').value = b.notes || '');
+  $('#customerOrderNumber') && ($('#customerOrderNumber').value = b.customer_order_number || '');
 
   fillCustomer({
     id: b.customer_id,
@@ -1571,6 +1568,9 @@ export function hydrateEditor(b) {
       it.refFab ??
       '',
 
+    customer_order_number: it.customer_order_number ?? '',
+    customer_order_item: it.customer_order_item ?? '',
+
     description:
       it.description ??
       '',
@@ -1637,6 +1637,8 @@ export function hydrateEditor(b) {
   );
 
   syncCopyButtonState();
+
+  try { applyDirectSaleUI(); } catch { }
 
   import('./budgets.items.js').then((m) => {
     m.syncGlobalDiscountHiddenFields?.();
@@ -1888,63 +1890,100 @@ async function openCustomerStatusObservation(customerId) {
 /* ──────────────────────────────────────────────────────────────
   Customer picker (modal)
 ────────────────────────────────────────────────────────────── */
+function openCustomerCreate(term = '') {
+  openCustomerQuickCreate({
+    term,
+    onCreated: (customer) => applyPickedCustomer(customer),
+  });
+}
+
 function openCustomerPicker() {
   openCustomersModalSearch({
     apiBase: getApiBase(),
+    onPick: applyPickedCustomer,
+    onCreateNew: openCustomerCreate,
+  });
+}
 
-    async onPick(c) {
-      const cid = c.customer_id || c.id;
+/* Linha da lista de sugestões traz Grade e U.M: seleciona as duas. */
+async function applySuggestedGradeAndUnit(p) {
+  const gradeSel = $('#grade');
+  const gid = p?._grade?.product_grade_id;
+  if (gradeSel && gid != null) {
+    const opt = Array.from(gradeSel.options).find((o) => String(o.value) === String(gid));
+    if (opt && !opt.selected) {
+      gradeSel.value = opt.value;
+      await gradeSel.onchange?.();
+    }
+  }
 
-      const legalName =
-        c.legal_name ||
-        c.trade_name ||
-        '';
+  const umSel = $('#um');
+  const u = p?._unit;
+  if (umSel && u?.unit) {
+    const opt = Array.from(umSel.options).find((o) =>
+      String(o.value).toUpperCase() === String(u.unit).toUpperCase()
+      && Number(o.dataset.fator || 1) === Number(u.fator || 1))
+      || Array.from(umSel.options).find((o) => String(o.value).toUpperCase() === String(u.unit).toUpperCase());
+    if (opt && !opt.selected) {
+      umSel.value = opt.value;
+      opt.selected = true;
+      umSel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+}
 
-      const tradeName =
-        c.trade_name ||
-        c.legal_name ||
-        '';
+/* Preenche o orçamento com o cliente escolhido (busca ou cadastro rápido). */
+async function applyPickedCustomer(c) {
+  const cid = c.customer_id || c.id;
 
-      fillCustomer({
-        id: cid,
-        name: legalName,
-        legal_name: legalName,
-        trade_name: tradeName,
-        tax_id: c.tax_id || '',
-        email: c.email || '',
-        phone: c.phone_number || c.mobile_number || '',
-      });
+  const legalName =
+    c.legal_name ||
+    c.trade_name ||
+    '';
 
-      /*
-      * Campo "Cliente" = razão social.
-      */
-      const customerInput = $('#cliBusca');
+  const tradeName =
+    c.trade_name ||
+    c.legal_name ||
+    '';
 
-      if (customerInput) {
-        customerInput.value = legalName;
-      }
+  fillCustomer({
+    id: cid,
+    name: legalName,
+    legal_name: legalName,
+    trade_name: tradeName,
+    tax_id: c.tax_id || '',
+    email: c.email || '',
+    phone: c.phone_number || c.mobile_number || '',
+  });
 
-      /*
-      * Campo "Nome Fantasia".
-      * Ajuste o seletor caso o ID no HTML seja diferente.
-      */
-      const tradeNameInput = $('#cliNome');
+  /*
+  * Campo "Cliente" = razão social.
+  */
+  const customerInput = $('#cliBusca');
 
-      if (tradeNameInput) {
-        tradeNameInput.value = tradeName;
-      }
+  if (customerInput) {
+    customerInput.value = legalName;
+  }
 
-      enrichCustomerContactsIfMissing(cid);
-      await Promise.all([
-        loadCustomerPriceTable(cid),
-        loadCustomerCredit(cid),
-      ]);
-      openCustomerStatusObservation(cid);
+  /*
+  * Campo "Nome Fantasia".
+  * Ajuste o seletor caso o ID no HTML seja diferente.
+  */
+  const tradeNameInput = $('#cliNome');
 
-      autoPickSellerByCustomer(cid, {
-        force: true,
-      });
-    },
+  if (tradeNameInput) {
+    tradeNameInput.value = tradeName;
+  }
+
+  enrichCustomerContactsIfMissing(cid);
+  await Promise.all([
+    loadCustomerPriceTable(cid),
+    loadCustomerCredit(cid),
+  ]);
+  openCustomerStatusObservation(cid);
+
+  autoPickSellerByCustomer(cid, {
+    force: true,
   });
 }
 

@@ -68,6 +68,7 @@ export function normalizePayload(payload = {}) {
     sped_activity_type: normalizeString(payload.sped_activity_type),
 
     logo_url: normalizeString(payload.logo_url),
+    logo_pdf_size: Math.min(200, Math.max(50, normalizeInteger(payload.logo_pdf_size, 100) ?? 100)),
     slogan: normalizeString(payload.slogan),
     document_notes: normalizeString(payload.document_notes),
     pdf_footer: normalizeString(payload.pdf_footer),

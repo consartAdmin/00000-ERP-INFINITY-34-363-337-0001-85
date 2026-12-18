@@ -5,6 +5,8 @@
 
 import {
   OUT_OF_STOCK_MODES,
+  SEPARATION_PDF_FORMATS,
+  BUDGET_PDF_ORIENTATIONS,
   MAX_DISCOUNT_PERCENT_RANGE,
   UPDATED_BY_MAX_LENGTH,
   DEFAULTS,
@@ -69,4 +71,63 @@ export function normalizeUpdatedBy(updatedBy) {
   if (updatedBy === undefined || updatedBy === null) return null;
   const value = String(updatedBy).trim();
   return value ? value.slice(0, UPDATED_BY_MAX_LENGTH) : null;
+}
+
+export function normalizeSeparationPdfFormat(value) {
+  const format = String(value || '').trim().toUpperCase();
+  return SEPARATION_PDF_FORMATS.includes(format) ? format : DEFAULTS.separation_pdf_format;
+}
+
+// Formato a gravar: valor explícito (validado) > valor atual.
+export function resolveSeparationPdfFormat(settings, current) {
+  const raw = settings.separation_pdf_format;
+
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    return normalizeSeparationPdfFormat(current.separation_pdf_format);
+  }
+
+  const format = String(raw).trim().toUpperCase();
+  if (!SEPARATION_PDF_FORMATS.includes(format)) {
+    throw httpError(
+      `Formato do PDF de separação inválido. Use: ${SEPARATION_PDF_FORMATS.join(', ')}.`,
+      'INVALID_SEPARATION_PDF_FORMAT',
+    );
+  }
+  return format;
+}
+
+// Orientação do PDF principal do orçamento: 'portrait' (padrão) ou 'landscape'.
+export function normalizeBudgetPdfOrientation(value) {
+  const v = String(value || '').trim().toLowerCase();
+  return BUDGET_PDF_ORIENTATIONS.includes(v) ? v : DEFAULTS.budget_pdf_orientation;
+}
+
+// Ausente mantém o valor atual; enviado é normalizado.
+export function resolveBudgetPdfOrientation(settings, current) {
+  const raw = settings.budget_pdf_orientation;
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    return normalizeBudgetPdfOrientation(current.budget_pdf_orientation);
+  }
+  return normalizeBudgetPdfOrientation(raw);
+}
+
+// Id opcional (inteiro positivo) ou null.
+export function normalizeOptionalId(value) {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+// Id a gravar: ausente (undefined) mantém o atual; null/'' limpa; inválido = erro.
+export function resolveOptionalId(settings, current, key) {
+  const raw = settings[key];
+
+  if (raw === undefined) return normalizeOptionalId(current[key]);
+  if (raw === null || String(raw).trim() === '') return null;
+
+  const id = normalizeOptionalId(raw);
+  if (id === null) {
+    throw httpError(`${key} inválido.`, 'INVALID_DEFAULT_ID');
+  }
+  return id;
 }

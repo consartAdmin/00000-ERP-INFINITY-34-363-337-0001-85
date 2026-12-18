@@ -11,6 +11,7 @@ import bwipjs from 'bwip-js';
 import pool from '../../config/db.js';
 import { TB_SALES, TB_SALES_ITEMS, NFCE_NON_FISCAL } from './pdvStarter.constants.js';
 import { toMoney, pdvError } from './pdvStarter.utils.js';
+import { resolveCity, getCitiesByState, importByState } from '../ibgeLocations/ibgeLocations.index.js';
 import {
   request as apiRequest,
   errorMessageFrom,
@@ -53,7 +54,10 @@ const round4 = (v) => Math.round(Number(v || 0) * 10000) / 10000;
 async function loadFiscalByProductCode(codes) {
   const { rows } = await pool.query(
     `SELECT TRIM(p.product_code) AS product_code,
-            pf.products_fiscal_id,
+            p.description AS product_description,
+            pf.products_fiscal_id, pf.fiscal_classification_id AS linked_classification_id,
+            fc.fiscal_classification_id, fc.classification_name, fc.fiscal_profile_id AS classification_profile_id,
+            fp.fiscal_profile_id,
             fc.ncm_code, fc.cest_code,
             fc.ibscbs_cst, fc.ibscbs_classification, fc.ibs_uf_rate, fc.ibs_municipal_rate, fc.cbs_rate,
             fc.tax_reform_details,
@@ -96,12 +100,46 @@ async function loadRetainedStByProductCode(codes) {
   }
 }
 
+/**
+ * Motivo exato de um produto não poder ir na nota, em português, para a tela do caixa:
+ * "123 - CHOCOLATE X: sem classificação fiscal vinculada".
+ */
+function missingFiscalReason(code, item, fiscal, { needCfop = true } = {}) {
+  const name = String(fiscal?.product_description || item?.description || '').trim();
+  const label = `${code}${name ? ` - ${name}` : ''}`;
+  const why = [];
+  if (!fiscal) why.push('produto não encontrado no cadastro');
+  else if (!fiscal.products_fiscal_id) why.push('sem classificação fiscal vinculada');
+  else if (!fiscal.fiscal_classification_id) why.push(`classificação fiscal ${fiscal.linked_classification_id ?? ''} está inativa`.replace('  ', ' '));
+  else {
+    const cls = fiscal.classification_name ? ` (classificação "${fiscal.classification_name}")` : '';
+    if (digits(fiscal.ncm_code).length !== 8) why.push(`NCM ausente ou inválido${cls}`);
+    if (!fiscal.fiscal_profile_id) {
+      why.push(fiscal.classification_profile_id ? `perfil fiscal da classificação está inativo${cls}` : `classificação sem perfil fiscal${cls}`);
+    } else {
+      if (needCfop && digits(fiscal.cfop_exit).length < 4) why.push('perfil fiscal sem CFOP de saída');
+      if (!fiscal.icms_cst) why.push('perfil fiscal sem CST/CSOSN de ICMS');
+      if (!fiscal.pis_cst) why.push('perfil fiscal sem CST de PIS');
+      if (!fiscal.cofins_cst) why.push('perfil fiscal sem CST de COFINS');
+    }
+    if (!why.length && !buildIbsCbs(fiscal, 0)) why.push(`CST/cClassTrib de IBS/CBS incompleto${cls}`);
+  }
+  return `${label}: ${why.join('; ') || 'dados fiscais incompletos'}`;
+}
+
+/** Mensagem do erro "produtos sem dados fiscais": uma linha "• ..." por produto (o caixa mostra como lista). */
+function missingFiscalMessage(doc, missing) {
+  const list = [...new Set(missing)];
+  const intro = `${list.length === 1 ? '1 produto está' : `${list.length} produtos estão`} sem dados fiscais completos para ${doc}:`;
+  return `${intro}\n${list.map((m) => `• ${m}`).join('\n')}`;
+}
+
 /* =========================================================================
  * 🧾 Montagem do corpo do POST /v1/nfce
  * ========================================================================= */
 
 /** Desconto da venda (fora dos itens) rateado pelos itens, sem perder centavos. */
-function itemDiscounts(sale, items) {
+export function itemDiscounts(sale, items) {
   const own = items.map((it) => toMoney(it.discount));
   const saleLevel = toMoney(Number(sale.discount || 0) - own.reduce((s, v) => s + v, 0));
   if (saleLevel <= 0) return own;
@@ -113,6 +151,65 @@ function itemDiscounts(sale, items) {
     left = toMoney(left - share);
     return toMoney(d + share);
   });
+}
+
+/** Frete da venda (entrega a domicílio) rateado pelos itens pelo valor líquido, sem perder centavos. */
+export function itemFreights(sale, netValues) {
+  const freight = toMoney(sale.freight);
+  if (!(freight > 0)) return netValues.map(() => 0);
+  const base = netValues.reduce((s, v) => s + v, 0);
+  let left = freight;
+  return netValues.map((net, i) => {
+    const share = i === netValues.length - 1 ? left : toMoney(base > 0 ? (freight * net) / base : freight / netValues.length);
+    left = toMoney(left - share);
+    return share;
+  });
+}
+
+const onlyDigitsOf = (v) => String(v ?? '').replace(/\D/g, '');
+
+const plain = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+
+/** Município na tabela IBGE do ERP (ibgeLocations), sem diferença de acento; importa a UF do IBGE se ainda não tiver. */
+async function findIbgeCity(state, city) {
+  const exact = await resolveCity({ uf: state, city }).catch(() => null);
+  if (exact?.ibgeCode) return exact;
+  let cities = await getCitiesByState(state).catch(() => []);
+  if (!cities.length) {
+    await importByState(state).catch((error) => console.warn('[pdvStarterNfce] IBGE', state, error.message));
+    cities = await getCitiesByState(state).catch(() => []);
+  }
+  const target = plain(city);
+  const hit = cities.find((c) => plain(c.city ?? c.name) === target);
+  return hit ? { name: hit.city ?? hit.name, ibgeCode: hit.ibge_code ?? hit.ibgeCode } : null;
+}
+
+/** Endereço de entrega (dest/enderDest) com o código IBGE do município (cMun). */
+async function deliveryAddress(delivery) {
+  const city = String(delivery.city || '').trim();
+  const state = String(delivery.state || '').trim().toUpperCase();
+  const found = city && state ? await findIbgeCity(state, city) : null;
+  const cityCode = onlyDigitsOf(found?.ibgeCode);
+  if (cityCode.length !== 7) {
+    throw pdvError(
+      `Cidade da entrega não encontrada na tabela IBGE do ERP: ${city || '(vazia)'}/${state || '--'}. Corrija a cidade no F8 (Frete) e refaça a venda, ou cadastre a cidade em Localidades IBGE.`,
+      'NFCE_DELIVERY_CITY',
+      422,
+    );
+  }
+  const zip = onlyDigitsOf(delivery.zip);
+  const phone = onlyDigitsOf(delivery.phone);
+  return {
+    street: String(delivery.street || '').slice(0, 60),
+    number: String(delivery.number || 'S/N').slice(0, 60),
+    ...(delivery.complement ? { complement: String(delivery.complement).slice(0, 60) } : {}),
+    district: String(delivery.district || '').slice(0, 60),
+    cityCode,
+    city: String(found?.name || city).toUpperCase().slice(0, 60),
+    state,
+    ...(zip.length === 8 ? { zipCode: zip } : {}),
+    ...(phone.length >= 6 ? { phone } : {}),
+  };
 }
 
 function buildIcms(fiscal, item, netValue, retained) {
@@ -176,6 +273,10 @@ export async function buildNfcePayload(sale, items) {
 
   const missing = [];
   const discounts = itemDiscounts(sale, items);
+  const freights = itemFreights(sale, items.map((it, i) => toMoney(Number(it.quantity) * Number(it.unit_price) - discounts[i])));
+  const delivery = toMoney(sale.freight) > 0
+    ? (typeof sale.delivery === 'string' ? JSON.parse(sale.delivery) : sale.delivery) || {}
+    : null;
 
   const apiItems = items.map((it, i) => {
     const code = String(it.product_code).trim();
@@ -184,20 +285,17 @@ export async function buildNfcePayload(sale, items) {
     let cfop = digits(fiscal?.cfop_exit).slice(0, 4);
     if (cfop.startsWith('6')) cfop = `5${cfop.slice(1)}`; // NFC-e é sempre operação interna
 
-    if (!fiscal?.products_fiscal_id || ncm.length !== 8 || cfop.length !== 4 || !fiscal.icms_cst || !fiscal.pis_cst || !fiscal.cofins_cst) {
-      missing.push(code);
-      return null;
-    }
-    const ibsCbsPending = !buildIbsCbs(fiscal, 0);
-    if (ibsCbsPending) {
-      missing.push(`${code} (CST/cClassTrib IBS/CBS)`);
+    if (!fiscal?.products_fiscal_id || ncm.length !== 8 || cfop.length !== 4 || !fiscal.icms_cst || !fiscal.pis_cst || !fiscal.cofins_cst || !buildIbsCbs(fiscal, 0)) {
+      missing.push(missingFiscalReason(code, it, fiscal));
       return null;
     }
 
     const quantity = Number(it.quantity);
     const unitPrice = Number(it.unit_price);
     const discount = discounts[i];
-    const netValue = toMoney(quantity * unitPrice - discount);
+    const freight = freights[i];
+    // Base dos impostos: valor do item − desconto + frete rateado
+    const netValue = toMoney(quantity * unitPrice - discount + freight);
     const ean = digits(it.barcode);
     const cest = digits(fiscal.cest_code);
 
@@ -213,6 +311,7 @@ export async function buildNfcePayload(sale, items) {
       quantity,
       unitPrice,
       ...(discount > 0 ? { discount } : {}),
+      ...(freight > 0 ? { freight } : {}),
       origin: Number(fiscal.origin_code ?? 0) || 0,
       icms: buildIcms(fiscal, it, netValue, stMap[code]),
       pis: buildPisCofins(fiscal.pis_cst, fiscal.pis_rate, netValue),
@@ -223,10 +322,10 @@ export async function buildNfcePayload(sale, items) {
 
   if (missing.length) {
     throw pdvError(
-      `Produto(s) sem dados fiscais completos (NCM, CFOP de saída e CST no Perfil Fiscal V2; CST e cClassTrib IBS/CBS na Classificação Fiscal V2): ${missing.join(', ')}.`,
+      missingFiscalMessage('a NFC-e', missing),
       'NFCE_FISCAL_DATA_MISSING',
       422,
-      { products: missing },
+      { products: [...new Set(missing)] },
     );
   }
 
@@ -236,24 +335,113 @@ export async function buildNfcePayload(sale, items) {
     ...(PAYMENT_TPAG[p.method] ? {} : { description: 'Outros' }),
   }));
 
-  const doc = digits(sale.customer_doc);
-  const name = String(sale.customer_name || '').trim();
+  const doc = digits(sale.customer_doc) || digits(delivery?.doc);
+  const name = String(sale.customer_name || delivery?.name || '').trim();
   const customer = doc.length === 11 || doc.length === 14
     ? {
         ...(doc.length === 11 ? { cpf: doc } : { cnpj: doc }),
         ...(name && !/^CONSUMIDOR FINAL$/i.test(name) && name.length >= 2 ? { name: name.slice(0, 60) } : {}),
+        // Entrega a domicílio: endereço obrigatório na NFC-e (rejeição 788)
+        ...(delivery ? { address: await deliveryAddress(delivery) } : {}),
       }
     : undefined;
+  if (delivery && !customer) {
+    throw pdvError('Venda com frete (entrega a domicílio) sem CPF/CNPJ do cliente: a NFC-e não pode ser emitida.', 'NFCE_DELIVERY_DOC', 422);
+  }
 
   return {
     issuerCnpj: getIssuerCnpj(),
     externalId: externalIdOf(sale),
     operationNature: 'VENDA AO CONSUMIDOR',
-    presence: 1,
+    // 4 = entrega a domicílio (única forma de NFC-e com frete); modFrete 0 vai pela API
+    presence: delivery ? 4 : 1,
     ...(customer ? { customer } : {}),
     items: apiItems,
     payments,
     ...(Number(sale.troco) > 0 ? { change: toMoney(sale.troco) } : {}),
+  };
+}
+
+/* =========================================================================
+ * ↩️ NF-e de devolução (modelo 55, entrada, finalidade 4) referenciando a NFC-e
+ * ========================================================================= */
+
+// Devolução de venda dentro do estado: 1.202 (tributada) e 1.411 (mercadoria com ICMS-ST)
+const ST_CODES = new Set(['10', '30', '60', '70', '201', '202', '203', '500']);
+
+/**
+ * Corpo do POST /v1/invoices da NF-e de devolução.
+ * @param {object} sale      venda (pdvSales)
+ * @param {Array}  items     itens devolvidos: { ...item da venda, quantity (devolvida), discount (rateado) }
+ * @param {object} customer  { name, doc }
+ * @param {object} info      { reason, returnUuid }
+ */
+export async function buildReturnNfePayload(sale, items, customer, info) {
+  const codes = [...new Set(items.map((it) => String(it.product_code).trim()))];
+  const fiscalMap = await loadFiscalByProductCode(codes);
+  const missing = [];
+
+  const apiItems = items.map((it) => {
+    const code = String(it.product_code).trim();
+    const fiscal = fiscalMap[code];
+    const ncm = digits(fiscal?.ncm_code);
+    if (!fiscal?.products_fiscal_id || ncm.length !== 8 || !fiscal.icms_cst || !fiscal.pis_cst || !fiscal.cofins_cst || !buildIbsCbs(fiscal, 0)) {
+      missing.push(missingFiscalReason(code, it, fiscal, { needCfop: false }));
+      return null;
+    }
+    const quantity = Number(it.quantity);
+    const unitPrice = Number(it.unit_price);
+    const discount = toMoney(it.discount);
+    const netValue = toMoney(quantity * unitPrice - discount);
+    const ean = digits(it.barcode);
+    const cest = digits(fiscal.cest_code);
+    const icmsCode = String(fiscal.icms_cst ?? '').trim();
+    const icms = buildIcms(fiscal, it, netValue, null);
+    return {
+      code,
+      ...([8, 12, 13, 14].includes(ean.length) ? { ean } : {}),
+      description: [it.description || code, it.grade_name].filter(Boolean).join(' - ').replace(/\s+/g, ' ').trim().slice(0, 120),
+      ncm,
+      ...(cest.length === 7 ? { cest } : {}),
+      cfop: ST_CODES.has(icmsCode.length === 3 ? icmsCode : icmsCode.padStart(2, '0')) ? '1411' : '1202',
+      unit: String(it.unit || 'UN').slice(0, 6),
+      quantity,
+      unitPrice,
+      ...(discount > 0 ? { discount } : {}),
+      origin: Number(fiscal.origin_code ?? 0) || 0,
+      icms,
+      pis: buildPisCofins(fiscal.pis_cst, fiscal.pis_rate, netValue),
+      cofins: buildPisCofins(fiscal.cofins_cst, fiscal.cofins_rate, netValue),
+      ibsCbs: buildIbsCbs(fiscal, netValue),
+    };
+  });
+
+  if (missing.length) {
+    throw pdvError(
+      missingFiscalMessage('a nota de devolução', missing),
+      'NFE_FISCAL_DATA_MISSING', 422, { products: missing },
+    );
+  }
+
+  const doc = digits(customer.doc);
+  const nfceDate = sale.nfce_authorized_at || sale.nfce_issued_at || sale.sold_at;
+  const when = nfceDate ? new Date(nfceDate).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '';
+  return {
+    issuerCnpj: getIssuerCnpj(),
+    externalId: `PDV-DEV-${info.returnUuid}${info.attempt > 1 ? `-${info.attempt}` : ''}`,
+    operationNature: 'DEVOLUCAO DE VENDA',
+    operationType: 0,
+    purpose: 4,
+    finalConsumer: true,
+    presence: 1,
+    referencedKeys: [digits(sale.nfce_key)],
+    customer: {
+      ...(doc.length === 14 ? { cnpj: doc } : { cpf: doc }),
+      name: String(customer.name || '').trim().slice(0, 60),
+      stateRegistrationIndicator: 9,
+    },
+    items: apiItems,
+    additionalInfo: `Devolucao referente a NFC-e n ${sale.nfce_number} serie ${sale.nfce_series} de ${when}, chave ${digits(sale.nfce_key)}. Motivo: ${String(info.reason || '').slice(0, 300)}`,
   };
 }
 
@@ -333,6 +521,8 @@ async function applyRecord(sale, record) {
 
 async function emitLocked(sale) {
   if (['AUTORIZADA', 'CANCELADA', NFCE_NON_FISCAL].includes(sale.nfce_status)) return sale;
+  // Venda cancelada no caixa (NFC-e nunca autorizada): não emite mais
+  if (sale.status === 'CANCELADA') return sale;
 
   await pool.query(`UPDATE ${TB_SALES} SET nfce_attempts = COALESCE(nfce_attempts, 0) + 1 WHERE sale_id = $1`, [sale.sale_id]);
 
@@ -389,12 +579,15 @@ export async function emitSaleNfce(saleId) {
     const { rows } = await client.query(`SELECT * FROM ${TB_SALES} WHERE sale_id = $1`, [saleId]);
     const sale = rows[0];
     if (!sale) throw pdvError('Venda não encontrada.', 'SALE_NOT_FOUND', 404);
-    if (!lock[0].ok) return sale;
+    if (!lock[0].ok) {
+      return sale.nfce_status && sale.nfce_message ? sale
+        : { ...sale, nfce_status: sale.nfce_status || 'PROCESSANDO', nfce_message: 'A NFC-e desta venda já está sendo emitida (outra tentativa em andamento). Consulte de novo em instantes.' };
+    }
     try {
       return await emitLocked(sale);
     } catch (error) {
       console.error('[pdvStarterNfce] Erro ao emitir NFC-e da venda', saleId, error);
-      return saveError(sale.sale_id, 'PENDENTE', error.message);
+      return saveError(sale.sale_id, 'PENDENTE', `Erro no ERP ao emitir a NFC-e: ${error.message || 'sem descrição'}. Tente Retransmitir; se repetir, avise o suporte Consart.`);
     } finally {
       await client.query(`SELECT pg_advisory_unlock(hashtext('pdvSales.nfce'), $1::int)`, [Number(saleId) % 2147483647]);
     }

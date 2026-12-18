@@ -16,6 +16,10 @@ export const SETTINGS_ID = 1;
 
 export const OUT_OF_STOCK_MODES = Object.freeze(['BLOCK', 'PASSWORD', 'ALLOW']);
 
+// Formato do PDF de separação do orçamento: A4 (paisagem) ou bobina 80 mm.
+export const SEPARATION_PDF_FORMATS = Object.freeze(['A4', 'BOBINA_80']);
+export const BUDGET_PDF_ORIENTATIONS = Object.freeze(['portrait', 'landscape']);
+
 export const MAX_DISCOUNT_PERCENT_RANGE = Object.freeze({ min: 0, max: 100 });
 
 export const UPDATED_BY_MAX_LENGTH = 100;
@@ -70,6 +74,55 @@ export const COLUMNS = Object.freeze({
         default: 'BLOCK',
         enum: OUT_OF_STOCK_MODES,
     }),
+    separation_pdf_format: Object.freeze({
+        type: 'character varying',
+        maxLength: 20,
+        nullable: false,
+        default: 'A4',
+        enum: SEPARATION_PDF_FORMATS,
+    }),
+    // Padrões aplicados ao abrir um NOVO orçamento (NULL = regra antiga).
+    default_operation_type_id: Object.freeze({
+        type: 'integer',
+        nullable: true,
+        default: null,
+    }),
+    default_payment_method_id: Object.freeze({
+        type: 'integer',
+        nullable: true,
+        default: null,
+    }),
+    default_bank_account_id: Object.freeze({
+        type: 'integer',
+        nullable: true,
+        default: null,
+    }),
+    // Parâmetros de impressão do PDF de separação, por formato (A4 / BOBINA_80).
+    separation_print_settings: Object.freeze({
+        type: 'jsonb',
+        nullable: false,
+        default: '{}',
+    }),
+    // Ticket da Venda Direta: formato (A4 / BOBINA_80) e parâmetros de impressão.
+    direct_sale_ticket_format: Object.freeze({
+        type: 'character varying',
+        maxLength: 20,
+        nullable: false,
+        default: 'BOBINA_80',
+    }),
+    direct_sale_print_settings: Object.freeze({
+        type: 'jsonb',
+        nullable: false,
+        default: '{}',
+    }),
+    // Orientação da folha A4 do PDF principal do orçamento (portrait/landscape).
+    budget_pdf_orientation: Object.freeze({
+        type: 'character varying',
+        maxLength: 20,
+        nullable: false,
+        default: 'portrait',
+        enum: BUDGET_PDF_ORIENTATIONS,
+    }),
 });
 
 // Ordem física das colunas na tabela.
@@ -84,6 +137,14 @@ export const DEFAULTS = Object.freeze({
     max_discount_percent: 100,
     updated_by: null,
     out_of_stock_mode: 'BLOCK',
+    separation_pdf_format: 'A4',
+    default_operation_type_id: null,
+    default_payment_method_id: null,
+    default_bank_account_id: null,
+    separation_print_settings: {},
+    direct_sale_ticket_format: 'BOBINA_80',
+    direct_sale_print_settings: {},
+    budget_pdf_orientation: 'portrait',
 });
 
 export const CONSTRAINTS = Object.freeze({
@@ -121,6 +182,14 @@ CREATE TABLE IF NOT EXISTS public."budgetSettings" (
   updated_at              timestamp with time zone NOT NULL DEFAULT now(),
   updated_by              character varying(100),
   out_of_stock_mode       character varying(20)    NOT NULL DEFAULT 'BLOCK'::character varying,
+  separation_pdf_format   character varying(20)    NOT NULL DEFAULT 'A4'::character varying,
+  default_operation_type_id integer,
+  default_payment_method_id integer,
+  default_bank_account_id   integer,
+  separation_print_settings jsonb NOT NULL DEFAULT '{}'::jsonb,
+  direct_sale_ticket_format character varying(20) NOT NULL DEFAULT 'BOBINA_80'::character varying,
+  direct_sale_print_settings jsonb NOT NULL DEFAULT '{}'::jsonb,
+  budget_pdf_orientation character varying(20) NOT NULL DEFAULT 'portrait'::character varying,
   CONSTRAINT "budgetSettings_pkey" PRIMARY KEY (setting_id),
   CONSTRAINT "budgetSettings_max_discount_percent_check"
     CHECK (max_discount_percent >= 0::numeric AND max_discount_percent <= 100::numeric),
@@ -131,10 +200,32 @@ CREATE TABLE IF NOT EXISTS public."budgetSettings" (
 );
 `.trim();
 
+// Migrações idempotentes para bancos criados antes de cada coluna existir.
+export const MIGRATIONS = Object.freeze([
+    `ALTER TABLE public."budgetSettings"
+       ADD COLUMN IF NOT EXISTS separation_pdf_format character varying(20) NOT NULL DEFAULT 'A4'`,
+    `ALTER TABLE public."budgetSettings"
+       ADD COLUMN IF NOT EXISTS default_operation_type_id integer`,
+    `ALTER TABLE public."budgetSettings"
+       ADD COLUMN IF NOT EXISTS default_payment_method_id integer`,
+    `ALTER TABLE public."budgetSettings"
+       ADD COLUMN IF NOT EXISTS default_bank_account_id integer`,
+    `ALTER TABLE public."budgetSettings"
+       ADD COLUMN IF NOT EXISTS separation_print_settings jsonb NOT NULL DEFAULT '{}'::jsonb`,
+    `ALTER TABLE public."budgetSettings"
+       ADD COLUMN IF NOT EXISTS direct_sale_ticket_format character varying(20) NOT NULL DEFAULT 'BOBINA_80'`,
+    `ALTER TABLE public."budgetSettings"
+       ADD COLUMN IF NOT EXISTS direct_sale_print_settings jsonb NOT NULL DEFAULT '{}'::jsonb`,
+    `ALTER TABLE public."budgetSettings"
+       ADD COLUMN IF NOT EXISTS budget_pdf_orientation character varying(20) NOT NULL DEFAULT 'portrait'`,
+]);
+
 export default {
     TABLE,
     SETTINGS_ID,
     OUT_OF_STOCK_MODES,
+    SEPARATION_PDF_FORMATS,
+    BUDGET_PDF_ORIENTATIONS,
     MAX_DISCOUNT_PERCENT_RANGE,
     UPDATED_BY_MAX_LENGTH,
     COLUMNS,
@@ -142,4 +233,5 @@ export default {
     DEFAULTS,
     CONSTRAINTS,
     DDL,
+    MIGRATIONS,
 };

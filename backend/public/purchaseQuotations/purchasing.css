@@ -1,0 +1,104 @@
+/* ╔════════════════════════════════════════════════════════════════════╗
+   ║ purchasing.css — Cotações de Compra e Ordens de Compra             ║
+   ║ Complementa o design system (style.css). vh sempre dividido por    ║
+   ║ var(--ui-zoom) (a tela usa zoom CSS).                              ║
+   ╚════════════════════════════════════════════════════════════════════╝ */
+
+.pc-muted { color: #64748b; }
+.pc-hint { font-size: 11.5px; color: #64748b; padding: 6px 16px 10px; }
+.pc-right { text-align: right !important; }
+.pc-left { text-align: left !important; }
+.pc-nowrap { white-space: nowrap; }
+.pc-textarea { width: 100%; min-height: 120px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font: inherit; resize: vertical; }
+
+/* seção que cresce com o conteúdo (editor) */
+.pc-section { height: auto !important; max-height: none !important; overflow: visible !important; }
+
+/* ── passos ── */
+.pc-steps { display: flex; gap: 8px; padding: 10px 16px; border-bottom: 1px solid #e5e7eb; flex-wrap: wrap; align-items: center; }
+.pc-step { padding: 6px 14px; border-radius: 10px; border: 1px solid #d6dde8; background: #fff; font-size: 12.5px; color: #475569; cursor: pointer; }
+.pc-step:hover { border-color: #93c5fd; }
+.pc-step.is-on { background: #2563eb; color: #fff; border-color: #2563eb; }
+.pc-step.is-ok:not(.is-on) { background: #e7f8ee; color: #15803d; border-color: #bfe6cd; }
+.pc-steps .pc-dirty { margin-left: auto; font-size: 12px; color: #b45309; }
+.pc-panel[hidden] { display: none !important; }
+
+/* ── cards ── */
+.pc-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 10px 16px; }
+.pc-kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; min-width: 0; }
+.pc-kpi small { display: block; color: #64748b; font-size: 11px; text-transform: uppercase; }
+.pc-kpi b { font-size: 16px; color: #0f172a; }
+.pc-kpi .summary-pill { margin-left: 6px; vertical-align: middle; }
+.pc-up { color: #b91c1c !important; }
+.pc-down { color: #15803d !important; }
+
+/* ── layout itens + fornecedores ── */
+.pc-split { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 14px; padding: 12px 16px; }
+@media (max-width: 1500px) { .pc-split { grid-template-columns: 1fr; } }
+.pc-bar { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 8px; }
+.pc-bar .fields { margin: 0; }
+
+/* ── tabelas ── */
+.pc-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; background: #fff; }
+.pc-table th, .pc-table td { border-bottom: 1px solid #e5e7eb; border-right: 1px solid #eef1f5; padding: 5px 6px; text-align: center; vertical-align: middle; }
+.pc-table th:last-child, .pc-table td:last-child { border-right: 0; }
+.pc-table thead th { background: #f8fafc; color: #475569; font-size: 11px; text-transform: uppercase; vertical-align: top; position: sticky; top: 0; z-index: 1; }
+.pc-table tbody tr:hover td { background: #f8fbff; }
+.pc-table td.pc-left, .pc-table th.pc-left { text-align: left; }
+.pc-table tfoot td { background: #f8fafc; font-size: 12px; }
+.pc-table .pc-empty { color: #94a3b8; padding: 18px; text-align: center; }
+.pc-table small { display: block; color: #64748b; font-size: 10.5px; }
+.pc-scroll { overflow: auto; max-height: calc(62vh / var(--ui-zoom, 1)); border: 1px solid #e5e7eb; border-radius: 10px; }
+
+.pc-input { width: 86px; height: 26px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: right; padding: 0 6px; font-size: 12px; background: #fff; }
+.pc-input--wide { width: 100%; text-align: left; }
+.pc-input--date { width: 128px; text-align: left; }
+.pc-input:focus { outline: 2px solid #93c5fd; border-color: #2563eb; }
+.pc-input.pc-email { text-transform: none; }
+
+.pc-del { border: 0; background: transparent; cursor: pointer; font-size: 14px; color: #b91c1c; padding: 2px 4px; }
+.pc-link { border: 0; background: transparent; color: #2563eb; cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
+.pc-chips { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.pc-chip { padding: 1px 8px; border-radius: 999px; font-size: 10.5px; background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; }
+.pc-chip.is-primary { background: #fff7e0; border-color: #fde68a; }
+.pc-chip.is-in { background: #e8f1ff; border-color: #bfdbfe; color: #1d4ed8; }
+
+/* ── matriz de preços ── */
+.pc-matrix th.pc-sup { cursor: pointer; min-width: 128px; }
+.pc-matrix th.pc-sup:hover { background: #eef4ff; }
+.pc-matrix th.pc-sup small { text-transform: none; font-weight: 600; }
+.pc-matrix td.pc-cell { min-width: 128px; }
+.pc-cell-wrap { display: inline-flex; align-items: center; gap: 4px; }
+.pc-win { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #cbd5e1; background: #fff; cursor: pointer; padding: 0; flex: 0 0 auto; }
+.pc-win.is-on { border-color: #2563eb; background: radial-gradient(circle, #2563eb 45%, #fff 50%); }
+.pc-na { border: 0; background: transparent; color: #94a3b8; cursor: pointer; font-size: 11px; padding: 0 2px; }
+.pc-matrix td.is-best { background: #e7f8ee !important; }
+.pc-matrix td.is-best .pc-input { border-color: #22c55e; background: #f0fdf4; }
+.pc-matrix td.is-win { box-shadow: inset 0 0 0 2px #2563eb; background: #eef4ff; }
+.pc-matrix td.is-win.is-best { background: #e3f6ea !important; }
+.pc-matrix td.is-unavailable { color: #94a3b8; }
+
+/* ── autocomplete ── */
+.pc-ac { position: absolute; z-index: 5000; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 10px 30px rgba(15, 23, 42, .18); max-height: calc(46vh / var(--ui-zoom, 1)); overflow: auto; max-width: 720px; }
+.pc-ac__item { padding: 6px 10px; cursor: pointer; font-size: 12.5px; border-bottom: 1px solid #f1f5f9; }
+.pc-ac__item:last-child { border-bottom: 0; }
+.pc-ac__item.is-active, .pc-ac__item:hover { background: #eef4ff; }
+.pc-ac__item small { display: block; color: #64748b; font-size: 11px; }
+.pc-ac__empty { padding: 8px 10px; color: #94a3b8; font-size: 12px; }
+
+/* ── listas ── */
+.pc-row-actions { display: inline-flex; gap: 2px; }
+.pc-checklist label { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: #334155; margin: 4px 0; }
+.pc-receipts { margin-top: 6px; }
+.pc-totals { display: flex; justify-content: flex-end; gap: 18px; padding: 8px 4px; font-size: 13px; }
+.pc-totals b { font-size: 15px; }
+.pc-order-list { display: grid; gap: 8px; padding: 12px 16px; }
+.pc-order-card { display: flex; gap: 12px; align-items: center; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; background: #fff; flex-wrap: wrap; }
+.pc-order-card b { font-size: 14px; }
+.pc-order-card .pc-spacer { flex: 1; }
+
+/* Ordens de Compra */
+.pc-late { color: #b42318; }
+.pc-ok { color: #067647; }
+.pc-warn { color: #b54708; }
+.pc-matrix .pc-input:disabled { background: transparent; border-color: transparent; color: inherit; opacity: 1; }

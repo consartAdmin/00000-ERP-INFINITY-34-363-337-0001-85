@@ -31,14 +31,18 @@
       </div>
 
       <div class="fields-inline fields-gap-3">
-        <div class="fields fields-h-6 fields-w-8 fields-font-3">
-          <label for="filter-date-start">Data inicial</label>
-          <input type="date" id="filter-date-start" />
+        <div class="fields fields-w-20 fields-h-6 fields-font-3">
+          <date-range-field id="filter-date-range" class="drf-width-3 drf-height-3" label="Período" locale="pt-BR"
+            name-start="startDate" name-end="endDate"></date-range-field>
         </div>
 
-        <div class="fields fields-h-6 fields-w-8 fields-font-3">
-          <label for="filter-date-end">Data final</label>
-          <input type="date" id="filter-date-end" />
+        <div class="fields fields-h-6 fields-w-12 fields-font-3">
+          <label for="filter-sale-type">Tipo de venda</label>
+          <select id="filter-sale-type">
+            <option value="TODAS" selected>Todas</option>
+            <option value="NFCE">Com NFC-e</option>
+            <option value="SEM_VALOR_FISCAL">Sem valor fiscal</option>
+          </select>
         </div>
 
         <!-- Se quiser, pode remover filtros de cliente/produto ou mantê-los.
@@ -49,35 +53,10 @@
             class="sr-modal-input" />
         </div>
 
-        <div class="fields fields-h-6 fields-w-12 fields-font-3">
+        <div class="fields fields-h-6 fields-w-16 fields-font-3">
           <label for="filter-product-id">Produto (SKU ou descrição)</label>
           <input type="text" id="filter-product-id" placeholder="Clique para selecionar o produto" readonly
             class="sr-modal-input" />
-        </div>
-
-        <!-- Mês / Ano -->
-        <div class="fields fields-h-6 fields-w-8 fields-font-3">
-          <label for="filter-month">Mês (1 = janeiro)</label>
-          <select id="filter-month">
-            <option value="">Todos os meses</option>
-            <option value="1">1 - Janeiro</option>
-            <option value="2">2 - Fevereiro</option>
-            <option value="3">3 - Março</option>
-            <option value="4">4 - Abril</option>
-            <option value="5">5 - Maio</option>
-            <option value="6">6 - Junho</option>
-            <option value="7">7 - Julho</option>
-            <option value="8">8 - Agosto</option>
-            <option value="9">9 - Setembro</option>
-            <option value="10">10 - Outubro</option>
-            <option value="11">11 - Novembro</option>
-            <option value="12">12 - Dezembro</option>
-          </select>
-        </div>
-
-        <div class="fields fields-h-6 fields-w-7 fields-font-3">
-          <label for="filter-year">Ano</label>
-          <input type="number" id="filter-year" placeholder="Opcional – ano (padrão ano atual)" min="2000" max="2100" />
         </div>
 
         <div class="btn-inline">
@@ -89,29 +68,13 @@
             ♻️ Limpar
           </button>
         </div>
+
+        <div class="btn-inline report-export-actions">
+          <button id="btn-export-pdf" class="btn btn-toolbar btn-tool-icon" type="button" title="Gerar PDF" aria-label="Gerar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Gerar PDF</span></button>
+          <button id="btn-export-xlsx" class="btn btn-toolbar btn-tool-icon" type="button" title="Gerar Excel" aria-label="Gerar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Gerar Excel</span></button>
+        </div>
       </div>
 
-      <div class="btn-inline pdv-report-actions">
-        <button id="btn-pdf-full" class="btn btn-new btn-sm" type="button">
-          🧾 PDF Completo
-        </button>
-
-        <button id="btn-pdf-products" class="btn btn-new btn-sm" type="button">
-          👤 PDF por Cliente
-        </button>
-
-        <button id="btn-pdf-orders" class="btn btn-new btn-sm" type="button">
-          🧾 PDF por Cupom
-        </button>
-
-        <button id="btn-export-csv" class="btn btn-new btn-sm" type="button">
-          📥 Exportar CSV
-        </button>
-
-        <button id="btn-download-xmls" class="btn btn-new btn-sm" type="button">
-          📦 Baixar XMLs
-        </button>
-      </div>
     </div>
     </div>
 
@@ -119,26 +82,22 @@
     <section class="table-layout-integrated">
       <div class="table-layout-integrated__filter">
 
-        <div class="fields-inline fields-gap-3">
-          <!-- Abas / Detalhamento -->
-          <h2>Detalhamento</h2>
-          <div class="btn-inline">
-            <button class="btn btn-new btn-sm is-active" role="tab" aria-selected="true" aria-controls="tab-panel-day"
-              id="tab-day" data-tab="day" type="button">
-              📅 Por dia
-            </button>
+        <nav class="tab-list" role="tablist" aria-label="Detalhamento do relatório de vendas PDV">
+          <button class="tab is-active" id="tab-day" type="button" role="tab" data-tab="day" aria-selected="true"
+            aria-controls="tab-panel-day">
+            📅 Por dia
+          </button>
 
-            <button class="btn btn-new btn-sm" role="tab" aria-selected="false" aria-controls="tab-panel-customer"
-              id="tab-customer" data-tab="customer" type="button">
-              👤 Por cliente
-            </button>
+          <button class="tab" id="tab-customer" type="button" role="tab" data-tab="customer" aria-selected="false"
+            aria-controls="tab-panel-customer">
+            👤 Por cliente
+          </button>
 
-            <button class="btn btn-new btn-sm" role="tab" aria-selected="false" aria-controls="tab-panel-product"
-              id="tab-product" data-tab="product" type="button">
-              🧾 Por cupom
-            </button>
-          </div>
-        </div>
+          <button class="tab" id="tab-product" type="button" role="tab" data-tab="product" aria-selected="false"
+            aria-controls="tab-panel-product">
+            🧾 Por cupom
+          </button>
+        </nav>
       </div>
 
       <!-- Por dia -->
@@ -196,14 +155,16 @@
               <tr>
                 <th>Data</th>
                 <th>Nº Cupom / NFC-e</th>
+                <th>Tipo</th>
                 <th>Cliente</th>
                 <th>Qtde itens</th>
                 <th>Total venda</th>
+                <th class="pdv-col-actions">Baixar</th>
               </tr>
             </thead>
             <tbody id="tbody-by-product">
               <tr>
-                <td colspan="5" class="sr-table-empty">
+                <td colspan="7" class="sr-table-empty">
                   Nenhum dado carregado. Aplique um filtro para visualizar.
                 </td>
               </tr>
@@ -217,6 +178,16 @@
         <div class="table-footer__info">
           <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
             <span id="apTableInfo">0 Registros </span>
+          </div>
+          <!-- Totais das vendas filtradas (período + tipo de venda) -->
+          <div class="summary-pill summary-pill--primary pdv-total-pill" title="Total das vendas filtradas">
+            Total: <b id="pdvTotalAll">R$ 0,00</b>
+          </div>
+          <div class="summary-pill summary-pill--info pdv-total-pill" title="Vendas com NFC-e">
+            NFC-e: <b id="pdvTotalNfce">R$ 0,00</b>
+          </div>
+          <div class="summary-pill summary-pill--warning pdv-total-pill" title="Vendas sem valor fiscal">
+            Sem valor fiscal: <b id="pdvTotalNonFiscal">R$ 0,00</b>
           </div>
         </div>
 
@@ -248,8 +219,39 @@
     </section>
   </main>
 
+  <!-- Modal: opções do relatório (abre pelos ícones PDF / Excel) -->
+  <div class="modal modal-width-1 modal-header-color-3 modal-footer-color-3" id="pdv-export-modal" role="dialog"
+    aria-modal="true" aria-labelledby="pdv-export-title" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="pdv-export-title">Gerar PDF</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
+        <div class="modal__body modal-section">
+          <div class="fields fields-h-6 fields-w-full fields-font-3">
+            <label for="sel-pdv-report-type">Tipo de Relatório</label>
+            <select id="sel-pdv-report-type">
+              <option value="day">Completo (por dia)</option>
+              <option value="customer">Por cliente</option>
+              <option value="product">Por cupom</option>
+            </select>
+          </div>
+        </div>
+        <footer class="modal__footer">
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
+          <button id="btn-generate-report" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Gerar</span></button>
+        </footer>
+      </section>
+    </div>
+  </div>
+
   <!-- Core (ESM) -->
   <script type="module" src="/public/includes/js/core.js"></script>
+
+  <!-- Seletor de período (mesmo componente do Relatório de Vendas) -->
+  <script type="module" src="/public/includes/js/date-range-field.js"></script>
 
   <!-- JS específico PDV -->
   <script type="module" src="/public/pdvSalesReport/js/pdvSalesReport.init.js"></script>
