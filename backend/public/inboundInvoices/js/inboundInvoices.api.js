@@ -485,6 +485,8 @@ export function buildLotOptionsHtml({ core }, lots, selectedLotId) {
 
     const label = htmlEscape(labelParts.join(' • '));
     const isSel = Number(l.lot_id) === sel ? ' selected' : '';
+    // Texto curto mostrado na célula da tabela (a lista aberta continua com validade/saldo).
+    const shortLabel = [l.grade_name, l.lot_code || `#${l.lot_id}`].filter(Boolean).join(' • ');
 
     html += `
       <option
@@ -492,6 +494,7 @@ export function buildLotOptionsHtml({ core }, lots, selectedLotId) {
         data-product-grade-id="${htmlEscape(l.product_grade_id || '')}"
         data-grade-id="${htmlEscape(l.grade_id || '')}"
         data-qty-available="${htmlEscape(Number(l.qty_available || 0))}"
+        data-pick-text="${htmlEscape(shortLabel)}"
         ${isSel}
       >
         ${label}
