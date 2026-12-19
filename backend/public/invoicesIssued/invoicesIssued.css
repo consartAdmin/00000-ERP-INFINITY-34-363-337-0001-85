@@ -32,6 +32,10 @@
 /* Botões das ações ficam escondidos na linha: o menu do botão direito os aciona. */
 #invoicesIssuedTable .inv-row-actions { display: none; }
 
+/* Botão Importar notas: escondido até a funcionalidade INVOICES_ISSUED_LEGACY_IMPORT = ON
+   (.btn-tool-icon usa display:inline-flex e venceria o atributo hidden). */
+#btnImportLegacy[hidden] { display: none !important; }
+
 /* ── Totais do período na barra de filtros (antes eram os cartões grandes do topo) ── */
 .invoices-kpis { display: inline-flex; flex-wrap: wrap; align-items: center; align-self: flex-end; gap: 6px; min-height: 32px; }
 .invoices-kpis .summary-pill { width: auto; white-space: nowrap; }

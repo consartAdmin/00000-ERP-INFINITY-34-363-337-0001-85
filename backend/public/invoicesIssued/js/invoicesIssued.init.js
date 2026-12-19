@@ -9,7 +9,7 @@ import './invoicesIssued.form.js';
 
 import { loadNfeStatusOptions } from './invoicesIssued.form.js';
 import { initInvoicesIssuedActions } from './invoicesIssued.actions.js?v=20261219-consart-1';
-import { initImportLegacy } from './invoicesIssued.import.js?v=20261219-consart-1';
+import { initImportLegacy } from './invoicesIssued.import.js?v=20261219-consart-2';
 import { getQueryParams } from './invoicesIssued.form.js';
 import { initAccountingPack } from '/public/includes/js/accountingPack.js';
 
@@ -22,7 +22,8 @@ async function initInvoicesIssued() {
 
   await initInvoicesIssuedActions();
 
-  initImportLegacy();
+  // Botão Importar notas: só com a funcionalidade INVOICES_ISSUED_LEGACY_IMPORT = ON
+  await initImportLegacy();
 
   // Enviar à contabilidade: todas as notas do filtro (sem paginação)
   initAccountingPack({
