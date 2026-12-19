@@ -3,7 +3,6 @@ import { createSupplier, downloadReport, listAttachments, listSuppliers, removeS
 import sefazApi from './suppliers.sefazApi.js?v=6';
 import { suppliersState as state } from './suppliers.state.js';
 import { collectSupplierPayload } from './suppliers.form.js';
-import { showSupplierModal } from './suppliers.modal.js';
 import { renderAttachments, renderLoading, renderPagination, renderSuppliers } from './suppliers.render.js';
 import { validateSupplier } from './suppliers.validation.js';
 import { rememberSegments, revealFieldTab } from './suppliers.tabs.js';
@@ -28,9 +27,18 @@ export async function saveSupplier(event) {
   const validation = validateSupplier(payload);
   if (!validation.valid) { revealFieldTab(qs(validation.field)); await showToast(validation.message, 'warning'); qs(validation.field)?.focus(); return; }
   try {
-    if (id) await updateSupplier(id, payload); else await createSupplier(payload);
+    const saved = id ? await updateSupplier(id, payload) : await createSupplier(payload);
+    // O modal continua aberto depois de salvar (fecha só no X / Cancelar).
+    // Fornecedor novo passa a ser edição: próximos "Salvar" atualizam e já aceita anexos.
+    const savedId = Number(id || saved?.supplier_id || saved?.id) || null;
+    if (!id && savedId) {
+      if (qs('#supplier_id')) qs('#supplier_id').value = String(savedId);
+      state.currentSupplierId = savedId;
+      if (qs('#modalTitle')) qs('#modalTitle').textContent = `Editar Fornecedor #${savedId}`;
+      lastCnpj = `${savedId}|${onlyDigits(qs('#tax_id')?.value)}`;
+    }
     await showToast(id ? 'Fornecedor atualizado com sucesso.' : 'Fornecedor criado com sucesso.', 'success');
-    showSupplierModal(false); await loadSuppliers();
+    await loadSuppliers();
   } catch (error) { await showToast(error.message || 'Erro ao salvar fornecedor.', 'error'); }
 }
 export async function deleteSupplier(id) {
