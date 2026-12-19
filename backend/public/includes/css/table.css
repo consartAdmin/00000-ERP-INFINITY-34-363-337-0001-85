@@ -230,7 +230,8 @@ Integrated
 
 /* Acompanha a altura da janela (de 1440×900 a 2560×1600 e além):
    ocupa a tela até o rodapé fixo, sem sobrar espaço em monitor grande.
-   Ajuste fino por página: style="--table-viewport-offset: 210px". */
+   O offset é medido na página por includes/js/tableViewportHeight.js (core.js);
+   190px é só o valor até o script rodar. */
 .table-max-height-viewport {
     --table-integrated-max-height: max(360px, calc(100dvh - var(--table-viewport-offset, 190px)));
 }
