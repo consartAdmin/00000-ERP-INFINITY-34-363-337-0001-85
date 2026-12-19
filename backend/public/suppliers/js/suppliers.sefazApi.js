@@ -14,6 +14,16 @@ function onlyDigits(v = '') {
 }
 
 /**
+ * (31) 3506-9666 / (31) 99999-9999
+ */
+function formatPhone(v = '') {
+  const n = onlyDigits(v);
+  if (n.length === 11) return `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}`;
+  if (n.length === 10) return `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}`;
+  return n || null;
+}
+
+/**
  * Escolhe a IE ativa da UF do estabelecimento (ou a primeira disponível).
  */
 function pickInscricaoEstadual(list = [], uf = '') {
@@ -38,7 +48,15 @@ function normalizeCadastro(raw, cnpjDigits) {
   const logradouroCompleto = [tipoLogradouro, logradouro].filter(Boolean).join(' ') || null;
 
   let telefone = null;
-  if (est.telefone1) telefone = est.ddd1 ? `(${est.ddd1}) ${est.telefone1}` : est.telefone1;
+  if (est.telefone1) telefone = formatPhone(`${est.ddd1 || ''}${est.telefone1}`);
+
+  const inscricaoEstadual = pickInscricaoEstadual(est.inscricoes_estaduais, uf);
+  const simples = String(d.simples?.simples || '').toUpperCase();
+  const mei = String(d.simples?.mei || '').toUpperCase();
+  let regime = null;
+  if (mei === 'SIM') regime = 'MEI';
+  else if (simples === 'SIM') regime = 'SIMPLES';
+  else if (simples === 'NÃO' || simples === 'NAO') regime = 'NORMAL';
 
   return {
     cnpj: cnpjDigits,
@@ -48,8 +66,15 @@ function normalizeCadastro(raw, cnpjDigits) {
     razao_social: d.razao_social || null,
     fantasia: est.nome_fantasia || null,
 
-    inscricao_estadual: pickInscricaoEstadual(est.inscricoes_estaduais, uf),
+    inscricao_estadual: inscricaoEstadual,
     inscricao_municipal: null,
+    // Com IE ativa = contribuinte ICMS; sem IE = não contribuinte.
+    indicador_ie: inscricaoEstadual ? '1' : '9',
+    tipo_pessoa: 'PJ',
+    regime_tributario: regime,
+    cnae: est.atividade_principal?.id ? onlyDigits(est.atividade_principal.id) : null,
+    codigo_ibge: est.cidade?.ibge_id ? String(est.cidade.ibge_id) : null,
+    situacao: est.situacao_cadastral || null,
 
     email: est.email ? String(est.email).toLowerCase() : null,
     telefone,

@@ -1,5 +1,6 @@
 import { createSupplier, downloadReport, listAttachments, listSuppliers, removeSupplier,
-  removeSupplierAttachment, sefazApi, updateSupplier, uploadSupplierAttachment } from './suppliers.api.js';
+  removeSupplierAttachment, updateSupplier, uploadSupplierAttachment } from './suppliers.api.js';
+import sefazApi from './suppliers.sefazApi.js?v=6';
 import { suppliersState as state } from './suppliers.state.js';
 import { collectSupplierPayload } from './suppliers.form.js';
 import { showSupplierModal } from './suppliers.modal.js';
@@ -69,18 +70,68 @@ export async function exportSuppliers(format, button) {
   } catch (error) { await showToast(error.message, 'error'); } finally { button.disabled = false; }
 }
 let lastCnpj = '';
+let lookupSeq = 0;
+const CNPJ_FIELD_LABELS = {
+  name: 'Razão Social', trade_name: 'Nome Fantasia', phone: 'Telefone', email: 'Email',
+  postal_code: 'CEP', address_street_type: 'Logradouro', address_street: 'Endereço', address_number: 'Número',
+  address_complement: 'Complemento', address_district: 'Bairro', city: 'Cidade', state: 'Estado',
+  person_type: 'Tipo de Pessoa', ie_indicator: 'Indicador IE', state_registration: 'Inscrição Estadual',
+  tax_regime: 'Regime Tributário', cnae: 'CNAE Principal', ibge_city_code: 'Cód. IBGE Cidade',
+};
+// Campos que a Receita costuma não ter: avisamos quando vierem vazios.
+const OPTIONAL_FROM_RECEITA = ['trade_name', 'phone', 'email'];
+function setLookupLoading(loading) {
+  const input = qs('#tax_id'); const label = document.querySelector('label[for="tax_id"]');
+  if (input) { input.readOnly = loading; input.setAttribute('aria-busy', String(loading)); }
+  if (label) label.textContent = loading ? 'CNPJ / CPF (consultando...)' : 'CNPJ / CPF';
+}
+// Fornecedor novo: os dados da consulta substituem o que estiver no modal.
+// Fornecedor existente: só completa os campos vazios (não sobrescreve cadastro).
+function applyCnpjValues(values, overwrite) {
+  const filled = [];
+  Object.entries(values).forEach(([id, value]) => {
+    const field = qs(`#${id}`); const text = String(value ?? '').trim();
+    if (!field || !text) return;
+    if (!overwrite && String(field.value ?? '').trim()) return;
+    if (field.tagName === 'SELECT' && ![...field.options].some((o) => o.value === text)) return;
+    if (field.value === text) return;
+    field.value = text; field.dispatchEvent(new Event('change', { bubbles: true }));
+    filled.push(CNPJ_FIELD_LABELS[id] || id);
+  });
+  return filled;
+}
 export async function lookupCnpj() {
   const input = qs('#tax_id'); const cnpj = onlyDigits(input?.value);
-  if (cnpj.length !== 14 || cnpj === lastCnpj) return; lastCnpj = cnpj;
+  const supplierId = String(qs('#supplier_id')?.value || '').trim();
+  // A chave inclui o fornecedor aberto: o mesmo CNPJ em outro modal consulta de novo.
+  const key = `${supplierId}|${cnpj}`;
+  if (cnpj.length !== 14 || key === lastCnpj) return; lastCnpj = key;
+  const seq = ++lookupSeq; const isNew = !supplierId;
+  setLookupLoading(true);
   try {
     const data = await sefazApi.searchSefazByCnpj({ cnpj, uf: null });
-    const values = { name: data.razao_social || data.nome || data.fantasia, trade_name: data.fantasia, state_registration: data.inscricao_estadual,
-      phone: data.telefone, email: data.email, postal_code: formatCep(data.cep), address_street_type: data.tipo_logradouro, address_street: data.logradouro,
-      address_number: data.numero, address_complement: data.complemento, address_district: data.bairro,
-      city: data.municipio, state: data.uf };
-    // Preenche apenas campos vazios para não sobrescrever dados já cadastrados.
-    Object.entries(values).forEach(([id, value]) => { const field = qs(`#${id}`); if (field && value && !field.value.trim()) field.value = value; });
-  } catch (error) { console.warn('[suppliers] CNPJ:', error.message); await showToast(error.message || 'CNPJ não localizado.', 'warning'); }
+    if (seq !== lookupSeq) return;
+    const values = { name: data.razao_social || data.nome || data.fantasia, trade_name: data.fantasia,
+      phone: data.telefone, email: data.email, postal_code: formatCep(data.cep), address_street_type: data.tipo_logradouro,
+      address_street: data.logradouro, address_number: data.numero, address_complement: data.complemento,
+      address_district: data.bairro, city: data.municipio, state: data.uf,
+      // aba Fiscal
+      person_type: data.tipo_pessoa, ie_indicator: data.indicador_ie, state_registration: data.inscricao_estadual,
+      tax_regime: data.regime_tributario, cnae: data.cnae, ibge_city_code: data.codigo_ibge };
+    const filled = applyCnpjValues(values, isNew);
+    const situacao = data.situacao && String(data.situacao).toUpperCase() !== 'ATIVA' ? ` Situação na Receita: ${String(data.situacao).toUpperCase()}.` : '';
+    // Edição em que nada mudou (ex.: só passou pelo campo CNPJ): sem aviso.
+    if (!filled.length && !isNew && !situacao) return;
+    const missing = OPTIONAL_FROM_RECEITA.filter((id) => !String(values[id] ?? '').trim()).map((id) => CNPJ_FIELD_LABELS[id]);
+    let message = filled.length
+      ? `Preenchido pela consulta do CNPJ: ${filled.join(', ')}.`
+      : 'Consulta feita. Os campos já estavam preenchidos e foram mantidos.';
+    if (missing.length) message += ` A Receita não informa ${missing.join(', ')} para este CNPJ.`;
+    await showToast(message + situacao, situacao ? 'warning' : 'success');
+  } catch (error) {
+    if (seq !== lookupSeq) return; lastCnpj = '';
+    console.warn('[suppliers] CNPJ:', error.message); await showToast(error.message || 'CNPJ não localizado.', 'warning');
+  } finally { if (seq === lookupSeq) setLookupLoading(false); }
 }
 export function formatCnpjInput(event) {
   event.currentTarget.value = formatCnpj(event.currentTarget.value);

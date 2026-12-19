@@ -2,7 +2,7 @@ import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { SORTABLE_COLUMNS } from './suppliers.config.js';
 import { suppliersState as state } from './suppliers.state.js';
 import { deleteAttachment, deleteSupplier, exportSuppliers, formatCnpjInput, loadSuppliers,
-  lookupCnpj, saveSupplier, uploadAttachments } from './suppliers.actions.js';
+  lookupCnpj, saveSupplier, uploadAttachments } from './suppliers.actions.js?v=6';
 import { openEditSupplierModal, openNewSupplierModal, showSupplierModal } from './suppliers.modal.js';
 import { qs, showToast } from './suppliers.utils.js';
 import { bindSupplierTabs } from './suppliers.tabs.js';
