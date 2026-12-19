@@ -689,6 +689,10 @@
           🚚 Fornecedores
         </button>
 
+        <button type="button" class="btn btn-flat toolbar-btn aba-btn" data-aba="aba-localizacao" data-feature="PRODUCT_LOCATIONS">
+          📍 Localização
+        </button>
+
         <button class="btn btn-flat toolbar-btn aba-btn" data-aba="aba-registros">
           📜 Registros
         </button>
@@ -802,25 +806,6 @@
                   </div>
                 </div>
 
-                <!-- 4) Localização -->
-                <div class="section section-white section-border-thin section-radius-2 section-p-3 section-column section-gap-2" data-feature="PRODUCT_LOCATIONS">
-                  <div class="section__header"><h3 class="section__title">📍 Localização</h3></div>
-                  <div class="fields fields-h-6 fields-w-full">
-                    <span>Localização principal</span>
-                    <div class="inline-field">
-                      <input type="text" id="product_location_label" placeholder="Selecione uma localização" readonly>
-                      <button type="button" id="btnBuscarLocalizacao" class="btn btn-lookup btn-sm"
-                        title="Buscar localização">
-                        🔍 Buscar
-                      </button>
-                    </div>
-                  </div>
-
-                  <select id="product_location_id" name="product_location_id" hidden></select>
-
-                  <!-- Todas as localizações do SKU (Mapa de Localização); a principal é a do campo acima -->
-                  <div id="productLocationsList" class="product-locations-list" data-feature="PRODUCT_LOCATIONS" hidden></div>
-                </div>
               </form>
 
               <!-- Coluna direita: unidades + Salvar (imagens ficam na aba Descrição / Imagens) -->
@@ -1841,6 +1826,41 @@
 
       </div>
 
+    </section>
+
+    <!-- 📍 Localização (aba própria; grava junto com Dados Gerais) -->
+    <section id="aba-localizacao" class="aba" role="tabpanel" hidden aria-label="Localização do produto">
+      <div class="consart-panel">
+        <header class="entity-header">
+          <div class="entity-header__top">
+            <div class="entity-header__title">📍 Localização do Produto</div>
+          </div>
+
+          <div class="section section-white section-border-thin section-radius-2 section-p-3 section-column section-gap-2">
+                  <div class="fields fields-h-6 fields-w-full">
+                    <span>Localização principal</span>
+                    <div class="inline-field">
+                      <input type="text" id="product_location_label" placeholder="Selecione uma localização" readonly>
+                      <button type="button" id="btnBuscarLocalizacao" class="btn btn-lookup btn-sm"
+                        title="Buscar localização">
+                        🔍 Buscar
+                      </button>
+                    </div>
+                  </div>
+
+                  <select id="product_location_id" name="product_location_id" hidden></select>
+
+                  <!-- Todas as localizações do SKU (Mapa de Localização); a principal é a do campo acima -->
+                  <div id="productLocationsList" class="product-locations-list" data-feature="PRODUCT_LOCATIONS" hidden></div>
+          </div>
+
+          <div class="product-general-save">
+            <button type="submit" form="formDadosGerais" class="btn btn-save btn-sm">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar Localização</span>
+            </button>
+          </div>
+        </header>
+      </div>
     </section>
 
     <!-- 📜 Registros -->
