@@ -120,10 +120,17 @@ export function createListPage(opts) {
 
   function refresh({ keepPage = false } = {}) {
     const q = normText(st.search);
+    // CNPJ/CPF/telefone com máscara: compara também só os números
+    // (sem zero à esquerda: o banco às vezes guarda o CNPJ com 13 dígitos)
+    const qDigits = /[./-]/.test(q) ? q.replace(/[^0-9]/g, '').replace(/^0+/, '') : '';
     st.filtered = st.rows.filter((row) => {
       if (o.filter && !o.filter(row)) return false;
       if (!q) return true;
-      return o.searchFields.some((f) => normText(typeof f === 'function' ? f(row) : row?.[f]).includes(q));
+      return o.searchFields.some((f) => {
+        const v = typeof f === 'function' ? f(row) : row?.[f];
+        if (normText(v).includes(q)) return true;
+        return qDigits.length >= 3 && String(v ?? '').replace(/[^0-9]/g, '').includes(qDigits);
+      });
     }).sort(compare);
     if (!keepPage) st.page = 1;
     render();

@@ -7,6 +7,7 @@ import { renderAttachments, renderLoading, renderPagination, renderSuppliers } f
 import { validateSupplier } from './suppliers.validation.js';
 import { rememberSegments, revealFieldTab } from './suppliers.tabs.js?v=9';
 import { askConfirm, formatCep, formatCnpj, onlyDigits, qs, showToast } from './suppliers.utils.js';
+import { formatCpfCnpj } from '/public/includes/js/documentMask.js';
 
 export async function loadSuppliers() {
   renderLoading();
@@ -142,6 +143,6 @@ export async function lookupCnpj() {
   } finally { if (seq === lookupSeq) setLookupLoading(false); }
 }
 export function formatCnpjInput(event) {
-  event.currentTarget.value = formatCnpj(event.currentTarget.value);
+  event.currentTarget.value = formatCpfCnpj(event.currentTarget.value, { partial: true });
   if (onlyDigits(event.currentTarget.value).length !== 14) lastCnpj = '';
 }

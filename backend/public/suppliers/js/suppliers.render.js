@@ -1,8 +1,9 @@
 import { suppliersState as state } from './suppliers.state.js';
-import { escapeHtml, formatCnpj, onlyDigits, qs } from './suppliers.utils.js';
+import { escapeHtml, qs } from './suppliers.utils.js';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
 const COLSPAN = 8;
-const formatDoc = (v) => { const d = onlyDigits(v); return d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` : (d.length === 14 ? formatCnpj(d) : (v ?? '')); };
+const formatDoc = (v) => displayCpfCnpj(v) || (v ?? '');
 const statusPill = (active) => (active === false
   ? '<span class="summary-pill summary-pill--danger">Inativo</span>'
   : '<span class="summary-pill summary-pill--success">Ativo</span>');

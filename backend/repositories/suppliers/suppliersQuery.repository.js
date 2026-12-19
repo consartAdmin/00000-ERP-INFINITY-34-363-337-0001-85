@@ -46,6 +46,14 @@ export async function list({
     if (q && String(q).trim()) {
       params.push(`%${String(q).trim().toLowerCase()}%`);
       const idx = params.length;
+      // CNPJ/CPF digitado com máscara (10.234.567/0001-00) acha o tax_id só com números
+      // (sem zero à esquerda: o banco às vezes guarda o CNPJ com 13 dígitos)
+      const qDigits = String(q).replace(/\D/g, '').replace(/^0+/, '');
+      let digitsSql = '';
+      if (qDigits.length >= 3 && /[./-]/.test(String(q))) {
+        params.push(`%${qDigits}%`);
+        digitsSql = `OR REGEXP_REPLACE(COALESCE(${ALIAS}.tax_id, ''), '[^0-9]', '', 'g') LIKE $${params.length}`;
+      }
 
       where.push(`
         (
@@ -57,6 +65,7 @@ export async function list({
           OR LOWER(COALESCE(${ALIAS}.state, '')) LIKE $${idx}
           OR LOWER(COALESCE(${ALIAS}.sales_rep, '')) LIKE $${idx}
           OR LOWER(COALESCE(${ALIAS}.trade_name, '')) LIKE $${idx}
+          ${digitsSql}
         )
       `);
     }

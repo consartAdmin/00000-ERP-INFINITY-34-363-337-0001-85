@@ -7,7 +7,8 @@
 'use strict';
 import { createListPage, dash, escHtml as esc, normText, statusPill } from '/public/includes/js/listPage.js';
 import { state } from './transporters.state.js';
-import { formatCnpj, formatCpf, formatPhone } from './transporters.utils.js';
+import { formatPhone } from './transporters.utils.js';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
 import { getPageElements } from './transporters.config.js';
 import { bindTransporterFormMasks } from './transporters.form.js';
@@ -51,7 +52,7 @@ function bindPageEvents() {
       <tr data-id="${esc(t.transporter_id)}" style="white-space:nowrap;" title="Duplo clique para editar · botão direito para mais ações">
         <td>${esc(t.transporter_id)}</td>
         <td class="td-left"><strong>${esc(t.legal_name || t.trade_name || '')}</strong>${t.trade_name && t.trade_name !== t.legal_name ? line2(t.trade_name) : ''}</td>
-        <td>${t.tax_id ? esc(formatCnpj(t.tax_id)) : (t.cpf ? esc(formatCpf(t.cpf)) : dash)}</td>
+        <td>${t.tax_id || t.cpf ? esc(displayCpfCnpj(t.tax_id || t.cpf)) : dash}</td>
         <td>${t.state_registration ? esc(t.state_registration) : dash}</td>
         <td class="td-left">${t.city ? esc(t.city) + (t.state ? ` / ${esc(t.state)}` : '') : dash}</td>
         <td class="td-left">${t.contact_name ? esc(t.contact_name) : dash}</td>

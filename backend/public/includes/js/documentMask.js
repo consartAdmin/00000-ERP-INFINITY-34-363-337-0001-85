@@ -43,6 +43,18 @@ export function formatCpfCnpj(value, { partial = false } = {}) {
     .replace(/^(\d{2})\.(\d{3})\.(\d{3})\/(\d{4})(\d)/, '$1.$2.$3/$4-$5');
 }
 
+/**
+ * Exibição em listas: completa o zero à esquerda que o banco às vezes perde
+ * (13 dígitos → CNPJ, 10 → CPF) e formata. Vazio → ''.
+ */
+export function displayCpfCnpj(value) {
+  let d = onlyDigits(value);
+  if (!d) return '';
+  if (d.length === 13) d = d.padStart(14, '0');
+  if (d.length === 10) d = d.padStart(11, '0');
+  return formatCpfCnpj(d);
+}
+
 /** Liga a máscara num <input>. Retorna a função que desliga. */
 export function attachCpfCnpjMask(input) {
   if (!input || input.dataset.cpfCnpjMask === '1') return () => {};

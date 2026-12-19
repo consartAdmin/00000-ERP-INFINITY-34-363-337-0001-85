@@ -6,7 +6,7 @@
 import {
   askConfirm, bindModal, createListPage, dash, escHtml as esc, notify,
 } from '/public/includes/js/listPage.js';
-import { attachCpfCnpjMask, formatCpfCnpj } from '/public/includes/js/documentMask.js';
+import { attachCpfCnpjMask, displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
 const API = `${(window.apiBase || '').replace(/\/$/, '')}/api/manufacturers`;
 const $ = (id) => document.getElementById(id);
@@ -42,7 +42,7 @@ const list = createListPage({
     <tr data-id="${esc(r.manufacturer_id)}" style="white-space:nowrap;" title="Duplo clique para editar · botão direito para mais ações">
       <td>${esc(r.manufacturer_id)}</td>
       <td class="td-left"><strong>${esc(r.trade_name)}</strong>${r.corporate_name && r.corporate_name !== r.trade_name ? `<div class="muted" style="font-size:.75rem;">${esc(r.corporate_name)}</div>` : ''}</td>
-      <td>${r.tax_id ? esc(formatCpfCnpj(r.tax_id)) : dash}</td>
+      <td>${r.tax_id ? esc(displayCpfCnpj(r.tax_id)) : dash}</td>
       <td class="td-left">${r.city ? esc(r.city) + (r.state ? ` / ${esc(r.state)}` : '') : dash}</td>
       <td>${r.phone ? esc(r.phone) : dash}</td>
       <td class="td-left">${r.email ? esc(r.email) : dash}</td>
@@ -65,7 +65,7 @@ async function load() {
 
 function fill(r = {}) {
   Object.entries(FIELDS).forEach(([key, id]) => { $(id).value = r[key] ?? ''; });
-  if (r.tax_id) $('tax_id').value = formatCpfCnpj(r.tax_id);
+  if (r.tax_id) $('tax_id').value = displayCpfCnpj(r.tax_id);
 }
 
 function openNew() {
