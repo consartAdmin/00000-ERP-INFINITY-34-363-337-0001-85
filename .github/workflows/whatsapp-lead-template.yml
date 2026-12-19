@@ -4,7 +4,7 @@
 # O número que ENVIA (WHATSAPP_PHONE_NUMBER_ID) tem que ser diferente do que
 # recebe: use o número de teste do app ou outro número da Cloud API.
 #
-# Secrets usados: WHATSAPP_ACCESS_TOKEN (ou META_ACCESS_TOKEN) com as permissões
+# Secrets usados: WHATSAPP_ACCESS_TOKEN (ou WHATSAPP_TOKEN, ou META_ACCESS_TOKEN) com as permissões
 # whatsapp_business_management e whatsapp_business_messaging.
 # Opcional: secret WHATSAPP_BUSINESS_ACCOUNT_ID (ID da conta do WhatsApp
 # Business, no Gerenciador do WhatsApp). Sem ele, o workflow tenta descobrir
@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN || secrets.META_ACCESS_TOKEN }}
+      TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN || secrets.WHATSAPP_TOKEN || secrets.META_ACCESS_TOKEN }}
       WABA: ${{ inputs.waba_id || secrets.WHATSAPP_BUSINESS_ACCOUNT_ID }}
       BUSINESS_ID: "934285823406523"
       GRAPH: https://graph.facebook.com/v23.0
