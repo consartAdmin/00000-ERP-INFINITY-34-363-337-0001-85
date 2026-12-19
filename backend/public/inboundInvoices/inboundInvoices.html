@@ -439,7 +439,11 @@
                       <thead>
                         <tr>
                           <th>#</th>
-                          <th>Código NF-e</th>
+                          <th>
+                            <div class="table-cell-inline" style="justify-content:center;" id="thNfCodeLinkAll">
+                              <span>Código NF-e</span>
+                            </div>
+                          </th>
                           <th>
                             <div class="table-cell-inline" style="justify-content:center;">
                               <span>Produto (cadastro)</span>
@@ -945,7 +949,9 @@
 
             <div class="fields-inline fields-inline-wrap fields-gap-3">
               <div class="fields fields-w-20 fields-h-5 fields-font-3">
-                <label for="qu_unit_id">Unidade *</label>
+                <label for="qu_unit_id" class="table-cell-inline" style="justify-content:flex-start;">
+                  <span>Unidade *</span><span id="quNewCatalogUnitSlot"></span>
+                </label>
                 <select id="qu_unit_id" required></select>
               </div>
 
@@ -1009,6 +1015,52 @@
           </button>
         </footer>
 
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================= -->
+  <!-- MODAL — NOVA UNIDADE NO CADASTRO DE UNIDADES (public/units)    -->
+  <!-- ============================================================= -->
+  <div id="catalogUnitModal" class="modal">
+    <div id="catalogUnitBackdrop" class="modal__backdrop"></div>
+
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-5" role="dialog" aria-modal="true" aria-labelledby="catalogUnitTitle">
+
+        <header class="modal__header modal-header-color-7">
+          <div>
+            <h3 id="catalogUnitTitle" class="modal__title">Cadastrar unidade</h3>
+            <div class="muted" style="font-size:.8rem;">Nova unidade no Cadastro de Unidades, para usar em qualquer produto.</div>
+          </div>
+          <button type="button" id="btnCloseCatalogUnit" class="modal__close" aria-label="Fechar">&times;</button>
+        </header>
+
+        <form id="formCatalogUnit" class="modal__body" autocomplete="off" novalidate>
+          <div class="modal-section">
+            <div class="modal-form-grid modal-form-grid--4">
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
+                <label for="cu_unit">Sigla / Unidade *</label>
+                <input id="cu_unit" type="text" maxlength="50" placeholder="UN, CX, FD, PAC" required />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                <label for="cu_description">Descri&ccedil;&atilde;o</label>
+                <input id="cu_description" type="text" maxlength="100" placeholder="Unidade, Caixa, Fardo, Pacote" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
+                <label for="cu_fator">Fator (multiplicador)</label>
+                <input id="cu_fator" type="number" step="0.01" min="0.01" value="1" inputmode="decimal" />
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" id="btnCancelCatalogUnit" class="btn btn-cancel btn-sm">Cancelar</button>
+          <button type="submit" form="formCatalogUnit" id="btnSaveCatalogUnit" class="btn btn-save btn-sm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar unidade</span>
+          </button>
+        </footer>
       </div>
     </div>
   </div>
@@ -1166,7 +1218,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-vinculado-1"></script>
+  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-vincular-todos-1"></script>
 </body>
 
 </html>
