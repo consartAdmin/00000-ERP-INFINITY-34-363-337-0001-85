@@ -21,13 +21,22 @@ export async function list({ page = 1, limit = 20, q = '', status = '' } = {}) {
 
     if (q) {
         params.push(`%${String(q).trim()}%`);
+        const textIdx = params.length;
+
+        // CNPJ/CPF é gravado só com dígitos: "12.345.678/0001-99" também precisa achar.
+        const qDigits = String(q).replace(/\D/g, '');
+        let digitsCond = '';
+        if (qDigits.length >= 3) {
+            params.push(`%${qDigits}%`);
+            digitsCond = `\n      OR COALESCE(sr.supplier_document, '') LIKE $${params.length}`;
+        }
 
         where.push(`(
-      sr.original_nfe_key ILIKE $${params.length}
-      OR sr.original_document_number ILIKE $${params.length}
-      OR sr.return_reason ILIKE $${params.length}
-      OR COALESCE(sr.supplier_name, '') ILIKE $${params.length}
-      OR COALESCE(sr.supplier_document, '') ILIKE $${params.length}
+      sr.original_nfe_key ILIKE $${textIdx}
+      OR sr.original_document_number ILIKE $${textIdx}
+      OR sr.return_reason ILIKE $${textIdx}
+      OR COALESCE(sr.supplier_name, '') ILIKE $${textIdx}
+      OR COALESCE(sr.supplier_document, '') ILIKE $${textIdx}${digitsCond}
     )`);
     }
 
