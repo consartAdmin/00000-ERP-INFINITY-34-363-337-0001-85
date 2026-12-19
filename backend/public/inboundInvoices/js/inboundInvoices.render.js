@@ -10,6 +10,7 @@
 
 import { formatCpfCnpj } from '/public/includes/js/documentMask.js';
 import { inboundStatusLabel, isInboundPosted } from './inboundInvoices.form.js?v=20261219-rascunho-1';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 function escapeListHtml(value) {
   return String(value ?? '')
@@ -150,6 +151,8 @@ export function initList({ core, ROUTES, state, refs, switchTab }) {
       }
 
       const tr = document.createElement('tr');
+      tr.dataset.id = String(inboundId);
+      tr.title = 'Duplo clique abre a nota • botão direito: mais opções';
       tr.innerHTML = `
   <td>${inboundId}</td>
   <td>${row.supplier_name || 'Fornecedor não cadastrado'}</td>
@@ -160,27 +163,8 @@ export function initList({ core, ROUTES, state, refs, switchTab }) {
   <td>${escapeListHtml(formatCpfCnpj(row.recipient || ''))}</td>
   <td>${core.moneyBR(row.total_amount || 0)}</td>
   <td>${formatIssueDate(row.issue_date)}</td>
-  <td>
-    ${row.created_at
-          ? new Date(row.created_at).toLocaleString('pt-BR')
-          : ''}
-  </td>
+  <td>${formatIssueDate(row.entry_date) || formatIssueDate(row.created_at)}</td>
   <td>${statusPillHtml(row)}</td>
-  <td>
-    <button
-      class="btn btn-toolbar btn-sm"
-      data-act="edit"
-      data-id="${inboundId}"
-      title="Editar"
-    >👁️</button>
-
-    <button
-      class="btn btn-toolbar btn-sm"
-      data-act="del"
-      data-id="${inboundId}"
-      title="Excluir"
-    >🗑️</button>
-  </td>
 `;
       refs.tbody.appendChild(tr);
     });
@@ -228,16 +212,11 @@ export function initList({ core, ROUTES, state, refs, switchTab }) {
   // ===============================================================
   // TABLE BUTTONS
   // ===============================================================
-  refs.tbody?.addEventListener('click', async (ev) => {
-    const btn = ev.target.closest('button[data-act]');
-    if (!btn) return;
-
-    const id = Number(btn.dataset.id);
+  async function runRowAction(act, id) {
     if (!Number.isInteger(id) || id <= 0) {
       core.toast.error('Erro', 'Identificador da nota inválido.');
       return;
     }
-    const act = btn.dataset.act;
     const traceId = makeTraceId(act === 'del' ? 'DEL' : 'EDIT');
 
     if (act === 'edit') {
@@ -325,6 +304,15 @@ export function initList({ core, ROUTES, state, refs, switchTab }) {
         );
       }
     }
+  }
+
+  // Botão direito na linha (Abrir / Excluir) e duplo clique abre a nota.
+  bindRowContextMenu(refs.tbody, {
+    onDoubleClick: (tr) => runRowAction('edit', Number(tr.dataset.id)),
+    getItems: (tr) => [
+      { label: 'Abrir nota', icon: 'edit', onSelect: () => runRowAction('edit', Number(tr.dataset.id)) },
+      { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => runRowAction('del', Number(tr.dataset.id)) },
+    ],
   });
 
   // ===============================================================
