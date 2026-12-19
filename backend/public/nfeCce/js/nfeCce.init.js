@@ -6,6 +6,7 @@
 
 'use strict';
 
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import {
     clearAll,
     onConsultarStatus,
@@ -77,6 +78,38 @@ function bindActions() {
         openSelectedEventDocument('xml')
     );
     els.tbodyEventosSalvos?.addEventListener('click', onTabelaEventosClick);
+
+    // Padrão Consart: filtros buscam ao digitar; ações da linha no botão direito
+    let timer = null;
+    [els.filtroNfeNumber, els.filtroNfeKey, els.filtroIdOuChave].forEach((input) => {
+        input?.addEventListener('input', () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => void onBuscarHistorico(), 350);
+        });
+        input?.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                clearTimeout(timer);
+                void onBuscarHistorico();
+            }
+        });
+    });
+    document.getElementById('btnLimparFiltrosCce')?.addEventListener('click', () => {
+        [els.filtroNfeNumber, els.filtroNfeKey, els.filtroIdOuChave].forEach((input) => { if (input) input.value = ''; });
+        void onBuscarHistorico();
+    });
+    if (els.tbodyEventosSalvos) {
+        const rowButton = (tr, action) => tr.querySelector(`.row-actions-cell [data-action="${action}"]`);
+        bindRowContextMenu(els.tbodyEventosSalvos, {
+            rowSelector: 'tr[data-event-id]',
+            onDoubleClick: (tr) => rowButton(tr, 'select')?.click(),
+            getItems: (tr) => [
+                { label: 'Ver detalhes', icon: 'view', onSelect: () => rowButton(tr, 'select')?.click() },
+                !rowButton(tr, 'pdf')?.disabled && { label: 'Abrir PDF da CC-e', icon: 'document', onSelect: () => rowButton(tr, 'pdf')?.click() },
+                !rowButton(tr, 'xml')?.disabled && { label: 'Baixar XML da CC-e', icon: 'xml', onSelect: () => rowButton(tr, 'xml')?.click() },
+            ].filter(Boolean),
+        });
+    }
 }
 
 function bindKeyboardShortcuts() {
@@ -99,10 +132,8 @@ function bindKeyboardShortcuts() {
             return;
         }
 
-        if (!isTyping && event.key === 'Escape') {
-            event.preventDefault();
-            clearAll();
-        }
+        // Esc não limpa mais a tela: fecha o menu do botão direito / modais
+        // e apagava a lista inteira sem querer.
     });
 }
 

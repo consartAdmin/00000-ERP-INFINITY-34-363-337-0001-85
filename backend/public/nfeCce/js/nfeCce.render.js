@@ -121,17 +121,17 @@ export function renderEventos(eventos = []) {
             const cstat = getEventCstat(row);
 
             return `
-        <tr data-event-id="${id}">
+        <tr data-event-id="${id}" style="white-space:nowrap">
             <td>${row.numero_sequencia ?? row.numeroSequencia ?? '—'}</td>
             <td>${row.nfe_number || row.nfeNumber || '—'}</td>
-            <td>${row.customer_name || row.customerName || '—'}</td>
+            <td class="td-left"><span style="display:block;max-width:clamp(180px,22vw,560px);overflow:hidden;text-overflow:ellipsis" title="${row.customer_name || row.customerName || ''}">${row.customer_name || row.customerName || '—'}</span></td>
             <td>${row.protocolo || '—'}</td>
             <td>${status}</td>
             <td>${cstat}</td>
             <td>${row.created_by || row.createdBy || '—'}</td>
             <td>${formatDateTime(row.created_at || row.createdAt)}</td>
 
-            <td>
+            <td class="row-actions-cell" style="display:none">
                 <button
                     type="button"
                     class="btn-row-action"
@@ -139,9 +139,7 @@ export function renderEventos(eventos = []) {
                     data-event-id="${id}">
                     Selecionar
                 </button>
-            </td>
 
-            <td>
                 <button
                     type="button"
                     class="btn-row-action"
