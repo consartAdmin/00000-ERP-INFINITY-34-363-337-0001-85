@@ -4,11 +4,15 @@
 // ║ com origem "Meta Ads" e as respostas do formulário nas observações. ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
-import { cardName, createCrmCard, firstStageId, resolveLeadSourceId } from './crmLeadHelpers.js';
+import {
+  cardName, createCrmCard, firstStageId, formatTaxId, resolveLeadSourceId,
+} from './crmLeadHelpers.js';
 import {
   existingLeadIds, insertLead, leadsWithoutDeal, setLeadDeal,
 } from '../../repositories/marketingAds/marketingMetaLeads.repository.js';
-import { fetchMetaLeads } from './metaLeadsApi.js';
+import {
+  ACTIVITY_FIELDS, COMPANY_FIELDS, TAX_ID_FIELDS, fetchMetaLeads,
+} from './metaLeadsApi.js';
 import { sendNewLeadAlert } from './whatsappLeadAlert.js';
 
 // O Meta guarda os leads por 90 dias
@@ -16,7 +20,11 @@ const MAX_LOOKBACK_DAYS = 90;
 const LEAD_SOURCE_NAME = 'Meta Ads';
 // Aviso "Novo Lead" no WhatsApp só para leads recentes (a importação pode trazer leads antigos)
 const ALERT_MAX_AGE_MS = 48 * 60 * 60 * 1000;
-const SKIP_FIELDS = new Set(['full_name', 'first_name', 'last_name', 'email', 'phone_number']);
+// Campos já mostrados no topo das observações (não se repetem em "Respostas")
+const SKIP_FIELDS = new Set([
+  'full_name', 'first_name', 'last_name', 'email', 'phone_number',
+  ...TAX_ID_FIELDS, ...COMPANY_FIELDS, ...ACTIVITY_FIELDS,
+]);
 
 const prettify = (name) => String(name || '').replace(/_/g, ' ').replace(/\?$/, '').trim();
 
@@ -31,6 +39,10 @@ function dealNotes(lead) {
     lead.form_name ? `Formulário: ${lead.form_name}` : '',
     lead.phone ? `Telefone: ${lead.phone}` : '',
     lead.email ? `E-mail: ${lead.email}` : '',
+    lead.tax_id ? `CNPJ: ${formatTaxId(lead.tax_id)}` : '',
+    lead.company ? `Empresa: ${lead.company}` : '',
+    lead.business_activity ? `Ramo / modelo de negócio: ${lead.business_activity}` : '',
+    !lead.phone && !lead.email ? 'Sem telefone no formulário: o contato chega pelo WhatsApp (botão da tela final).' : '',
   ].filter(Boolean);
 
   const extra = (lead.field_data || [])
@@ -44,8 +56,11 @@ function dealNotes(lead) {
 async function createDealForLead(lead, ctx) {
   const res = await createCrmCard({
     stage_id: ctx.stageId,
-    customer_name: cardName(lead.full_name, lead.phone) || lead.email || 'Lead Meta Ads',
-    contact: { name: lead.full_name, phone: lead.phone, email: lead.email },
+    customer_name: cardName(lead.full_name, lead.phone) || lead.email
+      || (lead.tax_id && formatTaxId(lead.tax_id)) || 'Lead Meta Ads',
+    contact: {
+      name: lead.full_name, phone: lead.phone, email: lead.email, taxId: lead.tax_id, company: lead.company,
+    },
     lead_source_id: ctx.leadSourceId,
     tag: 'Meta Ads',
     next_step: 'Primeiro contato',
@@ -58,7 +73,11 @@ async function createDealForLead(lead, ctx) {
 
   const createdMs = Date.parse(lead.lead_created_at || '') || 0;
   if (res.ok && ctx.alert && Date.now() - createdMs < ALERT_MAX_AGE_MS) {
-    const company = (lead.field_data || []).find((f) => /company|empresa|razao|razão/i.test(f.name || ''))?.values?.[0];
+    // {{4}} do template: empresa, ou CNPJ e ramo (formulário Nome, CNPJ e Ramo)
+    const company = lead.company
+      || (lead.field_data || []).find((f) => /company|empresa|razao|razão/i.test(f.name || ''))?.values?.[0]
+      || [lead.tax_id && `CNPJ ${formatTaxId(lead.tax_id)}`, lead.business_activity].filter(Boolean).join(' · ')
+      || undefined;
     await sendNewLeadAlert({
       name: lead.full_name, phone: lead.phone || lead.email, company,
       origem: `Meta Ads${lead.form_name ? ` (${lead.form_name})` : ''}`,

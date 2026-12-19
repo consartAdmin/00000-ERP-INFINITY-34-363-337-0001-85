@@ -1,0 +1,28 @@
+# Relatório só de leitura da conta Meta Ads: campanhas, conjuntos, anúncios
+# (status de entrega, gasto dos últimos 7 dias) e formulários instantâneos.
+# Não altera nada nos anúncios. Rode em Actions > "Status Meta Ads".
+name: Status Meta Ads
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-q10gaw]
+    paths: [.github/scripts/meta-ads-status.mjs, .github/workflows/meta-ads-status.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Listar campanhas, anúncios e formulários
+        env:
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          META_AD_ACCOUNT_ID: ${{ secrets.META_AD_ACCOUNT_ID }}
+        run: node .github/scripts/meta-ads-status.mjs
