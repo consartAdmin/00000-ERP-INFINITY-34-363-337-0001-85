@@ -57,6 +57,45 @@ function escapeHtml(value) {
     .replace(/'/g, '&#039;');
 }
 
+const PICK_ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+function selectedOptionLabel(select) {
+  const opt = select?.options?.[select.selectedIndex];
+  return String(opt?.dataset?.pickText || opt?.textContent || '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Select "texto + setinha" da tabela (classe global .tbl-pick-wrap, selectSoft.css),
+ * igual à tabela do Orçamento: o <select> nativo fica transparente por cima do texto.
+ */
+function pickLabel(select, emptyLabel = '') {
+  if (!select.value) return emptyLabel || selectedOptionLabel(select);
+  // U.M mostra só a sigla (GL), sem a descrição da opção ("GL — Galão").
+  if (select.dataset.pickLabel === 'value') return select.value;
+  return selectedOptionLabel(select);
+}
+
+function tablePickHtml({ optionsHtml, title, disabled = false, emptyLabel = '', selectAttrs = '', labelFromValue = false }) {
+  const probe = document.createElement('select');
+  probe.innerHTML = optionsHtml || '';
+  if (labelFromValue) probe.dataset.pickLabel = 'value';
+  const label = pickLabel(probe, emptyLabel);
+  if (labelFromValue) selectAttrs += ' data-pick-label="value"';
+  return `<span class="tbl-pick-wrap${disabled ? ' is-disabled' : ''}" title="${escapeHtml(title)}">` +
+    `<span class="tbl-pick-label">${escapeHtml(label)}</span>${PICK_ARROW}` +
+    `<select class="tbl-pick" aria-label="${escapeHtml(title)}" ${selectAttrs}${disabled ? ' disabled' : ''}>${optionsHtml || ''}</select>` +
+    '</span>';
+}
+
+/** Atualiza o texto visível do .tbl-pick-wrap depois de trocar a opção. */
+function syncTablePick(select, emptyLabel = '') {
+  const wrap = select?.closest('.tbl-pick-wrap');
+  const labelEl = wrap?.querySelector('.tbl-pick-label');
+  if (!labelEl) return;
+  labelEl.textContent = pickLabel(select, emptyLabel);
+  wrap.classList.toggle('is-disabled', Boolean(select.disabled));
+}
+
 export function initForm({ core, ROUTES, state, refs, switchTab }) {
   const API_INBOUND = ROUTES.inboundBase();
   let renderVersion = 0;
@@ -246,6 +285,14 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
       const erpProductLabel = erpProductCode
         ? `${erpProductCode}${erpProductDescription ? ` — ${erpProductDescription}` : ''}`
         : 'Nenhum produto vinculado';
+      const nfeDescription = String(item.description ?? '').trim();
+      const readOnly = Boolean(state.inboundInvoiceReadOnly);
+      const lotDisabled = readOnly || !erpProductCode || Boolean(item._lotsLoadError);
+      const lotEmptyLabel = item._lotsLoadError
+        || (erpProductCode ? 'Selecione o lote' : 'Vincule o produto');
+      const unitOptionsHtml = useProductUnits
+        ? buildProductUnitOptionsHtml(productUnits, item.unit)
+        : buildUnitOptionsHtml({ state }, item.unit);
 
       tr.innerHTML = `
         <td>${idx + 1}</td>
@@ -254,11 +301,11 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
 
         <td>
           <div class="table-cell-inline">
-            <span class="table-cell-inline__text">
+            <span class="table-cell-inline__text" title="${escapeHtml(erpProductLabel)}">
               ${escapeHtml(erpProductLabel)}
             </span>
 
-            ${state.inboundInvoiceReadOnly ? '' : actionIconsHtml([
+            ${readOnly ? '' : actionIconsHtml([
               {
                 action: 'search',
                 title: 'Vincular produto',
@@ -272,52 +319,48 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
               },
             ])}
           </div>
+
+          ${nfeDescription ? `
+          <div style="color:var(--primary); font-size:.75rem; margin-top:2px; overflow:hidden; text-overflow:ellipsis;"
+            title="Descri\u00e7\u00e3o na NF-e: ${escapeHtml(nfeDescription)}">
+            NF-e: ${escapeHtml(nfeDescription)}
+          </div>` : ''}
         </td>
 
         ${simpleMode ? '' : `
         <td>
-          <div class="table-cell-inline">
-            <select
-              class="form-control form-control-sm select-soft"
-              style="min-width:150px;"
-              data-role="lot-select"
-              data-index="${idx}"
-              ${(!erpProductCode || item._lotsLoadError ? 'disabled' : '')}
-            >
-              ${lotOptions}
-            </select>
+          <div class="table-cell-inline" style="justify-content:center;">
+            ${tablePickHtml({
+              optionsHtml: lotOptions,
+              title: erpProductCode ? 'Trocar o lote' : 'Vincule o produto',
+              disabled: lotDisabled,
+              emptyLabel: lotEmptyLabel,
+              selectAttrs: `data-role="lot-select" data-index="${idx}"`,
+            })}
 
-            ${state.inboundInvoiceReadOnly ? '' : actionIconsHtml([{
+            ${readOnly ? '' : actionIconsHtml([{
               action: 'add',
               title: erpProductCode ? 'Novo lote' : 'Vincule o produto para criar um lote',
               attrs: { 'data-act': 'create-lot', 'data-index': idx },
               disabled: !erpProductCode,
             }])}
           </div>
-
-          <div class="muted" style="font-size:.75rem; margin-top:2px;">
-            ${escapeHtml(item._lotsLoadError || (erpProductCode ? 'Lote obrigat\u00f3rio' : 'Vincule o produto'))}
-          </div>
         </td>
         `}
 
-        <td>${item.description || ''}</td>
         <td>${escapeHtml(item.ncm || '')}</td>
         <td data-fiscal-cell data-index="${idx}"></td>
         <td>${item.cfop || ''}</td>
 
         <td>
-          <div class="table-cell-inline">
-            <select
-              class="form-control form-control-sm select-soft"
-              style="min-width:120px;"
-              data-role="unit-select"
-              data-index="${idx}"
-            >
-              ${useProductUnits
-                ? buildProductUnitOptionsHtml(productUnits, item.unit)
-                : buildUnitOptionsHtml({ state }, item.unit)}
-            </select>
+          <div class="table-cell-inline" style="justify-content:center;">
+            ${tablePickHtml({
+              optionsHtml: unitOptionsHtml,
+              title: 'Trocar a U.M',
+              disabled: readOnly,
+              labelFromValue: true,
+              selectAttrs: `data-role="unit-select" data-index="${idx}"`,
+            })}
 
             ${state.inboundInvoiceReadOnly ? '' : actionIconsHtml([{
               action: 'add',
@@ -540,6 +583,7 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
 
     const sel = ev.target.closest('select[data-role="unit-select"]');
     if (!sel) return;
+    syncTablePick(sel);
 
     const idx = Number(sel.dataset.index);
     if (!state.currentItems[idx]) return;
@@ -577,6 +621,7 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
         item.lot_id
       );
       lotSelect.disabled = !String(item.product_code ?? '').trim() || Boolean(item._lotsLoadError);
+      syncTablePick(lotSelect, item._lotsLoadError || 'Selecione o lote');
     }
   });
 
@@ -586,6 +631,7 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
 
     const sel = ev.target.closest('select[data-role="lot-select"]');
     if (!sel) return;
+    syncTablePick(sel, 'Selecione o lote');
 
     const idx = Number(sel.dataset.index);
     const item = state.currentItems[idx];
