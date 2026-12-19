@@ -117,7 +117,7 @@ async function runImport() {
     }
 
     renderResults(sections);
-    $('btnSearch')?.click();
+    $('statusFilter')?.dispatchEvent(new Event('change')); // recarrega a lista (busca automática)
   } catch (err) {
     if (sections.length) renderResults(sections);
     if (box) box.insertAdjacentHTML('beforeend', `<p class="import-legacy-summary is-error">${escapeHtml(err?.message || err)}</p>`);

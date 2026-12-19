@@ -41,7 +41,7 @@ import {
   renderTable,
   renderLoading,
   renderError,
-} from './invoicesIssued.render.js';
+} from './invoicesIssued.render.js?v=20261219-consart-1';
 
 import {
   openModal,
@@ -69,6 +69,8 @@ import {
   initNfeCancellation,
   openNfeCancellation,
 } from '/public/includes/js/nfeCancellation.js';
+
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 async function loadKpis() {
   try {
@@ -342,8 +344,8 @@ function renderPagination() {
   if (tableInfo) {
     tableInfo.textContent =
       `${totalRecords} ${totalRecords === 1
-        ? 'Registro'
-        : 'Registros'
+        ? 'registro'
+        : 'registros'
       }`;
   }
 
@@ -1256,15 +1258,21 @@ function bindEvents() {
   // SEARCH
   // ------------------------------------------------------------
 
-  $('btnSearch')
+  // Busca ao digitar (sem botão Pesquisar): espera o usuário parar de digitar.
+  let searchTimer = 0;
+
+  const reloadFromFilters = () => {
+    clearTimeout(searchTimer);
+    state.offset = 0;
+    loadInvoices();
+  };
+
+  $('searchInput')
     ?.addEventListener(
-      'click',
+      'input',
       () => {
-
-        state.offset = 0;
-
-        loadInvoices();
-        loadKpis();
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(reloadFromFilters, 350);
       }
     );
 
@@ -1272,14 +1280,14 @@ function bindEvents() {
     ?.addEventListener(
       'keydown',
       (event) => {
-
-        if (event.key === 'Enter') {
-
-          state.offset = 0;
-
-          loadInvoices();
-        }
+        if (event.key === 'Enter') reloadFromFilters();
       }
+    );
+
+  $('statusFilter')
+    ?.addEventListener(
+      'change',
+      reloadFromFilters
     );
 
   $('dateFilter')
@@ -1480,6 +1488,39 @@ function bindEvents() {
       'click',
       handleTableClick
     );
+
+  // ------------------------------------------------------------
+  // BOTÃO DIREITO / DUPLO CLIQUE (sem coluna Ações)
+  // Os itens clicam nos botões escondidos da própria linha,
+  // então a regra de cada ação continua em handleTableClick.
+  // ------------------------------------------------------------
+
+  const tableBody = $('tableBody');
+
+  if (tableBody) {
+    const rowButton = (tr, selector) =>
+      tr.querySelector(`.inv-row-actions ${selector}:not([disabled])`);
+
+    const clickItem = (tr, selector, label, icon, extra = {}) => {
+      const btn = rowButton(tr, selector);
+      if (!btn) return null;
+      return { label, icon, ...extra, onSelect: () => btn.click() };
+    };
+
+    bindRowContextMenu(tableBody, {
+      rowSelector: 'tr[data-invoice-id]:not([data-invoice-id=""])',
+      onDoubleClick: (tr) => rowButton(tr, 'button.danfe[data-open-url]')?.click(),
+      getItems: (tr) => [
+        clickItem(tr, 'button.danfe[data-open-url]', 'Abrir DANFE (PDF)', 'document'),
+        clickItem(tr, 'button.xml[data-open-url]', 'Baixar XML', 'xml'),
+        clickItem(tr, '[data-download-all]', 'Baixar XML, DANFE e boletos', 'download'),
+        clickItem(tr, '[data-email]', 'Enviar por e-mail', 'email'),
+        clickItem(tr, '[data-reconcile]', 'Sincronizar NF-e', 'sync'),
+        clickItem(tr, '[data-edit]', 'Editar', 'edit'),
+        clickItem(tr, '[data-cancel-nfe]', 'Cancelar NF-e', 'cancel', { danger: true }),
+      ],
+    });
+  }
 }
 
 // ======================================================================

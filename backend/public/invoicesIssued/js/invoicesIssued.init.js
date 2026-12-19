@@ -8,8 +8,8 @@ import '/public/includes/js/core.js';
 import './invoicesIssued.form.js';
 
 import { loadNfeStatusOptions } from './invoicesIssued.form.js';
-import { initInvoicesIssuedActions } from './invoicesIssued.actions.js';
-import { initImportLegacy } from './invoicesIssued.import.js';
+import { initInvoicesIssuedActions } from './invoicesIssued.actions.js?v=20261219-consart-1';
+import { initImportLegacy } from './invoicesIssued.import.js?v=20261219-consart-1';
 import { getQueryParams } from './invoicesIssued.form.js';
 import { initAccountingPack } from '/public/includes/js/accountingPack.js';
 
