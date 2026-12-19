@@ -16,12 +16,13 @@ import { initTabs, switchTab, initImportXml } from './inboundInvoices.actions.js
 import { initImportFromDfe } from './inboundInvoices.dfe.js?v=20261219-rascunho-1';
 import { initQuickSupplier } from './inboundInvoices.supplier.js';
 import { initList } from './inboundInvoices.render.js?v=20261219-ref-1';
-import { initForm } from './inboundInvoices.form.js?v=20261219-mais-1';
+import { initForm } from './inboundInvoices.form.js?v=20261219-pagina-1';
 import { initLinkProduct } from './inboundInvoices.modal.js';
 import { initQuickProduct } from './inboundInvoices.quickProduct.js';
 import { initFiscalLink } from './inboundInvoices.fiscal.js?v=20261219-fiscal-1';
 import { initQuickLot } from './inboundInvoices.quickLot.js';
 import { initQuickUnit } from './inboundInvoices.quickUnit.js';
+import { initPageMode } from './inboundInvoices.pageMode.js?v=20261219-pagina-1';
 import { initLmRef } from './inboundInvoices.lmRef.js?v=20261219-lmref-1';
 import { initSave } from './inboundInvoices.validation.js?v=20261219-ncm-1';
 import { loadUnits } from './inboundInvoices.api.js';
@@ -167,7 +168,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         state.orderDirection = direction;
         state.page = 1;
 
-        await state.actions.loadInvoices?.();
+    await state.actions.loadInvoices?.();
       },
       onError: (error) => {
         console.error('[INBOUND][SORT_ERROR]', error);
@@ -191,6 +192,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initQuickSupplier({ core, ROUTES, state, refs });
     initImportXml({ core, ROUTES, state, refs, switchTab });
     initImportFromDfe({ core, ROUTES, state, refs });
+    initPageMode({ state, refs });
 
     await state.actions.loadInvoices?.();
 

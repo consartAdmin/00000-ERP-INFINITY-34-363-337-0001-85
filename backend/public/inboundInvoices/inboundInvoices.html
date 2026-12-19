@@ -70,6 +70,19 @@
         padding-left: 0;
       }
     }
+
+    /* Página de edição (nota nova, importação, rascunho): inboundInvoices.pageMode.js */
+    body.inbound-page-mode { overflow: auto; }
+    #tab-form.is-page { position: static; inset: auto; z-index: auto; }
+    #tab-form.is-page > .modal__backdrop { display: none; }
+    #tab-form.is-page > .modal__dialog { position: static; display: block; padding: 0; }
+    #tab-form.is-page .modal__panel {
+      width: 100%; max-width: none; height: auto; max-height: none; min-height: 0;
+      box-shadow: none; border-radius: 12px;
+    }
+    #tab-form.is-page .modal__body { overflow: visible; max-height: none; }
+    #tab-form.is-page .modal__header { position: sticky; top: 0; z-index: 5; background: #fff; }
+    #tab-form.is-page #btnCloseInvoiceModal { white-space: nowrap; flex: 0 0 auto; gap: 6px; }
   </style>
 </head>
 
@@ -1153,7 +1166,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-mais-1"></script>
+  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-pagina-1"></script>
 </body>
 
 </html>
