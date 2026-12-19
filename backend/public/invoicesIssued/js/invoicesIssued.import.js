@@ -127,7 +127,29 @@ async function runImport() {
   }
 }
 
-export function initImportLegacy() {
+/** Botão só aparece com INVOICES_ISSUED_LEGACY_IMPORT = ON (tela Funcionalidades). */
+async function isLegacyImportEnabled() {
+  try {
+    const res = await fetch(`/api/app-features/INVOICES_ISSUED_LEGACY_IMPORT/resolve?_=${Date.now()}`, {
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { Accept: 'application/json', ...getAuthHeader() },
+    });
+    if (!res.ok) return false;
+    const json = await res.json().catch(() => ({}));
+    const feature = json?.feature ?? json?.data?.feature ?? null;
+    return Boolean(feature)
+      && feature.enabled !== false
+      && String(feature.optionCode ?? feature.option_code ?? 'OFF').toUpperCase() === 'ON';
+  } catch {
+    return false;
+  }
+}
+
+export async function initImportLegacy() {
+  const openBtn = $('btnImportLegacy');
+  if (openBtn) openBtn.hidden = !(await isLegacyImportEnabled());
+
   $('btnImportLegacy')?.addEventListener('click', () => {
     $('importLegacyResult').innerHTML = '';
     setVisible(true);

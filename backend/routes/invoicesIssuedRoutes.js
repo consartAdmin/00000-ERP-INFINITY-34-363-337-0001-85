@@ -12,6 +12,7 @@
 import express from 'express';
 import multer from 'multer';
 import { attachUserIfPresent } from '../middleware/authMiddleware.js';
+import { requireInvoicesIssuedLegacyImport } from '../services/invoicesIssuedLegacyImportSetting.js';
 import {
   issuedAccountingSummary,
   issuedAccountingZip,
@@ -83,9 +84,10 @@ router.post(
 // IMPORTAÇÃO DE NOTAS DO SISTEMA ANTIGO
 // ======================================================================
 
-router.post('/import/keys', importInvoicesByKeys);
+// Só com a funcionalidade INVOICES_ISSUED_LEGACY_IMPORT = ON (tela Funcionalidades)
+router.post('/import/keys', requireInvoicesIssuedLegacyImport, importInvoicesByKeys);
 
-router.post('/import/xml', xmlUpload.array('files', 500), importInvoicesByXml);
+router.post('/import/xml', requireInvoicesIssuedLegacyImport, xmlUpload.array('files', 500), importInvoicesByXml);
 
 // ======================================================================
 // DOWNLOADS EM LOTE
