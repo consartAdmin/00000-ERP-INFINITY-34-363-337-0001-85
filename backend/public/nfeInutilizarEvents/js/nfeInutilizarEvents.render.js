@@ -4,6 +4,8 @@
 // ║ CONSART ERP                                                         ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 import { state } from './nfeInutilizarEvents.state.js';
 import {
   escapeHtml,
@@ -23,7 +25,11 @@ import {
  * Feedback / loading states
  * ======================================================================= */
 export function setFeedback(el, message, type = 'info') {
-  if (!el?.feedback) return;
+  // Sem painel de mensagens na tela: erros aparecem no modal central (padrão Consart).
+  if (!el?.feedback) {
+    if (type === 'error') showCenterModal({ variant: 'error', title: 'Inutilização de NF-e', message: message || 'Erro.' });
+    return;
+  }
 
   el.feedback.textContent = message || 'Pronto para operação.';
   el.feedback.className = 'nfei-feedback';
@@ -38,8 +44,10 @@ export function setTableStatus(el, message) {
 }
 
 export function setTotalRows(el, total) {
-  if (!el?.totalRows) return;
-  el.totalRows.textContent = String(total ?? 0);
+  const n = Number(total ?? 0);
+  const info = document.getElementById('apTableInfo');
+  if (info) info.textContent = `${n} ${n === 1 ? 'registro' : 'registros'}`;
+  if (el?.totalRows) el.totalRows.textContent = String(n);
 }
 
 export function setSubmitLoading(el, loading) {
@@ -82,9 +90,22 @@ function getRowMessage(item) {
 function renderEmptyRow(el) {
   el.tbodyInutilizacoes.innerHTML = `
     <tr>
-      <td colspan="11" class="nfei-empty">Nenhum registro encontrado.</td>
+      <td colspan="10" class="nfei-empty">Nenhum registro encontrado.</td>
     </tr>
   `;
+}
+
+// Situação em português, na pílula do design system
+const STATUS_PILL = {
+  INUTILIZADA: ['success', 'Inutilizada'], AUTHORIZED: ['success', 'Inutilizada'], DONE: ['success', 'Inutilizada'],
+  SUCCESS: ['success', 'Inutilizada'], 'CONCLUÍDO': ['success', 'Inutilizada'],
+  PENDING: ['warning', 'Pendente'], SENT: ['info', 'Enviada'], PROCESSING: ['info', 'Processando'],
+  REJECTED: ['danger', 'Rejeitada'], ERROR: ['danger', 'Erro'],
+};
+export function statusPillHtml(item) {
+  const key = getDisplayStatus(item);
+  const [tone, label] = STATUS_PILL[key] || ['', key];
+  return `<span class="summary-pill${tone ? ` summary-pill--${tone}` : ''}" style="border:1px solid #e2e8f0">${escapeHtml(label)}</span>`;
 }
 
 function renderRow(item) {
@@ -94,20 +115,16 @@ function renderRow(item) {
   const escapedMessage = rawMessage ? escapeHtml(rawMessage) : '—';
 
   const protocol = item?.protocol ? escapeHtml(String(item.protocol)) : '—';
-  const cnpj = item?.companyCnpj ? formatCnpj(item.companyCnpj) : '—';
+  const cnpj = item?.companyCnpj ? (displayCpfCnpj(item.companyCnpj) || formatCnpj(item.companyCnpj)) : '—';
   const faixa = `${item?.numberStart ?? '—'} → ${item?.numberEnd ?? '—'}`;
   const createdAt = formatDateTime(item?.createdAt);
   const id = escapeHtml(String(item?.id ?? ''));
 
   return `
-    <tr data-id="${id}">
+    <tr data-id="${id}" style="white-space:nowrap">
       <td class="mono">${escapeHtml(String(item?.id ?? '—'))}</td>
 
-      <td>
-        <span class="status-chip ${getDisplayStatusClass(item)}">
-          ${escapeHtml(displayStatus)}
-        </span>
-      </td>
+      <td>${statusPillHtml(item)}</td>
 
       <td class="mono">${escapeHtml(cnpj)}</td>
       <td>${escapeHtml(String(item?.model ?? '—'))}</td>
@@ -118,13 +135,6 @@ function renderRow(item) {
       <td title="${escapedMessage}">${truncate(escapedMessage, 80)}</td>
       <td>${escapeHtml(createdAt)}</td>
 
-      <td>
-        <div class="row-actions">
-          <button type="button" data-action="view" data-id="${id}">
-            Detalhes
-          </button>
-        </div>
-      </td>
     </tr>
   `;
 }
@@ -149,9 +159,9 @@ export function renderTable(el) {
  * ======================================================================= */
 function detailItem(label, value) {
   return `
-    <div class="nfei-detail-item">
+    <div class="fields fields-w-full fields-font-3">
       <label>${escapeHtml(label)}</label>
-      <div>${value ?? '—'}</div>
+      <div><b>${value ?? '—'}</b></div>
     </div>
   `;
 }
@@ -187,19 +197,19 @@ export function renderDetails(el, item) {
   const displayStatus = getDisplayStatus(item);
 
   if (el.detailTitleBadge) {
-    el.detailTitleBadge.textContent = `#${item?.id ?? '—'} • ${displayStatus}`;
+    el.detailTitleBadge.textContent = `Inutilização #${item?.id ?? '—'} • ${(STATUS_PILL[displayStatus] || [, displayStatus])[1]}`;
   }
 
   el.detailsPanel.innerHTML = `
-    <div class="nfei-detail-grid">
+    <div class="modal-form-grid modal-form-grid--4">
       ${detailItem('ID', escapeHtml(String(item?.id ?? '—')))}
       ${detailItem(
-        'Status',
-        `<span class="status-chip ${getDisplayStatusClass(item)}">${escapeHtml(displayStatus)}</span>`
+        'Situação',
+        statusPillHtml(item)
       )}
       ${detailItem(
         'CNPJ',
-        `<span class="mono">${escapeHtml(formatCnpj(item?.companyCnpj || '')) || '—'}</span>`
+        escapeHtml(displayCpfCnpj(item?.companyCnpj || '') || '—')
       )}
       ${detailItem('Modelo', escapeHtml(String(item?.model ?? '—')))}
 
@@ -218,39 +228,19 @@ export function renderDetails(el, item) {
         'Protocolo',
         `<span class="mono">${escapeHtml(item?.protocol || '—')}</span>`
       )}
-      ${detailItem('Locked', escapeHtml(String(Boolean(item?.locked))))}
-      ${detailItem('Criado em', escapeHtml(formatDateTime(item?.createdAt)))}
-      ${detailItem('Atualizado em', escapeHtml(formatDateTime(item?.updatedAt)))}
+      ${detailItem('Criada em', escapeHtml(formatDateTime(item?.createdAt)))}
+      ${detailItem('Atualizada em', escapeHtml(formatDateTime(item?.updatedAt)))}
     </div>
 
-    <div class="nfei-detail-item" style="margin-bottom:14px;">
-      <label>Justificativa</label>
-      <div>${escapeHtml(item?.justification || '—')}</div>
-    </div>
-
-    <div class="nfei-detail-item" style="margin-bottom:14px;">
-      <label>Mensagem</label>
-      <div>${escapeHtml(getMessageText(item?.message))}</div>
-    </div>
-
-    <div class="nfei-json-block">
-      <h3>Request Payload</h3>
-      <pre>${escapeHtml(prettyJson(item?.requestPayload))}</pre>
-    </div>
-
-    <div class="nfei-json-block">
-      <h3>Response Payload</h3>
-      <pre>${escapeHtml(prettyJson(item?.responsePayload))}</pre>
-    </div>
-
-    <div class="nfei-json-block">
-      <h3>XML Request</h3>
-      <pre>${escapeHtml(item?.xmlRequest || '—')}</pre>
-    </div>
-
-    <div class="nfei-json-block">
-      <h3>XML Response</h3>
-      <pre>${escapeHtml(item?.xmlResponse || '—')}</pre>
-    </div>
+    <div class="modal-divider modal-divider--soft"></div>
+    ${detailItem('Justificativa', escapeHtml(item?.justification || '—'))}
+    ${detailItem('Mensagem da SEFAZ', escapeHtml(getMessageText(item?.message)))}
+    <details style="margin-top:12px">
+      <summary>Dados técnicos (envio e retorno)</summary>
+      <h4>Envio (JSON)</h4><pre style="white-space:pre-wrap;max-height:220px;overflow:auto">${escapeHtml(prettyJson(item?.requestPayload))}</pre>
+      <h4>Retorno (JSON)</h4><pre style="white-space:pre-wrap;max-height:220px;overflow:auto">${escapeHtml(prettyJson(item?.responsePayload))}</pre>
+      <h4>XML enviado</h4><pre style="white-space:pre-wrap;max-height:220px;overflow:auto">${escapeHtml(item?.xmlRequest || '—')}</pre>
+      <h4>XML de retorno</h4><pre style="white-space:pre-wrap;max-height:220px;overflow:auto">${escapeHtml(item?.xmlResponse || '—')}</pre>
+    </details>
   `;
 }

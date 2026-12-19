@@ -4,6 +4,9 @@
 // ║ CONSART ERP                                                         ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+import { closeModal } from './nfeInutilizarEvents.modal.js';
 import { state } from './nfeInutilizarEvents.state.js';
 import { getElements } from './nfeInutilizarEvents.utils.js';
 import {
@@ -95,10 +98,7 @@ export async function loadDetails(el, id) {
 /* =======================================================================
  * Consulta de status na SEFAZ / provider
  * ======================================================================= */
-async function consultStatus(el, id, button) {
-  const originalText = button.textContent;
-  button.disabled = true;
-  button.textContent = 'Consultando...';
+async function consultStatus(el, id) {
 
   try {
     setFeedback(el, `Consultando status do registro #${id}...`, 'warning');
@@ -108,13 +108,11 @@ async function consultStatus(el, id, button) {
     await loadDetails(el, id);
 
     setFeedback(el, `Consulta do registro #${id} concluída.`, 'success');
+    openDetailsModal();
   } catch (error) {
     console.error('[nfeInutilizarEvents.actions] consultar error:', error);
     setFeedback(el, error?.message || 'Falha ao consultar status.', 'error');
     await loadDetails(el, id);
-  } finally {
-    button.disabled = false;
-    button.textContent = originalText;
   }
 }
 
@@ -141,6 +139,8 @@ async function handleSubmit(el, event) {
     const result = await createInutilizacao(payload);
 
     setFeedback(el, result?.message || 'Inutilização enviada com sucesso.', 'success');
+    closeModal();
+    showCenterModal({ variant: 'success', title: 'Inutilização enviada', message: result?.message || 'Inutilização enviada com sucesso.' });
 
     await loadList(el);
 
@@ -186,38 +186,60 @@ function bindFormEvents(el) {
 }
 
 function bindFilterEvents(el) {
-  el.formFiltros?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    await loadList(el, buildFilterParams(el));
-  });
-
-  el.btnRefresh?.addEventListener('click', async () => {
-    await loadList(el, buildFilterParams(el));
+  // Padrão Consart: filtros aplicam sozinhos (select ao trocar, campos ao digitar)
+  let timer = null;
+  const reload = () => loadList(el, buildFilterParams(el));
+  [el.filterStatus, el.filterModel].forEach((select) => select?.addEventListener('change', reload));
+  [el.filterSerie, el.filterYear, el.filterNumber, el.filterProtocol, el.filterCompanyCnpj].forEach((input) => {
+    input?.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(reload, 350); });
+    input?.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); clearTimeout(timer); reload(); } });
   });
 
   el.btnLimparFiltros?.addEventListener('click', async () => {
     resetFilters(el);
-    setFeedback(el, 'Filtros limpos.', 'info');
     await loadList(el);
   });
 }
 
+/* Modal de detalhes (modals.css) */
+const detailsModal = () => document.getElementById('modalDetalhes');
+function openDetailsModal() {
+  const modal = detailsModal();
+  if (!modal) return;
+  modal.classList.add('is-open');
+  modal.setAttribute('aria-hidden', 'false');
+}
+function closeDetailsModal() {
+  const modal = detailsModal();
+  if (!modal) return;
+  modal.classList.remove('is-open');
+  modal.setAttribute('aria-hidden', 'true');
+}
+function bindDetailsModal() {
+  detailsModal()?.querySelectorAll('[data-modal-detalhes-close]').forEach((btn) => btn.addEventListener('click', closeDetailsModal));
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeDetailsModal(); });
+}
+
+async function showDetails(el, id) {
+  state.selectedId = id;
+  openDetailsModal();
+  await loadDetails(el, id);
+}
+
 // Delegação no tbody: o bind é feito uma vez e sobrevive aos re-renders.
 function bindTableEvents(el) {
-  el.tbodyInutilizacoes?.addEventListener('click', async (event) => {
-    const button = event.target.closest('button[data-action]');
-    if (!button) return;
-
-    const id = Number.parseInt(button.dataset.id, 10);
-    if (!Number.isFinite(id)) return;
-
-    state.selectedId = id;
-
-    if (button.dataset.action === 'view') {
-      await loadDetails(el, id);
-    } else if (button.dataset.action === 'consult') {
-      await consultStatus(el, id, button);
-    }
+  if (!el.tbodyInutilizacoes) return;
+  // Sem coluna Ações: botão direito e duplo clique (padrão Consart)
+  bindRowContextMenu(el.tbodyInutilizacoes, {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => showDetails(el, Number(tr.dataset.id)),
+    getItems: (tr) => {
+      const id = Number(tr.dataset.id);
+      return [
+        { label: 'Ver detalhes', icon: 'view', onSelect: () => showDetails(el, id) },
+        { label: 'Consultar situação na SEFAZ', icon: 'sync', onSelect: () => consultStatus(el, id) },
+      ];
+    },
   });
 }
 
@@ -230,6 +252,7 @@ export async function initNfeInutilizarEventsActions() {
   bindFormEvents(el);
   bindFilterEvents(el);
   bindTableEvents(el);
+  bindDetailsModal();
 
   applyDefaultYear(el);
   updateSummary(el);

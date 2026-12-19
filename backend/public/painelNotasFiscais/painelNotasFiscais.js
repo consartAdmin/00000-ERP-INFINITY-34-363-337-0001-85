@@ -1,18 +1,19 @@
 // ╔════════════════════════════════════════════════════════════════════╗
 // ║ painelNotasFiscais.js — Notas Fiscais Sistema Antigo | CONSART ERP ║
 // ║  - Lista paginada no backend (busca, período, ordenação)          ║
-// ║  - Ações: ver XML, baixar XML, DANFE em PDF                       ║
+// ║  - Ações (botão direito): ver XML, baixar XML, DANFE em PDF       ║
 // ║  - Avisos via centerAlertModal                                    ║
 // ╚════════════════════════════════════════════════════════════════════╝
 
 'use strict';
 
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 
 const API = '/api/painel-notas-fiscais';
-const COLSPAN = 7;
+const COLSPAN = 5;
 const SEARCH_DELAY_MS = 350;
 
 const $ = (id) => document.getElementById(id);
@@ -42,20 +43,7 @@ function escapeHtml(value) {
 const onlyDigits = (value) => String(value ?? '').replace(/\D/g, '');
 
 /** CNPJ/CPF sempre com máscara (completa zeros perdidos em XMLs antigos). */
-function formatDocument(value) {
-  let digits = onlyDigits(value);
-  if (!digits) return '';
-  if (digits.length > 11 && digits.length < 14) digits = digits.padStart(14, '0');
-  if (digits.length < 11) digits = digits.padStart(11, '0');
-
-  if (digits.length === 14) {
-    return digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
-  }
-  if (digits.length === 11) {
-    return digits.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
-  }
-  return digits;
-}
+const formatDocument = (value) => displayCpfCnpj(value);
 
 /** "2023-12-05T15:59:00-03:00" → "05/12/2023 15:59" (hora do emitente). */
 function formatDateTimeBR(value) {
@@ -197,18 +185,15 @@ function renderTable() {
     const chave = onlyDigits(row.chave);
 
     return `
-      <tr>
+      <tr data-index="${index}" style="white-space:nowrap">
         <td><strong>${escapeHtml(numero)}</strong></td>
         <td>${escapeHtml(emissao || '-')}</td>
-        <td class="td-left" title="${escapeHtml(cliente)}">${escapeHtml(cliente || '-')}</td>
-        <td>${escapeHtml(documento || '-')}</td>
+        <td class="td-left" title="${escapeHtml(cliente)}">
+          <span style="display:block;max-width:clamp(220px,calc(40vw - 200px),760px);overflow:hidden;text-overflow:ellipsis">${escapeHtml(cliente || '-')}</span>
+          <small class="text-muted">${escapeHtml(documento || '-')}</small>
+        </td>
         <td class="td-right"><strong>${escapeHtml(valor || '-')}</strong></td>
-        <td class="td-left" title="${escapeHtml(chave ? `Chave: ${chave}` : row.nome)}">${escapeHtml(row.nome || '-')}</td>
-        <td>${actionIconsHtml([
-          { action: 'view', title: 'Ver XML', attrs: { 'data-act': 'view', 'data-index': index } },
-          { action: 'download', title: 'Baixar XML', attrs: { 'data-act': 'download', 'data-index': index } },
-          { action: 'document', title: 'Baixar DANFE (PDF)', attrs: { 'data-act': 'danfe', 'data-index': index } }
-        ])}</td>
+        <td class="td-left" title="${escapeHtml(chave ? `Chave: ${chave}` : row.nome)}"><span style="display:block;max-width:clamp(320px,calc(45vw - 150px),900px);overflow:hidden;text-overflow:ellipsis">${escapeHtml(row.nome || '-')}</span></td>
       </tr>`;
   }).join('');
 }
@@ -322,11 +307,6 @@ function bindEvents() {
     });
   });
 
-  $('btnSearch').addEventListener('click', async () => {
-    clearTimeout(searchTimer);
-    if (await validateDates()) reloadFromFirstPage();
-  });
-
   $('btnClear').addEventListener('click', () => {
     clearTimeout(searchTimer);
     $('fQ').value = '';
@@ -356,16 +336,20 @@ function bindEvents() {
     reloadFromFirstPage();
   });
 
-  $('tbody').addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-act]');
-    if (!button) return;
-
-    const row = state.rows[Number(button.dataset.index)];
-    if (!row) return;
-
-    if (button.dataset.act === 'view') viewXml(row);
-    if (button.dataset.act === 'download') downloadXml(row);
-    if (button.dataset.act === 'danfe') downloadDanfe(row, button);
+  // Ações no botão direito; duplo clique abre o XML
+  const rowOf = (tr) => state.rows[Number(tr?.dataset.index)];
+  bindRowContextMenu($('tbody'), {
+    rowSelector: 'tr[data-index]',
+    onDoubleClick: (tr) => { const row = rowOf(tr); if (row) viewXml(row); },
+    getItems: (tr) => {
+      const row = rowOf(tr);
+      if (!row) return [];
+      return [
+        { label: 'Ver XML', icon: 'view', onSelect: () => viewXml(row) },
+        { label: 'Baixar XML', icon: 'xml', onSelect: () => downloadXml(row) },
+        { label: 'Baixar DANFE (PDF)', icon: 'document', onSelect: () => downloadDanfe(row) }
+      ];
+    }
   });
 
   createSortableTable({
