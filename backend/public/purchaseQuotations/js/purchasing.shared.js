@@ -11,6 +11,8 @@
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { Modal } from '/public/includes/js/modal.js';
 
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
+
 export const BASE = '/api/purchasing';
 
 /* ── auth / fetch ────────────────────────────────────────────────────── */
@@ -125,10 +127,7 @@ export function addDaysIso(days) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 export function fmtTaxId(v) {
-  const d = String(v || '').replace(/\D/g, '');
-  if (d.length === 14) return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
-  if (d.length === 11) return d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
-  return v || '';
+  return displayCpfCnpj(v) || v || '';
 }
 
 export const QUOTATION_STATUS = {
