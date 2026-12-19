@@ -559,6 +559,12 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
     state.currentInstallments = [];
     state.actions.resetCte?.();
 
+    // Título/subtítulo não podem ficar com os dados da última nota aberta.
+    if (refs.editModalTitle) refs.editModalTitle.textContent = 'Nova NF-e de entrada';
+    if (refs.editModalSubtitle) {
+      refs.editModalSubtitle.textContent = 'Preencha os dados e os itens ou importe o XML da NF-e.';
+    }
+
     clearLotsCaches(state);
 
     await renderItemsTable(state.currentItems);
