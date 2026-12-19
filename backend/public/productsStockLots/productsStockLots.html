@@ -18,69 +18,48 @@
 <body class="page consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="table-layout-integrated">
+    <section class="table-layout-integrated table-max-height-viewport">
       <div class="table-layout-integrated__filter">
 
-        <!-- TÍTULO + FILTROS + AÇÕES (div, não <header>: o topGradientBar ancora no menu) -->
-        <div class="cad-toolbar">
-          <div class="cad-toolbar__title">
-            <span class="cad-toolbar__icon" aria-hidden="true">📦</span>
-            <div>
-              <h1>Lotes e validades</h1>
-              <p>Saldo por lote, vencimentos e ordem FEFO de saída</p>
-            </div>
+        <!-- FILTROS + AÇÕES (o título vem do topGradientBar) -->
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
+            <label for="fQ">Buscar</label>
+            <input id="fQ" type="search" placeholder="Produto, código, lote ou NF-e..." autocomplete="off">
           </div>
-
-          <div class="fields-inline fields-gap-3 cad-toolbar__filters">
-            <div class="fields fields-h-6 fields-w-20 fields-font-4">
-              <label for="fQ"><b>🔎 Buscar</b></label>
-              <input id="fQ" type="search" placeholder="Produto, código, lote ou NF-e..." autocomplete="off">
-            </div>
-
-            <div class="fields fields-h-6 fields-w-10 fields-font-4">
-              <label for="fSituation"><b>Situação</b></label>
-              <select id="fSituation">
-                <option value="">Todas</option>
-              </select>
-            </div>
-
-            <div class="fields fields-h-6 fields-w-10 fields-font-4">
-              <label for="fBalance"><b>Saldo</b></label>
-              <select id="fBalance">
-                <option value="positive" selected>Com saldo</option>
-                <option value="all">Todos</option>
-                <option value="zero">Zerados</option>
-              </select>
-            </div>
-
-            <div class="lots-filter-actions">
-              <button id="btnFilter" class="btn btn-search btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Filtrar</span></button>
-              <button id="btnMoreFilters" class="btn btn-toolbar btn-sm" type="button">
-                ⚙️ Mais filtros <span id="moreFiltersCount" class="lots-count" hidden></span>
-              </button>
-            </div>
+          <div class="fields fields-h-6 fields-w-12 fields-font-3">
+            <label for="fSituation">Situação</label>
+            <select id="fSituation">
+              <option value="">Todas</option>
+            </select>
           </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="fBalance">Saldo</label>
+            <select id="fBalance">
+              <option value="positive" selected>Com saldo</option>
+              <option value="all">Todos</option>
+              <option value="zero">Zerados</option>
+            </select>
+          </div>
+          <button id="btnMoreFilters" type="button" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Mais filtros" aria-label="Mais filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="btn-tool-label">Mais filtros <span id="moreFiltersCount" hidden></span></span></button>
 
-          <div class="btn-inline btn-gap-4 cad-toolbar__actions">
-            <button id="btnAlertSettings" class="btn btn-toolbar btn-sm" type="button" title="Faixas de alerta de validade">
-              ⏰ Alertas de validade
-            </button>
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnAlertSettings" type="button" class="btn btn-toolbar btn-tool-icon" title="Faixas de alerta de validade" aria-label="Faixas de alerta de validade"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6M19 3l3 3"/></svg><span class="btn-tool-label">Faixas de alerta de validade</span></button>
             <button id="btnExportPdf" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar PDF" aria-label="Exportar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
             <button id="btnExportExcel" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar Excel" aria-label="Exportar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
-            <button id="btnNew" class="btn btn-new btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo lote</span></button>
+            <button id="btnNew" type="button" class="btn btn-new btn-tool-icon" title="Novo lote" aria-label="Novo lote"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo lote</span></button>
           </div>
         </div>
-
-        <!-- Cards por situação (clicáveis = filtro) -->
-        <div id="kpis" class="lots-kpis" aria-label="Resumo por situação"></div>
+        <!-- Situações (clicáveis = filtro) -->
+        <div id="kpis" class="btn-inline btn-gap-2" style="flex-wrap:wrap;margin-top:6px" aria-label="Resumo por situação"></div>
       </div>
 
-      <div class="table-scroll table-height-flex">
+      <div class="table-scroll table-height-flex" data-table-settings="productsstocklots.lista2">
         <table id="lotsTable" class="table table-fixed lots-table table-zebra table-zebra-hover table-sticky-head table-row-h-28">
           <colgroup>
             <col class="c-fefo"><col class="c-prod"><col class="c-grade"><col class="c-lot"><col class="c-date">
             <col class="c-days"><col class="c-sit"><col class="c-num"><col class="c-num"><col class="c-num">
-            <col class="c-origin"><col class="c-actions">
+            <col class="c-origin">
           </colgroup>
           <thead>
             <tr>
@@ -106,7 +85,6 @@
                 <button type="button" data-sort-button>Disponível <span data-sort-icon>↕</span></button></th>
               <th class="l" data-sort-column="origin" aria-sort="none">
                 <button type="button" data-sort-button>Origem <span data-sort-icon>↕</span></button></th>
-              <th>Ações</th>
             </tr>
           </thead>
           <tbody id="tbody">
@@ -405,7 +383,7 @@
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="./productsStockLots.js?v=lots-04"></script>
+  <script type="module" src="./productsStockLots.js?v=lots-05"></script>
 </body>
 
 </html>

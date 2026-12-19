@@ -8,8 +8,8 @@
 
 import { Modal } from '/public/includes/js/modal.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearch.js';
 
 
@@ -167,7 +167,7 @@ function fillSituationSelect() {
 
 /* ───────────────────────── Lista ───────────────────────── */
 async function load() {
-  $('tbody').innerHTML = '<tr><td colspan="12" class="lots-empty">Carregando…</td></tr>';
+  $('tbody').innerHTML = '<tr><td colspan="11" class="lots-empty">Carregando…</td></tr>';
   try {
     const data = await api(`/panel?${queryString({ page: state.page, limit: state.limit })}`);
     state.rows = data.rows || [];
@@ -180,33 +180,30 @@ async function load() {
     renderRows();
     renderFooter();
   } catch (error) {
-    $('tbody').innerHTML = `<tr><td colspan="12" class="lots-empty">Não foi possível carregar os lotes: ${esc(error.message)}</td></tr>`;
+    $('tbody').innerHTML = `<tr><td colspan="11" class="lots-empty">Não foi possível carregar os lotes: ${esc(error.message)}</td></tr>`;
     console.error('[productsStockLots] load', error);
   }
 }
 
 function renderKpis() {
+  // Situações como pílulas (clique filtra; clique de novo tira o filtro)
   $('kpis').innerHTML = state.situations.map((s) => {
     const isNone = s.key === 'NONE';
     const isOk = s.key === 'OK';
-    const label = s.key === 'EXPIRED' ? s.label
-      : isOk || isNone ? s.label
-        : `${s.label} · até ${s.days} d`;
+    const label = s.key === 'EXPIRED' || isOk || isNone ? s.label : `${s.label} (até ${s.days} d)`;
     const sub = isNone
       ? 'Cadastre a validade no lote'
       : `${fmtQty(s.qty)} un.${isOk ? '' : ` · ${fmtMoney(s.value)}`}`;
-    const active = state.filters.situation === s.key ? ' is-active' : '';
-    return `<button type="button" class="lots-kpi${active}" style="--k:${esc(s.color)}" data-situation="${esc(s.key)}" title="Filtrar: ${esc(s.label)}">
-      <span class="lots-kpi__label"><i></i>${esc(label)}</span>
-      <span class="lots-kpi__value">${s.lots} ${s.lots === 1 ? 'lote' : 'lotes'}</span>
-      <span class="lots-kpi__sub">${sub}</span>
-    </button>`;
+    const active = state.filters.situation === s.key;
+    const border = active ? `box-shadow:0 0 0 2px ${esc(s.color)} inset;` : '';
+    return `<button type="button" class="summary-pill" style="cursor:pointer;border:1px solid #e2e8f0;${border}" data-situation="${esc(s.key)}" title="${esc(sub)} · clique para filtrar">
+      <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(s.color)};margin-right:6px"></span>${esc(label)}: <b>${s.lots}</b></button>`;
   }).join('');
 }
 
 function renderRows() {
   if (!state.rows.length) {
-    $('tbody').innerHTML = '<tr><td colspan="12" class="lots-empty">Nenhum lote encontrado com os filtros escolhidos.</td></tr>';
+    $('tbody').innerHTML = '<tr><td colspan="11" class="lots-empty">Nenhum lote encontrado com os filtros escolhidos.</td></tr>';
     return;
   }
 
@@ -235,14 +232,6 @@ function renderRows() {
       <td class="num">${fmtQty(r.qty_reserved)}</td>
       <td class="num"><b>${fmtQty(r.qty_available)}</b></td>
       <td class="l lots-origin">${origin}${supplier}</td>
-      <td>${actionIconsHtml([
-        { action: 'edit', title: 'Editar / movimentar', attrs: { 'data-act': 'edit', 'data-id': r.lot_id } },
-        { action: 'view', title: 'Histórico (Kardex)', attrs: { 'data-act': 'kardex', 'data-id': r.lot_id } },
-        blocked
-          ? { action: 'play', title: 'Liberar lote', attrs: { 'data-act': 'unblock', 'data-id': r.lot_id } }
-          : { action: 'pause', title: 'Bloquear lote', attrs: { 'data-act': 'block', 'data-id': r.lot_id } },
-        { action: 'delete', title: 'Excluir', attrs: { 'data-act': 'delete', 'data-id': r.lot_id } },
-      ])}</td>
     </tr>`;
   }).join('');
 }
@@ -659,8 +648,10 @@ function search() {
 function bind() {
   Modal.setup();
 
-  $('btnFilter').addEventListener('click', search);
-  $('fQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); });
+  // Busca enquanto digita (350 ms) ou Enter
+  let searchTimer = null;
+  $('fQ').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(search, 350); });
+  $('fQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(searchTimer); search(); } });
   $('fSituation').addEventListener('change', search);
   $('fBalance').addEventListener('change', search);
 
@@ -696,9 +687,22 @@ function bind() {
   $('btnNext').addEventListener('click', () => { state.page += 1; load(); });
   $('rowsPerPage').addEventListener('change', (e) => { state.limit = Number(e.target.value) || 20; state.page = 1; load(); });
 
-  $('tbody').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-act]');
-    if (btn) onRowAction(btn.dataset.act, btn.dataset.id);
+  // Botão direito: Editar / Histórico / Bloquear-Liberar / Excluir; duplo clique edita
+  bindRowContextMenu($('tbody'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => onRowAction('edit', tr.dataset.id),
+    getItems: (tr) => {
+      const id = tr.dataset.id;
+      const blocked = tr.classList.contains('is-blocked');
+      return [
+        { label: 'Editar / movimentar', icon: 'edit', onSelect: () => onRowAction('edit', id) },
+        { label: 'Histórico (Kardex)', icon: 'view', onSelect: () => onRowAction('kardex', id) },
+        blocked
+          ? { label: 'Liberar lote', icon: 'play', onSelect: () => onRowAction('unblock', id) }
+          : { label: 'Bloquear lote', icon: 'pause', onSelect: () => onRowAction('block', id) },
+        { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => onRowAction('delete', id) },
+      ];
+    },
   });
 
   createSortableTable({
