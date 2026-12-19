@@ -5,14 +5,13 @@
 
 'use strict';
 
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 import { currentPageRows, profileNameOf } from './fiscalClassification.filters.js';
 import { state } from './fiscalClassification.state.js';
 import {
   $, escapeHtml, formatCest, formatDecimal, formatNcm,
 } from './fiscalClassification.utils.js';
 
-const COLUMNS = 8;
+const COLUMNS = 7;
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 const hasIbsCbs = (row) => !!(row.ibscbs_cst || row.ibscbs_classification);
 
@@ -37,7 +36,7 @@ function statusPill(row) {
     : '<span class="summary-pill summary-pill--success">Ativa</span>';
 }
 
-export function renderClassificationTable(handlers) {
+export function renderClassificationTable() {
   const tableBody = $('#bodyTable');
   if (!tableBody) return;
 
@@ -51,7 +50,6 @@ export function renderClassificationTable(handlers) {
 
   tableBody.innerHTML = '';
   rows.forEach((row) => {
-    const active = row.is_active !== false;
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>${escapeHtml(row.fiscal_classification_id ?? '')}</td>
@@ -61,23 +59,10 @@ export function renderClassificationTable(handlers) {
       <td>${codeCell(formatCest(row.cest_code), row.cest_description)}</td>
       <td>${ibsCbsCell(row)}</td>
       <td class="td-left"><small>${escapeHtml(profileNameOf(row) || '—')}</small></td>
-      <td>${statusPill(row)}</td>
-      <td>${actionIconsHtml([
-        { action: 'edit', title: 'Editar', attrs: { 'data-action': 'edit' } },
-        { action: 'copy', title: 'Duplicar', attrs: { 'data-action': 'copy' } },
-        active
-          ? { action: 'pause', title: 'Desativar', attrs: { 'data-action': 'toggle' } }
-          : { action: 'play', title: 'Reativar', attrs: { 'data-action': 'toggle' } },
-      ])}</td>`;
+      <td>${statusPill(row)}</td>`;
 
-    tr.addEventListener('click', (event) => {
-      const button = event.target.closest('[data-action]');
-      const action = button?.dataset.action || 'edit';
-      if (button) event.stopPropagation();
-      if (action === 'copy') handlers.onCopy(row);
-      else if (action === 'toggle') handlers.onToggle(row);
-      else handlers.onEdit(row);
-    });
+    tr.dataset.id = String(row.fiscal_classification_id ?? '');
+    tr.title = 'Duplo clique para editar · botão direito para mais ações';
     tableBody.appendChild(tr);
   });
 }
@@ -90,9 +75,7 @@ export function renderFooter() {
 
   const info = $('#apTableInfo');
   if (info) {
-    info.textContent = total > state.pageSize
-      ? `${start}–${end} de ${plural(total, 'registro', 'registros')}`
-      : plural(total, 'registro encontrado', 'registros encontrados');
+    info.textContent = plural(total, 'registro', 'registros');
   }
 
   const pageInfo = $('#paginacaoInfo');

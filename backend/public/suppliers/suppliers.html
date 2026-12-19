@@ -24,12 +24,12 @@
     <!-- ===================================================== -->
     <!-- INTEGRATED TABLE                                      -->
     <!-- ===================================================== -->
-    <section class="table-layout-integrated table-max-height-700">
+    <section class="table-layout-integrated table-max-height-viewport">
       <!-- FILTROS + AÇÕES (o título vem do topGradientBar) -->
       <div class="table-layout-integrated__filter">
         <div class="fields-inline fields-inline-wrap fields-gap-3">
 
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
             <label for="searchInput">Buscar</label>
             <input id="searchInput" type="search" placeholder="Nome, CNPJ/CPF, Email, Website..." autocomplete="off" />
           </div>
@@ -43,7 +43,6 @@
             </select>
           </div>
 
-          <button type="button" class="btn btn-load btn-sm" id="btnReload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Atualizar</span></button>
 
           <div class="btn-inline btn-gap-2 btn-position-right">
             <button id="btnExportPdf" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar PDF" aria-label="Exportar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
@@ -56,7 +55,7 @@
       <!-- =================================================== -->
       <!-- TABLE                                               -->
       <!-- =================================================== -->
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="suppliers.supplierstable">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="suppliers.lista2">
         <table id="suppliersTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
@@ -140,14 +139,12 @@
           <label for="pageSize">
             Mostrar
           </label>
-          <div class="fields fields-h-6 fields-w-3 fields-font-3">
-            <select id="pageSize" class="table-footer__page-size-select">
+          <select id="pageSize" class="table-footer__page-size-select">
               <option value="10">10</option>
               <option value="20">20</option>
               <option value="50" selected>50</option>
               <option value="100">100</option>
             </select>
-          </div>
         </div>
       </footer>
     </section>

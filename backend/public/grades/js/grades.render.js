@@ -1,78 +1,36 @@
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+// grades.render.js — tabela (status em summary-pill; ações no botão direito/duplo clique)
 import { elements, state } from './grades.state.js';
-import { escapeHtml } from './grades.utils.js';
+import { escapeHtml as esc } from './grades.utils.js';
 
-export function showState(message, type = '') {
-  elements.gradesEstado.hidden = false;
-  elements.gradesEstado.className = `grades-state ${type}`;
-  elements.gradesEstado.textContent = message;
+const COLS = 4;
+const statusPill = (active) => (active
+  ? '<span class="summary-pill summary-pill--success">Ativa</span>'
+  : '<span class="summary-pill summary-pill--danger">Inativa</span>');
+
+const renderRow = (row) => `
+  <tr data-id="${esc(row.grade_id)}" title="Duplo clique para editar · botão direito para mais ações">
+    <td>${esc(row.grade_id)}</td>
+    <td class="td-left"><strong>${esc(row.grade || '—')}</strong></td>
+    <td class="td-left">${row.description ? esc(row.description) : '<span class="muted">—</span>'}</td>
+    <td>${statusPill(row.is_active !== false)}</td>
+  </tr>`;
+
+export function renderTable() {
+  const total = state.filteredRows.length;
+  const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+  if (state.page > totalPages) state.page = totalPages;
+  const start = (state.page - 1) * state.pageSize;
+  const rows = state.filteredRows.slice(start, start + state.pageSize);
+
+  elements.listaGrades.innerHTML = rows.length
+    ? rows.map(renderRow).join('')
+    : `<tr><td colspan="${COLS}" class="text-center text-muted">Nenhuma grade encontrada.</td></tr>`;
+  elements.apTableInfo.textContent = `${total} ${total === 1 ? 'registro' : 'registros'}`;
+  elements.infoPagina.textContent = `Página ${state.page} de ${totalPages}`;
+  elements.pagAnterior.disabled = state.page <= 1;
+  elements.pagProxima.disabled = state.page >= totalPages;
 }
 
-export function renderSummary() {
-  const firstItem = state.total ? state.offset + 1 : 0;
-  const lastItem = Math.min(
-    state.offset + state.rows.length,
-    state.total,
-  );
-  const label = state.total === 1
-    ? 'Registro'
-    : 'Registros';
-
-  elements.apTableInfo.textContent =
-    `${state.total} ${label}`;
-}
-
-export function renderPagination() {
-  const totalPages = Math.max(1, Math.ceil(state.total / state.limit));
-  const currentPage = Math.floor(state.offset / state.limit) + 1;
-
-  elements.infoPagina.textContent = `Página ${currentPage} de ${totalPages}`;
-  elements.pagAnterior.disabled = currentPage <= 1;
-  elements.pagProxima.disabled = currentPage >= totalPages;
-  elements.apRowsPerPage.value = String(state.limit);
-}
-
-export function renderGrades() {
-  elements.listaGrades.innerHTML = '';
-
-  if (!state.rows.length) {
-    const message = state.q || state.status
-      ? 'Nenhuma grade encontrada para os filtros informados.'
-      : 'Nenhuma grade cadastrada. Clique em “Nova grade” para começar.';
-
-    showState(message);
-    return;
-  }
-
-  elements.gradesEstado.hidden = true;
-
-  const fragment = document.createDocumentFragment();
-
-  state.rows.forEach((row) => {
-    const isActive = row.is_active !== false;
-    const tableRow = document.createElement('tr');
-
-    tableRow.innerHTML = `
-      <td class="cell-id">${escapeHtml(row.grade_id)}</td>
-      <td><strong>${escapeHtml(row.grade || '—')}</strong></td>
-      <td class="cell-description">
-        ${escapeHtml(row.description || 'Sem descrição')}
-      </td>
-      <td>
-        <span class="status-badge ${isActive ? 'is-active' : 'is-inactive'}">
-          ${isActive ? 'Ativa' : 'Inativa'}
-        </span>
-      </td>
-      <td class="row-actions">
-        ${actionIconsHtml([
-          { action: 'edit', title: `Editar grade ${row.grade || ''}`.trim(), attrs: { 'data-action': 'edit', 'data-id': row.grade_id } },
-          { action: 'delete', title: `Excluir grade ${row.grade || ''}`.trim(), attrs: { 'data-action': 'delete', 'data-id': row.grade_id } },
-        ])}
-      </td>
-    `;
-
-    fragment.append(tableRow);
-  });
-
-  elements.listaGrades.append(fragment);
+export function renderError(message) {
+  elements.listaGrades.innerHTML = `<tr><td colspan="${COLS}" class="text-center text-muted">${esc(message)}</td></tr>`;
 }

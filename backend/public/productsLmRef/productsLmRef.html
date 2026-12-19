@@ -20,11 +20,11 @@
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="table-layout-integrated table-max-height-700">
+    <section class="table-layout-integrated table-max-height-viewport">
       <!-- FILTROS + AÇÕES (o título vem do topGradientBar) -->
       <div class="table-layout-integrated__filter">
         <div class="fields-inline fields-inline-wrap fields-gap-3">
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
             <label for="searchInput">Buscar</label>
             <input id="searchInput" type="search" autocomplete="off"
               placeholder="Código NF-e, SKU, descrição, fornecedor ou CNPJ" />
@@ -44,7 +44,6 @@
             </select>
           </div>
 
-          <button type="button" class="btn btn-load btn-sm" id="btnReload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Atualizar</span></button>
 
           <div class="btn-inline btn-gap-2 btn-position-right">
             <button type="button" class="btn btn-new btn-tool-icon" id="btnNew" title="Novo vínculo" aria-label="Novo vínculo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span class="btn-tool-label">Novo vínculo</span></button>
@@ -52,7 +51,7 @@
         </div>
       </div>
 
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="productslmref.table">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="productslmref.lista2">
         <table id="lmRefTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
@@ -84,14 +83,12 @@
         </div>
         <div class="table-footer__page-size">
           <label for="pageSize">Mostrar</label>
-          <div class="fields fields-h-6 fields-w-3 fields-font-3">
-            <select id="pageSize" class="table-footer__page-size-select">
+          <select id="pageSize" class="table-footer__page-size-select">
               <option value="20">20</option>
               <option value="50" selected>50</option>
               <option value="100">100</option>
               <option value="200">200</option>
             </select>
-          </div>
         </div>
       </footer>
     </section>

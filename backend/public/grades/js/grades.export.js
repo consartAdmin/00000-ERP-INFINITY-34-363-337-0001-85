@@ -43,7 +43,7 @@ export async function exportGrades(format, button) {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   } catch (error) {
     console.error('[grades.export]', error);
-    showToast(`Não foi possível exportar: ${error.message}`, 'erro');
+    showToast(`Não foi possível exportar: ${error.message}`, 'error');
   } finally {
     if (button) button.disabled = false;
     if (label) label.textContent = original;

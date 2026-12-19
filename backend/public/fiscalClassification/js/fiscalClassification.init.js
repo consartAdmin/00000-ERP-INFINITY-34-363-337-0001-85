@@ -6,9 +6,13 @@
 'use strict';
 
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import {
   applyFilters,
-  clearFilters,
+  copyClassification,
+  editClassification,
+  findClassification,
+  toggleClassificationActive,
   goToNextPage,
   goToPreviousPage,
   loadClassifications,
@@ -31,11 +35,8 @@ import { $ } from './fiscalClassification.utils.js';
 
 function bindEvents() {
   $('#btnNovo')?.addEventListener('click', newClassification);
-  $('#btnRecarregar')?.addEventListener('click', loadClassifications);
   $('#btnExportPdf')?.addEventListener('click', (event) => exportClassifications('pdf', event.currentTarget));
   $('#btnExportExcel')?.addEventListener('click', (event) => exportClassifications('xlsx', event.currentTarget));
-  $('#btnBuscar')?.addEventListener('click', applyFilters);
-  $('#btnLimparFiltros')?.addEventListener('click', clearFilters);
   $('#btnPrev')?.addEventListener('click', goToPreviousPage);
   $('#btnNext')?.addEventListener('click', goToNextPage);
   $('#pageSize')?.addEventListener('change', (event) => setPageSize(event.target.value));
@@ -44,10 +45,23 @@ function bindEvents() {
   getClassificationForm()?.addEventListener('submit', saveClassification);
 
   ['#busca', '#buscaNcm', '#buscaCest'].forEach((selector) => {
-    $(selector)?.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') { event.preventDefault(); applyFilters(); }
-    });
+    let timer = null;
+    $(selector)?.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(applyFilters, 300); });
   });
+  bindRowContextMenu($('#bodyTable'), {
+    onDoubleClick: (tr) => { const row = findClassification(tr.dataset.id); if (row) editClassification(row); },
+    getItems: (tr) => {
+      const row = findClassification(tr.dataset.id);
+      if (!row) return [];
+      const inactive = row.is_active === false;
+      return [
+        { label: 'Editar', icon: 'edit', onSelect: () => editClassification(row) },
+        { label: 'Duplicar', icon: 'copy', onSelect: () => copyClassification(row) },
+        { label: inactive ? 'Reativar' : 'Desativar', icon: inactive ? 'play' : 'pause', onSelect: () => toggleClassificationActive(row) },
+      ];
+    },
+  });
+
   ['#filtroPerfil', '#filtroAtivo'].forEach((selector) => {
     $(selector)?.addEventListener('change', applyFilters);
   });

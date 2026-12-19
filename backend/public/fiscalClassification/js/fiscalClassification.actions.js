@@ -28,16 +28,14 @@ import { state } from './fiscalClassification.state.js';
 import { $, confirmCenter, logError, notify } from './fiscalClassification.utils.js';
 import { validateFiscalClassification } from './fiscalClassification.validation.js';
 
-const handlers = {
-  onEdit: (row) => editClassification(row),
-  onCopy: (row) => copyClassification(row),
-  onToggle: (row) => toggleClassificationActive(row),
-};
+/** Linha da lista pelo data-id (botão direito / duplo clique). */
+export const findClassification = (id) => state.allRows
+  .find((row) => String(row.fiscal_classification_id) === String(id));
 
 /** Redesenha a lista com os filtros/ordenação/página atuais (sem ir à API). */
 export function refreshView() {
   applyFiltersAndSort();
-  renderClassificationTable(handlers);
+  renderClassificationTable();
   renderFooter();
 }
 

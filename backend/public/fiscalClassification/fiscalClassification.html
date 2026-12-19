@@ -25,13 +25,13 @@
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="table-layout-integrated table-max-height-700">
+    <section class="table-layout-integrated table-max-height-viewport">
 
       <!-- FILTROS + AÇÕES (div, não <header>: topGradientBar injeta o título) -->
       <div class="table-layout-integrated__filter">
         <div class="fields-inline fields-inline-wrap fields-gap-3">
 
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
             <label for="busca">Buscar</label>
             <input id="busca" type="search" placeholder="Nome, descrição, NCM, CEST ou perfil..." autocomplete="off">
           </div>
@@ -62,20 +62,16 @@
             </select>
           </div>
 
-          <button id="btnBuscar" type="button" class="btn btn-filter btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar Filtros</span></button>
-          <button id="btnLimparFiltros" type="button" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
-
           <div class="btn-inline btn-gap-2 btn-position-right">
             <button id="btnExportPdf" type="button" class="btn btn-toolbar btn-tool-icon" title="Exportar PDF (segue os filtros)" aria-label="Exportar PDF (segue os filtros)"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
             <button id="btnExportExcel" type="button" class="btn btn-toolbar btn-tool-icon" title="Exportar Excel (segue os filtros)" aria-label="Exportar Excel (segue os filtros)"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
-            <button id="btnNovo" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova classificação</span></button>
-            <button id="btnRecarregar" type="button" class="btn btn-load btn-sm" title="Recarregar" aria-label="Recarregar" style="width:var(--btn-sm-height);min-width:var(--btn-sm-height);padding:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+            <button id="btnNovo" type="button" class="btn btn-new btn-tool-icon" title="Nova classificação" aria-label="Nova classificação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova classificação</span></button>
           </div>
         </div>
       </div>
 
       <!-- LISTA -->
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="fiscalclassification.bodytable">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="fiscalclassification.lista2">
         <table id="classificationTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
@@ -100,7 +96,6 @@
               <th class="table-col-w-3 table-sortable" data-sort-column="is_active" aria-sort="none"><button
                   type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon
                     aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-4">Ações</th>
             </tr>
           </thead>
           <tbody id="bodyTable"></tbody>
@@ -111,7 +106,7 @@
       <footer class="table-footer">
         <div class="table-footer__info">
           <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
-            <span id="apTableInfo">0 registros encontrados</span>
+            <span id="apTableInfo">0 registros</span>
           </div>
 
           <div class="summary summary--center summary-gap-8">
@@ -122,9 +117,9 @@
         </div>
 
         <div class="table-footer__pagination">
-          <button type="button" id="btnPrev" class="btn btn-clean btn-sm">Anterior</button>
+          <button type="button" id="btnPrev" class="btn btn-toolbar btn-sm">Anterior</button>
           <span id="paginacaoInfo">Página 1 de 1</span>
-          <button type="button" id="btnNext" class="btn btn-new btn-sm">Próxima</button>
+          <button type="button" id="btnNext" class="btn btn-toolbar btn-sm">Próxima</button>
         </div>
 
         <div class="table-footer__page-size">

@@ -1,131 +1,83 @@
+<!-- ╔════════════════════════════════════════════════════════════════════╗
+     ║ grades.html — Cadastro de Grades                                   ║
+     ║ Padrão Consart: título no topGradientBar, filtros + ações numa     ║
+     ║ barra (busca ao digitar), colunas ordenáveis, status em            ║
+     ║ summary-pill, duplo clique edita, botão direito = Editar /         ║
+     ║ Ativar-Inativar / Excluir, modal modals.css, responsivo            ║
+     ║ (table-max-height-viewport). Só classes do style.css.              ║
+     ╚════════════════════════════════════════════════════════════════════╝ -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
+  <meta charset="UTF-8" />
   <title>CADASTRO DE GRADES | CONSART ERP</title>
-  <link rel="stylesheet" href="/public/includes/css/style.css">
-  <link rel="stylesheet" href="grades.css?v=grd-02">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png">
+  <link rel="stylesheet" href="/public/includes/css/style.css" />
 </head>
 
 <body class="page consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="table-layout-integrated">
+    <section class="table-layout-integrated table-max-height-viewport">
       <div class="table-layout-integrated__filter">
-
-        <!-- TÍTULO + FILTROS + AÇÕES (cabeçalho integrado à tabela; div, não <header>) -->
-        <div class="cad-toolbar">
-          <div class="cad-toolbar__title">
-            <span class="cad-toolbar__icon" aria-hidden="true">🎨</span>
-            <div>
-              <h1 id="gradesTitulo">Grades cadastradas</h1>
-              <p>Gerencie as grades, descrições e status</p>
-            </div>
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
+            <label for="inputBusca">Buscar</label>
+            <input id="inputBusca" type="search" autocomplete="off" placeholder="Grade ou descrição" />
           </div>
 
-          <div class="fields-inline fields-gap-3 cad-toolbar__filters">
-            <div class="fields fields-h-6 fields-w-20 fields-font-4">
-              <label for="inputBusca"><b>🔎 Buscar</b></label>
-              <input id="inputBusca" type="search" placeholder="Buscar por grade ou descrição..." autocomplete="off">
-            </div>
-
-            <div class="fields fields-h-6 fields-w-10 fields-font-4">
-              <label for="selectStatus"><b>Status</b></label>
-              <select id="selectStatus" name="status">
-                <option value="">Todos</option>
-                <option value="ativo">Ativo</option>
-                <option value="inativo">Inativo</option>
-              </select>
-            </div>
-
-            <div class="filter-actions">
-              <button id="btnFiltrar" class="btn btn-search btn-sm" type="button">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Filtrar</span>
-              </button>
-            </div>
+          <div class="fields fields-h-6 fields-w-8 fields-font-3">
+            <label for="selectStatus">Situação</label>
+            <select id="selectStatus">
+              <option value="ativo" selected>Ativas</option>
+              <option value="inativo">Inativas</option>
+              <option value="">Todas</option>
+            </select>
           </div>
 
-          <div class="btn-inline btn-gap-4 cad-toolbar__actions">
+          <div class="btn-inline btn-gap-2 btn-position-right">
             <button id="btnExportPdf" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar PDF" aria-label="Exportar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
 
             <button id="btnExportExcel" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar Excel" aria-label="Exportar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
 
-            <button id="btnNovaGrade" class="btn btn-new btn-sm" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova grade</span>
-            </button>
+            <button id="btnNovaGrade" type="button" class="btn btn-new btn-tool-icon" title="Nova grade" aria-label="Nova grade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova grade</span></button>
           </div>
         </div>
       </div>
 
-      <div class="table-scroll table-height-flex" data-table-settings="grades.listagrades">
-        <table class="
-      table
-      table-fixed
-      grades-table
-      table-zebra
-      table-zebra-hover
-      table-sticky-head
-      table-freeze-left-3
-      table-freeze-right-1
-      table-row-h-28
-    ">
-          <colgroup>
-            <col class="grades-col-id">
-            <col class="grades-col-name">
-            <col class="grades-col-description">
-            <col class="grades-col-status">
-            <col class="grades-col-actions">
-          </colgroup>
-
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="grades.lista2">
+        <table id="gradesTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Grade</th>
-              <th>Descrição</th>
-              <th>Status</th>
-              <th><span class="sr-only">Ações</span></th>
+              <th class="table-col-w-2 table-sortable" data-sort-column="grade_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-col-w-8 table-sortable" data-sort-column="grade" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Grade <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="description" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Descrição <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-3 table-sortable" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
-
-          <tbody id="listaGrades"></tbody>
+          <tbody id="listaGrades">
+            <tr><td colspan="4" class="text-center text-muted">Carregando…</td></tr>
+          </tbody>
         </table>
-
-        <div id="gradesEstado" class="grades-state" hidden></div>
       </div>
 
-      <!-- ✅ FOOTER INTERNO -->
       <footer class="table-footer">
-
         <div class="table-footer__info">
-          <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
-            <span id="apTableInfo">0 registros encontrados</span>
+          <div class="summary-pill summary-pill-success summary-width-5 summary-left-space-3">
+            <span id="apTableInfo">0 registros</span>
           </div>
         </div>
-
         <div class="table-footer__pagination">
-
-          <button type="button" id="pagAnterior" class="btn btn-clean btn-sm">
-            Anterior
-          </button>
-
+          <button id="pagAnterior" type="button" class="btn btn-toolbar btn-sm">Anterior</button>
           <span id="infoPagina">Página 1 de 1</span>
-
-          <button type="button" id="pagProxima" class="btn btn-new btn-sm">
-            Próxima
-          </button>
-
+          <button id="pagProxima" type="button" class="btn btn-toolbar btn-sm">Próxima</button>
         </div>
-
         <div class="table-footer__page-size">
           <label for="apRowsPerPage">Mostrar</label>
-
-          <select id="apRowsPerPage" class="table-footer__page-size-select" name="rowsPerPage">
-            <option value="10">10 linhas</option>
+          <select id="apRowsPerPage" class="table-footer__page-size-select">
             <option value="20">20 linhas</option>
-            <option value="30">30 linhas</option>
             <option value="50" selected>50 linhas</option>
             <option value="100">100 linhas</option>
           </select>
@@ -134,68 +86,52 @@
     </section>
   </main>
 
-  <div id="gradeModal" class="modal" hidden aria-hidden="true">
-    <div class="modal__backdrop" data-modal-close></div>
-
-    <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
-      <form id="formGrade" class="modal__panel" novalidate>
-        <header class="modal__header">
+  <!-- MODAL — NOVA / EDITAR GRADE (modals.css) -->
+  <div id="gradeModal" class="modal">
+    <div id="gradeModalBackdrop" class="modal__backdrop"></div>
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-5" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+        <header class="modal__header modal-header-color-7">
           <div>
-            <span id="modalEyebrow" class="modal-eyebrow">Cadastro</span>
-            <h2 id="modalTitulo" class="modal__title">Nova grade</h2>
+            <h3 id="modalTitulo" class="modal__title">Nova grade</h3>
+            <div id="modalCaption" class="muted" style="font-size:.8rem;">Cadastre uma grade (ex.: COR, TAMANHO).</div>
           </div>
-
-          <button id="btnFecharModal" class="modal__close btn btn-close btn-icon-sm" type="button" aria-label="Fechar"
-            data-modal-close>×</button>
+          <button type="button" id="btnFecharModal" class="modal__close" aria-label="Fechar">&times;</button>
         </header>
 
-        <div class="modal__body">
-          <input id="inputGradeId" type="hidden">
-
-          <div class="modal-form-grid">
-            <div class="fields fields-h-6 fields-font-4">
-              <label for="inputGrade">Nome da grade *</label>
-              <input id="inputGrade" type="text" maxlength="100" placeholder="Ex.: COR, TAMANHO" autocomplete="off"
-                required>
-              <small id="gradeHelp" class="help-text">
-                O nome será usado para identificar a grade.
-              </small>
+        <form id="formGrade" class="modal__body" autocomplete="off" novalidate>
+          <div class="modal-section">
+            <div class="modal-form-grid modal-form-grid--4">
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-4">
+                <label for="inputGrade">Nome da grade *</label>
+                <input id="inputGrade" type="text" maxlength="100" placeholder="Ex.: COR, TAMANHO" required />
+                <small id="gradeHelp" class="muted">O nome identifica a grade e não pode ser alterado depois.</small>
+              </div>
+              <div class="fields fields-w-full fields-font-3 modal-field--span-4">
+                <label for="inputDescricao">Descrição</label>
+                <textarea id="inputDescricao" rows="3" maxlength="255" placeholder="Para que serve esta grade"></textarea>
+              </div>
             </div>
 
-            <div class="fields fields-font-4">
-              <label for="inputDescricao">Descrição</label>
-              <textarea id="inputDescricao" rows="4" maxlength="255"
-                placeholder="Descreva a finalidade desta grade"></textarea>
-            </div>
+            <label id="ativoField" class="row center" style="gap:6px; justify-content:flex-start;">
+              <input id="inputAtivo" type="checkbox" checked />
+              Ativa (aparece para escolher no cadastro do produto)
+            </label>
           </div>
+        </form>
 
-          <label id="ativoField" class="switch-field" hidden>
-            <input id="inputAtivo" type="checkbox" checked>
-            <span>
-              <strong>Grade ativa</strong>
-              <small>
-                Grades inativas permanecem cadastradas, mas não ficam disponíveis para uso.
-              </small>
-            </span>
-          </label>
-        </div>
-
-        <footer class="modal__footer">
-          <button id="btnCancelar" class="btn btn-cancel btn-sm" type="button">
-            Cancelar
-          </button>
-          <button id="btnSalvar" class="btn btn-save btn-sm" type="submit">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar grade</span>
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" id="btnCancelar" class="btn btn-cancel btn-sm">Cancelar</button>
+          <button type="submit" form="formGrade" id="btnSalvar" class="btn btn-save btn-sm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span>
           </button>
         </footer>
-      </form>
+      </div>
     </div>
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-
-  <script type="module" src="js/grades.init.js?v=grd-02"></script>
-
+  <script type="module" src="/public/grades/js/grades.init.js?v=grd-03"></script>
 </body>
 
 </html>

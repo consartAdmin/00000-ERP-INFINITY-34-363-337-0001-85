@@ -1,11 +1,7 @@
+// grades.state.js — estado da tela Cadastro de Grades
 export const state = {
-  rows: [],
-  total: 0,
-  limit: 50,
-  offset: 0,
-  q: '',
-  status: '',
-  mode: 'create',
+  rows: [], filteredRows: [], page: 1, pageSize: 50,
+  search: '', status: 'ativo', orderBy: 'grade', orderDir: 'asc',
+  editingId: null, saving: false, deleting: false,
 };
-
 export const elements = {};
