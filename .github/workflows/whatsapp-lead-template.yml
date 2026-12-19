@@ -1,0 +1,93 @@
+# Cria (ou consulta) o modelo de mensagem "Novo Lead" que o ERP manda para o
+# WhatsApp da Consart quando alguém preenche um formulário (site ou Meta), e
+# lista os números da conta do WhatsApp Business com o "Phone number ID".
+# O número que ENVIA (WHATSAPP_PHONE_NUMBER_ID) tem que ser diferente do que
+# recebe: use o número de teste do app ou outro número da Cloud API.
+#
+# Secrets usados: WHATSAPP_ACCESS_TOKEN (ou WHATSAPP_TOKEN, ou META_ACCESS_TOKEN) com as permissões
+# whatsapp_business_management e whatsapp_business_messaging.
+# Opcional: secret WHATSAPP_BUSINESS_ACCOUNT_ID (ID da conta do WhatsApp
+# Business, no Gerenciador do WhatsApp). Sem ele, o workflow tenta descobrir
+# pela empresa 934285823406523.
+
+name: WhatsApp - modelo Novo Lead
+
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: "criar = envia o modelo para aprovação; consultar = só mostra números e status"
+        type: choice
+        options: [consultar, criar]
+        default: consultar
+      waba_id:
+        description: "ID da conta do WhatsApp Business (vazio = secret ou descobrir)"
+        type: string
+        default: ""
+      modelo:
+        description: "Nome do modelo (padrão consart_novo_lead). Se trocar, cadastre a variável WHATSAPP_LEAD_TEMPLATE com o mesmo nome"
+        type: string
+        default: "consart_novo_lead"
+
+permissions:
+  contents: read
+
+jobs:
+  template:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN || secrets.WHATSAPP_TOKEN || secrets.META_ACCESS_TOKEN }}
+      WABA: ${{ inputs.waba_id || secrets.WHATSAPP_BUSINESS_ACCOUNT_ID }}
+      BUSINESS_ID: "934285823406523"
+      GRAPH: https://graph.facebook.com/v23.0
+      TEMPLATE: ${{ inputs.modelo || 'consart_novo_lead' }}
+    steps:
+      - name: Conta do WhatsApp Business
+        run: |
+          set -euo pipefail
+          if [ -z "$TOKEN" ]; then echo "::error::Cadastre o secret WHATSAPP_ACCESS_TOKEN ou META_ACCESS_TOKEN."; exit 1; fi
+          if [ -z "$WABA" ]; then
+            for edge in owned_whatsapp_business_accounts client_whatsapp_business_accounts; do
+              R=$(curl -sS -G "$GRAPH/$BUSINESS_ID/$edge" --data-urlencode "fields=id,name" -H "Authorization: Bearer $TOKEN")
+              echo "$edge: $R"
+              WABA=$(echo "$R" | jq -r '.data[0].id // empty')
+              [ -n "$WABA" ] && break
+            done
+          fi
+          if [ -z "$WABA" ]; then
+            echo "::error::Não achei a conta do WhatsApp Business. Informe o ID no campo waba_id (Gerenciador do WhatsApp > Visão geral da conta)."
+            exit 1
+          fi
+          echo "WABA=$WABA" >> "$GITHUB_ENV"
+          echo "Conta do WhatsApp Business: $WABA"
+
+      - name: Números (o "id" do número que vai ENVIAR é o WHATSAPP_PHONE_NUMBER_ID)
+        run: |
+          curl -sS -G "$GRAPH/$WABA/phone_numbers" \
+            --data-urlencode "fields=id,display_phone_number,verified_name,code_verification_status,quality_rating,platform_type,status" \
+            -H "Authorization: Bearer $TOKEN" | jq .
+
+      - name: Criar o modelo
+        if: ${{ inputs.acao == 'criar' }}
+        run: |
+          set -euo pipefail
+          BODY=$(jq -n --arg name "$TEMPLATE" '{
+            name: $name,
+            language: "pt_BR",
+            category: "UTILITY",
+            allow_category_change: true,
+            components: [{
+              type: "BODY",
+              text: "Novo Lead! Formulário preenchido pelo {{1}}.\n\nNome: {{2}}\nWhatsApp: {{3}}\nEmpresa: {{4}}\n\nO card já está no CRM.",
+              example: { body_text: [["site (Projeção de Impostos)", "Maria Silva", "(31) 98888-7777", "Distribuidora Exemplo"]] }
+            }]
+          }')
+          curl -sS -X POST "$GRAPH/$WABA/message_templates" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$BODY" | jq .
+
+      - name: Status do modelo
+        run: |
+          curl -sS -G "$GRAPH/$WABA/message_templates" \
+            --data-urlencode "name=$TEMPLATE" --data-urlencode "fields=name,status,category,language,rejected_reason" \
+            -H "Authorization: Bearer $TOKEN" | jq .

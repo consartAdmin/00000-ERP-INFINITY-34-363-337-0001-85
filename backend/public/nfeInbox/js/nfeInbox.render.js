@@ -12,8 +12,20 @@ export function setSelected(dom, state, row = null) {
   [dom.$btnEntradaNF, dom.$btnDownloadXml, dom.$btnDownloadPdf, dom.$btnManifest]
     .forEach((button) => { if (button) button.disabled = !hasSelection; });
 
-  if (dom.$btnDownloadXmlLote) {
-    dom.$btnDownloadXmlLote.disabled = !state.currentRows.length;
+}
+
+/** Mostra "Ações em lote (N)" só quando há notas marcadas e sincroniza o "marcar página". */
+export function renderBatchState(dom, state) {
+  const count = state.checkedIds?.size || 0;
+  if (dom.$btnBatch) {
+    dom.$btnBatch.style.display = count ? '' : 'none';
+    if (dom.$batchLabel) dom.$batchLabel.textContent = `Ações em lote (${count})`;
+  }
+  if (dom.$checkPage) {
+    const checks = [...(dom.$tbody?.querySelectorAll('.nfi-row-check') || [])];
+    const marked = checks.filter((c) => c.checked).length;
+    dom.$checkPage.checked = Boolean(checks.length) && marked === checks.length;
+    dom.$checkPage.indeterminate = marked > 0 && marked < checks.length;
   }
 }
 
@@ -66,6 +78,20 @@ export function renderTable(dom, state, rows = [], handlers = {}) {
       emitenteCnpj: item.emitente_cnpj || '',
       destCnpj: item.destinatario_cnpj || '',
     });
+
+    // Caixa de marcação (Ações em lote). O clique nela não seleciona a linha.
+    const checkCell = createCell('', 'table-cell-select');
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.className = 'nfi-row-check';
+    check.setAttribute('aria-label', 'Marcar nota');
+    check.checked = Boolean(item.id != null && state.checkedIds?.has(String(item.id)));
+    check.addEventListener('click', (event) => event.stopPropagation());
+    check.addEventListener('dblclick', (event) => event.stopPropagation());
+    check.addEventListener('change', () => handlers.onCheck?.(row, item, check.checked));
+    checkCell.append(check);
+    row.append(checkCell);
+    if (check.checked) row.classList.add('is-selected');
 
     const date = item.data_autorizacao || item.data_emissao;
     row.append(createCell(date ? formatDateOnly(date) : ''));
@@ -150,10 +176,7 @@ export function updatePagination(dom, state) {
 
 export function setLoading(dom, state, loading) {
   state.loading = loading;
-  if (dom.$btnApplyFilters) {
-    dom.$btnApplyFilters.disabled = loading;
-    dom.$btnApplyFilters.textContent = loading ? '⏳ Filtrando...' : '🔍 Filtrar';
-  }
+  dom.$table?.setAttribute('aria-busy', loading ? 'true' : 'false');
 }
 
 const SYNC_LABELS = {

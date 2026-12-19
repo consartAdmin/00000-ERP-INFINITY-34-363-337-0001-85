@@ -1,7 +1,7 @@
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ catalog_schema.productsBarCode.js — Códigos, unidades e dimensões   ║
 // ║ CONSART ERP — ESM                                                   ║
-// ║ Alinhado com public."productsBarCode" — 17 colunas                  ║
+// ║ Alinhado com public."productsBarCode" — 18 colunas                  ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 // Este catálogo não cria nem altera tabelas.
@@ -35,6 +35,8 @@ const columns = [
     { name: 'description', type: 'VARCHAR(100)' },
     { name: 'standard', type: 'BOOLEAN', default: 'FALSE' },
     { name: 'unit_id', type: 'INTEGER' },
+    // Unidade escolhida na Nota de Entrada ao importar a NF-e (uma por produto)
+    { name: 'inbound_standard', type: 'BOOLEAN', default: 'FALSE' },
 ];
 
 // ----------------------------------------------------------------------
@@ -55,6 +57,7 @@ export const PRODUCTS_BAR_CODE_INSERT_COLUMNS = Object.freeze([
     'description',
     'standard',
     'unit_id',
+    'inbound_standard',
 ]);
 
 export const PRODUCTS_BAR_CODE_UPDATE_COLUMNS = PRODUCTS_BAR_CODE_INSERT_COLUMNS;
@@ -83,6 +86,7 @@ Object.assign(inputMap, {
     description: ['description', 'descricao'],
     standard: ['standard', 'is_standard', 'isStandard', 'padrao'],
     unit_id: ['unit_id', 'unitId'],
+    inbound_standard: ['inbound_standard', 'inboundStandard', 'entrada_nfe'],
 });
 
 export const PRODUCTS_BAR_CODE_TYPES = Object.freeze([

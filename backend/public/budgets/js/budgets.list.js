@@ -13,6 +13,7 @@ import { openPdf, openSeparationPdf, openDirectSaleTicket, transformToOrder, cop
 import { openBudgetEmailModal } from './budgets.email.js';
 import { openBudgetWhatsappModal } from './budgets.whatsapp.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js';
 
 import {
   applyNfeIssuanceModeUI,
@@ -274,6 +275,38 @@ const tbody = document.querySelector('#tableBody');
 if (tbody && !tbody.dataset.actionsBound) {
   tbody.addEventListener('click', onListAction);
   tbody.dataset.actionsBound = 'true';
+
+  // Duplo clique na linha abre o orçamento para editar;
+  // botão direito abre o menu com as mesmas ações da coluna Ações.
+  bindRowContextMenu(tbody, {
+    onDoubleClick: (tr) => openBudgetFromRow(tr.dataset.id, tr.dataset.status),
+  });
+}
+
+async function openBudgetFromRow(id, statusRaw = '') {
+  if (!id) return;
+  const status = safeUpper(statusRaw || '');
+
+  if (isLockedBudgetStatus(status)) {
+    toast.info?.(
+      'Orçamento bloqueado',
+      'Este orçamento não pode mais ser editado. Use o botão direito para baixar o PDF, copiar ou enviar.'
+    );
+    return;
+  }
+
+  console.log('[budgets][edit] Abrindo orçamento:', { id, numericId: Number(id), status });
+
+  try {
+    await openEditor(Number(id));
+    activateTab('editor');
+  } catch (error) {
+    console.error('[budgets][edit] Erro ao abrir:', error);
+    toast.error(
+      'Erro ao editar orçamento',
+      error?.message || `Não foi possível abrir o orçamento #${id}.`
+    );
+  }
 }
 
 export async function fetchBudgets() {
@@ -600,6 +633,8 @@ export function renderList() {
     }
 
     const tr = document.createElement('tr');
+    tr.dataset.id = String(id ?? '');
+    tr.dataset.status = status;
     tr.innerHTML = `
       <td class="num ta-right">${escapeHtml(number)}</td>
       <td>${escapeHtml(data)}</td>
@@ -753,28 +788,7 @@ async function onListAction(e) {
     }
 
     if (act === 'open') {
-      console.log('[budgets][edit] Abrindo orçamento:', {
-        id,
-        numericId: Number(id),
-        status,
-      });
-
-      try {
-        await openEditor(Number(id));
-
-        activateTab('editor');
-
-        console.log('[budgets][edit] Editor aberto e aba ativada.');
-      } catch (error) {
-        console.error('[budgets][edit] Erro ao abrir:', error);
-
-        toast.error(
-          'Erro ao editar orçamento',
-          error?.message || `Não foi possível abrir o orçamento #${id}.`
-        );
-      }
-
-      return;
+      return await openBudgetFromRow(id, status);
     }
     if (act === 'pdf') return await openPdf(id);
     if (act === 'order') return await transformToOrder(id);

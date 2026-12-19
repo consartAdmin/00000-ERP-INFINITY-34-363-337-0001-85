@@ -8,6 +8,25 @@
 
 'use strict';
 
+import { formatCpfCnpj } from '/public/includes/js/documentMask.js';
+import { inboundStatusLabel, isInboundPosted } from './inboundInvoices.form.js?v=20261219-nova-2';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+
+function escapeListHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+
+// Status na lista: Rascunho (amarelo) ou Lançada (verde), com summary-pill do design system.
+function statusPillHtml(row) {
+  const posted = isInboundPosted(row);
+  const label = inboundStatusLabel(row?.status, row);
+  const tone = posted ? 'success' : (label === 'Rascunho' ? 'warning' : 'info');
+  return `<span class="summary-pill summary-pill--${tone}">${escapeListHtml(label)}</span>`;
+}
+
+
 /** Data de emissão da NF-e (coluna DATE): mostra dd/mm/aaaa sem deslocar o fuso. */
 function formatIssueDate(value) {
   const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -132,36 +151,34 @@ export function initList({ core, ROUTES, state, refs, switchTab }) {
       }
 
       const tr = document.createElement('tr');
+      tr.dataset.id = String(inboundId);
+      tr.title = 'Duplo clique abre a nota • botão direito: mais opções';
+      tr.style.whiteSpace = 'nowrap';
+      // Fornecedor + CNPJ do emitente na mesma célula (2 linhas) e chave com
+      // largura que acompanha a tela: a lista cabe de 1440 a 2560 px sem rolar de lado.
+      const supplierName = row.supplier_name || 'Fornecedor não cadastrado';
+      const issuerDoc = formatCpfCnpj(row.issuer || '');
+      const accessKey = String(row.access_key || '');
       tr.innerHTML = `
   <td>${inboundId}</td>
-  <td>${row.supplier_name || 'Fornecedor não cadastrado'}</td>
-  <td>${row.access_key || ''}</td>
-  <td>${row.invoice_number || ''}</td>
-  <td>${row.series || ''}</td>
-  <td>${row.issuer || ''}</td>
-  <td>${row.recipient || ''}</td>
-  <td>${core.moneyBR(row.total_amount || 0)}</td>
+  <td class="td-left">
+    <div style="max-width:clamp(12rem, 18vw, 34rem); overflow:hidden; text-overflow:ellipsis;"
+      title="${escapeListHtml(supplierName)}">${escapeListHtml(supplierName)}</div>
+    <div style="color:var(--text-muted, #64748b); font-size:.75rem; margin-top:2px;">${escapeListHtml(issuerDoc)}</div>
+  </td>
+  <td class="td-left">
+    <div style="max-width:clamp(10rem, 14vw, 34rem); overflow:hidden; text-overflow:ellipsis;"
+      title="${escapeListHtml(accessKey)}">${escapeListHtml(accessKey)}</div>
+    <div style="color:var(--text-muted, #64748b); font-size:.75rem; margin-top:2px;">Dest.: ${escapeListHtml(formatCpfCnpj(row.recipient || ''))}</div>
+  </td>
+  <td>
+    <div>${escapeListHtml(row.invoice_number || '')}</div>
+    <div style="color:var(--text-muted, #64748b); font-size:.75rem; margin-top:2px;">Série ${escapeListHtml(row.series ?? '')}</div>
+  </td>
+  <td class="td-right">${core.moneyBR(row.total_amount || 0)}</td>
   <td>${formatIssueDate(row.issue_date)}</td>
-  <td>
-    ${row.created_at
-          ? new Date(row.created_at).toLocaleString('pt-BR')
-          : ''}
-  </td>
-  <td>
-    <button
-      class="btn btn-toolbar btn-sm"
-      data-act="edit"
-      data-id="${inboundId}"
-      title="Editar"
-    >👁️</button>
-
-    <button
-      class="btn btn-toolbar btn-sm"
-      data-act="del"
-      data-id="${inboundId}"
-      title="Excluir"
-    >🗑️</button>
-  </td>
+  <td>${formatIssueDate(row.entry_date) || formatIssueDate(row.created_at)}</td>
+  <td>${statusPillHtml(row)}</td>
 `;
       refs.tbody.appendChild(tr);
     });
@@ -209,16 +226,11 @@ export function initList({ core, ROUTES, state, refs, switchTab }) {
   // ===============================================================
   // TABLE BUTTONS
   // ===============================================================
-  refs.tbody?.addEventListener('click', async (ev) => {
-    const btn = ev.target.closest('button[data-act]');
-    if (!btn) return;
-
-    const id = Number(btn.dataset.id);
+  async function runRowAction(act, id) {
     if (!Number.isInteger(id) || id <= 0) {
       core.toast.error('Erro', 'Identificador da nota inválido.');
       return;
     }
-    const act = btn.dataset.act;
     const traceId = makeTraceId(act === 'del' ? 'DEL' : 'EDIT');
 
     if (act === 'edit') {
@@ -306,14 +318,28 @@ export function initList({ core, ROUTES, state, refs, switchTab }) {
         );
       }
     }
+  }
+
+  // Botão direito na linha (Abrir / Excluir) e duplo clique abre a nota.
+  bindRowContextMenu(refs.tbody, {
+    onDoubleClick: (tr) => runRowAction('edit', Number(tr.dataset.id)),
+    getItems: (tr) => [
+      { label: 'Abrir nota', icon: 'edit', onSelect: () => runRowAction('edit', Number(tr.dataset.id)) },
+      { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => runRowAction('del', Number(tr.dataset.id)) },
+    ],
   });
 
   // ===============================================================
   // SEARCH
   // ===============================================================
-  refs.btnSearch?.addEventListener('click', () => {
-    state.page = 1;
-    loadInvoices();
+  // Busca ao digitar (sem botão Filtrar): espera o usuário parar de digitar.
+  let searchTimer = 0;
+  refs.search?.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      state.page = 1;
+      loadInvoices();
+    }, 350);
   });
 
   refs.filterDateRange?.addEventListener('range-change', (event) => {
@@ -363,6 +389,7 @@ export function initList({ core, ROUTES, state, refs, switchTab }) {
     if (event.key !== 'Enter') return;
 
     event.preventDefault();
+    clearTimeout(searchTimer);
     state.page = 1;
 
     loadInvoices();

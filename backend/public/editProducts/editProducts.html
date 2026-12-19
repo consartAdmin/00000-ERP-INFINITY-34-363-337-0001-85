@@ -145,7 +145,7 @@
 
     .product-general-layout {
       display: grid;
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 24px;
       align-items: start;
     }
@@ -273,7 +273,7 @@
 
     .product-units-row {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) minmax(0, 1.1fr) minmax(0, 1.9fr) auto;
+      grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) minmax(0, 2.3fr);
       gap: 12px;
       align-items: end;
     }
@@ -297,7 +297,16 @@
     }
 
     .product-units-table table {
-      min-width: 760px;
+      min-width: 0;
+    }
+
+    /* Meio a meio com Dados Gerais: células mais justas para caber sem rolagem */
+    .product-units-table .table {
+      --table-cell-pad-x: 4px;
+    }
+
+    .product-units-table .table thead th {
+      white-space: normal;
     }
 
     /* Mesmas cores do bloco Descrição (entity-header) */
@@ -617,7 +626,7 @@
 </head>
 
 <body class="consart-theme c-page page" style="--consart-input-h: 34px;">
-  <main class="consart-container consart-container--full">
+  <main class="consart-container consart-container--full ep-compact">
 
     <header class="page-toolbar">
 
@@ -678,6 +687,10 @@
 
         <button type="button" class="btn btn-flat toolbar-btn aba-btn" data-aba="aba-fornecedores">
           🚚 Fornecedores
+        </button>
+
+        <button type="button" class="btn btn-flat toolbar-btn aba-btn" data-aba="aba-localizacao" data-feature="PRODUCT_LOCATIONS">
+          📍 Localização
         </button>
 
         <button class="btn btn-flat toolbar-btn aba-btn" data-aba="aba-registros">
@@ -793,25 +806,6 @@
                   </div>
                 </div>
 
-                <!-- 4) Localização -->
-                <div class="section section-white section-border-thin section-radius-2 section-p-3 section-column section-gap-2" data-feature="PRODUCT_LOCATIONS">
-                  <div class="section__header"><h3 class="section__title">📍 Localização</h3></div>
-                  <div class="fields fields-h-6 fields-w-full">
-                    <span>Localização principal</span>
-                    <div class="inline-field">
-                      <input type="text" id="product_location_label" placeholder="Selecione uma localização" readonly>
-                      <button type="button" id="btnBuscarLocalizacao" class="btn btn-lookup btn-sm"
-                        title="Buscar localização">
-                        🔍 Buscar
-                      </button>
-                    </div>
-                  </div>
-
-                  <select id="product_location_id" name="product_location_id" hidden></select>
-
-                  <!-- Todas as localizações do SKU (Mapa de Localização); a principal é a do campo acima -->
-                  <div id="productLocationsList" class="product-locations-list" data-feature="PRODUCT_LOCATIONS" hidden></div>
-                </div>
               </form>
 
               <!-- Coluna direita: unidades + Salvar (imagens ficam na aba Descrição / Imagens) -->
@@ -836,10 +830,6 @@
                         <span>Fator</span>
                         <input type="number" step="0.01" id="unitFactor" name="unitFactor" readonly class="is-readonly">
                       </div>
-                      <div class="fields fields-h-6 fields-w-full">
-                        <span>Descrição</span>
-                        <input type="text" id="unitDesc" name="unitDesc" readonly class="is-readonly">
-                      </div>
 
                       <div class="fields fields-h-6 fields-w-full">
                         <span>Código de Barras (Unidade)</span>
@@ -848,28 +838,29 @@
                           <button type="button" id="btnGenerateUnitBarcode" class="btn btn-new btn-sm">🎯 Gerar</button>
                         </div>
                       </div>
-                      <div class="product-units-flags">
-                        <label><input type="checkbox" id="unitIsDefault" name="unitIsDefault"> Padrão</label>
-                        <label><input type="checkbox" id="unitIsActive" name="unitIsActive" checked> Ativo</label>
-                      </div>
                     </div>
 
-                    <div class="c-grid g-4 gap-12">
-                      <div class="fields fields-h-6 fields-w-full">
+                    <div class="fields-inline fields-inline-wrap fields-gap-3">
+                      <div class="fields fields-h-6 fields-w-8">
                         <span>Largura (cm)</span>
                         <input type="number" step="0.01" id="unitWidth" placeholder="0,00">
                       </div>
-                      <div class="fields fields-h-6 fields-w-full">
+                      <div class="fields fields-h-6 fields-w-8">
                         <span>Compr. (cm)</span>
                         <input type="number" step="0.01" id="unitLength" placeholder="0,00">
                       </div>
-                      <div class="fields fields-h-6 fields-w-full">
+                      <div class="fields fields-h-6 fields-w-8">
                         <span>Altura (cm)</span>
                         <input type="number" step="0.01" id="unitHeight" placeholder="0,00">
                       </div>
-                      <div class="fields fields-h-6 fields-w-full">
+                      <div class="fields fields-h-6 fields-w-8">
                         <span>Peso (kg)</span>
                         <input type="number" step="0.01" id="unitWeight" placeholder="0,00">
+                      </div>
+                      <div class="product-units-flags" style="margin-left:auto">
+                        <label title="Unidade padrão do produto: venda e código de barras de Dados Gerais"><input type="checkbox" id="unitIsDefault" name="unitIsDefault"> Saída</label>
+                        <label title="Unidade escolhida na Nota de Entrada ao importar a NF-e"><input type="checkbox" id="unitIsInbound" name="unitIsInbound"> Entrada NF-e</label>
+                        <label><input type="checkbox" id="unitIsActive" name="unitIsActive" checked> Ativo</label>
                       </div>
                     </div>
                   </form>
@@ -880,16 +871,14 @@
                         <tr>
                           <th>Imagem</th>
                           <th>Unidade</th>
-                          <th>Descrição</th>
                           <th>Fator</th>
                           <th>Código de Barras</th>
                           <th>Largura</th>
-                          <th>Comprimento</th>
+                          <th>Compr.</th>
                           <th>Altura</th>
                           <th>Peso</th>
                           <th>Ativo</th>
-                          <th>Padrão</th>
-                          <th>Ações</th>
+                          <th>Uso</th>
                         </tr>
                       </thead>
                       <tbody id="unitsTableBody"></tbody>
@@ -1839,6 +1828,41 @@
 
     </section>
 
+    <!-- 📍 Localização (aba própria; grava junto com Dados Gerais) -->
+    <section id="aba-localizacao" class="aba" role="tabpanel" hidden aria-label="Localização do produto">
+      <div class="consart-panel">
+        <header class="entity-header">
+          <div class="entity-header__top">
+            <div class="entity-header__title">📍 Localização do Produto</div>
+          </div>
+
+          <div class="section section-white section-border-thin section-radius-2 section-p-3 section-column section-gap-2">
+                  <div class="fields fields-h-6 fields-w-full">
+                    <span>Localização principal</span>
+                    <div class="inline-field">
+                      <input type="text" id="product_location_label" placeholder="Selecione uma localização" readonly>
+                      <button type="button" id="btnBuscarLocalizacao" class="btn btn-lookup btn-sm"
+                        title="Buscar localização">
+                        🔍 Buscar
+                      </button>
+                    </div>
+                  </div>
+
+                  <select id="product_location_id" name="product_location_id" hidden></select>
+
+                  <!-- Todas as localizações do SKU (Mapa de Localização); a principal é a do campo acima -->
+                  <div id="productLocationsList" class="product-locations-list" data-feature="PRODUCT_LOCATIONS" hidden></div>
+          </div>
+
+          <div class="product-general-save">
+            <button type="submit" form="formDadosGerais" class="btn btn-save btn-sm">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar Localização</span>
+            </button>
+          </div>
+        </header>
+      </div>
+    </section>
+
     <!-- 📜 Registros -->
     <section id="aba-registros" class="aba" role="tabpanel" hidden>
 
@@ -1937,7 +1961,7 @@
     <script type="module" src="/public/includes/js/productsLocationsModals.js"></script>
     <!-- appFeature PRODUCT_LOCATIONS: LOCATIONS_DISABLED → oculta [data-feature="PRODUCT_LOCATIONS"] -->
     <script type="module">import { initProductLocationsFeature } from "/public/includes/js/productLocationsFeature.js"; initProductLocationsFeature();</script>
-    <script type="module" src="/public/editProducts/js/selectLoads.js?v=20261218-01"></script>
+    <script type="module" src="/public/editProducts/js/selectLoads.js?v=20261219-uso-1"></script>
     <script type="module" src="/public/editProducts/js/productsMovements.js?v=20260601-02"></script>
     <script type="module" src="/public/editProducts/js/productImages.js?v=20260820-01">
     </script>

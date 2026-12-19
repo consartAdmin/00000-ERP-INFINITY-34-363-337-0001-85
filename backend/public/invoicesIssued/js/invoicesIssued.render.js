@@ -26,6 +26,8 @@ import {
   normalizeNfeStatusCode,
 } from './invoicesIssued.validation.js';
 
+import { formatCpfCnpj } from '/public/includes/js/documentMask.js';
+
 
 // ======================================================================
 // STATUS BADGE
@@ -36,26 +38,23 @@ function statusBadge(status) {
     normalizeNfeStatusCode(status) ||
     'PENDENTE';
 
-  const classByStatus = {
-    AUTORIZADO: 'autorizada',
-    CANCELADO: 'cancelada',
-    REJEITADO: 'rejeitada',
-    DENEGADO: 'rejeitada',
-    INUTILIZADO: 'cancelada',
-    PROCESSANDO: 'processando',
-    PENDENTE: 'default',
-    ERRO: 'rejeitada',
+  // Selo do design system (summary-pill) por status canônico.
+  const toneByStatus = {
+    AUTORIZADO: 'success',
+    CANCELADO: 'danger',
+    REJEITADO: 'danger',
+    DENEGADO: 'danger',
+    INUTILIZADO: 'warning',
+    PROCESSANDO: 'info',
+    PENDENTE: 'warning',
+    ERRO: 'danger',
   };
 
-  const cls =
-    classByStatus[st] ||
-    'default';
+  const tone =
+    toneByStatus[st] ||
+    'info';
 
-  return `
-    <span class="badge ${cls}">
-      ${escapeHtml(safe(st))}
-    </span>
-  `;
+  return `<span class="summary-pill summary-pill--${tone}">${escapeHtml(safe(st))}</span>`;
 }
 
 
@@ -351,7 +350,7 @@ export function renderLoading() {
   tbody.innerHTML = `
     <tr>
       <td
-        colspan="9"
+        colspan="7"
         class="empty"
       >
         Carregando notas...
@@ -376,7 +375,7 @@ export function renderError(message) {
   tbody.innerHTML = `
     <tr>
       <td
-        colspan="9"
+        colspan="7"
         class="empty"
       >
         Erro ao carregar:
@@ -409,7 +408,7 @@ export function renderTable() {
     tbody.innerHTML = `
       <tr>
         <td
-          colspan="9"
+          colspan="7"
           class="empty"
         >
           Nenhuma nota fiscal encontrada.
@@ -491,96 +490,32 @@ export function renderTable() {
         // ROW
         // ----------------------------------------------------------
 
+        const statusCode =
+          normalizeNfeStatusCode(row.nfe_status) || '';
+
+        const taxId =
+          row.customer_tax_id
+            ? formatCpfCnpj(String(row.customer_tax_id))
+            : '';
+
+        // Sem coluna Ações: os botões continuam na linha (escondidos) e o
+        // menu do botão direito / duplo clique os aciona (handleTableClick).
         return `
-          <tr
-            data-invoice-id="${escapeHtml(
-          invoiceId || ''
-        )}"
-          >
-
-            <td>
-              ${escapeHtml(
-          safe(
-            row.invoice_id
-          )
-        )}
+          <tr data-invoice-id="${escapeHtml(invoiceId || '')}" data-status="${escapeHtml(statusCode)}">
+            <td>${escapeHtml(safe(row.invoice_id))}</td>
+            <td><strong>${escapeHtml(safe(row.nfe_number))}</strong></td>
+            <td>${escapeHtml(safe(sourceReference))}</td>
+            <td class="inv-customer" title="${escapeHtml(row.customer_name || '')}">
+              <span class="inv-customer__name">${escapeHtml(safe(row.customer_name))}</span>
+              <span class="inv-customer__doc">${escapeHtml(taxId)}</span>
             </td>
-
-            <td>
-              ${escapeHtml(
-          safe(
-            sourceReference
-          )
-        )}
+            <td>${statusBadge(row.nfe_status)}</td>
+            <td>${escapeHtml(dateBR(row.issued_date || row.issued_at))}</td>
+            <td class="inv-money">${escapeHtml(moneyBR(row.total_amount))}
+              <span class="inv-row-actions" aria-hidden="true">
+                ${reconcileBtn}${editBtn}${xmlBtn}${danfeBtn}${emailBtn}${downloadAllBtn}${cancelNfeBtn}
+              </span>
             </td>
-
-            <td>
-              ${escapeHtml(
-          safe(
-            row.nfe_number
-          )
-        )}
-            </td>
-
-            <td class="customer-cell">
-              ${escapeHtml(
-          safe(
-            row.customer_name
-          )
-        )}
-            </td>
-
-            <td>
-              ${escapeHtml(
-          safe(
-            row.customer_tax_id
-          )
-        )}
-            </td>
-
-            <td>
-              ${statusBadge(
-          row.nfe_status
-        )}
-            </td>
-
-            <td>
-              ${escapeHtml(
-          dateBR(
-            row.issued_date ||
-            row.issued_at
-          )
-        )}
-            </td>
-
-            <td class="money-cell">
-              ${escapeHtml(
-          moneyBR(
-            row.total_amount
-          )
-        )}
-            </td>
-
-            <td>
-              <div class="actions">
-
-                ${reconcileBtn}
-
-                ${editBtn}
-
-                ${xmlBtn}
-
-                ${danfeBtn}
-
-                ${emailBtn}
-
-                ${downloadAllBtn}
-
-                ${cancelNfeBtn}
-
-              </div>
-            </td>
-
           </tr>
         `;
       })
@@ -633,8 +568,8 @@ export function renderPagination() {
   if (tableInfo) {
     tableInfo.textContent =
       `${totalRecords} ${totalRecords === 1
-        ? 'Registro'
-        : 'Registros'
+        ? 'registro'
+        : 'registros'
       }`;
   }
 

@@ -888,6 +888,20 @@
 .btn.btn-tool-icon[aria-busy="true"] > svg {
   animation: btnToolBusy 1s ease-in-out infinite;
 }
+/* Variante do botão só com ícone na altura dos campos da barra de filtros
+   (ex.: Limpar filtros ao lado do Período). */
+:root .btn.btn-tool-icon.btn-tool-icon--field {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  align-self: flex-end;
+}
+:root .btn.btn-tool-icon.btn-tool-icon--field > svg,
+:root:not(.ui-classic) .btn.btn-tool-icon.btn-tool-icon--field > svg {
+  width: 18px;
+  height: 18px;
+}
 @keyframes btnToolBusy {
   0%, 100% { opacity: 1; }
   50% { opacity: .35; }

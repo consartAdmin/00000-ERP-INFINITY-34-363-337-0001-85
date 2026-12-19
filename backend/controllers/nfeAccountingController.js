@@ -140,6 +140,8 @@ const SOURCES = {
                 dataIni: ymd(src.dataIni) || null,
                 dataFim: ymd(src.dataFim) || null,
                 q: safe(src.q) || null,
+                // Notas marcadas na lista (Ações em lote); vazio = todas do filtro
+                ids: safe(src.ids) || null,
                 sort: safe(src.sort) || undefined,
                 order: safe(src.order) || undefined,
             };
@@ -150,6 +152,7 @@ const SOURCES = {
                 ['Situação', SITUACAO_LABELS[f.situacao] || f.situacao || 'Todas'],
                 ['Manifestação', MANIFESTACAO_LABELS[f.manifestacao] || f.manifestacao || 'Todas'],
                 ['Busca', f.q || '—'],
+                ...(f.ids ? [['Seleção', `${String(f.ids).split(',').filter(Boolean).length} nota(s) marcada(s)`]] : []),
             ];
         },
         period: (f) => ({ from: f.dataIni, to: f.dataFim }),

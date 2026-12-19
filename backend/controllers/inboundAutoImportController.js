@@ -376,6 +376,7 @@ async function parseNfeItemsFromXml(xmlString) {
         product_id: null,
         description: product.xProd || null,
         ncm: product.NCM || null,
+        cest: product.CEST || null,
         cfop: product.CFOP || null,
         unit: product.uCom || null,
         quantity: parseNum(product.qCom),
@@ -655,6 +656,12 @@ export async function autoImportFromDfe(req, res) {
       });
     }
 
+    // Rascunho (Salvar rascunho na Nota de Entrada): grava nota, itens e parcelas,
+    // mas não cria Contas a Pagar; elas nascem ao finalizar a nota.
+    const isDraft = ['1', 'true', 'yes'].includes(
+      String(query.draft ?? body.draft ?? '').trim().toLowerCase()
+    );
+
     const xmlString = await loadInboxXmlByAccessKey(accessKey);
     const parsedHeader = await parseNfeHeaderFromXml(xmlString);
 
@@ -716,7 +723,7 @@ export async function autoImportFromDfe(req, res) {
         installments = await inboundInvoicesApi.listInstallmentsByInvoice(inboundId);
       }
 
-      const accountsPayable = await ensureAccountsPayableForInvoice({
+      const accountsPayable = isDraft ? [] : await ensureAccountsPayableForInvoice({
         invoice: existing,
         installments,
         xmlUrl: existing.xml_url || xmlUrl || null,
@@ -792,7 +799,7 @@ export async function autoImportFromDfe(req, res) {
       installments = await inboundInvoicesApi.listInstallmentsByInvoice(inboundId);
     }
 
-    const accountsPayable = await ensureAccountsPayableForInvoice({
+    const accountsPayable = isDraft ? [] : await ensureAccountsPayableForInvoice({
       invoice: created,
       installments,
       xmlUrl: created.xml_url || xmlUrl || null,

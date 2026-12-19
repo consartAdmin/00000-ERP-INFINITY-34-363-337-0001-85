@@ -1,17 +1,44 @@
 /* ╔══════════════════════════════════════════════════════════════════════╗
-   ║ invoicesIssued.css — Importador principal                           ║
-   ║ CONSART ERP | Notas Fiscais Emitidas                                ║
+   ║ invoicesIssued.css — Notas Fiscais Emitidas                         ║
+   ║ CONSART ERP                                                         ║
+   ║ Lista no padrão Consart: o visual vem do style.css (design system). ║
+   ║ Aqui ficam só os detalhes da tela (aviso de sincronização, colunas  ║
+   ║ de duas linhas, importação e o modal antigo de edição).            ║
+   ║ Os arquivos css/*.css antigos (base, layout, components...) não     ║
+   ║ são mais importados: sobrescreviam body/input/select do sistema.   ║
    ╚══════════════════════════════════════════════════════════════════════╝ */
 
-@import url("./css/variables.css");
-@import url("./css/base.css");
-@import url("./css/layout.css");
-@import url("./css/components.css");
-@import url("./css/modal.css");
-@import url("./css/responsive.css");
+/* ── Aviso de sincronização (acima da tabela) ── */
+.sync-status { flex: 0 0 auto; margin: 0 12px 8px; padding: 8px 12px; border-radius: 8px; font-weight: 600; font-size: 13px; }
+.sync-status.info { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+.sync-status.success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+.sync-status.warning { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; }
+.sync-status.error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+.sync-status.is-hidden { display: none; }
+.sync-alert-list { margin: 7px 0 0 20px; padding: 0; font-weight: 600; line-height: 1.45; max-height: 210px; overflow: auto; }
+.sync-alert-list li + li { margin-top: 4px; }
 
+/* ── Tabela: linhas sem quebra, cliente em duas linhas (CNPJ embaixo) ── */
+#invoicesIssuedTable tbody tr { white-space: nowrap; }
+#invoicesIssuedTable tbody tr { cursor: default; }
+#invoicesIssuedTable .inv-customer { text-align: left; }
+#invoicesIssuedTable .inv-customer__name {
+  display: block; max-width: clamp(14rem, 34vw, 46rem);
+  overflow: hidden; text-overflow: ellipsis; font-weight: 600;
+}
+#invoicesIssuedTable .inv-customer__doc { display: block; font-size: 0.85em; color: #64748b; }
+#invoicesIssuedTable .inv-money { text-align: right; font-variant-numeric: tabular-nums; }
+#invoicesIssuedTable td.empty { text-align: center; padding: 24px; color: #64748b; }
+/* Botões das ações ficam escondidos na linha: o menu do botão direito os aciona. */
+#invoicesIssuedTable .inv-row-actions { display: none; }
 
-/* Importar notas do sistema anterior */
+/* ── Totais do período na barra de filtros (antes eram os cartões grandes do topo) ── */
+.invoices-kpis { display: inline-flex; flex-wrap: wrap; align-items: center; align-self: flex-end; gap: 6px; min-height: 32px; }
+.invoices-kpis .summary-pill { width: auto; white-space: nowrap; }
+.invoices-kpis strong { margin-left: 4px; font-weight: 700; }
+.invoices-kpis #kpiAmount { margin-left: 0; }
+
+/* ── Importar notas do sistema anterior ── */
 #importLegacyKeys { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
 .import-legacy-summary { margin: 4px 0 8px; font-size: 13px; }
 .import-legacy-summary.is-error { color: #b42318; }
@@ -22,3 +49,11 @@
 .import-legacy-table td.mono { font-family: ui-monospace, Consolas, monospace; word-break: break-all; }
 .import-legacy-table tr.is-error td { color: #b42318; }
 .import-legacy-table tr.is-skipped td { color: #667085; }
+
+/* ── Modal antigo de edição (botão Editar desligado; mantido escondido) ── */
+.invoice-issued-modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 5000; }
+.invoice-issued-modal.is-hidden { display: none !important; }
+.invoice-issued-modal-content { width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto; background: #fff; border-radius: 18px; padding: 22px; }
+.invoice-issued-modal .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.invoice-issued-modal .form-grid label { display: flex; flex-direction: column; font-size: 13px; font-weight: 700; }
+.invoice-issued-modal .wide { grid-column: 1 / -1; }

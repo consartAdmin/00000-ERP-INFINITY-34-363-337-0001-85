@@ -56,3 +56,86 @@ select.select-soft:disabled {
   cursor: not-allowed;
   opacity: 1;
 }
+
+/* =====================================================================
+   Select "texto + setinha" dentro de tabelas (padrão da tabela do Orçamento)
+
+   <span class="tbl-pick-wrap" title="Trocar a U.M">
+     <span class="tbl-pick-label">GL</span>
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+     <select class="tbl-pick">…</select>
+   </span>
+
+   O texto e a setinha ficam visíveis; o <select> nativo fica transparente
+   por cima e abre a lista ao clicar. .is-disabled = cinza, sem clique.
+===================================================================== */
+
+.tbl-pick-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 4px 2px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tbl-pick-wrap .tbl-pick-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tbl-pick-wrap svg {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  fill: none;
+  stroke: var(--select-soft-text-muted);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tbl-pick-wrap:hover,
+.tbl-pick-wrap:focus-within {
+  background: #eef5ff;
+}
+
+.tbl-pick-wrap:hover svg,
+.tbl-pick-wrap:focus-within svg {
+  stroke: var(--select-soft-accent);
+}
+
+.tbl-pick-wrap > select.tbl-pick {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tbl-pick-wrap.is-disabled {
+  color: var(--select-soft-text-muted);
+  cursor: not-allowed;
+}
+
+.tbl-pick-wrap.is-disabled:hover,
+.tbl-pick-wrap.is-disabled:focus-within {
+  background: none;
+}
+
+.tbl-pick-wrap.is-disabled svg {
+  stroke: #cbd5e1;
+}
+
+.tbl-pick-wrap.is-disabled > select.tbl-pick {
+  cursor: not-allowed;
+}

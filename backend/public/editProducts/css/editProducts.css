@@ -186,3 +186,119 @@
   color: #b91c1c;
   font-size: 12px;
 }
+
+/* ==========================================================
+   Layout compacto (padrão Consart / dock) — todas as abas
+   Antes: container 20px + painel externo 24px + cartão interno 12px
+   (caixa dentro de caixa). Agora: o painel externo some e cada
+   bloco (entity-header) vira um cartão no padrão section-panel.
+========================================================== */
+.consart-container.ep-compact {
+    --consart-container-padding: 8px 14px 12px;
+    gap: 10px;
+}
+
+/* Cabeçalho: produto + abas numa faixa só, mais baixa */
+.ep-compact .page-toolbar {
+    gap: 8px 12px;
+}
+
+.ep-compact .page-product-info {
+    gap: 8px;
+}
+
+.ep-compact .page-product-info__code,
+.ep-compact .page-product-info__name,
+.ep-compact .page-product-info__active {
+    height: 32px;
+    min-height: 32px;
+    border-color: var(--dock-line, #e6efff);
+    border-radius: 10px;
+}
+
+.ep-compact .page-product-info__name {
+    min-width: 260px;
+}
+
+.ep-compact .page-toolbar__group {
+    gap: 6px;
+}
+
+.ep-compact .aba-btn {
+    min-height: 32px;
+    padding: 4px 12px;
+    font-size: 13px;
+    border-radius: 10px;
+}
+
+.ep-compact .aba-btn.ativa {
+    border-color: var(--dock-blue, #3b8bff);
+    color: var(--dock-blue-dark, #1f6fe5);
+    background: var(--dock-blue-bg, #f2f7ff);
+    box-shadow: inset 0 -2px 0 var(--dock-blue, #3b8bff);
+}
+
+/* Sem a caixa externa: as abas ficam direto no fundo da página */
+.ep-compact .aba > .consart-panel {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    gap: 12px;
+}
+
+/* Cada bloco vira cartão branco (mesmo visual do section-panel) */
+.ep-compact .aba .entity-header {
+    --entity-header-padding: 12px 14px;
+    --entity-header-gap: 10px;
+    background: #ffffff;
+    border: 1px solid var(--dock-line, #e6efff);
+    border-radius: 14px;
+    box-shadow: var(--dock-shadow, 0 2px 8px rgba(0, 0, 0, .05));
+}
+
+.ep-compact .aba .entity-header__title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--dock-text, #1e293b);
+}
+
+.ep-compact .aba .c-grid.gap-16 {
+    gap: 12px;
+}
+
+/* Dados Gerais: o bloco externo já tem cartões dentro (Identificação,
+   Classificação, Fornecimento, Unidades) — ele fica sem caixa e os
+   cartões internos ganham o visual section-panel */
+.ep-compact #aba-geral .form-stack > .entity-header {
+    --entity-header-padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.ep-compact #aba-geral .section.section-white {
+    border: 1px solid var(--dock-line, #e6efff);
+    border-radius: 14px;
+    box-shadow: var(--dock-shadow, 0 2px 8px rgba(0, 0, 0, .05));
+}
+
+/* o título "Dados Gerais do Produto" repete a aba ativa */
+.ep-compact #aba-geral .form-stack > .entity-header > .entity-header__top {
+    display: none;
+}
+
+/* Imagens do Produto (Descrição / Imagens) no mesmo cartão */
+.ep-compact #aba-descricao .product-images-card {
+    padding: 12px 14px;
+    background: #ffffff;
+    border: 1px solid var(--dock-line, #e6efff);
+    border-radius: 14px;
+    box-shadow: var(--dock-shadow, 0 2px 8px rgba(0, 0, 0, .05));
+}

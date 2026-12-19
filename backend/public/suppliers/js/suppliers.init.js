@@ -1,10 +1,12 @@
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { SORTABLE_COLUMNS } from './suppliers.config.js';
 import { suppliersState as state } from './suppliers.state.js';
 import { deleteAttachment, deleteSupplier, exportSuppliers, formatCnpjInput, loadSuppliers,
-  lookupCnpj, saveSupplier, uploadAttachments } from './suppliers.actions.js';
-import { openEditSupplierModal, openNewSupplierModal, showSupplierModal } from './suppliers.modal.js';
+  lookupCnpj, saveSupplier, uploadAttachments } from './suppliers.actions.js?v=9';
+import { openEditSupplierModal, openNewSupplierModal, showSupplierModal } from './suppliers.modal.js?v=9';
 import { qs, showToast } from './suppliers.utils.js';
+import { bindSupplierTabs } from './suppliers.tabs.js?v=9';
 import {
   clearSupplierChartAccount,
   initializeSupplierFinancialFields,
@@ -24,6 +26,7 @@ function bindEvents() {
     state.search = event.currentTarget.value.trim(); state.page = 1;
     clearTimeout(timer); timer = setTimeout(loadSuppliers, 350);
   });
+  qs('#supplierStatusFilter')?.addEventListener('change', (event) => { state.status = event.currentTarget.value; state.page = 1; loadSuppliers(); });
   qs('#pageSize')?.addEventListener('change', (event) => { state.limit = Number(event.currentTarget.value) || 50; state.page = 1; loadSuppliers(); });
   qs('#btnPrevious')?.addEventListener('click', () => { if (state.page > 1) { state.page -= 1; loadSuppliers(); } });
   qs('#btnNext')?.addEventListener('click', () => { if (state.page * state.limit < state.total) { state.page += 1; loadSuppliers(); } });
@@ -34,10 +37,13 @@ function bindEvents() {
   qs('#btnCloseModal')?.addEventListener('click', () => showSupplierModal(false));
   qs('#btnCancelModal')?.addEventListener('click', () => showSupplierModal(false));
   qs('#supplierForm')?.addEventListener('submit', saveSupplier);
-  qs('#suppliersTableBody')?.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-action]'); if (!button) return;
-    if (button.dataset.action === 'edit') openEditSupplierModal(button.dataset.id);
-    if (button.dataset.action === 'delete') deleteSupplier(button.dataset.id);
+  // Sem coluna Ações: duplo clique edita; botão direito abre o menu (rowContextMenu global).
+  bindRowContextMenu(qs('#suppliersTableBody'), {
+    onDoubleClick: (tr) => openEditSupplierModal(tr.dataset.id),
+    getItems: (tr) => [
+      { label: 'Editar', icon: 'edit', onSelect: () => openEditSupplierModal(tr.dataset.id) },
+      { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => deleteSupplier(tr.dataset.id) },
+    ],
   });
   qs('#btnUploadAttachment')?.addEventListener('click', () => state.currentSupplierId
     ? qs('#supplierAttachmentInput')?.click() : showToast('Salve o fornecedor antes de enviar anexos.', 'warning'));
@@ -54,6 +60,7 @@ function bindEvents() {
   qs('#btnSearchChartAccount')?.addEventListener('click', searchSupplierChartAccount);
   qs('#chart_account_display')?.addEventListener('click', searchSupplierChartAccount);
   qs('#btnClearChartAccount')?.addEventListener('click', clearSupplierChartAccount);
+  bindSupplierTabs();
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape') showSupplierModal(false); });
 }
 

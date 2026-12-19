@@ -181,14 +181,15 @@ function maybeAutoSyncMeta() {
 function googleRedirectUri() {
   const g = state.integrations.google || {};
   if (g.fixedRedirectUri) return g.fixedRedirectUri;
-  const base = window.location.pathname.split('/public/')[0]; // '' ou '/consart'
+  // '' ou '/consart': vem do servidor; o endereço da tela nem sempre tem /public/
+  const path = window.location.pathname;
+  const base = typeof g.basePath === 'string' ? g.basePath : (path.includes('/public/') ? path.split('/public/')[0] : '');
   return `${window.location.origin}${base}${g.callbackPath || '/api/marketing/google-ads/oauth/callback'}`;
 }
 
 const GOOGLE_VAR_LABELS = {
   GOOGLE_ADS_CLIENT_ID: 'ID do cliente OAuth',
   GOOGLE_ADS_CLIENT_SECRET: 'chave secreta do cliente OAuth',
-  GOOGLE_ADS_DEVELOPER_TOKEN: 'token de desenvolvedor',
   GOOGLE_ADS_CUSTOMER_ID: 'ID da conta de anúncios',
 };
 
@@ -213,7 +214,7 @@ function renderGoogleSetup() {
 async function connectGoogle() {
   els.btnConnectGoogle.disabled = true;
   try {
-    const returnTo = `${window.location.origin}${window.location.pathname}`;
+    const returnTo = `${window.location.origin}${window.location.pathname}${window.location.search}`;
     const r = await startGoogleOauth(googleRedirectUri(), returnTo);
     window.location.href = r.url;
   } catch (err) {
@@ -519,14 +520,42 @@ function bindEvents() {
   });
 }
 
+// ═══════════════════════════════════════════════════════════════════
+// PLATAFORMA FIXA (?plataforma=google-ads | meta-ads | linkedin-ads)
+// Cada item do menu Marketing abre a tela já na sua plataforma, sem as
+// abas e com o resumo só daquela plataforma. Sem o parâmetro, a tela
+// continua como visão geral (todas as plataformas).
+// ═══════════════════════════════════════════════════════════════════
+
+function applyFocusFromUrl() {
+  const slug = new URLSearchParams(window.location.search).get('plataforma');
+  if (!PLATFORMS[slug]) return;
+  state.focus = slug;
+  state.platform = slug;
+  els.mdTabs.querySelectorAll('.tab').forEach((tab) => {
+    const active = tab.dataset.platform === slug;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+  els.mdTabs.classList.add('hidden');
+  document.body.classList.add('md-focus');
+  const { label, icon } = PLATFORMS[slug];
+  const h1 = document.querySelector('.md-header h1');
+  if (h1) h1.textContent = `${icon} ${label}`;
+  const sub = document.querySelector('.md-header p');
+  if (sub) sub.textContent = `Investimento e resultados das campanhas no ${label}.`;
+  document.title = `CONSART ERP | ${label}`;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   bindEls();
+  applyFocusFromUrl();
   initBudget();
   applyPreset();
   bindEvents();
   const backFromGoogle = handleGoogleReturn();
   reloadAll();
-  if (backFromGoogle) selectTab('google-ads');
+  if (backFromGoogle && !state.focus) selectTab('google-ads');
   loadIntegrations().then(() => {
     if (backFromGoogle && state.integrations.google?.configured) runGoogleSync({ silent: false });
     else maybeAutoSync();

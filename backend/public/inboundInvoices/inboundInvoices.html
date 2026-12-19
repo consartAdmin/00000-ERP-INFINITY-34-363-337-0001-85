@@ -7,6 +7,7 @@
 
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ENTRADA DE NF-E | CONSART ERP</title>
 
   <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png" />
@@ -21,6 +22,7 @@
   <link rel="stylesheet" href="/public/includes/css/modals.css" />
   <link rel="stylesheet" href="./inboundInvoicesDfeModal.css" />
   <link rel="stylesheet" href="./inboundInvoicesCost.css?v=20261217-cost-1" />
+  <link rel="stylesheet" href="./inboundInvoicesFiscal.css?v=20261219-fiscal-1" />
 
   <style>
     /* The shared modal stylesheet uses .is-open; this screen keeps its
@@ -28,6 +30,15 @@
     #tab-form[hidden] {
       display: none !important;
     }
+
+    /* A nota abre por cima do menu superior (z-index 1000) e ocupa a tela toda;
+       os modais abertos a partir dela (produto, lote, unidade, fornecedor, DF-e...)
+       ficam acima dela. centerAlertModal (9999) continua por cima de todos. */
+    #tab-form { --modal-z-index: 5000; }
+    body.inbound-modal-open .modal:not(#tab-form) { --modal-z-index: 6000; }
+    /* termina acima do rodapé fixo do usuário (#status-usuario-bar) */
+    #tab-form:not(.is-page) .modal__dialog { align-items: flex-start; }
+    #tab-form:not(.is-page) .modal__panel { height: calc(100dvh - 32px - 40px); }
 
     body.inbound-modal-open {
       overflow: hidden;
@@ -53,11 +64,11 @@
       align-self: flex-end;
 
       margin-left: auto;
-      padding-left: 16px;
+      padding-left: 0;
     }
 
     #formInvoice .inbound-form-actions .btn {
-      min-width: 90px;
+      min-width: 32px;
       margin: 0;
       white-space: nowrap;
     }
@@ -69,115 +80,93 @@
         padding-left: 0;
       }
     }
+
+    /* Página de edição (nota nova, importação, rascunho): inboundInvoices.pageMode.js */
+    body.inbound-page-mode { overflow: auto; }
+    #tab-form.is-page { position: static; inset: auto; z-index: auto; }
+    #tab-form.is-page > .modal__backdrop { display: none; }
+    #tab-form.is-page > .modal__dialog { position: static; display: block; padding: 0; }
+    #tab-form.is-page .modal__panel {
+      width: 100%; max-width: none; height: auto; max-height: none; min-height: 0;
+      box-shadow: none; border-radius: 12px;
+    }
+    #tab-form.is-page .modal__body { overflow: visible; max-height: none; }
+    #tab-form.is-page .modal__header { position: sticky; top: 0; z-index: 5; background: #fff; }
+    /* Itens: sem área vazia fixa de 400px; com muitos itens a tabela ocupa a
+       altura visível da janela (cabeçalho fixo da página + rodapé do usuário). */
+    #tab-form .inbound-form-section__content > .table-scroll {
+      height: auto; min-height: 0; max-height: calc(100dvh - 220px);
+    }
+    /* Na página (nota nova/rascunho) a página inteira rola: itens sem rolagem própria,
+       para as Parcelas (Contas a Pagar) logo abaixo; folga para o rodapé do usuário. */
+    #tab-form.is-page .inbound-form-section__content > .table-scroll { max-height: none; overflow-y: visible; }
+    #tab-form.is-page .modal__panel { margin-bottom: 64px; }
+    /* Itens cabem na tela: títulos quebram linha, produto e classificação com largura limitada. */
+    #tab-form .inbound-form-section__content > .table-scroll thead th { white-space: normal; line-height: 1.2; }
+    #tab-form [data-role="product-cell"] { max-width: 15rem; }
+    #tab-form td[data-fiscal-cell] { white-space: normal; max-width: 9rem; }
+    #tab-form td .tbl-pick-wrap:has([data-role="lot-select"]) .tbl-pick-label { max-width: 4rem; overflow: hidden; text-overflow: ellipsis; }
+    #tab-form td[data-fiscal-cell] .fiscal-hint { white-space: normal; }
+    #tab-form td[data-fiscal-cell] .fiscal-link-btn, #tab-form td[data-fiscal-cell] .fiscal-chip { white-space: normal; max-width: 100%; text-align: center; }
+    #tab-form.is-page #btnCloseInvoiceModal { white-space: nowrap; flex: 0 0 auto; gap: 6px; }
   </style>
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <!-- Complete list view -->
-    <section class="tabpanel ativa table-layout-integrated" id="tab-list">
-      <div class="table-layout-integrated__filter table-max-height-600">
-        <div class="fields-lines fields-gap-3">
-          <div class="fields-inline">
+    <!-- Lista no padrão Consart: título no topGradientBar, filtros + ações numa barra,
+         card acompanha a altura da janela (table-max-height-viewport + tableViewportHeight.js),
+         duplo clique abre a nota, botão direito = Abrir / Excluir. -->
+    <section class="tabpanel ativa table-layout-integrated table-max-height-viewport" id="tab-list">
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
 
-            <div class="fields fields-h-6 fields-w-20 fields-font-3">
-              <label for="search">Pesquisa</label>
-              <input id="search" type="text" placeholder="Chave de acesso ou número da nota..." />
-            </div>
-
-            <div class="fields fields-h-6 fields-w-16 fields-font-3">
-              <date-range-field id="filterDateRange" class="drf-width-3 drf-height-3" label="Período"
-                locale="pt-BR"></date-range-field>
-            </div>
-
-            <div class="btn-inline">
-              <button id="btnSearch" class="btn btn-search btn-sm btn-h-5" type="button">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Filtrar</span>
-              </button>
-            </div>
-
-            <button id="btnImportXml" class="btn btn-new btn-sm btn-h-5" type="button">
-              📥 Importar XML
-            </button>
-
-            <input type="file" id="xmlFileInput" accept=".xml" hidden />
-            <input type="file" id="cteFileInput" accept=".xml" hidden />
-
-            <button id="btnImportFromDfe" class="btn btn-new btn-sm btn-h-5" type="button"
-              title="Importar o XML diretamente da caixa de entrada DF-e">
-              🛰️ Importar do DF-e
-            </button>
-
-            <button id="btnNewFromList" class="btn btn-new btn-sm btn-h-5" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova Nota</span>
-            </button>
-
-            <button id="btnCostSettings" class="btn btn-toolbar btn-sm btn-h-5" type="button"
-              title="O que entra no preço de custo quando a nota é lançada">
-              ⚙️ Composição do custo
-            </button>
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
+            <label for="search">Buscar</label>
+            <input id="search" type="search" autocomplete="off"
+              placeholder="Fornecedor, chave ou número da nota" />
           </div>
 
+          <div class="fields fields-h-6 fields-w-16 fields-font-3">
+            <date-range-field id="filterDateRange" class="drf-width-3 drf-height-3" label="Período"
+              locale="pt-BR"></date-range-field>
+          </div>
+
+          <input type="file" id="xmlFileInput" accept=".xml" hidden />
+          <input type="file" id="cteFileInput" accept=".xml" hidden />
+
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnCostSettings" class="btn btn-toolbar btn-tool-icon" type="button"
+              title="Composição do custo: o que entra no preço de custo quando a nota é lançada"
+              aria-label="Composição do custo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="btn-tool-label">Composição do custo</span></button>
+
+            <button id="btnImportFromDfe" class="btn btn-toolbar btn-tool-icon" type="button"
+              title="Importar do DF-e: XML direto da caixa de entrada DF-e"
+              aria-label="Importar do DF-e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17.5a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8"/><path d="M12 11v9"/><path d="m8.5 16.5 3.5 3.5 3.5-3.5"/></svg><span class="btn-tool-label">Importar do DF-e</span></button>
+
+            <button id="btnImportXml" class="btn btn-toolbar btn-tool-icon" type="button"
+              title="Importar XML da NF-e" aria-label="Importar XML"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg><span class="btn-tool-label">Importar XML</span></button>
+
+            <button id="btnNewFromList" class="btn btn-new btn-tool-icon" type="button"
+              title="Nova nota de entrada" aria-label="Nova nota de entrada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova nota</span></button>
+          </div>
         </div>
       </div>
 
       <!-- No additional #tab-list wrapper here -->
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="inboundinvoices.inboundtable">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="inboundinvoices.lista2">
         <table id="inboundTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
-              <th class="table-sortable" data-sort-column="id" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  # <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="supplier_name" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Fornecedor <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="access_key" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Chave de Acesso <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="invoice_number" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Número <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="series" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Série <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="issuer" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Emitente <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="recipient" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Destinatário <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="total_amount" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Total <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="issue_date" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Data Emissão <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="created_at" aria-sort="descending">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Data de Criação <span data-sort-icon aria-hidden="true">↓</span>
-                </button>
-              </th>
-              <th>Ações</th>
+              <th class="table-sortable" data-sort-column="id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button># <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="supplier_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Fornecedor / Emitente <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="access_key" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Chave de Acesso / Destinatário <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="invoice_number" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Número / Série <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="total_amount" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Total <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="issue_date" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Emissão <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="entry_date" aria-sort="descending"><button type="button" class="table-sort-button" data-sort-button>Entrada NF-e <span data-sort-icon aria-hidden="true">↓</span></button></th>
+              <th class="table-sortable" data-sort-column="status" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
 
@@ -188,18 +177,18 @@
       <footer class="table-footer">
         <div class="table-footer__info">
           <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
-            <span id="apTableInfo">0 Registros</span>
+            <span id="apTableInfo">0 registros</span>
           </div>
         </div>
 
         <div class="table-footer__pagination">
-          <button type="button" id="pagePrev" class="btn btn-clean btn-sm">
+          <button type="button" id="pagePrev" class="btn btn-toolbar btn-sm">
             Anterior
           </button>
 
           <span id="pageInfo">Página 1 de 1</span>
 
-          <button type="button" id="pageNext" class="btn btn-new btn-sm">
+          <button type="button" id="pageNext" class="btn btn-toolbar btn-sm">
             Próxima
           </button>
         </div>
@@ -222,7 +211,7 @@
       hidden>
       <div class="modal__backdrop" aria-hidden="true"></div>
       <div class="modal__dialog">
-        <section class="modal__panel modal-width-12 modal-height-10">
+        <section class="modal__panel modal__panel--full">
           <header class="modal__header">
             <div>
               <h2 id="inboundEditModalTitle" class="modal__title">Nota Fiscal de Entrada</h2>
@@ -256,18 +245,18 @@
                       <input id="invoice_number" required />
                     </div>
 
-                    <div class="fields fields-h-5 fields-w-5 fields-font-3">
+                    <div class="fields fields-h-5 fields-w-3 fields-font-3">
                       <label for="series">Série</label>
                       <input id="series" required />
                     </div>
 
-                    <div class="fields fields-h-5 fields-w-10 fields-font-3">
-                      <label for="issuer">Emitente (CNPJ)</label>
+                    <div class="fields fields-h-5 fields-w-14 fields-font-3">
+                      <label for="issuer">Emitente (CNPJ/CPF)</label>
                       <input id="issuer" required />
                     </div>
 
-                    <div class="fields fields-h-5 fields-w-10 fields-font-3">
-                      <label for="recipient">Destinatário (CNPJ)</label>
+                    <div class="fields fields-h-5 fields-w-14 fields-font-3">
+                      <label for="recipient">Destinatário (CNPJ/CPF)</label>
                       <input id="recipient" required />
                     </div>
 
@@ -286,18 +275,25 @@
                       <input id="entry_date" type="date" />
                     </div>
 
-                    <div class="fields fields-h-5 fields-w-5 fields-font-3">
+                    <div class="fields fields-h-5 fields-w-7 fields-font-3">
                       <label for="invoice_status">Status</label>
                       <input id="invoice_status" readonly />
                     </div>
 
                     <div class="btn-inline inbound-form-actions">
-                      <button type="submit" id="btnSaveInvoice" class="btn btn-new btn-sm btn-h-5">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span>
+                      <button type="button" id="btnSaveDraft" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field"
+                        aria-label="Salvar rascunho"
+                        title="Salvar rascunho: guarda a nota sem exigir produto, lote e classificação fiscal. Não lança estoque nem Contas a Pagar.">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span class="btn-tool-label">Salvar rascunho</span>
                       </button>
 
-                      <button type="button" id="btnCancelForm" class="btn btn-toolbar btn-sm btn-h-5">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span>
+                      <button type="submit" id="btnSaveInvoice" class="btn btn-new btn-sm btn-h-5"
+                        title="Valida a nota, lança o estoque e cria as Contas a Pagar.">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Finalizar e lançar</span>
+                      </button>
+
+                      <button type="button" id="btnCancelForm" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Cancelar" aria-label="Cancelar">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span class="btn-tool-label">Cancelar</span>
                       </button>
                     </div>
 
@@ -335,7 +331,7 @@
                       <span class="cte-box__hint">opcional; rateado entre os itens e somado ao custo</span>
                     </div>
 
-                    <div class="fields-inline fields-gap-3">
+                    <div class="fields-inline fields-inline-wrap fields-gap-3">
                       <div class="fields fields-h-5 fields-w-20 fields-font-3">
                         <label for="cte_access_key">Chave do CT-e</label>
                         <input id="cte_access_key" maxlength="44" inputmode="numeric" />
@@ -356,7 +352,7 @@
                         <input id="cte_freight_value" type="number" min="0" step="0.01" class="text-right" />
                       </div>
 
-                      <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                      <div class="fields fields-h-5 fields-w-16 fields-font-3">
                         <label for="cte_apportion">Rateio</label>
                         <select id="cte_apportion">
                           <option value="VALUE">Por valor dos produtos</option>
@@ -373,8 +369,8 @@
                       <input type="hidden" id="cte_total_value" />
 
                       <div class="btn-inline cte-box__actions">
-                        <button type="button" id="btnImportCte" class="btn btn-new btn-sm btn-h-5">📥 Importar CT-e (XML)</button>
-                        <button type="button" id="btnClearCte" class="btn btn-toolbar btn-sm btn-h-5">Limpar</button>
+                        <button type="button" id="btnImportCte" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Importar XML do CT-e" aria-label="Importar XML do CT-e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg><span class="btn-tool-label">Importar CT-e</span></button>
+                        <button type="button" id="btnClearCte" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Limpar dados do CT-e" aria-label="Limpar dados do CT-e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg><span class="btn-tool-label">Limpar CT-e</span></button>
                       </div>
                     </div>
 
@@ -390,46 +386,46 @@
                 <div class="inbound-form-section__content">
 
                   <!-- Fixed-height items table with internal vertical scrolling. -->
-                  <div class="table-scroll table-height-400 table-row-h-20" data-table-settings="inboundinvoices.tblitemsbody">
+                  <div class="table-scroll table-height-400 table-row-h-20" data-table-settings="inboundinvoices.itens2">
                     <table class="table table-fixed table-zebra table-zebra-hover table-sticky-head">
                       <colgroup>
                         <col class="table-col-w-1" />
+                        <col class="table-col-w-9" />
                         <col class="table-col-w-3" />
-                        <col class="table-col-w-9" />
-                        <col class="table-col-w-7" data-role="lot-column" hidden style="display:none" />
-                        <col class="table-col-w-9" />
                         <col class="table-col-w-2" />
+                        <col class="table-col-w-3" data-role="lot-column" hidden style="display:none" />
                         <col class="table-col-w-3" />
                         <col class="table-col-w-4" />
-                        <col class="table-col-w-2" />
-                        <col class="table-col-w-3" />
-                        <col class="table-col-w-3" />
-                        <col class="table-col-w-2" />
-                        <col class="table-col-w-2" />
                         <col class="table-col-w-3" />
                         <col class="table-col-w-2" />
                         <col class="table-col-w-3" />
-                        <col class="table-col-w-4" />
+                        <col class="table-col-w-3" />
                       </colgroup>
 
                       <thead>
                         <tr>
                           <th>#</th>
-                          <th>Código NF-e</th>
-                          <th>Produto (cadastro)</th>
-                          <th data-role="lot-column" hidden style="display:none">Lote (obrigatório)</th>
-                          <th>Descrição NF-e</th>
-                          <th>NCM</th>
-                          <th>CFOP</th>
-                          <th>U.M</th>
+                          <th>
+                            <div class="table-cell-inline" style="justify-content:center;" id="thNfCodeLinkAll">
+                              <span title="Produto do cadastro; embaixo, o código e a descrição na NF-e">Produto (cadastro) / Código NF-e</span>
+                            </div>
+                          </th>
+                          <th>
+                            <div class="table-cell-inline" style="justify-content:center;">
+                              <span>U.M</span>
+                            </div>
+                          </th>
                           <th>Qtd</th>
-                          <th>Vlr Unit.</th>
-                          <th>Vlr Total</th>
-                          <th>IPI</th>
-                          <th>Desc.</th>
-                          <th>Frete NF-e</th>
-                          <th>ICMS-ST</th>
-                          <th>Frete CT-e</th>
+                          <th data-role="lot-column" hidden style="display:none">
+                            <div class="table-cell-inline" style="justify-content:center;">
+                              <span title="Lote obrigatório">Lote *</span>
+                            </div>
+                          </th>
+                          <th title="NCM / CEST / CFOP do item na NF-e">NCM / CEST / CFOP</th>
+                          <th title="Classificação fiscal do produto (obrigatória para salvar)">Classif. fiscal</th>
+                          <th title="Valor unitário / valor total do item na NF-e">Unit. / Total</th>
+                          <th title="IPI / ICMS-ST do item">IPI / ICMS-ST</th>
+                          <th title="Frete da NF-e / frete do CT-e rateado / desconto">Frete NF-e / CT-e / Desc.</th>
                           <th class="cost-col" title="Custo total do item ÷ quantidade, na unidade da nota">Custo Unit. Final</th>
                         </tr>
                       </thead>
@@ -723,6 +719,102 @@
   <!-- ============================================================= -->
   <!-- MODAL — NOVO LOTE (item da NF-e já vinculado a um produto)     -->
   <!-- ============================================================= -->
+  <!-- Vínculo fiscal obrigatório (produto sem classificação / NCM sem classificação) -->
+  <div id="fiscalLinkModal" class="modal">
+    <div id="fiscalLinkBackdrop" class="modal__backdrop"></div>
+
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-7" role="dialog" aria-modal="true" aria-labelledby="fiscalLinkTitle">
+
+        <header class="modal__header modal-header-color-7">
+          <div>
+            <h3 id="fiscalLinkTitle" class="modal__title">
+              Classifica&ccedil;&atilde;o fiscal do produto
+            </h3>
+            <div id="fiscalLinkSubtitle" class="muted" style="font-size:.8rem;"></div>
+          </div>
+
+          <button type="button" id="btnCloseFiscalLink" class="modal__close" aria-label="Fechar">
+            &times;
+          </button>
+        </header>
+
+        <form id="formFiscalLink" class="modal__body" autocomplete="off">
+          <div class="modal-section">
+            <div id="fiscalLinkAlert" class="fiscal-alert"></div>
+
+            <div id="flExistingSection">
+              <div class="muted fiscal-section-title">Classifica&ccedil;&otilde;es cadastradas para este NCM</div>
+            </div>
+            <div id="flExistingList" class="fiscal-options"></div>
+
+            <div id="flNewSection" class="fiscal-new">
+              <div class="muted fiscal-section-title">Nova classifica&ccedil;&atilde;o fiscal</div>
+
+              <div class="fields-inline fields-inline-wrap fields-gap-3">
+                <div class="fields fields-w-full fields-h-5 fields-font-3">
+                  <label for="fl_classification_name">Nome da classifica&ccedil;&atilde;o *</label>
+                  <input id="fl_classification_name" maxlength="150" />
+                </div>
+              </div>
+
+              <div class="fields-inline fields-inline-wrap fields-gap-3">
+                <div class="fields fields-w-20 fields-h-5 fields-font-3">
+                  <label for="fl_ncm">NCM (da NF-e) *</label>
+                  <input id="fl_ncm" maxlength="10" inputmode="numeric" />
+                </div>
+
+                <div class="fields fields-w-20 fields-h-5 fields-font-3">
+                  <label for="fl_cest">CEST</label>
+                  <input id="fl_cest" maxlength="9" inputmode="numeric" placeholder="Opcional" />
+                </div>
+
+                <div class="fields fields-w-20 fields-h-5 fields-font-3">
+                  <label for="fl_fiscal_profile_id">Perfil fiscal (ICMS/PIS/COFINS) *</label>
+                  <select id="fl_fiscal_profile_id"></select>
+                </div>
+              </div>
+
+              <div class="fields-inline fields-inline-wrap fields-gap-3">
+                <div class="fields fields-w-full fields-h-5 fields-font-3">
+                  <label for="fl_ncm_description">Descri&ccedil;&atilde;o do NCM</label>
+                  <input id="fl_ncm_description" maxlength="500" placeholder="Opcional" />
+                </div>
+              </div>
+
+              <div class="fields-inline fields-inline-wrap fields-gap-3">
+                <div class="fields fields-w-full fields-h-5 fields-font-3">
+                  <label for="fl_template_id">Copiar IBS/CBS e Imposto Seletivo de</label>
+                  <select id="fl_template_id"></select>
+                </div>
+              </div>
+            </div>
+
+            <label class="fiscal-apply-same">
+              <input type="checkbox" id="fl_apply_same_ncm" />
+              <span id="flApplySameLabel"></span>
+            </label>
+          </div>
+        </form>
+
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" id="btnCancelFiscalLink" class="btn btn-cancel btn-sm">
+            Cancelar
+          </button>
+
+          <a href="/public/fiscalClassification/fiscalClassification.html" target="_blank" rel="noopener" class="btn btn-sm">
+            Abrir Classifica&ccedil;&otilde;es Fiscais
+          </a>
+
+          <button type="submit" form="formFiscalLink" id="btnSaveFiscalLink" class="btn btn-save btn-sm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Vincular</span>
+          </button>
+        </footer>
+
+      </div>
+    </div>
+  </div>
+
   <div id="quickLotModal" class="modal">
     <div id="quickLotBackdrop" class="modal__backdrop"></div>
 
@@ -813,7 +905,9 @@
 
             <div class="fields-inline fields-inline-wrap fields-gap-3">
               <div class="fields fields-w-20 fields-h-5 fields-font-3">
-                <label for="qu_unit_id">Unidade *</label>
+                <label for="qu_unit_id" class="table-cell-inline" style="justify-content:flex-start;">
+                  <span>Unidade *</span><span id="quNewCatalogUnitSlot"></span>
+                </label>
                 <select id="qu_unit_id" required></select>
               </div>
 
@@ -830,7 +924,12 @@
 
             <label class="row center" style="gap:6px; justify-content:flex-start;">
               <input type="checkbox" id="qu_standard" />
-              Unidade padr&atilde;o do produto
+              Sa&iacute;da (unidade padr&atilde;o do produto)
+            </label>
+
+            <label class="row center" style="gap:6px; justify-content:flex-start;">
+              <input type="checkbox" id="qu_inbound" />
+              Entrada NF-e (unidade usada nas pr&oacute;ximas notas)
             </label>
 
             <div class="muted" style="font-size:.8rem; font-weight:600; margin-top:12px;">
@@ -869,6 +968,131 @@
 
           <button type="submit" form="formQuickUnit" id="btnSaveQuickUnit" class="btn btn-save btn-sm">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar unidade</span>
+          </button>
+        </footer>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================= -->
+  <!-- MODAL — NOVA UNIDADE NO CADASTRO DE UNIDADES (public/units)    -->
+  <!-- ============================================================= -->
+  <div id="catalogUnitModal" class="modal">
+    <div id="catalogUnitBackdrop" class="modal__backdrop"></div>
+
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-5" role="dialog" aria-modal="true" aria-labelledby="catalogUnitTitle">
+
+        <header class="modal__header modal-header-color-7">
+          <div>
+            <h3 id="catalogUnitTitle" class="modal__title">Cadastrar unidade</h3>
+            <div class="muted" style="font-size:.8rem;">Nova unidade no Cadastro de Unidades, para usar em qualquer produto.</div>
+          </div>
+          <button type="button" id="btnCloseCatalogUnit" class="modal__close" aria-label="Fechar">&times;</button>
+        </header>
+
+        <form id="formCatalogUnit" class="modal__body" autocomplete="off" novalidate>
+          <div class="modal-section">
+            <div class="modal-form-grid modal-form-grid--4">
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
+                <label for="cu_unit">Sigla / Unidade *</label>
+                <input id="cu_unit" type="text" maxlength="50" placeholder="UN, CX, FD, PAC" required />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                <label for="cu_description">Descri&ccedil;&atilde;o</label>
+                <input id="cu_description" type="text" maxlength="100" placeholder="Unidade, Caixa, Fardo, Pacote" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
+                <label for="cu_fator">Fator (multiplicador)</label>
+                <input id="cu_fator" type="number" step="0.01" min="0.01" value="1" inputmode="decimal" />
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" id="btnCancelCatalogUnit" class="btn btn-cancel btn-sm">Cancelar</button>
+          <button type="submit" form="formCatalogUnit" id="btnSaveCatalogUnit" class="btn btn-save btn-sm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar unidade</span>
+          </button>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================= -->
+  <!-- MODAL — VÍNCULO ITEM DA NF-e x FORNECEDOR x PRODUTO            -->
+  <!-- ============================================================= -->
+  <div id="lmRefModal" class="modal">
+    <div id="lmRefBackdrop" class="modal__backdrop"></div>
+
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-7" role="dialog" aria-modal="true" aria-labelledby="lmRefTitle">
+
+        <header class="modal__header modal-header-color-7">
+          <div>
+            <h3 id="lmRefTitle" class="modal__title">Vincular produto do fornecedor</h3>
+            <div id="lmRefSubtitle" class="muted" style="font-size:.8rem;"></div>
+          </div>
+
+          <button type="button" id="btnCloseLmRef" class="modal__close" aria-label="Fechar">
+            &times;
+          </button>
+        </header>
+
+        <form id="formLmRef" class="modal__body" autocomplete="off">
+          <div class="modal-section">
+            <div class="muted" style="font-size:.8rem; font-weight:600;">Na NF-e do fornecedor</div>
+
+            <div class="fields-inline fields-inline-wrap fields-gap-3">
+              <div class="fields fields-grow fields-h-5 fields-font-3">
+                <label for="lr_supplier">Fornecedor</label>
+                <input id="lr_supplier" readonly class="is-readonly" />
+              </div>
+            </div>
+
+            <div class="fields-inline fields-inline-wrap fields-gap-3">
+              <div class="fields fields-w-12 fields-h-5 fields-font-3">
+                <label for="lr_nf_code">C&oacute;digo NF-e</label>
+                <input id="lr_nf_code" readonly class="is-readonly" />
+              </div>
+
+              <div class="fields fields-w-6 fields-h-5 fields-font-3">
+                <label for="lr_nf_unit">U.M</label>
+                <input id="lr_nf_unit" readonly class="is-readonly" />
+              </div>
+
+              <div class="fields fields-grow fields-h-5 fields-font-3">
+                <label for="lr_nf_desc">Descri&ccedil;&atilde;o na NF-e</label>
+                <input id="lr_nf_desc" readonly class="is-readonly" />
+              </div>
+            </div>
+
+            <div class="muted" style="font-size:.8rem; font-weight:600; margin-top:12px;">No cadastro Consart</div>
+
+            <div class="fields-inline fields-gap-3" style="align-items:flex-end;">
+              <div class="fields fields-grow fields-h-5 fields-font-3">
+                <label for="lr_product">Produto (SKU ou descri&ccedil;&atilde;o) *</label>
+                <input id="lr_product" placeholder="Digite o SKU ou parte da descri&ccedil;&atilde;o" />
+              </div>
+
+              <button type="button" id="btnLmRefSearch" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Abrir a busca completa de produtos" aria-label="Buscar produto">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="btn-tool-label">Buscar</span>
+              </button>
+            </div>
+
+            <div id="lr_hint" class="muted" style="font-size:.8rem; margin-top:6px;" hidden></div>
+          </div>
+        </form>
+
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" id="btnCancelLmRef" class="btn btn-cancel btn-sm">
+            Cancelar
+          </button>
+
+          <button type="submit" form="formLmRef" id="btnSaveLmRef" class="btn btn-save btn-sm" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar v&iacute;nculo</span>
           </button>
         </footer>
 
@@ -950,7 +1174,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="./js/inboundInvoices.init.js?v=20261218-outras-1"></script>
+  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-nova-2"></script>
 </body>
 
 </html>

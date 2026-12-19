@@ -8,6 +8,7 @@
 
 'use strict';
 
+import { formatCpfCnpj } from '/public/includes/js/documentMask.js';
 import { clearLotsCaches } from './inboundInvoices.api.js';
 
 function getPanels() {
@@ -114,14 +115,19 @@ export function initImportXml({ core, ROUTES, state, refs, switchTab }) {
     if (refs.fldKey) refs.fldKey.value = d.accessKey ?? refs.fldKey.value;
     if (refs.fldNum) refs.fldNum.value = d.invoiceNumber ?? refs.fldNum.value;
     if (refs.fldSeries) refs.fldSeries.value = d.series ?? refs.fldSeries.value;
-    if (refs.fldIssuer) refs.fldIssuer.value = d.issuerCnpj ?? refs.fldIssuer.value;
-    if (refs.fldRec) refs.fldRec.value = d.recipientCnpj ?? refs.fldRec.value;
+    if (refs.fldIssuer) refs.fldIssuer.value = formatCpfCnpj(d.issuerCnpj ?? refs.fldIssuer.value);
+    if (refs.fldRec) refs.fldRec.value = formatCpfCnpj(d.recipientCnpj ?? refs.fldRec.value);
     // datas do XML (dhEmi / dhSaiEnt): sem elas o Salvar gravava a nota com data de emissão vazia
     if (refs.fldIssueDate && d.issueDate) refs.fldIssueDate.value = String(d.issueDate).slice(0, 10);
     if (refs.fldEntryDate && d.entryDate) refs.fldEntryDate.value = String(d.entryDate).slice(0, 10);
 
     if (refs.fldTotal && d.totalAmount != null) {
       refs.fldTotal.value = Number(d.totalAmount).toFixed(2);
+    }
+    // Nota vinda do XML/DF-e ainda não existe no banco: vira Pendente ao salvar.
+    if (refs.fldStatus && !refs.fldId?.value) {
+      refs.fldStatus.value = 'Nova';
+      refs.fldStatus.title = 'Nota ainda n\u00e3o salva';
     }
   }
 
@@ -193,6 +199,15 @@ export function initImportXml({ core, ROUTES, state, refs, switchTab }) {
         clearLotsCaches(state);
         preencherFormularioFromXml(json.data);
 
+        // Título da página com os dados do XML (não os da última nota aberta).
+        if (refs.editModalTitle) {
+          refs.editModalTitle.textContent = `NF-e de Entrada ${refs.fldNum?.value || ''}`.trim();
+        }
+        if (refs.editModalSubtitle) {
+          refs.editModalSubtitle.textContent =
+            `Nova \u2022 importada do XML \u2022 S\u00e9rie ${refs.fldSeries?.value || '-'} \u2022 ${supplierName || supplierTaxId}`;
+        }
+
         state.currentItems = (json.data?.items || []).map((it) => ({
           ...it,
 
@@ -206,6 +221,8 @@ export function initImportXml({ core, ROUTES, state, refs, switchTab }) {
           product_id: it.product_id ?? null,
           product_stock_id: it.product_stock_id ?? null,
           product_lm_ref_id: it.product_lm_ref_id ?? null,
+          // Produto veio do vínculo cProd x fornecedor: o ícone de vincular não aparece.
+          lm_ref_product_code: it.lm_ref_product_code ?? (it.product_lm_ref_id ? (it.product_code ?? null) : null),
           barcode_id: it.barcode_id ?? null,
           barcode_unit: it.barcode_unit ?? null,
           xml_unit: it.xml_unit ?? it.unit ?? null,

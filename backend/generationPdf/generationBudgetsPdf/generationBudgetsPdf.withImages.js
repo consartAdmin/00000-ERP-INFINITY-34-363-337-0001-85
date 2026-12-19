@@ -61,8 +61,15 @@ const COLORS = {
 
 const TABLE_X_OFFSET = 40;
 
+// Colunas desenhadas para A4 paisagem (60 → 787 pt).
+const LANDSCAPE_COL_X = [20, 90, 135, 355, 415, 475, 515, 575, 635, 691, 747].map((v) => v + TABLE_X_OFFSET);
+
+// A4 retrato (20 → 575 pt): larguras próprias para caber em pé.
+const PORTRAIT_LEFT = 20;
+const PORTRAIT_COL_W = [50, 52, 158, 40, 50, 30, 45, 43, 42, 45];
+
 const COLS = {
-  x: [20, 90, 135, 355, 415, 475, 515, 575, 635, 691, 747].map((v) => v + TABLE_X_OFFSET),
+  x: LANDSCAPE_COL_X.slice(),
   w: [70, 45, 220, 60, 60, 40, 60, 60, 56, 56],
   headers: [
     'Imagem',
@@ -80,9 +87,28 @@ const COLS = {
   headerHeight: 18,
 };
 
-const TABLE_LEFT = COLS.x[0];
-const TABLE_RIGHT = COLS.x[COLS.x.length - 1];
-const TABLE_WIDTH = TABLE_RIGHT - TABLE_LEFT;
+let TABLE_LEFT = COLS.x[0];
+let TABLE_RIGHT = COLS.x[COLS.x.length - 1];
+let TABLE_WIDTH = TABLE_RIGHT - TABLE_LEFT;
+
+// Orientação vem de Parâmetros globais > PDF do orçamento (options.orientation).
+function applyPageLayout(orientation) {
+  const portrait = String(orientation || '').toLowerCase() === 'portrait';
+  PAGE.layout = portrait ? 'portrait' : 'landscape';
+
+  if (portrait) {
+    COLS.x = [PORTRAIT_LEFT];
+    PORTRAIT_COL_W.forEach((wd) => COLS.x.push(COLS.x[COLS.x.length - 1] + wd));
+    COLS.w = PORTRAIT_COL_W.slice();
+  } else {
+    COLS.x = LANDSCAPE_COL_X.slice();
+    COLS.w = LANDSCAPE_COL_X.slice(1).map((v, i) => v - LANDSCAPE_COL_X[i]);
+  }
+
+  TABLE_LEFT = COLS.x[0];
+  TABLE_RIGHT = COLS.x[COLS.x.length - 1];
+  TABLE_WIDTH = TABLE_RIGHT - TABLE_LEFT;
+}
 
 const money = (v) =>
   Number(v || 0).toLocaleString('pt-BR', {
@@ -1277,6 +1303,7 @@ function drawHeader(doc, company, budget) {
 
   const customerRow1Y = customerTableY;
   const customerRow2Y = customerRow1Y + 24;
+  const isPortrait = PAGE.layout === 'portrait';
 
   drawInlineInfoGridRow(doc, {
     x: customerTableX,
@@ -1285,11 +1312,11 @@ function drawHeader(doc, company, budget) {
     height: 24,
     fontSize: 7.9,
     items: [
-      { label: pdfLabels.shortTitle, value: oNumero, weight: 0.9 },
-      { label: 'Cliente', value: oCliente, weight: 2.5 },
+      { label: pdfLabels.shortTitle, value: oNumero, weight: isPortrait ? 1.3 : 0.9 },
+      { label: 'Cliente', value: oCliente, weight: isPortrait ? 2.6 : 2.5 },
       { label: 'CPF/CNPJ', value: oDoc, weight: 1.7 },
       { label: 'Telefone', value: oTel, weight: 1.2 },
-      { label: 'Email', value: oMail, weight: 1.7 },
+      { label: 'Email', value: oMail, weight: isPortrait ? 1.3 : 1.7 },
     ],
   });
 
@@ -1300,10 +1327,10 @@ function drawHeader(doc, company, budget) {
     height: 24,
     fontSize: 8.1,
     items: [
-      { label: 'Data', value: oData, weight: 1.0 },
+      { label: 'Data', value: oData, weight: isPortrait ? 1.35 : 1.0 },
       { label: 'Vendedor', value: oVendedor, weight: 1.2 },
       { label: 'Frete', value: freteLabel, weight: 1.2 },
-      { label: 'Endereço', value: oEndereco, weight: 4.2 },
+      { label: 'Endereço', value: oEndereco, weight: isPortrait ? 3.0 : 4.2 },
     ],
   });
 
@@ -1393,6 +1420,9 @@ export async function generateBudgetPdf(budget, options = {}) {
     remoteImagesBaseUrl = DEFAULT_REMOTE_BASE_URL,
     debug = false,
   } = options;
+
+  applyPageLayout(options.orientation);
+
 
   const pdfCompany = { ...company };
   const configuredLogo = firstNonEmpty(
@@ -1563,9 +1593,9 @@ export async function generateBudgetPdf(budget, options = {}) {
 
     const yBase = y;
 
-    const IMG_W = 44;
+    const IMG_W = Math.min(44, w[0] - 6);
     const IMG_H = 34;
-    const IMG_X = x[0] + 13;
+    const IMG_X = x[0] + Math.max(3, (w[0] - IMG_W) / 2);
     const IMG_Y = yBase + 5;
 
     const buf = await resolveItemImageBuffer(it, { imagesDir, remoteImagesBaseUrl });

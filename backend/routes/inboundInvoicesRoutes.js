@@ -36,6 +36,8 @@ import {
   parseCteCtrl,
 } from '../controllers/inboundInvoicesController.js';
 import { createQuickProductCtrl } from '../controllers/inboundQuickProductController.js';
+import { getItemLmRefCtrl, saveItemLmRefCtrl } from '../controllers/inboundLmRefController.js';
+import { inboundFiscalCheckCtrl } from '../controllers/inboundFiscalCheckController.js';
 
 const router = Router();
 
@@ -101,6 +103,13 @@ router.post('/auto-from-dfe', autoImportFromDfeCtrl);
 
 // Cadastro rápido de produto a partir de um item da NF-e.
 router.post('/quick-product', createQuickProductCtrl);
+
+// Vínculo do item: código do fornecedor (cProd) x fornecedor x produto (productsLmRef).
+router.get('/lm-ref', getItemLmRefCtrl);
+router.post('/lm-ref', saveItemLmRefCtrl);
+
+// Vínculo fiscal: produto sem classificação / NCM sem classificação cadastrada.
+router.post('/fiscal-check', inboundFiscalCheckCtrl);
 
 // Composição do custo (parâmetros) e leitura do XML do CT-e
 router.get('/cost-settings', getCostSettingsCtrl);

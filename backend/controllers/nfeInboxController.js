@@ -651,6 +651,8 @@ export async function downloadNfeXmlLote(req, res) {
     const dataIni = req.query.dataIni || null;
     const dataFim = req.query.dataFim || null;
     const q = req.query.q || null;
+    // Notas marcadas na lista (Ações em lote). Com ids, o ZIP leva todas as marcadas.
+    const ids = req.query.ids || null;
 
     // O ZIP segue a mesma ordem exibida na tela.
     const { sort, order } = readSortParams(req.query);
@@ -665,9 +667,10 @@ export async function downloadNfeXmlLote(req, res) {
       dataIni,
       dataFim,
       q,
+      ids,
       sort,
       order,
-      limit: Number.isFinite(limit) ? limit : 100,
+      limit: ids ? 1000 : (Number.isFinite(limit) ? limit : 100),
       offset: Number.isFinite(offset) ? offset : 0,
     });
 

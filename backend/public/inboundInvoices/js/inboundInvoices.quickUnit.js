@@ -11,6 +11,7 @@
 'use strict';
 
 import { clearProductUnitsCache } from './inboundInvoices.api.js';
+import { actionIconsHtml } from '/public/includes/js/actionIcons.js?v=20261219-link-1';
 
 function onlyDigits(value) {
   return String(value || '').replace(/\D/g, '');
@@ -60,6 +61,7 @@ export function initQuickUnit({ core, ROUTES, state, refs }) {
     fator: core.qs('#qu_fator'),
     barcode: core.qs('#qu_barcode'),
     standard: core.qs('#qu_standard'),
+    inbound: core.qs('#qu_inbound'),
     width: core.qs('#qu_width_cm'),
     length: core.qs('#qu_length_cm'),
     height: core.qs('#qu_height_cm'),
@@ -119,6 +121,8 @@ export function initQuickUnit({ core, ROUTES, state, refs }) {
 
     fillUnitSelect(item);
     f.standard.checked = !(item._productUnits || []).length;
+    // Cadastrada pela Nota de Entrada: vira a "Entrada NF-e" se o produto ainda não tem uma.
+    if (f.inbound) f.inbound.checked = !(item._productUnits || []).some((u) => u.inbound_standard);
 
     modal.classList.add('is-open');
     f.unit.focus();
@@ -157,6 +161,7 @@ export function initQuickUnit({ core, ROUTES, state, refs }) {
           description: unit.description,
           barcode,
           standard: f.standard.checked,
+          inbound_standard: !!f.inbound?.checked,
           is_active: true,
           width_cm: numberOrNull(f.width.value),
           length_cm: numberOrNull(f.length.value),
@@ -203,9 +208,120 @@ export function initQuickUnit({ core, ROUTES, state, refs }) {
   core.qs('#btnCancelQuickUnit')?.addEventListener('click', closeModal);
   core.qs('#quickUnitBackdrop')?.addEventListener('click', closeModal);
 
-  // Captura antes do Esc do modal da NF-e: fecha só este modal.
+  // ── "+" ao lado de Unidade: cadastra a unidade no Cadastro de Unidades ──
+  const cu = {
+    modal: core.qs('#catalogUnitModal'),
+    form: core.qs('#formCatalogUnit'),
+    unit: core.qs('#cu_unit'),
+    description: core.qs('#cu_description'),
+    fator: core.qs('#cu_fator'),
+    btnSave: core.qs('#btnSaveCatalogUnit'),
+  };
+  const slot = core.qs('#quNewCatalogUnitSlot');
+  if (slot && cu.modal) {
+    slot.innerHTML = actionIconsHtml([{
+      action: 'add',
+      title: 'Cadastrar uma unidade nova no Cadastro de Unidades',
+      attrs: { 'data-act': 'new-catalog-unit' },
+    }]);
+    slot.querySelector('button')?.addEventListener('click', (event) => {
+      event.preventDefault(); // dentro do <label>: não foca o select
+      event.stopPropagation();
+      openCatalogUnitModal();
+    });
+  }
+
+  function openCatalogUnitModal() {
+    if (!cu.modal) return;
+    cu.form.reset();
+    cu.fator.value = '1';
+    cu.modal.classList.add('is-open');
+    cu.unit.focus();
+  }
+
+  function closeCatalogUnitModal() {
+    cu.modal?.classList.remove('is-open');
+  }
+
+  async function submitCatalogUnit(event) {
+    event?.preventDefault();
+    const sigla = String(cu.unit.value || '').trim().toUpperCase();
+    const fator = Number(String(cu.fator.value || '1').replace(',', '.'));
+    if (!sigla) {
+      core.toast.error('Sigla obrigatória', 'Informe a sigla da unidade (ex.: CX, FD, PAC).');
+      cu.unit.focus();
+      return;
+    }
+    if (!Number.isFinite(fator) || fator <= 0) {
+      core.toast.error('Fator inválido', 'O fator precisa ser maior que zero.');
+      cu.fator.focus();
+      return;
+    }
+    const existing = state.unitsList.find((u) => u.unit === sigla);
+    if (existing) {
+      core.toast.info('Unidade já cadastrada', `${sigla} já existe no cadastro e foi selecionada.`);
+      closeCatalogUnitModal();
+      f.unit.value = String(existing.unit_id);
+      syncFator();
+      return;
+    }
+
+    cu.btnSave.disabled = true;
+    try {
+      const response = await fetch(`${window.API_BASE || window.location.origin}/api/units`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          unit: sigla,
+          description: String(cu.description.value || '').trim() || null,
+          fator,
+          is_active: true,
+        }),
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok || json?.ok === false) throw new Error(json?.error || `Erro HTTP ${response.status}.`);
+
+      const row = json?.data || {};
+      const created = {
+        unit_id: Number(row.unit_id ?? row.id) || null,
+        unit: String(row.unit || sigla).toUpperCase(),
+        description: row.description ?? (String(cu.description.value || '').trim()),
+        fator: Number(row.fator) > 0 ? Number(row.fator) : fator,
+      };
+      if (!created.unit_id) throw new Error('A unidade foi gravada, mas o cadastro não devolveu o código. Recarregue a página.');
+      state.unitsList.push(created);
+      closeCatalogUnitModal();
+
+      if (current) {
+        fillUnitSelect(current.item);
+        f.unit.value = String(created.unit_id);
+        syncFator();
+      }
+      core.toast.success('Unidade cadastrada', `${created.unit} criada no Cadastro de Unidades e selecionada.`);
+    } catch (error) {
+      console.error('[INBOUND][CATALOG_UNIT][SAVE]', error);
+      core.toast.error('Erro ao cadastrar unidade', error?.message || 'Não foi possível cadastrar a unidade.');
+    } finally {
+      cu.btnSave.disabled = false;
+    }
+  }
+
+  cu.form?.addEventListener('submit', submitCatalogUnit);
+  core.qs('#btnCloseCatalogUnit')?.addEventListener('click', closeCatalogUnitModal);
+  core.qs('#btnCancelCatalogUnit')?.addEventListener('click', closeCatalogUnitModal);
+  core.qs('#catalogUnitBackdrop')?.addEventListener('click', closeCatalogUnitModal);
+
+  // Captura antes do Esc do modal da NF-e: fecha só o modal de cima.
   window.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || !modal.classList.contains('is-open')) return;
+    if (event.key !== 'Escape') return;
+    if (cu.modal?.classList.contains('is-open')) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeCatalogUnitModal();
+      return;
+    }
+    if (!modal.classList.contains('is-open')) return;
     event.preventDefault();
     event.stopPropagation();
     closeModal();

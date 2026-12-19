@@ -3,7 +3,12 @@
 // ║ Lê métricas diárias por campanha para gravar em marketingAdsEntries.║
 // ║                                                                      ║
 // ║ Variáveis de ambiente:                                               ║
-// ║   GOOGLE_ADS_DEVELOPER_TOKEN    token de desenvolvedor (Central API) ║
+// ║   GOOGLE_ADS_DEVELOPER_TOKEN    opcional e obsoleto: o Google        ║
+// ║                                 aposentou o token em 09/2026. O      ║
+// ║                                 acesso vem do projeto Google Cloud   ║
+// ║                                 dono do cliente OAuth (API ativada + ║
+// ║                                 acesso Explorer/Básico). Só é        ║
+// ║                                 enviado se estiver cadastrado.       ║
 // ║   GOOGLE_ADS_CUSTOMER_ID        conta de anúncios, ex.: 568-332-6611 ║
 // ║   GOOGLE_ADS_LOGIN_CUSTOMER_ID  opcional: conta de administrador     ║
 // ║                                 (MCC) quando o acesso vem por ela    ║
@@ -17,8 +22,11 @@ const DEFAULT_VERSION = 'v26';
 
 // Categorias de conversão contadas como lead (o resto que não é compra fica
 // só no total de conversões da plataforma).
+// Leads = formulários e afins. "Contato" (clique no WhatsApp do site) vai
+// para a coluna Conversas, para separar Formulário x WhatsApp na tela.
+const CONTACT_CATEGORIES = new Set(['CONTACT']);
 const LEAD_CATEGORIES = new Set([
-  'SUBMIT_LEAD_FORM', 'CONTACT', 'PHONE_CALL_LEAD', 'IMPORTED_LEAD', 'QUALIFIED_LEAD',
+  'SUBMIT_LEAD_FORM', 'PHONE_CALL_LEAD', 'IMPORTED_LEAD', 'QUALIFIED_LEAD',
   'CONVERTED_LEAD', 'BOOK_APPOINTMENT', 'REQUEST_QUOTE', 'SIGNUP', 'LEAD',
 ]);
 const PURCHASE_CATEGORIES = new Set(['PURCHASE']);
@@ -45,7 +53,6 @@ export function googleAdsConfig() {
   const missing = [
     !client.clientId && 'GOOGLE_ADS_CLIENT_ID',
     !client.clientSecret && 'GOOGLE_ADS_CLIENT_SECRET',
-    !developerToken && 'GOOGLE_ADS_DEVELOPER_TOKEN',
     customerId.length !== 10 && 'GOOGLE_ADS_CUSTOMER_ID',
   ].filter(Boolean);
 
@@ -64,6 +71,7 @@ function apiError(message, status = 502) {
 
 // Dicas em português para os erros mais comuns na configuração
 const HINTS = {
+  CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION: 'O projeto do Google Cloud dono do cliente OAuth só tem acesso de teste. Na página "Google Ads API" desse projeto no Cloud Console, peça o acesso Explorer ou Básico.',
   DEVELOPER_TOKEN_NOT_APPROVED: 'O token de desenvolvedor só tem acesso de teste. Peça o "Acesso básico" na Central da API da conta de administrador.',
   DEVELOPER_TOKEN_INVALID: 'Confira o GOOGLE_ADS_DEVELOPER_TOKEN.',
   USER_PERMISSION_DENIED: 'A conta Google conectada não tem acesso a essa conta de anúncios (ou falta o GOOGLE_ADS_LOGIN_CUSTOMER_ID da conta de administrador).',
@@ -89,8 +97,9 @@ export async function gaqlSearch(query, cfg = googleAdsConfig()) {
   const headers = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${accessToken}`,
-    'developer-token': cfg.developerToken,
   };
+  // Token de desenvolvedor foi aposentado pelo Google: só envia se ainda existir.
+  if (cfg.developerToken) headers['developer-token'] = cfg.developerToken;
   if (cfg.loginCustomerId) headers['login-customer-id'] = cfg.loginCustomerId;
 
   const url = `https://googleads.googleapis.com/${cfg.version}/customers/${cfg.customerId}/googleAds:search`;
@@ -142,8 +151,9 @@ export async function fetchGoogleDailyCampaignInsights({ since, until }) {
   for (const r of byCategory) {
     const key = `${r.campaign?.id}|${r.segments?.date}`;
     const cat = String(r.segments?.conversionActionCategory || '');
-    const c = (conv[key] ||= { leads: 0, purchases: 0, purchaseValue: 0 });
+    const c = (conv[key] ||= { leads: 0, contacts: 0, purchases: 0, purchaseValue: 0 });
     if (LEAD_CATEGORIES.has(cat)) c.leads += num(r.metrics?.conversions);
+    if (CONTACT_CATEGORIES.has(cat)) c.contacts += num(r.metrics?.conversions);
     if (PURCHASE_CATEGORIES.has(cat)) {
       c.purchases += num(r.metrics?.conversions);
       c.purchaseValue += num(r.metrics?.conversionsValue);
@@ -168,7 +178,7 @@ export async function fetchGoogleDailyCampaignInsights({ since, until }) {
         clicks: Math.round(num(r.metrics?.clicks)),
         cost: Math.round(num(r.metrics?.costMicros) / 10000) / 100, // micros → reais (2 casas)
         leads: Math.round(c.leads || 0),
-        conversations: 0,
+        conversations: Math.round(c.contacts || 0), // cliques no WhatsApp do site
         conversions: Math.round((c.purchases || 0) * 100) / 100,
         conv_value: Math.round((c.purchaseValue || 0) * 100) / 100,
         source: 'google-api',
@@ -176,5 +186,5 @@ export async function fetchGoogleDailyCampaignInsights({ since, until }) {
     })
     // Dia sem nada (campanha parada) não vira lançamento
     .filter((r) => r.external_campaign_id && iso.test(r.entry_date)
-      && (r.impressions || r.clicks || r.cost || r.leads || r.conversions));
+      && (r.impressions || r.clicks || r.cost || r.leads || r.conversations || r.conversions));
 }

@@ -26,9 +26,11 @@ import { ensureProductsCompositionTable, recalculateCompositeCosts } from './ser
 import { ensureCostHistory } from './repositories/products/productsCostHistory.repository.js';
 import { syncProductSuppliers } from './services/productSuppliersTab.js';
 import { ensureProductsFamiliesTable } from './repositories/productsFamilies/productsFamilies.index.js';
+import { ensureProductsBarCodeMarks } from './repositories/productsBarCode/productsBarCodeMarks.repository.js';
 import { ensureSessionTimeOutConfigTable } from './controllers/sessionTimeOutConfigController.js';
 import { ensureBudgetCustomerOrderColumn } from './repositories/budgets/budgetsSchema.repository.js';
 import { ensureBudgetItemCustomerOrderFeature } from './services/budgetItemCustomerOrderSetting.js';
+import { ensureCustomersExcelImportFeature } from './services/customersExcelImportSetting.js';
 import { queueErrorEmail, sendErrorEmail } from "./errorEmailReporter.js";
 
 import jwt from "jsonwebtoken";
@@ -1744,8 +1746,12 @@ async function runStartupJobs() {
       { name: "ensureBudgetCustomerOrderColumn", fn: () => ensureBudgetCustomerOrderColumn() },
       // Funcionalidade BUDGET_ITEM_CUSTOMER_ORDER (colunas Ped. cliente / Item ped.), criada DESLIGADA
       { name: "ensureBudgetItemCustomerOrderFeature", fn: () => ensureBudgetItemCustomerOrderFeature() },
+      // Funcionalidade CUSTOMERS_EXCEL_IMPORT (botão Importar Excel na Lista de Clientes), criada DESLIGADA
+      { name: "ensureCustomersExcelImportFeature", fn: () => ensureCustomersExcelImportFeature() },
       // Primeiro: cria "productsFamilies", products.product_family_id e products.is_promotional (usadas no RETURNING de produtos)
       { name: "ensureProductsFamiliesTable", fn: () => ensureProductsFamiliesTable() },
+      // Coluna productsBarCode.inbound_standard (unidade "Entrada NF-e" da Nota de Entrada), lida em todo SELECT de unidades
+      { name: "ensureProductsBarCodeMarks", fn: () => ensureProductsBarCodeMarks() },
       // Coluna token_hours (validade do login) na tabela do Timeout de Sessão
       { name: "ensureSessionTimeOutConfigTable", fn: () => ensureSessionTimeOutConfigTable() },
       { name: "initNfeInboxController", fn: () => initNfeInboxController() },

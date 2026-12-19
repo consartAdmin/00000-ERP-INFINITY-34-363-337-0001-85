@@ -146,11 +146,39 @@ jobs:
             --update-env-vars="CONSART__WHATSAPP_VERIFY_TOKEN=$WA_VERIFY,CONSART__WHATSAPP_APP_SECRET=$WA_SECRET"
           echo "✅ WhatsApp configurado. URL do webhook: <URL do serviço>/consart/api/marketing/whatsapp/webhook"
 
+      # Aviso "Novo Lead" no WhatsApp da Consart quando um formulário é
+      # preenchido. Opcional: só aplica se o secret WHATSAPP_PHONE_NUMBER_ID
+      # existir (ID do número que ENVIA; o workflow "WhatsApp - modelo Novo
+      # Lead" mostra esse ID). WHATSAPP_ACCESS_TOKEN é opcional (padrão: o
+      # token do Meta, que precisa de whatsapp_business_messaging).
+      # Variáveis: WHATSAPP_LEAD_ALERT_TO (quem recebe, padrão 553189230220)
+      # e WHATSAPP_LEAD_ALERT = off para desligar.
+      - name: WhatsApp (aviso Novo Lead) no Cloud Run
+        env:
+          WA_PHONE_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+          WA_TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN || secrets.WHATSAPP_TOKEN }}
+          WA_ALERT: ${{ vars.WHATSAPP_LEAD_ALERT }}
+          WA_ALERT_TO: ${{ vars.WHATSAPP_LEAD_ALERT_TO }}
+          WA_TEMPLATE: ${{ vars.WHATSAPP_LEAD_TEMPLATE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$WA_PHONE_ID" ]; then
+            echo "WHATSAPP_PHONE_NUMBER_ID não cadastrado: etapa ignorada."
+            exit 0
+          fi
+          VARS="^@^CONSART__WHATSAPP_PHONE_NUMBER_ID=$WA_PHONE_ID"
+          if [ -n "$WA_TOKEN" ]; then VARS="${VARS}@CONSART__WHATSAPP_ACCESS_TOKEN=$WA_TOKEN"; fi
+          if [ -n "$WA_ALERT" ]; then VARS="${VARS}@CONSART__WHATSAPP_LEAD_ALERT=$WA_ALERT"; fi
+          if [ -n "$WA_ALERT_TO" ]; then VARS="${VARS}@CONSART__WHATSAPP_LEAD_ALERT_TO=$WA_ALERT_TO"; fi
+          if [ -n "$WA_TEMPLATE" ]; then VARS="${VARS}@CONSART__WHATSAPP_LEAD_TEMPLATE=$WA_TEMPLATE"; fi
+          gcloud run services update "$SERVICE" --project "$PROJECT" --region "$REGION" --update-env-vars="$VARS" >/dev/null
+          echo "✅ Aviso Novo Lead no WhatsApp configurado."
+
       # Google Ads API (sincronização da aba Google Ads). Opcional: só aplica se
       # os secrets existirem. O refresh token NÃO vai aqui: a conta Google é
       # conectada pelo botão "Conectar conta Google" na tela do ERP.
       #   GOOGLE_ADS_CLIENT_ID, GOOGLE_ADS_CLIENT_SECRET  cliente OAuth (tipo Web)
-      #   GOOGLE_ADS_DEVELOPER_TOKEN                      Central da API (conta MCC)
+      #   GOOGLE_ADS_DEVELOPER_TOKEN                      obsoleto/opcional (aposentado pelo Google)
       #   GOOGLE_ADS_CUSTOMER_ID                          ex.: 568-332-6611
       #   GOOGLE_ADS_LOGIN_CUSTOMER_ID                    opcional: ID da conta MCC
       - name: Google Ads no Cloud Run

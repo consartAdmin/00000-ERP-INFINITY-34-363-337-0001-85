@@ -362,7 +362,8 @@ export async function listUnits(req, res) {
           unit,
           description AS unit_description,
           COALESCE(fator, 1) AS fator,
-          COALESCE(standard, false) AS standard
+          COALESCE(standard, false) AS standard,
+          COALESCE(inbound_standard, false) AS inbound_standard
         FROM ${TABLE_BARCODES}
         WHERE product_code = $1
           AND is_active IS TRUE

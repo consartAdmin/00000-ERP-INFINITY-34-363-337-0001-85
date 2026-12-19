@@ -5,6 +5,15 @@
 import { MIN_XML_LEN, DEFAULT_SORT_COLUMN } from './nfeInbox.constants.js';
 import { onlyDigits, escapeLike } from './nfeInbox.sanitizers.js';
 
+/** Aceita "1,2,3", [1,2,3] ou ["1","2"]; devolve só inteiros positivos (máx. 1000). */
+export function parseIdList(ids) {
+  if (ids == null || ids === '') return [];
+  const raw = Array.isArray(ids) ? ids : String(ids).split(',');
+  return [...new Set(raw.map((v) => Number(String(v).trim())))]
+    .filter((n) => Number.isInteger(n) && n > 0)
+    .slice(0, 1000);
+}
+
 export function buildListFilters({
   cnpjEmpresa,
   situacao,
@@ -12,9 +21,17 @@ export function buildListFilters({
   dataIni,
   dataFim,
   q,
+  ids,
 } = {}) {
   const values = [];
   const where = [];
+
+  // Notas marcadas na lista (Ações em lote): restringe aos ids informados.
+  const idList = parseIdList(ids);
+  if (idList.length) {
+    values.push(idList);
+    where.push(`ni.id = ANY($${values.length}::int[])`);
+  }
 
   if (cnpjEmpresa) {
     values.push(onlyDigits(cnpjEmpresa));

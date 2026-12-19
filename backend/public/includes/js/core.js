@@ -31,6 +31,9 @@ import '/public/includes/js/sortableTable.js';
 // === ENGRENAGEM ⚙️ DAS TABELAS (linhas, largura/altura, colunas) ===
 import '/public/includes/js/tableSettings.js';
 
+// === ALTURA DAS TABELAS QUE ACOMPANHAM A JANELA (.table-max-height-viewport) ===
+import '/public/includes/js/tableViewportHeight.js';
+
 // === BOTÕES DE TEXTO DAS TABELAS (Editar/Excluir...) → ÍCONES DE LINHA ===
 import '/public/includes/js/tableActionIcons.js';
 

@@ -2,6 +2,8 @@
 // ║ suppliers.mappers.js — linha do banco → objeto (normalizeRow)        ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { mapSupplierExtras } from './suppliers.extra.js';
+
 /* ──────────────────────────────────────────────────────────────
    Normalização de linha vinda do banco
 ────────────────────────────────────────────────────────────── */
@@ -44,5 +46,6 @@ export function normalizeRow(row) {
     cash_category_name: row.cash_category_name ?? null,
     cash_subcategory_id: row.cash_subcategory_id ?? null,
     cash_subcategory_name: row.cash_subcategory_name ?? null,
+    ...mapSupplierExtras(row),
   };
 }

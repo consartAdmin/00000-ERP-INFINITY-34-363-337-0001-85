@@ -12,19 +12,22 @@ import { core } from './inboundInvoices.utils.js';
 import { ROUTES } from './inboundInvoices.config.js';
 import { state } from './inboundInvoices.state.js';
 
-import { initTabs, switchTab, initImportXml } from './inboundInvoices.actions.js';
-import { initImportFromDfe } from './inboundInvoices.dfe.js';
+import { initTabs, switchTab, initImportXml } from './inboundInvoices.actions.js?v=20261219-nova-2';
+import { initImportFromDfe } from './inboundInvoices.dfe.js?v=20261219-rascunho-1';
 import { initQuickSupplier } from './inboundInvoices.supplier.js';
-import { initList } from './inboundInvoices.render.js';
-import { initForm } from './inboundInvoices.form.js';
+import { initList } from './inboundInvoices.render.js?v=20261219-nova-2';
+import { initForm } from './inboundInvoices.form.js?v=20261219-nova-2';
 import { initLinkProduct } from './inboundInvoices.modal.js';
-import { initQuickProduct } from './inboundInvoices.quickProduct.js';
+import { initQuickProduct } from './inboundInvoices.quickProduct.js?v=20261219-vincular-todos-1';
+import { initFiscalLink } from './inboundInvoices.fiscal.js?v=20261219-fiscal-1';
 import { initQuickLot } from './inboundInvoices.quickLot.js';
-import { initQuickUnit } from './inboundInvoices.quickUnit.js';
-import { initSave } from './inboundInvoices.validation.js';
+import { initQuickUnit } from './inboundInvoices.quickUnit.js?v=20261219-vincular-todos-1';
+import { initPageMode } from './inboundInvoices.pageMode.js?v=20261219-pagina-1';
+import { initLmRef } from './inboundInvoices.lmRef.js?v=20261219-vincular-todos-1';
+import { initSave } from './inboundInvoices.validation.js?v=20261219-ncm-1';
 import { loadUnits } from './inboundInvoices.api.js';
 import { initInboundStockMode } from './inboundInvoices.stock.js';
-import { initCostUi } from './inboundInvoices.costUi.js?v=20261218-outras-1';
+import { initCostUi } from './inboundInvoices.costUi.js?v=20261219-fator-1';
 
 const SORTABLE_COLUMNS = Object.freeze([
   'id',
@@ -37,6 +40,8 @@ const SORTABLE_COLUMNS = Object.freeze([
   'total_amount',
   'issue_date',
   'created_at',
+  'entry_date',
+  'status',
 ]);
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -48,7 +53,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       table: core.qs('#inboundTable'),
       tbody: core.qs('#corpoTabelaMovimentacoes'),
       search: core.qs('#search'),
-      btnSearch: core.qs('#btnSearch'),
       btnNewFromList: core.qs('#btnNewFromList'),
       pagePrev: core.qs('#pagePrev'),
       pageNext: core.qs('#pageNext'),
@@ -163,7 +167,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         state.orderDirection = direction;
         state.page = 1;
 
-        await state.actions.loadInvoices?.();
+    await state.actions.loadInvoices?.();
       },
       onError: (error) => {
         console.error('[INBOUND][SORT_ERROR]', error);
@@ -179,12 +183,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     initCostUi({ core, ROUTES, state, refs });
     initLinkProduct({ core, ROUTES, state, refs });
     initQuickProduct({ core, ROUTES, state, refs });
+    initFiscalLink({ core, ROUTES, state, refs });
     initQuickLot({ core, ROUTES, state, refs });
     initQuickUnit({ core, ROUTES, state, refs });
+    initLmRef({ core, state, refs });
     initSave({ core, ROUTES, state, refs, switchTab });
     initQuickSupplier({ core, ROUTES, state, refs });
     initImportXml({ core, ROUTES, state, refs, switchTab });
     initImportFromDfe({ core, ROUTES, state, refs });
+    initPageMode({ state, refs });
 
     await state.actions.loadInvoices?.();
 

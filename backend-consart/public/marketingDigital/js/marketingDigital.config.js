@@ -6,9 +6,9 @@
 export const API = '/api/marketing';
 
 export const PLATFORMS = {
-  'meta-ads': { code: 'META', label: 'Meta Ads' },
-  'google-ads': { code: 'GOOGLE', label: 'Google Ads' },
-  'linkedin-ads': { code: 'LINKEDIN', label: 'LinkedIn Ads' },
+  'meta-ads': { code: 'META', label: 'Meta Ads', icon: '📘' },
+  'google-ads': { code: 'GOOGLE', label: 'Google Ads', icon: '🔎' },
+  'linkedin-ads': { code: 'LINKEDIN', label: 'LinkedIn Ads', icon: '💼' },
 };
 
 export const SLUG_BY_CODE = Object.fromEntries(
@@ -53,6 +53,7 @@ export const STATUS_LABELS = {
 
 export const state = {
   platform: 'meta-ads',
+  focus: null,    // plataforma fixa vinda do menu (?plataforma=), null = visão geral
   rows: [],       // lançamentos da plataforma ativa no período
   summary: [],    // totais por plataforma no período
   editing: null,  // lançamento aberto no modal

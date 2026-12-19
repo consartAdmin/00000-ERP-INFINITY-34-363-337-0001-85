@@ -8,6 +8,8 @@
 // O campo address é mantido por compatibilidade com registros legados.
 // created_at e updated_at usam DEFAULT no PostgreSQL.
 
+import { SUPPLIER_EXTRA_FIELDS, SUPPLIER_EXTRA_COLUMNS } from './suppliers.extra.js';
+
 // ----------------------------------------------------------------------
 // Tabela e chave primária
 // ----------------------------------------------------------------------
@@ -45,6 +47,8 @@ const columns = [
     { name: 'cash_subcategory_id', type: 'INTEGER' },
     { name: 'created_at', type: 'TIMESTAMPTZ', default: 'NOW()' },
     { name: 'updated_at', type: 'TIMESTAMPTZ', default: 'NOW()' },
+    // Abas Fiscal / Classificações / Financeiro (ALTER em suppliers.extra.js)
+    ...SUPPLIER_EXTRA_FIELDS.map(([name, type]) => ({ name, type })),
 ];
 
 // ----------------------------------------------------------------------
@@ -75,6 +79,7 @@ export const SUPPLIERS_INSERT_COLUMNS = Object.freeze([
     'chart_account_id',
     'cash_category_id',
     'cash_subcategory_id',
+    ...SUPPLIER_EXTRA_COLUMNS,
 ]);
 
 export const SUPPLIERS_UPDATE_COLUMNS = SUPPLIERS_INSERT_COLUMNS;
