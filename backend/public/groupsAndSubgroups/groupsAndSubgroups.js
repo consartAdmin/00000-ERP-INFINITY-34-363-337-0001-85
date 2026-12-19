@@ -11,7 +11,7 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import { Modal } from '/public/includes/js/modal.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
 
@@ -108,17 +108,6 @@ function statusPill(isActive) {
 
 function messageRow(colspan, text) {
   return `<tr><td colspan="${colspan}" class="table-empty-state">${escapeHtml(text)}</td></tr>`;
-}
-
-function rowActions(kind, row, idField) {
-  const id = row[idField];
-  return actionIconsHtml([
-    { action: 'edit', title: 'Editar', attrs: { 'data-act': 'edit', 'data-id': id } },
-    row.is_active
-      ? { action: 'pause', title: 'Inativar', attrs: { 'data-act': 'toggle', 'data-id': id } }
-      : { action: 'play', title: 'Reativar', attrs: { 'data-act': 'toggle', 'data-id': id } },
-    { action: 'delete', title: 'Excluir', attrs: { 'data-act': 'delete', 'data-id': id } },
-  ]);
 }
 
 /** Ordena uma cópia da lista pela coluna escolhida no cabeçalho */
@@ -287,14 +276,13 @@ function renderGroups() {
 
   tbody.innerHTML = rows.length
     ? rows.map((g) => `
-      <tr data-id="${g.product_group_id}" class="${sameId(state.selectedGroupId, g.product_group_id) ? 'is-selected' : ''}" title="Clique para ver os subgrupos deste grupo">
+      <tr data-id="${g.product_group_id}" class="${sameId(state.selectedGroupId, g.product_group_id) ? 'is-selected' : ''}" title="Clique para ver os subgrupos · duplo clique edita · botão direito para mais ações">
         <td>${g.product_group_id}</td>
         <td class="td-left">${escapeHtml(g.name)}</td>
         <td>${subgroupsCount(g.product_group_id)}</td>
         <td>${statusPill(g.is_active)}</td>
-        <td>${rowActions('group', g, 'product_group_id')}</td>
       </tr>`).join('')
-    : messageRow(5, 'Nenhum grupo encontrado.');
+    : messageRow(4, 'Nenhum grupo encontrado.');
 
   setInfo('groups', plural(rows.length, 'grupo', 'grupos'));
 }
@@ -306,14 +294,13 @@ function renderSubgroups() {
 
   tbody.innerHTML = rows.length
     ? rows.map((sg) => `
-      <tr data-id="${sg.product_subgroup_id}" class="${sameId(state.selectedSubgroupId, sg.product_subgroup_id) ? 'is-selected' : ''}" title="Clique para ver as famílias deste subgrupo">
+      <tr data-id="${sg.product_subgroup_id}" class="${sameId(state.selectedSubgroupId, sg.product_subgroup_id) ? 'is-selected' : ''}" title="Clique para ver as famílias · duplo clique edita · botão direito para mais ações">
         <td>${sg.product_subgroup_id}</td>
         <td class="td-left">${escapeHtml(sg.name)}</td>
         <td class="td-left">${escapeHtml(groupName(sg.group_id) || '—')}</td>
         <td>${statusPill(sg.is_active)}</td>
-        <td>${rowActions('subgroup', sg, 'product_subgroup_id')}</td>
       </tr>`).join('')
-    : messageRow(5, state.selectedGroupId ? 'Este grupo ainda não tem subgrupos.' : 'Nenhum subgrupo encontrado.');
+    : messageRow(4, state.selectedGroupId ? 'Este grupo ainda não tem subgrupos.' : 'Nenhum subgrupo encontrado.');
 
   setInfo('subgroups', plural(rows.length, 'subgrupo', 'subgrupos'));
 
@@ -336,14 +323,13 @@ function renderFamilies() {
 
   tbody.innerHTML = rows.length
     ? rows.map((f) => `
-      <tr data-id="${f.product_family_id}">
+      <tr data-id="${f.product_family_id}" title="Duplo clique edita · botão direito para mais ações">
         <td>${f.product_family_id}</td>
         <td class="td-left">${escapeHtml(f.name)}</td>
         <td class="td-left">${escapeHtml(f.subgroup_name || subgroupName(f.subgroup_id) || '—')}</td>
         <td>${statusPill(f.is_active)}</td>
-        <td>${rowActions('family', f, 'product_family_id')}</td>
       </tr>`).join('')
-    : messageRow(5, state.selectedSubgroupId ? 'Este subgrupo ainda não tem famílias.' : 'Nenhuma família encontrada.');
+    : messageRow(4, state.selectedSubgroupId ? 'Este subgrupo ainda não tem famílias.' : 'Nenhuma família encontrada.');
 
   setInfo('families', plural(rows.length, 'família', 'famílias'));
 
@@ -511,13 +497,12 @@ async function handleTableClick(key, event) {
   const row = entity.list().find((r) => sameId(r[entity.idField], tr.dataset.id));
   if (!row) return;
 
-  const btn = event.target.closest('[data-act]');
-  if (!btn) {
-    entity.onRowClick?.(row);
-    return;
-  }
+  entity.onRowClick?.(row);
+}
 
-  const act = btn.dataset.act;
+/** Ação do botão direito / duplo clique: edit | toggle | delete */
+async function runAction(key, row, act) {
+  const entity = ENTITIES[key];
   if (act === 'edit') {
     entity.edit(row);
     return;
@@ -600,7 +585,24 @@ function bindEvents() {
   $('#familyForm').addEventListener('submit', submitFamily);
 
   ['groups', 'subgroups', 'families'].forEach((key) => {
-    $(`#${key}TableBody`).addEventListener('click', (ev) => handleTableClick(key, ev));
+    const entity = ENTITIES[key];
+    const tbody = $(`#${key}TableBody`);
+    tbody.addEventListener('click', (ev) => handleTableClick(key, ev));
+    const findRow = (tr) => entity.list().find((r) => sameId(r[entity.idField], tr.dataset.id));
+    bindRowContextMenu(tbody, {
+      onDoubleClick: (tr) => { const row = findRow(tr); if (row) runAction(key, row, 'edit'); },
+      getItems: (tr) => {
+        const row = findRow(tr);
+        if (!row) return [];
+        return [
+          { label: 'Editar', icon: 'edit', onSelect: () => runAction(key, row, 'edit') },
+          row.is_active
+            ? { label: 'Inativar', icon: 'pause', onSelect: () => runAction(key, row, 'toggle') }
+            : { label: 'Reativar', icon: 'play', onSelect: () => runAction(key, row, 'toggle') },
+          { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => runAction(key, row, 'delete') },
+        ];
+      },
+    });
   });
 
   bindSearch('#groupsSearch', '#groupsStatus', () => run(async () => {

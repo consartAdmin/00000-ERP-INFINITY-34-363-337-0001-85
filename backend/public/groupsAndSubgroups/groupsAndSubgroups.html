@@ -6,7 +6,7 @@
      ║  - 3 listas lado a lado (c-grid, mín. 460px por coluna), cada uma um                    ║
      ║    table-layout-integrated com busca, Status, sortableTable e rodapé       ║
      ║  - Clicar no grupo filtra subgrupos e famílias; no subgrupo, as famílias  ║
-     ║  - Ações: actionIcons.js · Avisos/confirmações: centerAlertModal.js        ║
+     ║  - Ações: botão direito (rowContextMenu) · Avisos/confirmações: centerAlertModal.js        ║
      ║  - Cadastro/edição: modals.css + modal.js                                  ║
      ║ API: /api/products-groups · /api/products-subgroups · /api/products-families
      ╚════════════════════════════════════════════════════════════════════════════╝ -->
@@ -27,12 +27,12 @@
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <div class="c-grid gap-12 a-start" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));">
+    <div class="c-grid gap-12 a-start" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));">
 
     <!-- ╭──────────────────────────────────────────────╮
          │ GRUPOS                                       │
          ╰──────────────────────────────────────────────╯ -->
-    <section class="table-layout-integrated table-max-height-700" aria-label="Grupos">
+    <section class="table-layout-integrated table-max-height-viewport" aria-label="Grupos">
       <div class="table-layout-integrated__filter">
         <div class="summary summary--between summary-gap-8">
           <h4 class="table-layout-integrated__filter-title">Grupos</h4>
@@ -55,12 +55,12 @@
           </div>
 
           <div class="btn-inline btn-gap-2 btn-position-right">
-            <button id="groupsBtnNew" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo grupo</span></button>
+            <button id="groupsBtnNew" type="button" class="btn btn-new btn-tool-icon" title="Novo grupo" aria-label="Novo grupo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo grupo</span></button>
           </div>
         </div>
       </div>
 
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="groupsandsubgroups.groups">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="groupsandsubgroups.groups2">
         <table id="groupsTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
@@ -68,7 +68,6 @@
               <th class="th-left table-sortable" data-sort-column="name" aria-sort="ascending"><button type="button" class="table-sort-button is-sorted" data-sort-button data-sort-direction="asc">Nome <span data-sort-icon aria-hidden="true">↑</span></button></th>
               <th class="table-col-w-2 table-sortable" data-sort-column="subgroups_count" title="Quantidade de subgrupos" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Qtd <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="table-col-w-2 table-sortable" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-4">Ações</th>
             </tr>
           </thead>
           <tbody id="groupsTableBody"></tbody>
@@ -87,7 +86,7 @@
     <!-- ╭──────────────────────────────────────────────╮
          │ SUBGRUPOS                                    │
          ╰──────────────────────────────────────────────╯ -->
-    <section class="table-layout-integrated table-max-height-700" aria-label="Subgrupos">
+    <section class="table-layout-integrated table-max-height-viewport" aria-label="Subgrupos">
       <div class="table-layout-integrated__filter">
         <div class="summary summary--between summary-gap-8">
           <h4 class="table-layout-integrated__filter-title">Subgrupos</h4>
@@ -110,7 +109,7 @@
           </div>
 
           <div class="btn-inline btn-gap-2 btn-position-right">
-            <button id="subgroupsBtnNew" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo subgrupo</span></button>
+            <button id="subgroupsBtnNew" type="button" class="btn btn-new btn-tool-icon" title="Novo subgrupo" aria-label="Novo subgrupo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo subgrupo</span></button>
           </div>
         </div>
 
@@ -120,7 +119,7 @@
         </div>
       </div>
 
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="groupsandsubgroups.subgroups">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="groupsandsubgroups.subgroups2">
         <table id="subgroupsTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
@@ -128,7 +127,6 @@
               <th class="th-left table-sortable" data-sort-column="name" aria-sort="ascending"><button type="button" class="table-sort-button is-sorted" data-sort-button data-sort-direction="asc">Nome <span data-sort-icon aria-hidden="true">↑</span></button></th>
               <th class="th-left table-sortable" data-sort-column="group_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Grupo <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="table-col-w-2 table-sortable" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-4">Ações</th>
             </tr>
           </thead>
           <tbody id="subgroupsTableBody"></tbody>
@@ -147,7 +145,7 @@
     <!-- ╭──────────────────────────────────────────────╮
          │ FAMÍLIAS                                     │
          ╰──────────────────────────────────────────────╯ -->
-    <section class="table-layout-integrated table-max-height-700" aria-label="Famílias">
+    <section class="table-layout-integrated table-max-height-viewport" aria-label="Famílias">
       <div class="table-layout-integrated__filter">
         <div class="summary summary--between summary-gap-8">
           <h4 class="table-layout-integrated__filter-title">Famílias</h4>
@@ -170,7 +168,7 @@
           </div>
 
           <div class="btn-inline btn-gap-2 btn-position-right">
-            <button id="familiesBtnNew" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova família</span></button>
+            <button id="familiesBtnNew" type="button" class="btn btn-new btn-tool-icon" title="Nova família" aria-label="Nova família"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova família</span></button>
           </div>
         </div>
 
@@ -180,7 +178,7 @@
         </div>
       </div>
 
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="groupsandsubgroups.families">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="groupsandsubgroups.families2">
         <table id="familiesTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
@@ -188,7 +186,6 @@
               <th class="th-left table-sortable" data-sort-column="name" aria-sort="ascending"><button type="button" class="table-sort-button is-sorted" data-sort-button data-sort-direction="asc">Nome <span data-sort-icon aria-hidden="true">↑</span></button></th>
               <th class="th-left table-sortable" data-sort-column="subgroup_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Subgrupo <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="table-col-w-2 table-sortable" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-4">Ações</th>
             </tr>
           </thead>
           <tbody id="familiesTableBody"></tbody>
