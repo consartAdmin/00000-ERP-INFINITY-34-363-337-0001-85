@@ -13,5 +13,7 @@ export const state = {
   currentRecord: null,
   currentPage: 1,
   pageSize: 50,
+  sortColumn: 'barcode',
+  sortDirection: 'asc',
 };
 
