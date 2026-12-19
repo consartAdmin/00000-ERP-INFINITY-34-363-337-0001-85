@@ -430,6 +430,27 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
           </div>` : ''}
         </td>
 
+        <td>
+          <div class="table-cell-inline" style="justify-content:center;">
+            ${tablePickHtml({
+              optionsHtml: unitOptionsHtml,
+              title: 'Trocar a U.M',
+              disabled: readOnly,
+              labelFromValue: true,
+              selectAttrs: `data-role="unit-select" data-index="${idx}"`,
+            })}
+
+            ${state.inboundInvoiceReadOnly ? '' : actionIconsHtml([{
+              action: 'add',
+              title: erpProductCode ? 'Nova unidade' : 'Vincule o produto para criar uma unidade',
+              attrs: { 'data-act': 'create-unit', 'data-index': idx },
+              disabled: !erpProductCode,
+            }])}
+          </div>
+        </td>
+
+        <td>${item.quantity ?? ''}</td>
+
         ${simpleMode ? '' : `
         <td>
           <div class="table-cell-inline" style="justify-content:center;">
@@ -458,26 +479,6 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
         <td data-fiscal-cell data-index="${idx}"></td>
         <td>${item.cfop || ''}</td>
 
-        <td>
-          <div class="table-cell-inline" style="justify-content:center;">
-            ${tablePickHtml({
-              optionsHtml: unitOptionsHtml,
-              title: 'Trocar a U.M',
-              disabled: readOnly,
-              labelFromValue: true,
-              selectAttrs: `data-role="unit-select" data-index="${idx}"`,
-            })}
-
-            ${state.inboundInvoiceReadOnly ? '' : actionIconsHtml([{
-              action: 'add',
-              title: erpProductCode ? 'Nova unidade' : 'Vincule o produto para criar uma unidade',
-              attrs: { 'data-act': 'create-unit', 'data-index': idx },
-              disabled: !erpProductCode,
-            }])}
-          </div>
-        </td>
-
-        <td>${item.quantity ?? ''}</td>
         <td>${item.unit_price != null ? Number(item.unit_price).toFixed(2) : ''}</td>
         <td>${item.total_price != null ? Number(item.total_price).toFixed(2) : ''}</td>
         <td>${item.ipi != null ? Number(item.ipi).toFixed(2) : ''}</td>
