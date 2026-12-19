@@ -11,6 +11,7 @@
 'use strict';
 
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+import { formatCpfCnpj } from '/public/includes/js/documentMask.js';
 
 const PAGE_SIZE = 50;
 
@@ -124,7 +125,7 @@ export function initImportFromDfe({ core, ROUTES, state, refs }) {
             <td>${htmlEscape(formatDateBR(row.data_autorizacao || row.data_emissao))}</td>
             <td title="${htmlEscape(key)}">${htmlEscape(shortenKey(key))}</td>
             <td>${htmlEscape(row.numero || '—')}</td>
-            <td>${htmlEscape(row.emitente_razao || row.emitente_cnpj || '—')}</td>
+            <td title="${htmlEscape(formatCpfCnpj(row.emitente_cnpj || ''))}">${htmlEscape(row.emitente_razao || formatCpfCnpj(row.emitente_cnpj || '') || '—')}</td>
             <td class="dfe-col-right">${htmlEscape(formatMoneyBR(row.valor_total))}</td>
             <td>
               ${done

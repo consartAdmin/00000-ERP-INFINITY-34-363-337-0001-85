@@ -17,6 +17,7 @@ import {
   pickProductUnit,
 } from './inboundInvoices.api.js';
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { formatCpfCnpj, attachCpfCnpjMask } from '/public/includes/js/documentMask.js';
 
 import {
   buildLotOptionsHtml,
@@ -59,15 +60,23 @@ function escapeHtml(value) {
 
 // Status gravado em inboundInvoices.status → texto do campo Status do modal.
 const INBOUND_STATUS_LABELS = Object.freeze({
-  PENDING: 'Pendente',
+  PENDING: 'Rascunho',
   POSTED: 'Lan\u00e7ada',
   CANCELLED: 'Cancelada',
   CANCELED: 'Cancelada',
 });
 
-function inboundStatusLabel(status) {
+/** Nota com estoque lançado (POSTED / stock_applied) fica só leitura; o resto é rascunho editável. */
+export function isInboundPosted(row) {
+  return row?.stock_applied === true ||
+    String(row?.stock_applied).toLowerCase() === 'true' ||
+    String(row?.status ?? '').trim().toUpperCase() === 'POSTED';
+}
+
+export function inboundStatusLabel(status, row = null) {
+  if (row && isInboundPosted(row)) return 'Lan\u00e7ada';
   const key = String(status ?? '').trim().toUpperCase();
-  if (!key) return 'Pendente';
+  if (!key) return 'Rascunho';
   return INBOUND_STATUS_LABELS[key] || key;
 }
 
@@ -112,6 +121,9 @@ function syncTablePick(select, emptyLabel = '') {
 
 export function initForm({ core, ROUTES, state, refs, switchTab }) {
   const API_INBOUND = ROUTES.inboundBase();
+  // Emitente/Destinatário com máscara de CNPJ/CPF (o Salvar manda só os números).
+  attachCpfCnpjMask(refs.fldIssuer);
+  attachCpfCnpjMask(refs.fldRec);
   let renderVersion = 0;
 
   function applyReadOnlyMode(readOnly) {
@@ -167,11 +179,12 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
       }
     });
 
-    const saveButton = refs.btnSaveInvoice || document.querySelector('#btnSaveInvoice');
-    if (saveButton) {
-      saveButton.disabled = enabled;
-      saveButton.hidden = enabled;
-    }
+    [refs.btnSaveInvoice || document.querySelector('#btnSaveInvoice'), document.querySelector('#btnSaveDraft')]
+      .forEach((saveButton) => {
+        if (!saveButton) return;
+        saveButton.disabled = enabled;
+        saveButton.hidden = enabled;
+      });
 
     const cancelButton = refs.btnCancelForm || document.querySelector('#btnCancelForm');
     if (cancelButton) {
@@ -504,13 +517,16 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
       refs.fldKey.value = row.access_key || '';
       refs.fldNum.value = row.invoice_number || '';
       refs.fldSeries.value = row.series || '';
-      refs.fldIssuer.value = row.issuer || '';
-      refs.fldRec.value = row.recipient || '';
+      refs.fldIssuer.value = formatCpfCnpj(row.issuer || '');
+      refs.fldRec.value = formatCpfCnpj(row.recipient || '');
+      // Rascunho (estoque ainda não lançado) abre editável para terminar a nota.
+      const isPosted = isInboundPosted(row);
+      applyReadOnlyMode(isPosted);
       refs.fldTotal.value = row.total_amount ?? 0;
       if (refs.fldIssueDate) refs.fldIssueDate.value = String(row.issue_date || '').slice(0, 10);
       if (refs.fldEntryDate) refs.fldEntryDate.value = String(row.entry_date || '').slice(0, 10);
       if (refs.fldStatus) {
-        refs.fldStatus.value = inboundStatusLabel(row.status);
+        refs.fldStatus.value = inboundStatusLabel(row.status, row);
         refs.fldStatus.title = row.status ? `Status: ${row.status}` : '';
       }
       state.actions.fillCte?.(row);
@@ -542,14 +558,14 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
 
       await renderItemsTable(state.currentItems);
       renderInstallmentsTable(state.currentInstallments);
-      applyReadOnlyMode(true);
+      applyReadOnlyMode(isPosted);
 
       if (refs.editModalTitle) {
         refs.editModalTitle.textContent = `NF-e de Entrada ${row.invoice_number || ''}`.trim();
       }
       if (refs.editModalSubtitle) {
         refs.editModalSubtitle.textContent =
-          `Somente leitura • ID ${resolvedId} • Série ${row.series || '-'} • ${row.supplier_name || row.issuer || 'Fornecedor não identificado'}`;
+          `${isPosted ? 'Somente leitura' : 'Rascunho \u2022 termine e clique em Finalizar e lan\u00e7ar'} • ID ${resolvedId} • Série ${row.series || '-'} • ${row.supplier_name || row.issuer || 'Fornecedor não identificado'}`;
       }
 
       refs.btnCloseInvoiceModal?.focus();

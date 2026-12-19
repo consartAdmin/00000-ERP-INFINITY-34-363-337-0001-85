@@ -8,6 +8,24 @@
 
 'use strict';
 
+import { formatCpfCnpj } from '/public/includes/js/documentMask.js';
+import { inboundStatusLabel, isInboundPosted } from './inboundInvoices.form.js?v=20261219-rascunho-1';
+
+function escapeListHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+
+// Status na lista: Rascunho (amarelo) ou Lançada (verde), com summary-pill do design system.
+function statusPillHtml(row) {
+  const posted = isInboundPosted(row);
+  const label = inboundStatusLabel(row?.status, row);
+  const tone = posted ? 'success' : (label === 'Rascunho' ? 'warning' : 'info');
+  return `<span class="summary-pill summary-pill--${tone}">${escapeListHtml(label)}</span>`;
+}
+
+
 /** Data de emissão da NF-e (coluna DATE): mostra dd/mm/aaaa sem deslocar o fuso. */
 function formatIssueDate(value) {
   const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -138,8 +156,8 @@ export function initList({ core, ROUTES, state, refs, switchTab }) {
   <td>${row.access_key || ''}</td>
   <td>${row.invoice_number || ''}</td>
   <td>${row.series || ''}</td>
-  <td>${row.issuer || ''}</td>
-  <td>${row.recipient || ''}</td>
+  <td>${escapeListHtml(formatCpfCnpj(row.issuer || ''))}</td>
+  <td>${escapeListHtml(formatCpfCnpj(row.recipient || ''))}</td>
   <td>${core.moneyBR(row.total_amount || 0)}</td>
   <td>${formatIssueDate(row.issue_date)}</td>
   <td>
@@ -147,6 +165,7 @@ export function initList({ core, ROUTES, state, refs, switchTab }) {
           ? new Date(row.created_at).toLocaleString('pt-BR')
           : ''}
   </td>
+  <td>${statusPillHtml(row)}</td>
   <td>
     <button
       class="btn btn-toolbar btn-sm"
