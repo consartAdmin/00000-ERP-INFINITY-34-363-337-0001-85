@@ -6,6 +6,7 @@ import { state } from './orders.state.js';
 import { fmtMoney, dlog, dsafeStringify, toast } from './orders.utils.js';
 import { getOrderPayments } from './orders.api.js';
 import { emitirNFe } from './orders.actions.js';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ FILE: orders.details.js                                              ║
@@ -481,7 +482,7 @@ export function renderOrderDetails(body, o, payments = [], installments = []) {
   }
 
   setDetailText(content, 'orderDetailCustomerName', customerName);
-  setDetailText(content, 'orderDetailCustomerDocument', customerDocument);
+  setDetailText(content, 'orderDetailCustomerDocument', displayCpfCnpj(customerDocument) || customerDocument);
   setDetailText(content, 'orderDetailCustomerIe', customerIe);
   setDetailText(content, 'orderDetailCustomerAddress', customerAddress);
   setDetailText(content, 'orderDetailCustomerCityUf', customerCityUf);

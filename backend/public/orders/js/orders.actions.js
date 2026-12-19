@@ -8,6 +8,8 @@ import { openOrderDetailsModal } from './orders.modal.js';
 import { closeEditorPedido } from './orders.form.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { openOrderNfePreview } from './orders.nfePreview.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ FILE: orders.tabs.js                                                 ║
@@ -182,6 +184,8 @@ export async function emitirNFe(orderId) {
 
 let isEmittingNFe = false;
 
+const LIST_COLSPAN = 6;
+
 export async function fetchPedidos() {
   const offset = (state.page - 1) * state.limit;
 
@@ -234,7 +238,7 @@ function renderListPedidos() {
     const tr = document.createElement('tr');
 
     tr.innerHTML = `
-      <td colspan="9" class="ta-center">
+      <td colspan="${LIST_COLSPAN}" class="ta-center">
         Nenhum pedido encontrado.
       </td>
     `;
@@ -283,9 +287,21 @@ function renderListPedidos() {
     const hasNfe = hasNfeLinked(o);
 
     const tr = document.createElement('tr');
+    tr.dataset.id = String(id);
+    tr.style.whiteSpace = 'nowrap';
 
     tr.innerHTML = `
-      <td class="col-expand">
+      <td>${escapeHtml(numero)}</td>
+      <td>${escapeHtml(data)}</td>
+      <td class="col-cliente td-left" title="${escapeAttr(cliente)}">
+        <span style="display:block;max-width:clamp(220px,calc(40vw - 180px),780px);overflow:hidden;text-overflow:ellipsis">${escapeHtml(cliente || '—')}</span>
+        <small class="text-muted">${escapeHtml(displayCpfCnpj(cnpj) || '—')}</small>
+      </td>
+      <td class="ta-right">${fmtMoney(total)}</td>
+      <td>${escapeHtml(status)}</td>
+      <td>${escapeHtml(nfeIssueAt)}</td>
+
+      <td class="row-actions-cell" style="display:none">
         <button
           type="button"
           class="btn-expand"
@@ -293,17 +309,6 @@ function renderListPedidos() {
           aria-label="Visualizar detalhes do pedido ${escapeAttr(numero)}"
           title="Visualizar detalhes"
         >›</button>
-      </td>
-
-      <td>${escapeHtml(numero)}</td>
-      <td>${escapeHtml(data)}</td>
-      <td class="col-cliente">${escapeHtml(cliente)}</td>
-      <td>${escapeHtml(cnpj)}</td>
-      <td class="ta-right">${fmtMoney(total)}</td>
-      <td>${escapeHtml(status)}</td>
-      <td>${escapeHtml(nfeIssueAt)}</td>
-
-      <td class="col-acoes">
         <div class="page-orders__actions">
 
           <button
@@ -785,14 +790,19 @@ function escapeAttr(value) {
 }
 
 export function bindListUI() {
-  $('#btnBuscarPedidos')?.addEventListener('click', handleBuscarClick);
-  $('#btnReloadPedidos')?.addEventListener('click', fetchPedidos);
+  // Busca ao digitar (350 ms) ou Enter
+  let searchTimer = null;
+  $('#qPedidos')?.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(handleBuscarClick, 350);
+  });
   $('#pagAnterior')?.addEventListener('click', handlePrevPage);
   $('#pagProxima')?.addEventListener('click', handleNextPage);
 
   $('#qPedidos')?.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
       event.preventDefault();
+      clearTimeout(searchTimer);
       handleBuscarClick();
     }
   });
@@ -807,7 +817,34 @@ export function bindListUI() {
     }
   ); $('#dtAtePedidos')?.addEventListener('change', handleAutoRefreshFilters);
 
-  $('#corpoTabelaMovimentacoes')?.addEventListener('click', handleTableClick);
+  const tbody = $('#corpoTabelaMovimentacoes');
+  tbody?.addEventListener('click', handleTableClick);
+
+  // Relatório PDF com os filtros atuais
+  $('#btnRelatorioPedidos')?.addEventListener('click', () => {
+    readFiltersFromUI();
+    window.open(ROUTES.ordersReportPdf(state.q, state.dateFrom, state.dateTo, state.status), '_blank');
+  });
+
+  // Sem coluna Ações: botão direito usa os botões escondidos da linha
+  // (a regra de cada ação continua em handleTableClick); duplo clique = detalhes.
+  const ROW_MENU = [
+    ['.btn-expand', 'Ver detalhes do pedido', 'view'],
+    ['[data-preview-nfe]', 'Pré-visualizar NF-e', 'document'],
+    ['[data-separation-pdf]', 'Baixar PDF de separação', 'download'],
+    ['[data-emit-nfe]', 'Emitir NF-e', 'confirm'],
+    ['[data-return-budget]', 'Retornar para orçamento', 'undo'],
+  ];
+  if (tbody) {
+    bindRowContextMenu(tbody, {
+      rowSelector: 'tr[data-id]',
+      onDoubleClick: (tr) => tr.querySelector('.btn-expand')?.click(),
+      getItems: (tr) => ROW_MENU
+        .map(([sel, label, icon]) => [tr.querySelector(`.row-actions-cell ${sel}`), label, icon])
+        .filter(([btn]) => btn && !btn.disabled)
+        .map(([btn, label, icon]) => ({ label, icon, onSelect: () => btn.click() })),
+    });
+  }
 }
 
 // ╔══════════════════════════════════════════════════════════════════════╗
