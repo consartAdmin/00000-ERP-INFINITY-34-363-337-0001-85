@@ -9,6 +9,14 @@
 import customersApi from '../repositories/customers/customers.index.js';
 import { generateCustomersPdf } from '../generationPdf/generationCustomersPdf.js';
 import { generateCustomersExcel } from '../generationExcel/generationCustomersExcel.js';
+import { getErpCompany } from '../utils/erpCompany.js';
+import {
+  getCustomersSettings,
+  saveCustomersSettings,
+  fieldCatalog,
+  exportColumns,
+  enrichExportRows,
+} from '../services/customersSettings.js';
 
 import asaasApi from '../repositories/asaas/asaas.index.js';
 import { verifyModulePassword } from '../repositories/modulePasswords/modulePasswords.index.js';
@@ -443,6 +451,44 @@ export async function syncAsaasById(req, res) {
 }
 
 // ======================================================================
+// ⚙ Configurações de Clientes (obrigatórios + campos do PDF/Excel)
+// ======================================================================
+async function reportColumns(req, rows, kind) {
+  try {
+    const settings = await getCustomersSettings(getErpCompany(req));
+    const keys = kind === 'excel' ? settings.excel_fields : settings.pdf_fields;
+    await enrichExportRows(rows, keys);
+    return exportColumns(keys, kind);
+  } catch (err) {
+    // Sem a configuração, o relatório sai com as colunas de sempre.
+    console.warn('[customersController.reportColumns]', err?.message || err);
+    return null;
+  }
+}
+
+export async function getSettings(req, res) {
+  try {
+    const settings = await getCustomersSettings(getErpCompany(req));
+    return res.json({ ok: true, data: { ...settings, fields: fieldCatalog() } });
+  } catch (err) {
+    console.error('[customersController.getSettings] error:', err);
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+}
+
+export async function saveSettings(req, res) {
+  try {
+    const user = req.user?.name || req.user?.email || null;
+    const settings = await saveCustomersSettings(getErpCompany(req), req.body || {}, user);
+    return res.json({ ok: true, data: { ...settings, fields: fieldCatalog() } });
+  } catch (err) {
+    const status = err.status || 500;
+    if (status >= 500) console.error('[customersController.saveSettings] error:', err);
+    return res.status(status).json({ ok: false, error: err.message });
+  }
+}
+
+// ======================================================================
 // 📄 PDF
 // ======================================================================
 export async function reportPdf(req, res) {
@@ -477,10 +523,13 @@ export async function reportPdf(req, res) {
       order,
     });
 
+    const columns = await reportColumns(req, rows, 'pdf');
+
     await generateCustomersPdf({
       req,
       res,
       rows,
+      columns,
       filters: { q, is_active, status_type_id, business_segment, seller_id, segment_id },
     });
   } catch (err) {
@@ -524,10 +573,13 @@ export async function reportExcel(req, res) {
       order,
     });
 
+    const columns = await reportColumns(req, rows, 'excel');
+
     await generateCustomersExcel({
       req,
       res,
       rows,
+      columns,
       filters: { q, is_active, status_type_id, business_segment, seller_id, segment_id },
     });
   } catch (err) {
@@ -538,6 +590,8 @@ export async function reportExcel(req, res) {
 
 export default {
   ensureTable,
+  getSettings,
+  saveSettings,
   list,
   search,
   getById,

@@ -14,6 +14,7 @@ import {
 } from './customersList.api.js';
 import { bindActions } from './customersList.actions.js';
 import { initCustomersImport } from './customersList.import.js';
+import { initCustomersSettings } from './customersList.settings.js';
 import {
   bindFilterEvents,
   fillFiltersCombos,
@@ -63,6 +64,7 @@ async function boot() {
     bindFilterEvents(loadAndRender);
     bindCustomersTableSort();
     bindCustomersRowMenu();
+    initCustomersSettings();
     await preloadLookups();
     fillFiltersCombos();
     await loadAndRender();

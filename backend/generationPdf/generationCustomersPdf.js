@@ -79,8 +79,9 @@ const REPORT_TITLE = 'Relatório de Clientes';
  * @param {import('express').Response} params.res
  * @param {Array<Object>} params.rows
  * @param {Object} params.filters
+ * @param {Array<Object>|null} params.columns
  */
-export async function generateCustomersPdf({ req, res, rows = [], filters = {} } = {}) {
+export async function generateCustomersPdf({ req, res, rows = [], filters = {}, columns = null } = {}) {
   const filename = buildFileName();
   const { q, is_active } = normalizeFilters(filters);
   const data = Array.isArray(rows) ? rows : [];
@@ -111,7 +112,10 @@ export async function generateCustomersPdf({ req, res, rows = [], filters = {} }
     { label: 'Vendedores', value: number(sellers.size, 0), hint: 'Com clientes na lista', color: SERIES[2] },
   ]) + 16;
 
-  const defs = getColumns();
+  // columns: campos escolhidos em Configurações de Clientes (sem config = padrão)
+  const defs = Array.isArray(columns) && columns.length
+    ? columns.map((c) => ({ label: c.label, w: c.w, align: c.align, value: c.value }))
+    : getColumns();
   const weight = defs.reduce((s, c) => s + (c.w || 1), 0);
   const width = contentWidth(doc);
 
