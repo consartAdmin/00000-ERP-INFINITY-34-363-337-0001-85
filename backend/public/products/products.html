@@ -21,7 +21,7 @@
   <!-- 🎨 CSS — Design System CONSART -->
   <link rel="stylesheet" href="/public/includes/css/style.css" />
   <link rel="stylesheet" href="/public/products/css/products.camera.css?v=2" />
-  <link rel="stylesheet" href="/public/products/css/products.css?v=14" />
+  <link rel="stylesheet" href="/public/products/css/products.css?v=15" />
 </head>
 
 <body class="page consart-theme p-page pw-page--full ph-page--xr">
@@ -29,19 +29,19 @@
 
     <!-- 🔝 Menu principal (injetado dinamicamente) -->
 
-    <section class="table-layout-integrated">
+    <section class="table-layout-integrated table-max-height-viewport">
       <div class="table-layout-integrated__filter">
 
         <!-- Line 1: fields side by side -->
-        <div class="fields-inline fields-gap-3">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
 
-          <div class="fields fields-h-6 fields-w-16 fields-font-3">
+          <div class="fields fields-h-6 fields-w-20 fields-font-3">
             <label for="txtBusca"><b>Buscar</b></label>
             <input type="text" id="txtBusca" placeholder="Código, descrição, ref. fabricante, cód. barras…" />
           </div>
 
           <div class="fields fields-h-6 fields-w-7 fields-font-3">
-            <label for="txtBusca"><b>Status</b></label>
+            <label for="filterStatus"><b>Status</b></label>
             <select id="filterStatus" title="Filtrar por status">
               <option value="">Todos status</option>
               <option value="ativo">Ativo</option>
@@ -50,28 +50,28 @@
           </div>
 
           <div class="fields fields-h-6 fields-w-10 fields-font-3">
-            <label for="txtBusca"><b>Fabricante</b></label>
+            <label for="filterManufacturer"><b>Fabricante</b></label>
             <select id="filterManufacturer" title="Filtrar por fabricante">
               <option value="">Todos fabricantes</option>
             </select>
           </div>
 
           <div class="fields fields-h-6 fields-w-10 fields-font-3">
-            <label for="txtBusca"><b>Fornecedores</b></label>
+            <label for="filterSupplier"><b>Fornecedores</b></label>
             <select id="filterSupplier" title="Filtrar por fornecedor">
               <option value="">Todos fornecedores</option>
             </select>
           </div>
 
           <div class="fields fields-h-6 fields-w-10 fields-font-3">
-            <label for="txtBusca"><b>Grupos</b></label>
+            <label for="filterGroup"><b>Grupos</b></label>
             <select id="filterGroup" title="Filtrar por grupo">
               <option value="">Todos grupos</option>
             </select>
           </div>
 
           <div class="fields fields-h-6 fields-w-10 fields-font-3">
-            <label for="txtBusca"><b>Subgrupos</b></label>
+            <label for="filterSubgroup"><b>Subgrupos</b></label>
             <select id="filterSubgroup" title="Filtrar por subgrupo">
               <option value="">Todos subgrupos</option>
             </select>
@@ -84,12 +84,8 @@
             </select>
           </div>
 
-          <button type="button" id="btnBuscar" class="btn btn-search btn-sm" title="Buscar">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Buscar</span>
-          </button>
-
-          <button id="btnClearFilters" class="btn btn-clean btn-sm" type="button" title="Limpar filtros">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span>
+          <button id="btnClearFilters" class="btn btn-clean btn-tool-icon btn-tool-icon--field" type="button" title="Limpar filtros" aria-label="Limpar filtros">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span>
           </button>
 
           <div class="btn-inline btn-gap-3 btn-position-right">
@@ -113,8 +109,8 @@
       </div>
 
       <!-- ✅ TABELA ROLÁVEL DENTRO DO CARD -->
-      <div class="table-scroll table-height-600 table-row-h-20" data-table-settings-manual>
-        <table class="table table-zebra table-zebra-hover table-sticky-head table-freeze-left-3">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings-manual>
+        <table id="productsTable" class="table table-zebra table-zebra-hover table-sticky-head table-freeze-left-3">
           <thead>
             <tr id="productsTableHeader">
               <th class="col-id">ID</th>

@@ -17,27 +17,38 @@ export function getTotalPages() {
   return Math.max(1, Math.ceil(state.filteredBarcodes.length / state.pageSize));
 }
 
+const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
+
+function sortRows(rows) {
+  const col = state.sortColumn;
+  const dir = state.sortDirection === 'desc' ? -1 : 1;
+  return [...rows].sort((a, b) => {
+    if (col === 'id') return (Number(a.id) - Number(b.id)) * dir;
+    if (col === 'active') return ((a.active ? 0 : 1) - (b.active ? 0 : 1)) * dir;
+    return collator.compare(String(a[col] ?? ''), String(b[col] ?? '')) * dir;
+  });
+}
+
 export function getPaginatedRows() {
   const start = (state.currentPage - 1) * state.pageSize;
-  return state.filteredBarcodes.slice(start, start + state.pageSize);
+  return sortRows(state.filteredBarcodes).slice(start, start + state.pageSize);
 }
 
 export function renderRow(row) {
   const checked = state.selectedIds.has(Number(row.id)) ? 'checked' : '';
-  return `<tr data-row-id="${escapeHtml(row.id)}">
-    <td><input type="checkbox" class="row-check" data-id="${escapeHtml(row.id)}" ${checked}></td>
-    <td>${escapeHtml(row.id)}</td>
-    <td><strong>${escapeHtml(row.barcode)}</strong></td>
-    <td>${escapeHtml(row.local)}</td>
-    <td>${escapeHtml(row.corredor)}</td>
-    <td>${escapeHtml(row.prateleira)}</td>
-    <td>${escapeHtml(row.bandeja)}</td>
-    <td>${escapeHtml(row.position)}</td>
-    <td><span class="badge ${row.active ? 'badge-active' : 'badge-inactive'}">${row.active ? 'ATIVO' : 'INATIVO'}</span></td>
-    <td><div class="actions">
-      <button type="button" class="btn btn-toolbar btn-sm" data-action="view" data-id="${escapeHtml(row.id)}">👁️</button>
-      <button type="button" class="btn btn-toolbar btn-sm" data-action="print" data-id="${escapeHtml(row.id)}">🖨️</button>
-    </div></td>
+  const pill = row.active
+    ? '<span class="summary-pill summary-pill--success">Ativo</span>'
+    : '<span class="summary-pill summary-pill--danger">Inativo</span>';
+  return `<tr data-row-id="${escapeHtml(row.id)}" style="white-space:nowrap;" title="Duplo clique para ver detalhes · botão direito para mais ações">
+    <td><input type="checkbox" class="row-check" data-id="${escapeHtml(row.id)}" ${checked} aria-label="Selecionar"></td>
+    <td class="text-center">${escapeHtml(row.id)}</td>
+    <td class="td-left"><strong>${escapeHtml(row.barcode)}</strong></td>
+    <td class="td-left">${escapeHtml(row.local)}</td>
+    <td class="text-center">${escapeHtml(row.corredor)}</td>
+    <td class="text-center">${escapeHtml(row.prateleira)}</td>
+    <td class="text-center">${escapeHtml(row.bandeja)}</td>
+    <td class="text-center">${row.position ? escapeHtml(row.position) : '<span class="muted">—</span>'}</td>
+    <td class="text-center">${pill}</td>
   </tr>`;
 }
 
@@ -47,7 +58,7 @@ export function renderTable() {
   const rows = getPaginatedRows();
   tbody.innerHTML = rows.length
     ? rows.map(renderRow).join('')
-    : '<tr><td colspan="10" class="empty">Nenhum registro encontrado.</td></tr>';
+    : '<tr><td colspan="9" class="text-center text-muted">Nenhum registro encontrado.</td></tr>';
   updatePaginationInfo();
   updateTotalInfo();
 }
@@ -55,13 +66,13 @@ export function renderTable() {
 export function setTableLoading() {
   const tbody = $('#tableBody');
   if (tbody) tbody.innerHTML =
-    '<tr><td colspan="10" class="empty">Carregando...</td></tr>';
+    '<tr><td colspan="9" class="text-center text-muted">Carregando...</td></tr>';
 }
 
 export function setTableError(message) {
   const tbody = $('#tableBody');
   if (tbody) tbody.innerHTML =
-    `<tr><td colspan="10" class="empty">Erro: ${escapeHtml(message)}</td></tr>`;
+    `<tr><td colspan="9" class="text-center text-muted">Erro: ${escapeHtml(message)}</td></tr>`;
 }
 
 export function updatePaginationInfo() {
@@ -71,11 +82,15 @@ export function updatePaginationInfo() {
 
 export function updateTotalInfo() {
   const count = state.filteredBarcodes.length;
-  const text = `${count.toLocaleString('pt-BR')} ${count === 1 ? 'registro encontrado' : 'registros encontrados'}`;
+  const text = `${count.toLocaleString('pt-BR')} ${count === 1 ? 'registro' : 'registros'}`;
   const info = $('#apTableInfo');
   if (info) info.textContent = text;
-  const total = $('#totalRecords');
-  if (total) total.textContent = text;
+  const selected = $('#sumSelected');
+  if (selected) {
+    const n = state.selectedIds.size;
+    selected.textContent = `${n} selecionado${n === 1 ? '' : 's'}`;
+    selected.style.display = n ? '' : 'none';
+  }
 }
 
 export function highlightRow(id) {

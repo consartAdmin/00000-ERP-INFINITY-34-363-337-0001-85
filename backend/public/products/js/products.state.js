@@ -7,6 +7,11 @@ export const state = {
   page: 1,
   limit: 50,
   q: '',
+
+  // Ordenação no servidor (?sort=&dir=). Padrão igual ao antigo: código decrescente.
+  sort: 'product_code',
+  dir: 'desc',
+  sorter: null,
   loading: false,
   aborter: null,
 

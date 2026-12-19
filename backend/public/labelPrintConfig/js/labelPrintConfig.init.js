@@ -15,14 +15,6 @@ import { $, state } from './labelPrintConfig.utils.js';
 
 function bindEvents() {
   $('#btnNovo')?.addEventListener('click', () => openModel());
-  $('#btnRecarregar')?.addEventListener('click', loadModels);
-  $('#btnLimparFiltros')?.addEventListener('click', () => {
-    $('#busca').value = '';
-    $('#filtroAtivo').value = 'true';
-    state.search = '';
-    state.status = 'true';
-    refreshTable();
-  });
   $('#busca')?.addEventListener('input', (event) => { state.search = event.target.value; refreshTable(); });
   $('#filtroAtivo')?.addEventListener('change', (event) => { state.status = event.target.value; refreshTable(); });
 

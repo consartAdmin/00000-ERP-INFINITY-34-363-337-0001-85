@@ -1,241 +1,130 @@
-<!-- ╔══════════════════════════════════════════════════════════════════╗
-     ║ prices.html — Cadastro de Tabelas de Preço | CONSART ERP       ║
-     ║ Caminho sugerido: backend/app/prices/prices.html               ║
-     ╚══════════════════════════════════════════════════════════════════╝ -->
-
+<!-- ╔════════════════════════════════════════════════════════════════════╗
+     ║ 💲 public/prices/prices.html — Tabela de Preços (padrão Consart)    ║
+     ║ Busca ao digitar, Situação, ordenação nas colunas, botão direito.  ║
+     ╚════════════════════════════════════════════════════════════════════╝ -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TABELA DE PREÇOS | CONSART ERP</title>
-
-  <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
-  <link rel="stylesheet" href="/public/includes/css/style.css">
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png">
+  <link rel="stylesheet" href="/public/includes/css/style.css" />
 </head>
 
-<body class="consart-theme p-page pw-page--full ph-page--xr">
+<body class="page consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <header class="header header-h-5">
-      <!-- Container for all vertical lines -->
-      <div class="fields-lines fields-gap-3">
-
-        <!-- Line 1: fields side by side -->
-        <div class="fields-inline">
-
-          <div>
-            <h2 class="font-bold">Tabela de Preços</h2>
-
-            <p class="font-normal">
-              Gerencie as tabelas de preço utilizadas no sistema com pesquisa, paginação e controle de status.
-            </p>
-          </div>
-
-          <div class="btn btn-inline btn-position-right">
-            <button id="btnNovo" class="btn btn-new btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova Tabela</span></button>
-          </div>
-        </div>
-    </header>
-
-    <!-- ===================================================== -->
-    <!-- INTEGRATED TABLE                                      -->
-    <!-- ===================================================== -->
-    <section class="table-layout-integrated">
+    <section class="table-layout-integrated table-max-height-viewport">
+      <!-- FILTROS + AÇÕES (o título vem do topGradientBar) -->
       <div class="table-layout-integrated__filter">
-
-        <div class="fields-inline fields-gap-3">
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
-            <label for="searchInput">Pesquisar 🔎</label>
-            <input id="searchInput" type="text" placeholder="Buscar por nome ou descrição..." autocomplete="off" />
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
+            <label for="searchInput">Buscar</label>
+            <input id="searchInput" type="search" autocomplete="off" placeholder="Nome ou descrição da tabela…" />
+          </div>
+          <div class="fields fields-h-6 fields-w-8 fields-font-3">
+            <label for="filterStatus">Situação</label>
+            <select id="filterStatus"><option value="active" selected>Ativas</option><option value="inactive">Inativas</option><option value="all">Todas</option></select>
           </div>
 
-          <div class="fields fields-h-6 fields-w-12 fields-font-3"> <label for="filterStatus">Status</label>
-            <select id="filterStatus">
-              <option value="all">Todos</option>
-              <option value="active">Somente ativos</option>
-              <option value="inactive">Somente inativos</option>
-            </select>
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnNovo" type="button" class="btn btn-new btn-tool-icon" title="Nova tabela de preço" aria-label="Nova tabela de preço"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova tabela de preço</span></button>
           </div>
-
-          <div class="fields fields-h-6 fields-w-12 fields-font-3"> <label for="sortField">Ordenar por</label>
-            <select id="sortField">
-              <option value="name">Nome</option>
-              <option value="price_id">ID</option>
-              <option value="created_at">Data de criação</option>
-              <option value="updated_at">Última atualização</option>
-            </select>
-          </div>
-
-          <div class="fields fields-h-6 fields-w-12 fields-font-3"> <label for="sortDir">Direção</label>
-            <select id="sortDir">
-              <option value="asc">Crescente</option>
-              <option value="desc">Decrescente</option>
-            </select>
-          </div>
-
-          <button id="btnPesquisar" class="btn btn-search btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Pesquisar</span></button>
-          <button id="btnLimpar" class="btn btn-clean btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
         </div>
       </div>
-      </header>
 
-      <div class="table-scroll--rounded table-height-flex table-row-h-28" data-table-settings="prices.tablebody">
-        <table class="table table-zebra table-zebra-hover table-sticky-head">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="prices.lista2">
+        <table id="pricesTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
-              <th style="width: 80px;">ID</th>
-              <th>Nome</th>
-              <th>Descrição</th>
-              <th style="width: 120px;">Status</th>
-              <th style="width: 180px;">Criado em</th>
-              <th style="width: 180px;">Atualizado em</th>
-              <th style="width: 280px;">Ações</th>
+              <th class="text-center table-sortable" data-sort-column="price_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="td-left table-sortable" data-sort-column="name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Nome <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="td-left table-sortable" data-sort-column="description" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Descrição <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="text-center table-sortable" data-sort-column="active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="text-center table-sortable" data-sort-column="created_at" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Criado em <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="text-center table-sortable" data-sort-column="updated_at" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Atualizado em <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
           <tbody id="tableBody">
-            <tr>
-              <td colspan="7" class="table-empty">Carregando...</td>
-            </tr>
+            <tr><td colspan="6" class="text-center text-muted">Carregando…</td></tr>
           </tbody>
         </table>
       </div>
 
-      <!-- =================================================== -->
-      <!-- TABLE FOOTER                                        -->
-      <!-- =================================================== -->
-
       <footer class="table-footer">
         <div class="table-footer__info">
           <div class="summary-pill summary-pill-success summary-width-5 summary-left-space-3">
-            <span id="apTableInfo">
-              0 Registros
-            </span>
+            <span id="apTableInfo">0 registros</span>
           </div>
         </div>
-
         <div class="table-footer__pagination">
-          <button id="btnPrevious" type="button" class="btn btn-toolbar btn-sm">
-            Anterior
-          </button>
-
-          <span id="pageInfo">
-            Página 1 de 1
-          </span>
-
-          <button id="btnNext" type="button" class="btn btn-toolbar btn-sm">
-            Próxima
-          </button>
+          <button id="btnPrevious" type="button" class="btn btn-toolbar btn-sm">Anterior</button>
+          <span id="pageInfo">Página 1 de 1</span>
+          <button id="btnNext" type="button" class="btn btn-toolbar btn-sm">Próxima</button>
         </div>
         <div class="table-footer__page-size">
-          <label for="pageSize">
-            Mostrar
-          </label>
-          <div class="fields fields-h-6 fields-w-3 fields-font-3">
-            <select id="pageSize" class="table-footer__page-size-select">
-              <option value="10">10</option>
-              <option value="20">20</option>
-              <option value="50" selected>50</option>
-              <option value="100">100</option>
-            </select>
-          </div>
+          <label for="pageSize">Mostrar</label>
+          <select id="pageSize" class="table-footer__page-size-select">
+            <option value="20">20 linhas</option>
+            <option value="50" selected>50 linhas</option>
+            <option value="100">100 linhas</option>
+            <option value="200">200 linhas</option>
+          </select>
         </div>
       </footer>
-
-      <!--MODAL-->
-
-      <div id="priceEditorModal" class="modal modal-width-5 modal-height-4" aria-hidden="true">
-        <div class="modal__backdrop" data-shortcut-modal-close></div>
-
-        <div class="modal__dialog">
-          <section class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="formTitle">
-            <header class="modal__header modal-header-color-3">
-              <div>
-                <h2 id="formTitle" class="modal__title">
-                  Nova Tabela de Preço
-                </h2>
-
-                <p id="formSubtitle" class="modal__subtitle">
-                  Preencha os campos abaixo para cadastrar uma nova tabela.
-                </p>
-              </div>
-              <button id="btnCloseShortcutModal" class="btn btn-inline" type="button" aria-label="Fechar modal"
-                title="Fechar">
-                ×
-              </button>
-            </header>
-
-            <div class="modal__body">
-              <form id="priceForm" novalidate>
-                <input type="hidden" id="priceId">
-
-                <div class="fields fields-inline fields-gap-3">
-                  <label for="priceName">
-                    Nome da Tabela <span class="required">*</span>
-                  </label>
-                </div>
-
-                <div class="fields fields-inline fields-gap-3">
-                  <input id="priceName" name="priceName" type="text" maxlength="100"
-                    placeholder="Ex.: VAREJO, ATACADO, PROMOCIONAL" required>
-                </div>
-
-                <div class="fields fields-inline fields-gap-3"> <label class="checkbox-line" for="priceActive">
-                    <input id="priceActive" type="checkbox" checked>
-                    <span>Ativa</span>
-                  </label>
-                </div>
-
-                <div class="fields fields-inline fields-gap-3">
-                  <label for="priceDescription">Descrição</label>
-                </div>
-
-                <textarea id="description"
-                  class="textarea textarea-border-1  textarea-radius-4 textarea-h-3 textarea-w-10 textarea-resize-vertical"
-                  placeholder="Descreva a finalidade desta tabela de preço..."></textarea>
-
-                <div class="fields fields-inline fields-gap-3">
-                  <label for="createdAt">Criado em</label>
-                </div>
-
-                <div class="fields fields-inline fields-gap-3">
-                  <input id="createdAt" type="text" readonly placeholder="Será preenchido automaticamente">
-                </div>
-
-                <div class="fields fields-inline fields-gap-3">
-                  <label for="updatedAt">Atualizado em</label>
-                </div>
-
-
-                <div class="fields fields-inline fields-gap-3">
-                  <input id="updatedAt" type="text" readonly placeholder="Será preenchido automaticamente">
-                </div>
-              </form>
-            </div>
-
-            <footer class="modal__footer modal-footer-color-3">
-              <div class="fields fields-inline fields-gap-3">
-
-                <button id="btnSave" class="btn btn-new btn-sm" type="submit" form="priceForm">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span>
-                </button>
-
-                <button id="btnCancel" class="btn btn-toolbar btn-sm" type="button">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span>
-                </button>
-
-              </div>
-            </footer>
-          </section>
-        </div>
+    </section>
   </main>
 
+  <!-- MODAL (modals.css) -->
+  <div id="priceEditorModal" class="modal">
+    <div id="priceEditorModalBackdrop" class="modal__backdrop"></div>
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-5" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+        <header class="modal__header modal-header-color-7">
+          <div>
+            <h3 id="formTitle" class="modal__title">Nova tabela de preço</h3>
+            <div id="formSubtitle" class="muted" style="font-size:.8rem;">Preencha os campos abaixo.</div>
+          </div>
+          <button type="button" id="btnCloseModal" class="modal__close" aria-label="Fechar">&times;</button>
+        </header>
+
+        <form id="priceForm" class="modal__body" autocomplete="off" novalidate>
+          <div class="modal-form-grid modal-form-grid--4">
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-3">
+                <label for="priceName">Nome da tabela *</label>
+                <input id="priceName" type="text" maxlength="100" placeholder="Ex.: VAREJO, ATACADO, PROMOCIONAL" required />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-1">
+                <label for="priceActive">Situação</label>
+                <select id="priceActive"><option value="true">Ativa</option><option value="false">Inativa</option></select>
+              </div>
+              <div class="fields fields-w-full fields-font-3 modal-field--span-4">
+                <label for="description">Descrição</label>
+                <textarea id="description" rows="3" placeholder="Finalidade desta tabela de preço…"></textarea>
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                <label for="createdAt">Criado em</label>
+                <input id="createdAt" type="text" readonly placeholder="Automático" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                <label for="updatedAt">Atualizado em</label>
+                <input id="updatedAt" type="text" readonly placeholder="Automático" />
+              </div>
+          </div>
+        </form>
+
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" id="btnCancel" class="btn btn-cancel btn-sm">Cancelar</button>
+          <button type="submit" form="priceForm" id="btnSave" class="btn btn-save btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span></button>
+        </footer>
+      </div>
+    </div>
+  </div>
+
   <script type="module" src="/public/includes/js/core.js"></script>
-
-  <script type="module" src="./js/prices.init.js"></script>
-
+  <script type="module" src="/public/prices/js/prices.init.js"></script>
 </body>
 
 </html>

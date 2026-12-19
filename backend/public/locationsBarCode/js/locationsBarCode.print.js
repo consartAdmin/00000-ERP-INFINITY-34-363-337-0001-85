@@ -72,8 +72,13 @@ export async function downloadLabelsPdf(rows, { button = null } = {}) {
   if (generating) return;
   generating = true;
   const originalHtml = button?.innerHTML;
+  const originalTitle = button?.title;
+  // Botão só ícone (btn-tool-icon): mantém o ícone e anima com aria-busy.
+  const iconOnly = !!button?.classList.contains('btn-tool-icon');
   const setText = (text) => {
-    if (button) button.innerHTML = `<span>${escapeHtml(text)}</span>`;
+    if (!button) return;
+    if (iconOnly) { button.setAttribute('aria-busy', 'true'); button.title = text; return; }
+    button.innerHTML = `<span>${escapeHtml(text)}</span>`;
   };
   if (button) button.disabled = true;
   setText('Gerando PDF…');
@@ -91,6 +96,8 @@ export async function downloadLabelsPdf(rows, { button = null } = {}) {
     if (button) {
       button.disabled = false;
       button.innerHTML = originalHtml;
+      button.removeAttribute('aria-busy');
+      if (originalTitle) button.title = originalTitle;
     }
   }
 }

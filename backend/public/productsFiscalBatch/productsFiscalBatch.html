@@ -22,16 +22,16 @@
   <link rel="stylesheet" href="/public/includes/css/style.css">
 </head>
 
-<body class="consart-theme p-page pw-page--full ph-page--xr">
+<body class="page consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="table-layout-integrated table-max-height-700">
+    <section class="table-layout-integrated table-max-height-viewport">
 
       <!-- FILTROS + AÇÕES (div, não <header>: topGradientBar injeta o título) -->
       <div class="table-layout-integrated__filter">
         <div class="fields-inline fields-inline-wrap fields-gap-3">
 
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
             <label for="pfb-search-input">Buscar</label>
             <input id="pfb-search-input" type="search" autocomplete="off"
               placeholder="Código, descrição, código de barras, NCM ou classificação...">
@@ -46,19 +46,15 @@
             </select>
           </div>
 
-          <button id="pfb-search-btn" type="button" class="btn btn-filter btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar Filtros</span></button>
-          <button id="pfb-clear-btn" type="button" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
-
           <div class="btn-inline btn-gap-2 btn-position-right">
-            <button id="pfb-open-link" type="button" class="btn btn-new btn-sm" disabled>🔗 Vincular selecionados (<span id="pfb-selected-count">0</span>)</button>
-            <button id="pfb-unlink-selected" type="button" class="btn btn-danger btn-sm" disabled>Desvincular selecionados</button>
-            <button id="pfb-reload-btn" type="button" class="btn btn-load btn-sm" title="Recarregar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Recarregar</span></button>
+            <button id="pfb-open-link" type="button" class="btn btn-new btn-tool-icon" title="Vincular classificação fiscal aos selecionados" aria-label="Vincular selecionados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span class="btn-tool-label">Vincular selecionados (<span id="pfb-selected-count">0</span>)</span></button>
+            <button id="pfb-unlink-selected" type="button" class="btn btn-delete btn-tool-icon" title="Desvincular os selecionados" aria-label="Desvincular selecionados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/><path d="M3 3l18 18"/></svg><span class="btn-tool-label">Desvincular selecionados</span></button>
           </div>
         </div>
       </div>
 
       <!-- LISTA -->
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="productsfiscalbatch.pfb-products-body">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="productsfiscalbatch.lista2">
         <table id="pfb-table" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
@@ -89,7 +85,6 @@
               <th class="table-col-w-4 table-sortable" data-sort-column="fiscal_is_linked" aria-sort="none"><button
                   type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon
                     aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-3">Ações</th>
             </tr>
           </thead>
           <tbody id="pfb-products-body"></tbody>

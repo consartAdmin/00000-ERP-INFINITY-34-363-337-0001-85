@@ -1,13 +1,10 @@
+import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+
 export const $ = (selector, root = document) => root.querySelector(selector);
 
+/** Aviso no centro da tela (centerAlertModal), sem alert() nativo. */
 export function showModal(options = {}) {
-  if (typeof window.showCenterModal === 'function') {
-    window.showCenterModal(options);
-    return;
-  }
-
-  const text = String(options.message || '').replace(/<[^>]+>/g, '');
-  window.alert(`${options.title || 'Informação'}\n\n${text}`);
+  return showCenterModal(options);
 }
 
 export function escapeHtml(value) {

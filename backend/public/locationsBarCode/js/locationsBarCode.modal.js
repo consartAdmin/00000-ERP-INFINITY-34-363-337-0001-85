@@ -30,18 +30,14 @@ export function openDetailsModal(row) {
   setValue('#detailStatus', row.active ? 'ATIVO' : 'INATIVO');
   const modal = $('#detailsModal');
   if (!modal) return;
-  modal.hidden = false;
-  modal.style.display = '';
-  modal.classList.remove('hidden');
+  modal.classList.add('is-open');
   modal.setAttribute('aria-hidden', 'false');
 }
 
 export function closeDetailsModal() {
   const modal = $('#detailsModal');
   if (modal) {
-    modal.hidden = true;
-    modal.style.display = 'none';
-    modal.classList.add('hidden');
+    modal.classList.remove('is-open');
     modal.setAttribute('aria-hidden', 'true');
   }
   state.currentRecord = null;

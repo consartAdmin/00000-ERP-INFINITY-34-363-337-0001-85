@@ -10,11 +10,15 @@
 import {
   applyFilters, changePageSize, clearFilters, closeDetailsModal,
   deactivateCurrentBarcode, generateBarcodes, handleCheckAll,
-  handleTableChange, handleTableClick, loadBarcodes, nextPage,
+  handleTableChange, loadBarcodes, nextPage, rowMenuItems,
   openDetails, previousPage, printCurrentLabel, printSelectedLabels,
   readScannerBarcode,
 } from './locationsBarCode.actions.js';
 import { forceCloseModalOnLoad } from './locationsBarCode.modal.js';
+import { renderTable } from './locationsBarCode.render.js';
+import { state } from './locationsBarCode.state.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { loadLabelModels } from './locationsBarCode.print.js';
 import { $, debounce, focusScanner } from './locationsBarCode.utils.js';
 
@@ -23,22 +27,35 @@ import { $, debounce, focusScanner } from './locationsBarCode.utils.js';
 ===================================================================== */
 
 function bindEvents() {
-  $('#btnReload')?.addEventListener('click', loadBarcodes);
-  $('#btnSearch')?.addEventListener('click', applyFilters);
-  $('#btnClear')?.addEventListener('click', clearFilters);
   $('#btnGenerate')?.addEventListener('click', generateBarcodes);
-  $('#btnReadBarcode')?.addEventListener('click', readScannerBarcode);
   $('#btnPrintSelected')?.addEventListener('click', printSelectedLabels);
   $('#btnPrint')?.addEventListener('click', printCurrentLabel);
   $('#btnDeactivate')?.addEventListener('click', deactivateCurrentBarcode);
   $('#btnCloseModal')?.addEventListener('click', closeDetailsModal);
-  $('#btnPrev')?.addEventListener('click', previousPage);
+  $('#btnPrevious')?.addEventListener('click', previousPage);
   $('#btnNext')?.addEventListener('click', nextPage);
   $('#pageSize')?.addEventListener('change', (event) =>
     changePageSize(event.target.value));
   $('#checkAll')?.addEventListener('change', handleCheckAll);
   $('#tableBody')?.addEventListener('change', handleTableChange);
-  $('#tableBody')?.addEventListener('click', handleTableClick);
+  bindRowContextMenu($('#tableBody'), {
+    rowSelector: 'tr[data-row-id]',
+    onDoubleClick: (tr) => openDetails(tr.dataset.rowId),
+    getItems: rowMenuItems,
+  });
+  $('#detailsModal [data-modal-close]')?.addEventListener('click', closeDetailsModal);
+  createSortableTable({
+    table: '#barcodesTable',
+    defaultColumn: state.sortColumn,
+    defaultDirection: state.sortDirection,
+    allowedColumns: ['id', 'barcode', 'local', 'corredor', 'prateleira', 'bandeja', 'position', 'active'],
+    onSort: ({ column, direction }) => {
+      state.sortColumn = column;
+      state.sortDirection = direction;
+      state.currentPage = 1;
+      renderTable();
+    },
+  });
   $('#scannerInput')?.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
       event.preventDefault();

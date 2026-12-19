@@ -1,6 +1,6 @@
 import { deleteParameter, listParameters, saveParameter } from './labelParameters.api.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
-import { readFilters, readLabelSearch } from './labelParameters.filters.js';
+import { readFilters } from './labelParameters.filters.js';
 import { collectPayload, fillForm, resetForm } from './labelParameters.form.js';
 import { toast } from './labelParameters.modal.js';
 import { renderCurrentPage, renderLoadError, renderLoading } from './labelParameters.render.js';
@@ -8,41 +8,18 @@ import { state } from './labelParameters.state.js';
 import { $ } from './labelParameters.utils.js';
 import { validateParameter } from './labelParameters.validation.js';
 
-export async function loadParameters({ resetPage = false } = {}) {
+export async function loadParameters() {
   renderLoading();
   try {
     const completeList = await listParameters(readFilters());
-    const search = readLabelSearch();
-    state.currentList = search
-      ? completeList.filter((parameter) =>
-          String(parameter.name || '').toLocaleLowerCase('pt-BR').includes(search))
-      : completeList;
-    if (resetPage) state.pagination.page = 1;
+    // A busca por nome é feita ao digitar, no navegador (listPage).
+    state.currentList = completeList;
     renderCurrentPage();
   } catch (error) {
     console.error('[labelParameters] load:', error);
     renderLoadError();
     toast.error('Erro ao carregar', error.message);
   }
-}
-
-export function goToPreviousPage() {
-  if (state.pagination.page <= 1) return;
-  state.pagination.page -= 1;
-  renderCurrentPage();
-}
-
-export function goToNextPage() {
-  const totalPages = Math.max(1, Math.ceil(state.currentList.length / state.pagination.rowsPerPage));
-  if (state.pagination.page >= totalPages) return;
-  state.pagination.page += 1;
-  renderCurrentPage();
-}
-
-export function changeRowsPerPage(value) {
-  state.pagination.rowsPerPage = Math.max(1, Number(value) || 50);
-  state.pagination.page = 1;
-  renderCurrentPage();
 }
 
 export async function submitParameter(event) {

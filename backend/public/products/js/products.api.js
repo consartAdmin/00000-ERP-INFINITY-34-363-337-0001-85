@@ -270,6 +270,8 @@ export async function loadFromApi({
   page = 1,
   limit = 50,
   filters = {},
+  sort = '',
+  dir = '',
   signal,
 } = {}) {
 
@@ -281,6 +283,8 @@ export async function loadFromApi({
 
   sp.set('page', String(page || 1));
   sp.set('limit', String(limit || 50));
+  if (sort) sp.set('sort', sort);
+  if (dir) sp.set('dir', dir);
 
   /* ✅ FILTROS NOVOS */
   if (filters.status) {

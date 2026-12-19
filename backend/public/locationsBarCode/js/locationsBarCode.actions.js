@@ -23,7 +23,7 @@ import {
 } from './locationsBarCode.modal.js';
 import { downloadLabelPdf, downloadLabelsPdf } from './locationsBarCode.print.js';
 import {
-  findRowById, getTotalPages, highlightRow, renderTable,
+  findRowById, getTotalPages, highlightRow, renderTable, updateTotalInfo,
   setTableError, setTableLoading,
 } from './locationsBarCode.render.js';
 import { state } from './locationsBarCode.state.js';
@@ -224,6 +224,7 @@ export function handleTableChange(event) {
   const id = Number(checkbox.dataset.id);
   if (checkbox.checked) state.selectedIds.add(id);
   else state.selectedIds.delete(id);
+  updateTotalInfo();
 }
 
 export function handleCheckAll(event) {
@@ -233,14 +234,16 @@ export function handleCheckAll(event) {
     if (checkbox.checked) state.selectedIds.add(id);
     else state.selectedIds.delete(id);
   });
+  updateTotalInfo();
 }
 
-export function handleTableClick(event) {
-  const button = event.target.closest('[data-action][data-id]');
-  if (!button) return;
-  if (button.dataset.action === 'view') openDetails(button.dataset.id);
-  if (button.dataset.action === 'print') {
-    downloadLabelPdf(findRowById(button.dataset.id), { button });
-  }
+// Sem coluna Ações: menu do botão direito (Ver detalhes / Baixar PDF da etiqueta)
+export function rowMenuItems(tr) {
+  const id = tr?.dataset.rowId;
+  if (!id) return [];
+  return [
+    { label: 'Ver detalhes', icon: 'view', onSelect: () => openDetails(id) },
+    { label: 'Baixar PDF da etiqueta', icon: 'download', onSelect: () => downloadLabelPdf(findRowById(id)) },
+  ];
 }
 

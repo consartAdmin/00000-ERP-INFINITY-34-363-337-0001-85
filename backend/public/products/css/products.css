@@ -257,7 +257,7 @@
 .page .table.table-freeze-left-3 {
   --table-freeze-col-1-width: 0px;
   /* ID (hidden) */
-  --table-freeze-col-2-width: 70px;
+  --table-freeze-col-2-width: 92px;
   /* Código */
   --table-freeze-col-3-width: 420px;
   /* Descrição */
@@ -428,22 +428,8 @@
 }
 
 
-/* Clique marca, duplo clique edita, botão direito → menu Editar/Copiar */
+/* Clique marca, duplo clique edita, botão direito → menu global (rowContextMenu.js) */
 .page #tableBody tr[data-product-code] { cursor: pointer; user-select: none; }
-.products-row-menu {
-  position: fixed; z-index: 10000; min-width: 160px; padding: 6px;
-  background: #fff; border: 1px solid #d6dee9; border-radius: 10px;
-  box-shadow: 0 10px 28px rgba(15, 23, 42, .18);
-  display: flex; flex-direction: column; gap: 2px;
-}
-.products-row-menu[hidden] { display: none; }
-.products-row-menu button {
-  display: flex; align-items: center; gap: 10px; width: 100%;
-  padding: 8px 12px; border: 0; border-radius: 6px; background: transparent;
-  font: inherit; font-size: 13px; color: #1f2937; text-align: left; cursor: pointer;
-}
-.products-row-menu button:hover,
-.products-row-menu button:focus-visible { background: #eef5ff; outline: none; }
 td.col-descricao.copy-flash { animation: productsCopyFlash .9s ease-out; }
 @keyframes productsCopyFlash {
   0%   { background-color: rgba(34, 197, 94, .28); }
@@ -475,3 +461,6 @@ td.col-descricao.copy-flash { animation: productsCopyFlash .9s ease-out; }
   height: 24px;
   stroke-width: 1.6;
 }
+
+/* Linhas sem quebra (Código/Descrição numa linha só) */
+.page #tableBody tr[data-product-code] { white-space: nowrap; }
