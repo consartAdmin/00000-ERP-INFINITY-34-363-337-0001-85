@@ -30,7 +30,7 @@ export function readFilters() {
   return {
     q: $('#fQ').value.trim(),
     status: $('#fStatus').value.trim(),
-    supplierDocument: $('#fSupplierDoc').value.trim(),
+    supplierDocument: $('#fSupplierDoc').value.replace(/\D/g, ''),
     dateFrom: $('#fDateFrom').value || '',
     dateTo: $('#fDateTo').value || '',
     orderBy: $('#fOrderBy').value || DEFAULT_ORDER_BY,

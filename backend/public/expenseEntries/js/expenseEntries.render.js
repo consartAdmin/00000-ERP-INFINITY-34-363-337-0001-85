@@ -16,7 +16,7 @@ import {
   formatTaxId,
   moneyBR,
 } from './expenseEntries.utils.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
 export function renderList(pageSizeFallback = 20) {
   const tbody = $('#tbody');
@@ -43,7 +43,7 @@ export function renderList(pageSizeFallback = 20) {
   if (!rows.length) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="9" class="ee-muted" style="padding:16px;">
+        <td colspan="7" class="ee-muted" style="padding:16px;">
           Nenhum registro encontrado.
         </td>
       </tr>
@@ -55,47 +55,22 @@ export function renderList(pageSizeFallback = 20) {
     const id = row.expenseEntryId;
     const document = `${row.documentNumber || '-'}${row.documentSeries ? `/${row.documentSeries}` : ''}`;
     const supplier = row.supplierName || '-';
-    const supplierDocument = row.supplierDocument ? formatTaxId(row.supplierDocument) : '-';
+    const supplierDocument = row.supplierDocument ? displayCpfCnpj(row.supplierDocument) : '—';
     const type = documentTypeLabel(row.documentType);
     const isPosted = String(row.status || '').toUpperCase() === 'POSTED';
-    const actions = actionIconsHtml([
-      {
-        action: 'confirm',
-        title: canPost(row.status) ? 'Lançar (gera o Contas a Pagar)' : 'Já lançada',
-        disabled: !canPost(row.status),
-        attrs: { 'data-act': 'post', 'data-id': id },
-      },
-      {
-        action: 'edit',
-        title: isPosted ? 'Entrada lançada não pode ser editada' : 'Editar',
-        disabled: isPosted,
-        attrs: { 'data-act': 'edit', 'data-id': id },
-      },
-      {
-        action: 'cancel',
-        title: canCancel(row.status) ? 'Cancelar entrada' : 'Não pode ser cancelada',
-        disabled: !canCancel(row.status),
-        attrs: { 'data-act': 'cancel', 'data-id': id },
-      },
-      {
-        action: 'delete',
-        title: canDelete(row.status) ? 'Excluir' : 'Entrada lançada não pode ser excluída',
-        disabled: !canDelete(row.status),
-        attrs: { 'data-act': 'delete', 'data-id': id },
-      },
-    ]);
-
+    // Fornecedor em 2 linhas (nome + CNPJ/CPF com máscara); ações no botão direito
     return `
-      <tr>
+      <tr data-id="${id}" data-status="${escapeHtml(String(row.status || 'OPEN').toUpperCase())}" style="white-space:nowrap">
         <td>${id}</td>
         <td>${dateBR(row.issueDate)}</td>
         <td>${type}</td>
         <td>${escapeHtml(document)}</td>
-        <td title="${escapeHtml(supplier)}">${escapeHtml(supplier)}</td>
-        <td>${escapeHtml(supplierDocument)}</td>
+        <td class="td-left" title="${escapeHtml(supplier)}" style="max-width:clamp(220px,30vw,640px);overflow:hidden;text-overflow:ellipsis">
+          <div style="overflow:hidden;text-overflow:ellipsis">${escapeHtml(supplier)}</div>
+          <small class="muted">${escapeHtml(supplierDocument)}</small>
+        </td>
         <td class="ee-right">${moneyBR(row.totalExpenseValue)}</td>
         <td>${badge(row.status)}</td>
-        <td>${actions}</td>
       </tr>
     `;
   }).join('');
