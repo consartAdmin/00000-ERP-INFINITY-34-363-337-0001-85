@@ -226,6 +226,8 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
       field.setAttribute('aria-readonly', String(enabled));
     });
 
+    form?.querySelectorAll('[data-head-act]').forEach((button) => { button.hidden = enabled; });
+
     form?.querySelectorAll('[data-act="link-product"], [data-act="create-product"]').forEach((button) => {
       if (enabled) {
         if (!('inboundPreviousDisabled' in button.dataset)) {
@@ -414,12 +416,6 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
                 title: 'Vincular produto',
                 attrs: { 'data-act': 'link-product', 'data-index': idx },
               },
-              // Item sem produto no cadastro: cria a partir dos dados da NF-e.
-              !erpProductCode && {
-                action: 'add',
-                title: 'Cadastrar produto',
-                attrs: { 'data-act': 'create-product', 'data-index': idx },
-              },
             ])}
           </div>
 
@@ -429,6 +425,21 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
             NF-e: ${escapeHtml(nfeDescription)}
           </div>` : ''}
         </td>
+
+        <td>
+          <div class="table-cell-inline" style="justify-content:center;">
+            ${tablePickHtml({
+              optionsHtml: unitOptionsHtml,
+              title: 'Trocar a U.M',
+              disabled: readOnly,
+              labelFromValue: true,
+              selectAttrs: `data-role="unit-select" data-index="${idx}"`,
+            })}
+
+          </div>
+        </td>
+
+        <td>${item.quantity ?? ''}</td>
 
         ${simpleMode ? '' : `
         <td>
@@ -441,12 +452,6 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
               selectAttrs: `data-role="lot-select" data-index="${idx}"`,
             })}
 
-            ${readOnly ? '' : actionIconsHtml([{
-              action: 'add',
-              title: erpProductCode ? 'Novo lote' : 'Vincule o produto para criar um lote',
-              attrs: { 'data-act': 'create-lot', 'data-index': idx },
-              disabled: !erpProductCode,
-            }])}
           </div>
         </td>
         `}
@@ -458,26 +463,6 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
         <td data-fiscal-cell data-index="${idx}"></td>
         <td>${item.cfop || ''}</td>
 
-        <td>
-          <div class="table-cell-inline" style="justify-content:center;">
-            ${tablePickHtml({
-              optionsHtml: unitOptionsHtml,
-              title: 'Trocar a U.M',
-              disabled: readOnly,
-              labelFromValue: true,
-              selectAttrs: `data-role="unit-select" data-index="${idx}"`,
-            })}
-
-            ${state.inboundInvoiceReadOnly ? '' : actionIconsHtml([{
-              action: 'add',
-              title: erpProductCode ? 'Nova unidade' : 'Vincule o produto para criar uma unidade',
-              attrs: { 'data-act': 'create-unit', 'data-index': idx },
-              disabled: !erpProductCode,
-            }])}
-          </div>
-        </td>
-
-        <td>${item.quantity ?? ''}</td>
         <td>${item.unit_price != null ? Number(item.unit_price).toFixed(2) : ''}</td>
         <td>${item.total_price != null ? Number(item.total_price).toFixed(2) : ''}</td>
         <td>${item.ipi != null ? Number(item.ipi).toFixed(2) : ''}</td>
@@ -501,6 +486,7 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
       }
     }
 
+    syncSelectedItemRow();
     applyReadOnlyMode(Boolean(state.inboundInvoiceReadOnly));
     state.actions.refreshCosts?.();
     void state.actions.refreshFiscalCheck?.();
@@ -691,6 +677,57 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
     if (event.key !== 'Escape' || refs.editModal?.hidden) return;
     event.preventDefault();
     void closeEditModal();
+  });
+
+  // ===============================================================
+  // "+" no cabeçalho (Produto / U.M / Lote) age na linha selecionada.
+  // Clique numa linha para selecioná-la; com um item só, ele já vale.
+  // ===============================================================
+  function syncSelectedItemRow() {
+    const rows = [...(refs.itemsTbody?.querySelectorAll(':scope > tr') || [])];
+    const count = state.currentItems?.length || 0;
+    if (!(state.selectedItemIndex >= 0 && state.selectedItemIndex < count)) {
+      state.selectedItemIndex = count === 1 ? 0 : null;
+    }
+    rows.forEach((tr, i) => tr.classList.toggle('is-selected', i === state.selectedItemIndex));
+  }
+
+  refs.itemsTbody?.addEventListener('click', (ev) => {
+    const tr = ev.target.closest('tr');
+    if (!tr || !refs.itemsTbody.contains(tr)) return;
+    const index = [...refs.itemsTbody.children].indexOf(tr);
+    if (index < 0 || index === state.selectedItemIndex) return;
+    state.selectedItemIndex = index;
+    syncSelectedItemRow();
+  });
+
+  refs.itemsTbody?.closest('table')?.tHead?.addEventListener('click', (ev) => {
+    const button = ev.target.closest('button[data-head-act]');
+    if (!button || state.inboundInvoiceReadOnly) return;
+    ev.preventDefault();
+    ev.stopPropagation(); // não ordena a coluna
+    const act = button.dataset.headAct;
+    const index = state.selectedItemIndex;
+    const item = Number.isInteger(index) ? state.currentItems?.[index] : null;
+    if (!item) {
+      core.toast.warn('Selecione um item', 'Clique na linha do item da nota e depois no +.');
+      return;
+    }
+    const hasProduct = String(item.product_code ?? '').trim() !== '';
+    if (act === 'create-product') {
+      if (hasProduct) {
+        core.toast.warn('Produto já vinculado', `O item ${index + 1} já está vinculado a um produto do cadastro.`);
+        return;
+      }
+      void state.actions.openQuickProductModal?.(index);
+      return;
+    }
+    if (!hasProduct) {
+      core.toast.warn('Vincule o produto', `Vincule o item ${index + 1} a um produto antes de criar ${act === 'create-lot' ? 'o lote' : 'a unidade'}.`);
+      return;
+    }
+    if (act === 'create-unit') state.actions.openQuickUnitModal?.(index);
+    if (act === 'create-lot') state.actions.openQuickLotModal?.(index);
   });
 
   refs.itemsTbody?.addEventListener('change', (ev) => {
