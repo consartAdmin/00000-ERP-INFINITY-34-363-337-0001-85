@@ -18,7 +18,7 @@ on:
       acao:
         description: "criar = envia o modelo para aprovação; consultar = só mostra números e status; testar_envio = manda um aviso de teste (modelo e, se falhar, texto)"
         type: choice
-        options: [consultar, criar, testar_envio]
+        options: [consultar, criar, testar_envio, logs]
         default: consultar
       waba_id:
         description: "ID da conta do WhatsApp Business (vazio = secret ou descobrir)"
@@ -31,6 +31,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   template:
@@ -107,3 +108,25 @@ jobs:
             curl -sS -X POST "$GRAPH/$PHONE_ID/messages" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
               -d "$(jq -n --arg to "$N" '{messaging_product:"whatsapp",to:$to,type:"text",text:{body:"Novo Lead! (teste do aviso) Nome: TESTE CLAUDE"}}')" | jq .
           done
+
+      - name: Autenticar no Google Cloud (sem chave)
+        if: ${{ inputs.acao == 'logs' && vars.GCP_WIF_PROVIDER != '' }}
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SA_EMAIL || 'github-deploy@erp-infinity-0-to-9.iam.gserviceaccount.com' }}
+      - name: Autenticar no Google Cloud (chave JSON)
+        if: ${{ inputs.acao == 'logs' && vars.GCP_WIF_PROVIDER == '' }}
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - uses: google-github-actions/setup-gcloud@v2
+        if: ${{ inputs.acao == 'logs' }}
+      - name: Logs do aviso no Cloud Run (últimas 3h)
+        if: ${{ inputs.acao == 'logs' }}
+        run: |
+          gcloud logging read 'resource.type="cloud_run_revision" AND (textPayload:"whatsappLeadAlert" OR textPayload:"landingLead")' \
+            --project erp-infinity-0-to-9 --freshness 3h --limit 40 --format='value(timestamp,textPayload)' || true
+          echo "== Variáveis do WhatsApp no serviço (só nomes)"
+          gcloud run services describe erp-infinity-00000 --project erp-infinity-0-to-9 --region us-central1 \
+            --format=json | jq -r '.spec.template.spec.containers[0].env[].name' | grep -i -E 'whatsapp|meta' || true
