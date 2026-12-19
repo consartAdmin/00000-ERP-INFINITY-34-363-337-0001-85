@@ -273,7 +273,7 @@
 
     .product-units-row {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) minmax(0, 2fr) auto;
+      grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) minmax(0, 2.3fr);
       gap: 12px;
       align-items: end;
     }
@@ -844,29 +844,29 @@
                           <button type="button" id="btnGenerateUnitBarcode" class="btn btn-new btn-sm">🎯 Gerar</button>
                         </div>
                       </div>
-                      <div class="product-units-flags">
-                        <label title="Unidade padrão do produto: venda e código de barras de Dados Gerais"><input type="checkbox" id="unitIsDefault" name="unitIsDefault"> Saída</label>
-                        <label title="Unidade escolhida na Nota de Entrada ao importar a NF-e"><input type="checkbox" id="unitIsInbound" name="unitIsInbound"> Entrada NF-e</label>
-                        <label><input type="checkbox" id="unitIsActive" name="unitIsActive" checked> Ativo</label>
-                      </div>
                     </div>
 
-                    <div class="c-grid g-4 gap-12">
-                      <div class="fields fields-h-6 fields-w-full">
+                    <div class="fields-inline fields-inline-wrap fields-gap-3">
+                      <div class="fields fields-h-6 fields-w-8">
                         <span>Largura (cm)</span>
                         <input type="number" step="0.01" id="unitWidth" placeholder="0,00">
                       </div>
-                      <div class="fields fields-h-6 fields-w-full">
+                      <div class="fields fields-h-6 fields-w-8">
                         <span>Compr. (cm)</span>
                         <input type="number" step="0.01" id="unitLength" placeholder="0,00">
                       </div>
-                      <div class="fields fields-h-6 fields-w-full">
+                      <div class="fields fields-h-6 fields-w-8">
                         <span>Altura (cm)</span>
                         <input type="number" step="0.01" id="unitHeight" placeholder="0,00">
                       </div>
-                      <div class="fields fields-h-6 fields-w-full">
+                      <div class="fields fields-h-6 fields-w-8">
                         <span>Peso (kg)</span>
                         <input type="number" step="0.01" id="unitWeight" placeholder="0,00">
+                      </div>
+                      <div class="product-units-flags" style="margin-left:auto">
+                        <label title="Unidade padrão do produto: venda e código de barras de Dados Gerais"><input type="checkbox" id="unitIsDefault" name="unitIsDefault"> Saída</label>
+                        <label title="Unidade escolhida na Nota de Entrada ao importar a NF-e"><input type="checkbox" id="unitIsInbound" name="unitIsInbound"> Entrada NF-e</label>
+                        <label><input type="checkbox" id="unitIsActive" name="unitIsActive" checked> Ativo</label>
                       </div>
                     </div>
                   </form>
