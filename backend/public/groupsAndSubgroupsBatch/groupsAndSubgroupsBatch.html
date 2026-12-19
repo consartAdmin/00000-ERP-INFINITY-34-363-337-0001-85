@@ -15,174 +15,96 @@
   <link rel="stylesheet" href="/public/includes/css/style.css" />
 
   <!-- CSS específico desta página -->
-  <link rel="stylesheet" href="./groupsAndSubgroupsBatch.css?v=4" />
 </head>
 
-<body class="consart-theme p-page pw-page--full ph-page--xr">
+<body class="page consart-theme p-page pw-page--full ph-page--xr">
 
-  <main class="consart-container consart-container--fixed consart-container--full consart-container--vh-92">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <!-- 🔍 LEFT -->
-    <section class="table-layout-integrated table-max-height-800">
+    <section class="table-layout-integrated table-max-height-viewport">
+      <!-- FILTROS + NOVO GRUPO/SUBGRUPO/FAMÍLIA (o título vem do topGradientBar) -->
       <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
+            <label for="gsb-search-input">Buscar</label>
+            <input id="gsb-search-input" type="search" autocomplete="off" placeholder="SKU, descrição ou código de barras…" />
+          </div>
+          <div class="fields fields-h-6 fields-w-12 fields-font-3">
+            <label for="gsb-linked-filter">Mostrar</label>
+            <select id="gsb-linked-filter"><option value="">Todos os produtos</option><option value="linked">Com grupo</option><option value="unlinked">Sem grupo</option></select>
+          </div>
+          <div class="fields fields-h-6 fields-w-6 fields-font-3">
+            <label for="gsb-only-active">Só ativos</label>
+            <input type="checkbox" id="gsb-only-active" checked style="width:18px;height:18px;margin-top:6px;" />
+          </div>
+          <div class="fields fields-h-6 fields-w-16 fields-font-3">
+            <label for="gsb-group-select">Novo grupo</label>
+            <select id="gsb-group-select"><option value="">Carregando grupos…</option></select>
+          </div>
+          <div class="fields fields-h-6 fields-w-16 fields-font-3">
+            <label for="gsb-subgroup-select">Novo subgrupo</label>
+            <select id="gsb-subgroup-select" disabled><option value="">Escolha o grupo…</option></select>
+          </div>
+          <div class="fields fields-h-6 fields-w-16 fields-font-3">
+            <label for="gsb-family-select">Nova família</label>
+            <select id="gsb-family-select" disabled><option value="">Escolha o subgrupo…</option></select>
+          </div>
 
-        <!-- ✅ Toolbar topo do painel (padrão ERP) -->
-        <div class="fields-inline fields-gap-3">
-
-          <div>
-            <h2>Produtos</h2>
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="gsb-apply-batch" type="button" class="btn btn-new btn-tool-icon" title="Aplicar Grupo/Subgrupo/Família aos selecionados" aria-label="Aplicar Grupo/Subgrupo/Família aos selecionados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="btn-tool-label">Aplicar Grupo/Subgrupo/Família aos selecionados</span></button>
+            <button id="gsb-clear-batch" type="button" class="btn btn-delete btn-tool-icon" title="Limpar Grupo/Subgrupo/Família dos selecionados" aria-label="Limpar Grupo/Subgrupo/Família dos selecionados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar Grupo/Subgrupo/Família dos selecionados</span></button>
           </div>
         </div>
-
-        <div class="fields-inline fields-gap-3">
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
-            <label for="gsb-search-input">Buscar produtos</label>
-
-            <input id="gsb-search-input" type="text" placeholder="Digite SKU, descrição ou código de barras..."
-              autocomplete="off" />
-          </div>
-
-          <div class="btn-inline">
-            <button id="gsb-search-btn" type="button" class="btn btn-search btn-sm">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Buscar</span>
-            </button>
-          </div>
-
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
-            <label for="gsb-linked-filter">Filtro de vínculo de Grupo</label>
-            <select id="gsb-linked-filter">
-              <option value="">Todos os produtos</option>
-              <option value="linked">Somente com Grupo vinculado</option>
-              <option value="unlinked">Somente sem Grupo vinculado</option>
-            </select>
-          </div>
-
-          <small class="gsb-help">
-            Dica: mínimo 3 caracteres para buscar. Você pode marcar vários produtos e aplicar Grupo/Subgrupo/Família de uma
-            vez.
-          </small>
-        </div>
-
-
-
-        <div class="fields fields-h-6 fields-w-20 fields-font-3">
-          <label class="gsb-check">
-            <input type="checkbox" id="gsb-only-active" checked />
-            <span>Somente produtos ativos</span>
-          </label>
-        </div>
-
-        <!-- ⚙️ Configuração de Grupo/Subgrupo/Família (aplicada aos selecionados) -->
-        <div class="gsb-config">
-          <h3 class="gsb-config__title">Configuração de Grupo/Subgrupo/Família</h3>
-
-          <div class="fields-inline fields-inline-wrap fields-gap-3">
-            <div class="fields fields-h-6 fields-w-20 fields-font-3">
-              <label for="gsb-group-select">Novo Grupo</label>
-              <select id="gsb-group-select">
-                <option value="">Carregando grupos...</option>
-              </select>
-            </div>
-
-            <div class="fields fields-h-6 fields-w-20 fields-font-3">
-              <label for="gsb-subgroup-select">Novo Subgrupo (opcional)</label>
-              <select id="gsb-subgroup-select" disabled>
-                <option value="">Selecione um grupo para carregar subgrupos...</option>
-              </select>
-            </div>
-
-            <div class="fields fields-h-6 fields-w-20 fields-font-3">
-              <label for="gsb-family-select">Nova Família (opcional)</label>
-              <select id="gsb-family-select" disabled>
-                <option value="">Selecione um subgrupo para carregar famílias...</option>
-              </select>
-            </div>
-
-            <div class="btn-inline">
-              <button id="gsb-apply-batch" type="button" class="btn btn-toolbar btn-sm">
-                Aplicar Grupo/Subgrupo/Família para selecionados
-              </button>
-              <button id="gsb-clear-batch" type="button" class="btn btn-clean btn-sm gsb-btn-danger">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar Grupo/Subgrupo/Família para selecionados</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="gsb-config__info">
-            <span><strong>Selecionados:</strong> <span id="gsb-summary-selected">0</span></span>
-            <span><strong>Novo Grupo:</strong> <span id="gsb-summary-group">-</span></span>
-            <span><strong>Novo Subgrupo:</strong> <span id="gsb-summary-subgroup">-</span></span>
-            <span><strong>Nova Família:</strong> <span id="gsb-summary-family">-</span></span>
-            <small class="gsb-help" id="gsb-subgroup-help"></small>
-          </div>
-
-          <small class="gsb-help">
-            <strong>Atenção:</strong> o vínculo será aplicado <strong>a todos os produtos selecionados</strong>.
-            Caso o produto já tenha grupo/subgrupo/família, ele será atualizado. Ao escolher um subgrupo,
-            a família acompanha: fica a escolhida ou fica vazia.
-          </small>
+        <div class="muted" style="font-size:.75rem;margin-top:4px;">
+          Marque os produtos, escolha o novo grupo (subgrupo e família são opcionais) e clique em ✓. Quem já tem grupo é atualizado; a família acompanha o subgrupo.
+          <span style="display:none"><span id="gsb-summary-selected">0</span><span id="gsb-summary-group">-</span><span id="gsb-summary-subgroup">-</span><span id="gsb-summary-family">-</span><span id="gsb-subgroup-help"></span><button id="gsb-search-btn" type="button" tabindex="-1">Buscar</button></span>
         </div>
       </div>
 
-      <!-- ✅ Scroll interno da tabela -->
-      <div class="table-scroll--rounded table-scroll--flex" data-table-settings="groupsandsubgroupsbatch.gsb-products-body">
-        <table class="table table-fixed table-zebra table-zebra-hover table-sticky-head">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="groupsandsubgroupsbatch.lista2">
+        <table id="gsbTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
-              <th><input type="checkbox" id="gsb-select-all" /></th>
-              <th>Produto ID</th>
-              <th>SKU</th>
-              <th>Descrição</th>
-              <th>Grupo</th>
-              <th>Subgrupo</th>
-              <th>Família</th>
-              <th>Vinculado?</th>
-              <th>Limpar</th>
+              <th class="table-col-select"><input type="checkbox" id="gsb-select-all" aria-label="Selecionar todos da página" /></th>
+              <th class="text-center table-sortable" data-sort-column="product_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="text-center table-sortable" data-sort-column="sku" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>SKU <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="td-left table-sortable" data-sort-column="description" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Descrição <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="td-left table-sortable" data-sort-column="group" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Grupo <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="td-left table-sortable" data-sort-column="subgroup" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Subgrupo <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="td-left table-sortable" data-sort-column="family" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Família <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="text-center table-sortable" data-sort-column="linked" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
-          <tbody id="gsb-products-body"></tbody>
+          <tbody id="gsb-products-body">
+            <tr><td colspan="8" class="text-center text-muted">Carregando…</td></tr>
+          </tbody>
         </table>
       </div>
 
-      <!-- ✅ Footer mantém contador (paginação foi para o topo) -->
       <footer class="table-footer">
         <div class="table-footer__info">
           <div class="summary-pill summary-pill-success summary-width-5 summary-left-space-3">
-            <span id="apTableInfo">
-              0 Registros
-            </span>
+            <span id="apTableInfo">0 registros</span>
+          </div>
+          <div class="summary summary--center summary-gap-8">
+            <div class="summary-pill summary-pill--info"><span id="gsb-selected-count">0</span>&nbsp;selecionados</div>
           </div>
         </div>
-
         <div class="table-footer__pagination">
-          <button id="btnPrevious" type="button" class="btn btn-toolbar btn-sm">
-            Anterior
-          </button>
-
-          <span id="pageInfo">
-            Página 1 de 1
-          </span>
-
-          <button id="btnNext" type="button" class="btn btn-toolbar btn-sm">
-            Próxima
-          </button>
+          <button id="btnPrevious" type="button" class="btn btn-toolbar btn-sm">Anterior</button>
+          <span id="pageInfo">Página 1 de 1</span>
+          <button id="btnNext" type="button" class="btn btn-toolbar btn-sm">Próxima</button>
         </div>
         <div class="table-footer__page-size">
-          <label for="pageSize">
-            Mostrar
-          </label>
-          <div class="fields fields-h-6 fields-w-3 fields-font-3">
-            <select id="pageSize" class="table-footer__page-size-select">
-              <option value="10">10</option>
-              <option value="20">20</option>
-              <option value="50" selected>50</option>
-              <option value="100">100</option>
-            </select>
-          </div>
+          <label for="pageSize">Mostrar</label>
+          <select id="pageSize" class="table-footer__page-size-select">
+            <option value="20">20 linhas</option>
+            <option value="50" selected>50 linhas</option>
+            <option value="100">100 linhas</option>
+          </select>
         </div>
       </footer>
     </section>
-
   </main>
 
   <!-- ✅ Modal de confirmação — padrão global modals.css + modal.js -->
@@ -210,7 +132,7 @@
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="./groupsAndSubgroupsBatch.js?v=6"></script>
+  <script type="module" src="./groupsAndSubgroupsBatch.js?v=7"></script>
 </body>
 
 </html>

@@ -13,6 +13,8 @@
 
 'use strict';
 
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { Modal } from '/public/includes/js/modal.js';
 
@@ -579,13 +581,60 @@ async function clearOneProduct(productId, sku) {
   }
 }
 
+const escapeText = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Ordenação da página atual pelos cabeçalhos (sortableTable)
+const sortState = { column: '', direction: 'asc' };
+const sortCollator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
+function sortValueOf(p, col) {
+  if (col === 'product_id') return Number(p.product_id) || 0;
+  if (col === 'group') return groupLabel(p.product_group_id);
+  if (col === 'subgroup') return subgroupLabel(p.product_subgroup_id);
+  if (col === 'family') return familyLabel(p.product_family_id);
+  if (col === 'linked') return p.product_group_id ? 0 : 1;
+  return String(p[col] ?? '');
+}
+function sortedProducts() {
+  if (!sortState.column) return state.products;
+  const dir = sortState.direction === 'desc' ? -1 : 1;
+  return [...state.products].sort((a, b) => {
+    const va = sortValueOf(a, sortState.column);
+    const vb = sortValueOf(b, sortState.column);
+    return (typeof va === 'number' ? va - vb : sortCollator.compare(String(va), String(vb))) * dir;
+  });
+}
+
+function bindTableExtrasOnce() {
+  if (els.tbody.__gsbBound) return;
+  els.tbody.__gsbBound = true;
+  bindRowContextMenu(els.tbody, {
+    rowSelector: 'tr[data-id]',
+    getItems: (tr) => {
+      const p = state.products.find((x) => String(x.product_id) === tr.dataset.id);
+      if (!p) return [];
+      const items = [{
+        label: 'Abrir produto', icon: 'link',
+        onSelect: () => window.open(`/public/editProducts/editProducts.html?product_code=${encodeURIComponent(p.sku || '')}`, '_blank'),
+      }];
+      if (p.product_group_id) items.unshift({ label: 'Limpar grupo/subgrupo/família', icon: 'cancel', danger: true, onSelect: () => clearOneProduct(p.product_id, p.sku) });
+      return items;
+    },
+  });
+  createSortableTable({
+    table: '#gsbTable',
+    allowedColumns: ['product_id', 'sku', 'description', 'group', 'subgroup', 'family', 'linked'],
+    onSort: ({ column, direction }) => { sortState.column = column; sortState.direction = direction; renderProductsTable(); },
+  });
+}
+
 function renderProductsTable() {
+  bindTableExtrasOnce();
   els.tbody.innerHTML = '';
 
   if (!state.products.length) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 9;
+    td.colSpan = 8;
     td.textContent =
       state.q && state.q.length >= 3
         ? 'Nenhum produto encontrado para a busca.'
@@ -598,7 +647,7 @@ function renderProductsTable() {
     return;
   }
 
-  state.products.forEach((p) => {
+  sortedProducts().forEach((p) => {
     const tr = document.createElement('tr');
 
     const productId = p.product_id;
@@ -642,27 +691,23 @@ function renderProductsTable() {
     const tdFamily = document.createElement('td');
     tdFamily.textContent = familyLabel(familyId);
 
-    // Vinculado?
+    // Situação
     const tdStatus = document.createElement('td');
-    const badge = document.createElement('span');
-    badge.className = 'gsb-status-badge ' + (isLinked ? 'ok' : 'no');
-    badge.innerHTML = isLinked
-      ? '✔️ <span>Vinculado</span>'
-      : '❌ <span>Não vinculado</span>';
-    tdStatus.appendChild(badge);
+    tdStatus.className = 'text-center';
+    tdStatus.innerHTML = isLinked
+      ? '<span class="summary-pill summary-pill--success">Com grupo</span>'
+      : '<span class="summary-pill summary-pill--warning">Sem grupo</span>';
 
-    // Limpar
-    const tdClear = document.createElement('td');
-    const btnClear = document.createElement('button');
-    btnClear.type = 'button';
-    btnClear.className = 'btn btn-toolbar btn-sm';
-    btnClear.textContent = 'Limpar';
-    btnClear.disabled = !isLinked;
+    // Sem coluna Limpar: botão direito (rowContextMenu)
+    tr.dataset.id = String(productId);
+    tr.style.whiteSpace = 'nowrap';
+    tr.title = 'Botão direito para limpar o grupo deste produto';
+    tdProductId.className = 'text-center';
+    tdSku.className = 'text-center';
+    tdSku.innerHTML = `<strong>${escapeText(sku || '-')}</strong>`;
+    [tdDesc, tdGroup, tdSub, tdFamily].forEach((td) => { td.className = 'td-left'; });
 
-    btnClear.addEventListener('click', () => clearOneProduct(productId, sku));
-    tdClear.appendChild(btnClear);
-
-    tr.append(tdCheck, tdProductId, tdSku, tdDesc, tdGroup, tdSub, tdFamily, tdStatus, tdClear);
+    tr.append(tdCheck, tdProductId, tdSku, tdDesc, tdGroup, tdSub, tdFamily, tdStatus);
     els.tbody.appendChild(tr);
   });
 
