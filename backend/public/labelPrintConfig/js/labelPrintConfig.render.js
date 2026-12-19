@@ -5,7 +5,7 @@
 
 'use strict';
 
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { BARCODE_TYPE_LABELS } from '/public/includes/js/locationLabelPrint.js';
 import { $, escapeHtml, formatMm, state } from './labelPrintConfig.utils.js';
 
@@ -42,49 +42,57 @@ function statusPills(row) {
   return pills.join(' ');
 }
 
+let currentHandlers = {};
+
 export function renderTable(handlers) {
+  currentHandlers = handlers || {};
   const body = $('#bodyTable');
   const rows = filteredRows();
   body.innerHTML = '';
 
   if (!rows.length) {
-    body.innerHTML = '<tr><td colspan="7">Nenhum modelo encontrado.</td></tr>';
+    body.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Nenhum modelo encontrado.</td></tr>';
   }
 
   rows.forEach((row) => {
     const tr = document.createElement('tr');
-    const icons = [
-      { action: 'edit', title: 'Editar', attrs: { 'data-action': 'edit' } },
-      { action: 'copy', title: 'Duplicar', attrs: { 'data-action': 'copy' } },
-    ];
-    if (!row.is_default && row.is_active) {
-      icons.push({ action: 'confirm', title: 'Definir como padrão', attrs: { 'data-action': 'default' } });
-    }
-    if (!row.is_default) {
-      icons.push({ action: 'delete', title: 'Excluir', attrs: { 'data-action': 'delete' } });
-    }
-
+    tr.dataset.id = row.id;
+    tr.style.whiteSpace = 'nowrap';
+    tr.title = 'Duplo clique para editar · botão direito para mais ações';
     tr.innerHTML = `
       <td class="td-left"><b>${escapeHtml(row.name)}</b>${row.description
-        ? `<br><small>${escapeHtml(row.description)}</small>` : ''}</td>
+        ? `<div class="muted" style="font-size:.75rem;">${escapeHtml(row.description)}</div>` : ''}</td>
       <td>${formatMm(row.width_mm)} × ${formatMm(row.height_mm)}</td>
       <td>${PAPER_SHORT[row.paper] || row.paper}</td>
       <td>${escapeHtml((BARCODE_TYPE_LABELS[row.barcode_type] || row.barcode_type).replace(' (recomendado)', ''))}</td>
       <td>${row.copies}</td>
-      <td>${statusPills(row)}</td>
-      <td>${actionIconsHtml(icons)}</td>`;
-
-    tr.addEventListener('click', (event) => {
-      const button = event.target.closest('[data-action]');
-      const action = button?.dataset.action || 'edit';
-      if (button) event.stopPropagation();
-      if (action === 'copy') handlers.onCopy(row);
-      else if (action === 'default') handlers.onDefault(row);
-      else if (action === 'delete') handlers.onDelete(row);
-      else handlers.onEdit(row);
-    });
+      <td>${statusPills(row)}</td>`;
     body.appendChild(tr);
   });
+
+  // Sem coluna Ações: botão direito (Editar/Duplicar/Padrão/Excluir) + duplo clique
+  if (!body.__ctxBound) {
+    body.__ctxBound = true;
+    const rowOf = (tr) => state.models.find((m) => String(m.id) === String(tr?.dataset.id));
+    bindRowContextMenu(body, {
+      onDoubleClick: (tr) => { const row = rowOf(tr); if (row) currentHandlers.onEdit(row); },
+      getItems: (tr) => {
+        const row = rowOf(tr);
+        if (!row) return [];
+        const items = [
+          { label: 'Editar', icon: 'edit', onSelect: () => currentHandlers.onEdit(row) },
+          { label: 'Duplicar', icon: 'copy', onSelect: () => currentHandlers.onCopy(row) },
+        ];
+        if (!row.is_default && row.is_active) {
+          items.push({ label: 'Definir como padrão', icon: 'confirm', onSelect: () => currentHandlers.onDefault(row) });
+        }
+        if (!row.is_default) {
+          items.push({ label: 'Excluir', icon: 'delete', danger: true, onSelect: () => currentHandlers.onDelete(row) });
+        }
+        return items;
+      },
+    });
+  }
 
   const n = rows.length;
   $('#apTableInfo').textContent = `${n} ${n === 1 ? 'registro encontrado' : 'registros encontrados'}`;
