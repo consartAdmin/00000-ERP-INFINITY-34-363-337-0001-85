@@ -7,6 +7,7 @@
 
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ENTRADA DE NF-E | CONSART ERP</title>
 
   <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png" />
@@ -89,50 +90,42 @@
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <!-- Complete list view -->
-    <section class="tabpanel ativa table-layout-integrated" id="tab-list">
-      <div class="table-layout-integrated__filter table-max-height-600">
-        <div class="fields-lines fields-gap-3">
-          <div class="fields-inline">
+    <!-- Lista no padrão Consart: título no topGradientBar, filtros + ações numa barra,
+         card acompanha a altura da janela (table-max-height-viewport + tableViewportHeight.js),
+         duplo clique abre a nota, botão direito = Abrir / Excluir. -->
+    <section class="tabpanel ativa table-layout-integrated table-max-height-viewport" id="tab-list">
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
 
-            <div class="fields fields-h-6 fields-w-20 fields-font-3">
-              <label for="search">Pesquisa</label>
-              <input id="search" type="text" placeholder="Chave de acesso ou número da nota..." />
-            </div>
-
-            <div class="fields fields-h-6 fields-w-16 fields-font-3">
-              <date-range-field id="filterDateRange" class="drf-width-3 drf-height-3" label="Período"
-                locale="pt-BR"></date-range-field>
-            </div>
-
-            <div class="btn-inline">
-              <button id="btnSearch" class="btn btn-search btn-sm btn-h-5" type="button">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Filtrar</span>
-              </button>
-            </div>
-
-            <button id="btnImportXml" class="btn btn-new btn-sm btn-h-5" type="button">
-              📥 Importar XML
-            </button>
-
-            <input type="file" id="xmlFileInput" accept=".xml" hidden />
-            <input type="file" id="cteFileInput" accept=".xml" hidden />
-
-            <button id="btnImportFromDfe" class="btn btn-new btn-sm btn-h-5" type="button"
-              title="Importar o XML diretamente da caixa de entrada DF-e">
-              🛰️ Importar do DF-e
-            </button>
-
-            <button id="btnNewFromList" class="btn btn-new btn-sm btn-h-5" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova Nota</span>
-            </button>
-
-            <button id="btnCostSettings" class="btn btn-toolbar btn-sm btn-h-5" type="button"
-              title="O que entra no preço de custo quando a nota é lançada">
-              ⚙️ Composição do custo
-            </button>
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
+            <label for="search">Buscar</label>
+            <input id="search" type="search" autocomplete="off"
+              placeholder="Fornecedor, chave ou número da nota" />
           </div>
 
+          <div class="fields fields-h-6 fields-w-16 fields-font-3">
+            <date-range-field id="filterDateRange" class="drf-width-3 drf-height-3" label="Período"
+              locale="pt-BR"></date-range-field>
+          </div>
+
+          <input type="file" id="xmlFileInput" accept=".xml" hidden />
+          <input type="file" id="cteFileInput" accept=".xml" hidden />
+
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnCostSettings" class="btn btn-toolbar btn-tool-icon" type="button"
+              title="Composição do custo: o que entra no preço de custo quando a nota é lançada"
+              aria-label="Composição do custo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="btn-tool-label">Composição do custo</span></button>
+
+            <button id="btnImportFromDfe" class="btn btn-toolbar btn-tool-icon" type="button"
+              title="Importar do DF-e: XML direto da caixa de entrada DF-e"
+              aria-label="Importar do DF-e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17.5a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8"/><path d="M12 11v9"/><path d="m8.5 16.5 3.5 3.5 3.5-3.5"/></svg><span class="btn-tool-label">Importar do DF-e</span></button>
+
+            <button id="btnImportXml" class="btn btn-toolbar btn-tool-icon" type="button"
+              title="Importar XML da NF-e" aria-label="Importar XML"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg><span class="btn-tool-label">Importar XML</span></button>
+
+            <button id="btnNewFromList" class="btn btn-new btn-tool-icon" type="button"
+              title="Nova nota de entrada" aria-label="Nova nota de entrada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova nota</span></button>
+          </div>
         </div>
       </div>
 
@@ -141,61 +134,16 @@
         <table id="inboundTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
-              <th class="table-sortable" data-sort-column="id" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  # <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="supplier_name" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Fornecedor <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="access_key" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Chave de Acesso <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="invoice_number" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Número <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="series" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Série <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="issuer" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Emitente <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="recipient" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Destinatário <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="total_amount" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Total <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="issue_date" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Data Emissão <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="entry_date" aria-sort="descending">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Data da Entrada NF-e <span data-sort-icon aria-hidden="true">↓</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="status" aria-sort="none">
-                <button type="button" class="table-sort-button" data-sort-button>
-                  Status <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
+              <th class="table-sortable" data-sort-column="id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button># <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="supplier_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Fornecedor / Emitente <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="access_key" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Chave de Acesso <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="invoice_number" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Número <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="series" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Série <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="recipient" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Destinatário <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-right table-sortable" data-sort-column="total_amount" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Total <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="issue_date" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Emissão <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="entry_date" aria-sort="descending"><button type="button" class="table-sort-button" data-sort-button>Data da Entrada NF-e <span data-sort-icon aria-hidden="true">↓</span></button></th>
+              <th class="table-sortable" data-sort-column="status" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
 
@@ -206,18 +154,18 @@
       <footer class="table-footer">
         <div class="table-footer__info">
           <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
-            <span id="apTableInfo">0 Registros</span>
+            <span id="apTableInfo">0 registros</span>
           </div>
         </div>
 
         <div class="table-footer__pagination">
-          <button type="button" id="pagePrev" class="btn btn-clean btn-sm">
+          <button type="button" id="pagePrev" class="btn btn-toolbar btn-sm">
             Anterior
           </button>
 
           <span id="pageInfo">Página 1 de 1</span>
 
-          <button type="button" id="pageNext" class="btn btn-new btn-sm">
+          <button type="button" id="pageNext" class="btn btn-toolbar btn-sm">
             Próxima
           </button>
         </div>
@@ -1218,7 +1166,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-vincular-todos-1"></script>
+  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-lista-consart-1"></script>
 </body>
 
 </html>

@@ -153,15 +153,25 @@ export function initList({ core, ROUTES, state, refs, switchTab }) {
       const tr = document.createElement('tr');
       tr.dataset.id = String(inboundId);
       tr.title = 'Duplo clique abre a nota • botão direito: mais opções';
+      tr.style.whiteSpace = 'nowrap';
+      // Fornecedor + CNPJ do emitente na mesma célula (2 linhas) e chave com
+      // largura que acompanha a tela: a lista cabe de 1440 a 2560 px sem rolar de lado.
+      const supplierName = row.supplier_name || 'Fornecedor não cadastrado';
+      const issuerDoc = formatCpfCnpj(row.issuer || '');
+      const accessKey = String(row.access_key || '');
       tr.innerHTML = `
   <td>${inboundId}</td>
-  <td>${row.supplier_name || 'Fornecedor não cadastrado'}</td>
-  <td>${row.access_key || ''}</td>
-  <td>${row.invoice_number || ''}</td>
-  <td>${row.series || ''}</td>
-  <td>${escapeListHtml(formatCpfCnpj(row.issuer || ''))}</td>
+  <td class="td-left">
+    <div style="max-width:clamp(12rem, 16vw, 34rem); overflow:hidden; text-overflow:ellipsis;"
+      title="${escapeListHtml(supplierName)}">${escapeListHtml(supplierName)}</div>
+    <div style="color:var(--text-muted, #64748b); font-size:.75rem; margin-top:2px;">${escapeListHtml(issuerDoc)}</div>
+  </td>
+  <td class="td-left"><div style="max-width:clamp(10rem, 12vw, 34rem); overflow:hidden; text-overflow:ellipsis;"
+    title="${escapeListHtml(accessKey)}">${escapeListHtml(accessKey)}</div></td>
+  <td>${escapeListHtml(row.invoice_number || '')}</td>
+  <td>${escapeListHtml(row.series ?? '')}</td>
   <td>${escapeListHtml(formatCpfCnpj(row.recipient || ''))}</td>
-  <td>${core.moneyBR(row.total_amount || 0)}</td>
+  <td class="td-right">${core.moneyBR(row.total_amount || 0)}</td>
   <td>${formatIssueDate(row.issue_date)}</td>
   <td>${formatIssueDate(row.entry_date) || formatIssueDate(row.created_at)}</td>
   <td>${statusPillHtml(row)}</td>
@@ -318,9 +328,14 @@ export function initList({ core, ROUTES, state, refs, switchTab }) {
   // ===============================================================
   // SEARCH
   // ===============================================================
-  refs.btnSearch?.addEventListener('click', () => {
-    state.page = 1;
-    loadInvoices();
+  // Busca ao digitar (sem botão Filtrar): espera o usuário parar de digitar.
+  let searchTimer = 0;
+  refs.search?.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      state.page = 1;
+      loadInvoices();
+    }, 350);
   });
 
   refs.filterDateRange?.addEventListener('range-change', (event) => {
@@ -370,6 +385,7 @@ export function initList({ core, ROUTES, state, refs, switchTab }) {
     if (event.key !== 'Enter') return;
 
     event.preventDefault();
+    clearTimeout(searchTimer);
     state.page = 1;
 
     loadInvoices();
