@@ -8,8 +8,8 @@
 
 import { Modal } from '/public/includes/js/modal.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 /* ───────────────────────── Config ───────────────────────── */
 function apiBase() {
@@ -136,7 +136,7 @@ function readMainFilters() {
 function moreFiltersCount() {
   const n = ['group_id', 'subgroup_id', 'with_sales'].filter((k) => state.filters[k]).length;
   $('moreFiltersCount').hidden = !n;
-  $('moreFiltersCount').textContent = String(n);
+  $('moreFiltersCount').textContent = `(${n})`;
 }
 
 function queryString(extra = {}) {
@@ -191,7 +191,7 @@ async function loadFilterOptions() {
 
 /* ───────────────────────── Lista ───────────────────────── */
 async function load() {
-  $('tbody').innerHTML = '<tr><td colspan="14" class="lots-empty">Carregando…</td></tr>';
+  $('tbody').innerHTML = '<tr><td colspan="13" class="lots-empty">Carregando…</td></tr>';
   try {
     const data = await api(`?${queryString({ page: state.page, limit: state.limit })}`);
     state.rows = data.rows || [];
@@ -203,7 +203,7 @@ async function load() {
     renderRows();
     renderFooter();
   } catch (error) {
-    $('tbody').innerHTML = `<tr><td colspan="14" class="lots-empty">Não foi possível carregar: ${esc(error.message)}</td></tr>`;
+    $('tbody').innerHTML = `<tr><td colspan="13" class="lots-empty">Não foi possível carregar: ${esc(error.message)}</td></tr>`;
     console.error('[productsStock] load', error);
   }
 }
@@ -221,13 +221,12 @@ function kpiSub(s) {
 }
 
 function renderKpis() {
+  // Situações como pílulas no rodapé (clique filtra; clique de novo tira o filtro)
   $('kpis').innerHTML = state.situations.map((s) => {
-    const active = state.filters.situation === s.key ? ' is-active' : '';
-    return `<button type="button" class="lots-kpi${active}" style="--k:${esc(s.color)}" data-situation="${esc(s.key)}" title="Filtrar: ${esc(s.label)}">
-      <span class="lots-kpi__label"><i></i>${esc(s.label)}</span>
-      <span class="lots-kpi__value">${fmtInt(s.items)} ${s.items === 1 ? 'item' : 'itens'}</span>
-      <span class="lots-kpi__sub">${esc(kpiSub(s))}</span>
-    </button>`;
+    const active = state.filters.situation === s.key;
+    const border = active ? `box-shadow:0 0 0 2px ${esc(s.color)} inset;` : '';
+    return `<button type="button" class="summary-pill" style="cursor:pointer;border:1px solid #e2e8f0;${border}" data-situation="${esc(s.key)}" title="${esc(kpiSub(s))} · clique para filtrar">
+      <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(s.color)};margin-right:6px"></span>${esc(s.label)}: <b>${fmtInt(s.items)}</b></button>`;
   }).join('');
 }
 
@@ -246,7 +245,7 @@ const LEAD_SOURCE = { PRODUCT: 'do produto', SUPPLIER: 'fornecedor', DEFAULT: 'p
 
 function renderRows() {
   if (!state.rows.length) {
-    $('tbody').innerHTML = '<tr><td colspan="14" class="lots-empty">Nenhum produto encontrado com os filtros escolhidos.</td></tr>';
+    $('tbody').innerHTML = '<tr><td colspan="13" class="lots-empty">Nenhum produto encontrado com os filtros escolhidos.</td></tr>';
     syncSelection();
     return;
   }
@@ -258,9 +257,9 @@ function renderRows() {
       : '—';
     return `<tr data-id="${r.product_id}">
       <td><input type="checkbox" data-chk="${r.product_id}"${checked}></td>
-      <td class="l ps-prod"><b title="${esc(r.product_description)}">${esc(r.product_description || '—')}</b><small>SKU ${esc(r.product_code || '—')}</small></td>
-      <td title="${esc(r.product_group_name || '')}"><small>${esc(r.product_group_name || '—')}</small></td>
-      <td title="${esc(r.supplier_name || '')}">${esc(r.supplier_name || '—')}</td>
+      <td class="l ps-prod" style="max-width:clamp(150px,12vw,340px)"><b title="${esc(r.product_description)}">${esc(r.product_description || '—')}</b><small>SKU ${esc(r.product_code || '—')}</small></td>
+      <td title="${esc(r.product_group_name || '')}" style="max-width:clamp(80px,6vw,160px)"><small>${esc(r.product_group_name || '—')}</small></td>
+      <td title="${esc(r.supplier_name || '')}" style="max-width:clamp(100px,8vw,240px)">${esc(r.supplier_name || '—')}</td>
       <td class="ps-lead">${r.lead_days} d<small>${LEAD_SOURCE[r.lead_source] || ''}</small></td>
       <td title="${esc(fmtQty(r.qty_out))} saídas em ${state.settings?.consumption_days ?? 90} dias">${r.daily > 0 ? fmtDaily(r.daily) : '—'}</td>
       <td class="num"><b class="${r.stock_qty <= 0 && r.daily > 0 ? 'ps-zero' : ''}">${fmtQty(r.stock_qty)}</b></td>
@@ -270,10 +269,6 @@ function renderRows() {
       <td>${coverageHtml(r)}</td>
       <td class="num">${sug}</td>
       <td>${badge(r.situation)}</td>
-      <td>${actionIconsHtml([
-        { action: 'edit', title: 'Editar mín./máx.', attrs: { 'data-act': 'edit', 'data-id': r.product_id } },
-        { action: 'view', title: 'Movimentações (Kardex)', attrs: { 'data-act': 'kardex', 'data-id': r.product_id } },
-      ])}</td>
     </tr>`;
   }).join('');
   syncSelection();
@@ -290,9 +285,10 @@ function renderFooter() {
 
 function syncSelection() {
   const n = state.selected.size;
-  $('btnBulk').disabled = !n;
+  // Ícone fica habilitado (desabilitado ele "pisca" como ocupado); sem seleção o clique avisa
   $('bulkCount').hidden = !n;
-  $('bulkCount').textContent = String(n);
+  $('bulkCount').textContent = `(${n})`;
+  $('btnBulk').title = n ? `Editar selecionados (${n})` : 'Editar selecionados';
   const pageIds = state.rows.map((r) => r.product_id);
   $('chkAll').checked = pageIds.length > 0 && pageIds.every((id) => state.selected.has(id));
 }
@@ -404,7 +400,10 @@ function syncBulkForm() {
   $('bLeadDaysWrap').hidden = $('bLead').value !== 'set';
 }
 function openBulk() {
-  if (!state.selected.size) return;
+  if (!state.selected.size) {
+    showCenterModal({ variant: 'warning', title: 'Nenhum produto marcado', message: 'Marque os produtos na lista para editar o mínimo, o máximo e o prazo de uma vez.' });
+    return;
+  }
   $('bulkSub').textContent = `${state.selected.size} produto(s) selecionado(s).`;
   $('bMin').value = '';
   $('bMax').value = '';
@@ -598,8 +597,10 @@ function search() {
 function bind() {
   Modal.setup();
 
-  $('btnFilter').addEventListener('click', search);
-  $('fQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); });
+  // Busca enquanto digita (350 ms) ou Enter
+  let searchTimer = null;
+  $('fQ').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(search, 350); });
+  $('fQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(searchTimer); search(); } });
   $('fSituation').addEventListener('change', search);
   $('fSupplier').addEventListener('change', search);
   $('fSupplier').addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); });
@@ -637,11 +638,14 @@ function bind() {
   $('btnNext').addEventListener('click', () => { state.page += 1; load(); });
   $('rowsPerPage').addEventListener('change', (e) => { state.limit = Number(e.target.value) || 20; state.page = 1; load(); });
 
-  $('tbody').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-act]');
-    if (!btn) return;
-    if (btn.dataset.act === 'edit') openEdit(btn.dataset.id);
-    if (btn.dataset.act === 'kardex') openKardex(btn.dataset.id);
+  // Botão direito: Editar mín./máx. / Movimentações; duplo clique edita
+  bindRowContextMenu($('tbody'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => openEdit(tr.dataset.id),
+    getItems: (tr) => [
+      { label: 'Editar mín./máx.', icon: 'edit', onSelect: () => openEdit(tr.dataset.id) },
+      { label: 'Movimentações (Kardex)', icon: 'view', onSelect: () => openKardex(tr.dataset.id) },
+    ],
   });
   $('tbody').addEventListener('change', (e) => {
     const chk = e.target.closest('[data-chk]');
