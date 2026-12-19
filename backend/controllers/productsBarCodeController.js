@@ -305,6 +305,11 @@ export const productsBarCodeController = {
             ? parsedStandard
             : undefined,
 
+          // Marca "Entrada NF-e" (unidade usada na Nota de Entrada)
+          inbound_standard: [undefined, null, ''].includes(body.inbound_standard)
+            ? undefined
+            : toBooleanOrNull(body.inbound_standard),
+
           unit_id: toNumberOrNull(body.unit_id),
 
           width_cm: toNumberOrNull(body.width_cm),
@@ -582,6 +587,11 @@ export const productsBarCodeController = {
           standard: standardWasProvided
             ? parsedStandard
             : undefined,
+
+          // Marca "Entrada NF-e" (unidade usada na Nota de Entrada)
+          inbound_standard: [undefined, null, ''].includes(body.inbound_standard)
+            ? undefined
+            : toBooleanOrNull(body.inbound_standard),
 
           unit_id:
             body.unit_id === undefined
