@@ -123,6 +123,11 @@ export function initImportXml({ core, ROUTES, state, refs, switchTab }) {
     if (refs.fldTotal && d.totalAmount != null) {
       refs.fldTotal.value = Number(d.totalAmount).toFixed(2);
     }
+    // Nota vinda do XML/DF-e ainda não existe no banco: vira Pendente ao salvar.
+    if (refs.fldStatus && !refs.fldId?.value) {
+      refs.fldStatus.value = 'Nova';
+      refs.fldStatus.title = 'Nota ainda n\u00e3o salva';
+    }
   }
 
   function forceOpenFormTab() {
