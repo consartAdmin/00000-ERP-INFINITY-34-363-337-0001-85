@@ -114,7 +114,21 @@ export async function listItemsByInvoice(inboundId) {
             FROM public.products p
            WHERE p.product_code = iii.product_code
            LIMIT 1
-        ) AS product_stock_id
+        ) AS product_stock_id,
+        -- vínculo cProd x fornecedor (productsLmRef) já gravado: esconde o ícone de vincular
+        (
+          SELECT r.product_code
+            FROM public."productsLmRef" r
+            JOIN public."suppliers" s ON s.supplier_id = r.supplier_id
+            JOIN public."inboundInvoices" ii ON ii.inbound_id = iii.inbound_id
+           WHERE BTRIM(r.nf_product_code) = BTRIM(iii.nf_product_code)
+             AND r.is_active IS NOT FALSE
+             AND NULLIF(regexp_replace(COALESCE(ii.issuer, ''), '\\D', '', 'g'), '') IS NOT NULL
+             AND regexp_replace(COALESCE(s.tax_id, ''), '\\D', '', 'g')
+               = regexp_replace(COALESCE(ii.issuer, ''), '\\D', '', 'g')
+           ORDER BY r.product_lm_ref_id DESC
+           LIMIT 1
+        ) AS lm_ref_product_code
       FROM ${TB_III} iii
       WHERE iii.inbound_id = $1
       ORDER BY iii.nfe_item_seq, iii.inbound_item_id

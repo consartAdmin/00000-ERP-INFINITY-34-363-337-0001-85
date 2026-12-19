@@ -212,6 +212,8 @@ export function initImportXml({ core, ROUTES, state, refs, switchTab }) {
           product_id: it.product_id ?? null,
           product_stock_id: it.product_stock_id ?? null,
           product_lm_ref_id: it.product_lm_ref_id ?? null,
+          // Produto veio do vínculo cProd x fornecedor: o ícone de vincular não aparece.
+          lm_ref_product_code: it.lm_ref_product_code ?? (it.product_lm_ref_id ? (it.product_code ?? null) : null),
           barcode_id: it.barcode_id ?? null,
           barcode_unit: it.barcode_unit ?? null,
           xml_unit: it.xml_unit ?? it.unit ?? null,
