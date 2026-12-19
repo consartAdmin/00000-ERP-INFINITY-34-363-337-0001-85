@@ -11,6 +11,7 @@
 import { Modal } from '/public/includes/js/modal.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 const API_BASE = String(window.API_BASE || window.location.origin).replace(/\/$/, '');
 const BATCH_API = `${API_BASE}/api/products-locations/batch`;
@@ -259,8 +260,9 @@ function renderFooter() {
   $('#plbPageInfo').textContent = `Página ${state.page} de ${pages}`;
   $('#plbBtnPrev').disabled = state.page <= 1;
   $('#plbBtnNext').disabled = state.page >= pages;
-  $('#plbBtnSelectAll').textContent = `Marcar todos do filtro (${state.total.toLocaleString('pt-BR')})`;
-  $('#plbBtnSelectAll').disabled = !state.total;
+  const allLabel = `Marcar todos do filtro (${state.total.toLocaleString('pt-BR')})`;
+  $('#plbBtnSelectAll').title = allLabel;
+  $('#plbBtnSelectAll .btn-tool-label').textContent = allLabel;
   renderSelection();
 }
 
@@ -269,8 +271,8 @@ function renderSelection() {
   $('#plbSelectedInfo').textContent = `${n.toLocaleString('pt-BR')} selecionado(s)`;
   $('#plbSelectedCountBtn').textContent = `(${n})`;
   $('#plbSelectedCountConfirm').textContent = `(${n})`;
-  $('#plbBtnOpenModal').disabled = n === 0;
-  $('#plbBtnClearSelection').disabled = n === 0;
+  // Ícones ficam habilitados (desabilitado o ícone "pisca" como ocupado); sem seleção o clique avisa
+  $('#plbBtnOpenModal').title = `Alterar localização dos selecionados (${n})`;
 }
 
 function syncPageCheckbox() {
@@ -442,7 +444,10 @@ function renderPreview() {
 }
 
 function openModal() {
-  if (!state.selected.size) return;
+  if (!state.selected.size) {
+    showCenterModal({ variant: 'warning', title: 'Nenhum produto marcado', message: 'Marque os produtos na lista (ou use o botão direito numa linha) e depois altere a localização.' });
+    return;
+  }
   $('#plbModalTitle').textContent = `📍 Alterar localização em lote — ${state.selected.size} produto(s)`;
   $('#plbScan').value = '';
   $('#plbScanInfo').textContent = '';
@@ -500,8 +505,10 @@ async function confirmBatch() {
 function bindEvents() {
   const search = () => { readFilters(); state.page = 1; loadProducts(); };
 
-  $('#plbBtnSearch').addEventListener('click', search);
-  $('#plbSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); });
+  // Busca enquanto digita (350 ms) ou Enter
+  let searchTimer = null;
+  $('#plbSearch').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(search, 350); });
+  $('#plbSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(searchTimer); search(); } });
 
   $('#plbFilterLocal').addEventListener('change', async () => {
     await loadFilterCorridors();
@@ -558,6 +565,31 @@ function bindEvents() {
   });
 
   $('#plbBtnOpenModal').addEventListener('click', openModal);
+
+  // Botão direito: alterar só este produto / marcar-desmarcar
+  bindRowContextMenu($('#plbTbody'), {
+    rowSelector: 'tr[data-code]',
+    getItems: (tr) => {
+      const code = tr.dataset.code;
+      const marked = state.selected.has(code);
+      return [
+        {
+          label: 'Alterar localização deste produto', icon: 'edit',
+          onSelect: () => {
+            state.selected.clear();
+            toggleRow(code, true);
+            renderTable();
+            renderSelection();
+            openModal();
+          },
+        },
+        {
+          label: marked ? 'Desmarcar' : 'Marcar', icon: marked ? 'cancel' : 'confirm',
+          onSelect: () => { toggleRow(code); syncPageCheckbox(); renderSelection(); },
+        },
+      ];
+    },
+  });
   $('#plbBtnConfirm').addEventListener('click', confirmBatch);
 
   document.querySelectorAll('input[name="plbMode"]').forEach((r) => r.addEventListener('change', syncModeCards));

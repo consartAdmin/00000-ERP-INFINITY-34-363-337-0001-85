@@ -8,7 +8,7 @@
 
 import { Modal } from '/public/includes/js/modal.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import {
   api, notify, confirmCenter, escapeHtml, fmtMoney, fmtDate, fmtQty, fmtPrice, fmtTaxId, todayIso,
   statusPill, ORDER_STATUS, openPdf, withBusy, createAutocomplete, sendEmailDialog,
@@ -16,7 +16,8 @@ import {
 import { toNumber, round2 } from '/public/purchaseQuotations/js/purchaseQuotations.calc.js';
 
 const $ = (s) => document.querySelector(s);
-const COLS = 11;
+const COLS = 10;
+const rowById = new Map();
 const state = { rows: [], sorted: [], sortColumn: 'order_number', sortDirection: 'desc', page: 1, pageSize: 50 };
 
 /* ──────────────────────────── LISTA ──────────────────────────── */
@@ -64,12 +65,13 @@ function renderList(rows) {
     return;
   }
   body.innerHTML = '';
+  rowById.clear();
   rows.forEach((r) => {
     const tr = document.createElement('tr');
     const late = isLate(r);
     tr.innerHTML = `
       <td><b>${escapeHtml(r.order_number)}</b></td>
-      <td class="td-left"><b>${escapeHtml(r.supplier_name)}</b><br><small>${escapeHtml(fmtTaxId(r.supplier_tax_id))}</small></td>
+      <td class="td-left"><span style="display:block;max-width:clamp(180px,22vw,520px);overflow:hidden;text-overflow:ellipsis"><b>${escapeHtml(r.supplier_name)}</b></span><small>${escapeHtml(fmtTaxId(r.supplier_tax_id))}</small></td>
       <td>${r.quotation_id ? `<a href="../purchaseQuotations/purchaseQuotation.html?id=${r.quotation_id}" data-stop="1">${escapeHtml(r.quotation_number || '')}</a>` : '<span class="pc-muted">manual</span>'}</td>
       <td>${fmtDate(r.issue_date)}</td>
       <td${late ? ' class="pc-late" title="Entrega atrasada"' : ''}>${fmtDate(r.expected_date) || '—'}${late ? ' ⚠' : ''}</td>
@@ -78,17 +80,10 @@ function renderList(rows) {
       <td><b>${fmtMoney(r.total)}</b></td>
       <td>${statusPill(ORDER_STATUS, r.status)}</td>
       <td>${r.status === 'CANCELLED' ? '—' : `${r.received_pct}%`}</td>
-      <td>${actionIconsHtml([
-        { action: 'edit', title: 'Abrir', attrs: { 'data-action': 'open' } },
-        { action: 'document', title: 'PDF da ordem', attrs: { 'data-action': 'pdf' } },
-        { action: 'delete', title: 'Excluir', attrs: { 'data-action': 'delete' } },
-      ])}</td>`;
-    tr.addEventListener('click', (e) => {
-      if (e.target.closest('[data-stop]')) return;
-      const btn = e.target.closest('[data-action]');
-      if (btn) e.stopPropagation();
-      handleAction(btn?.dataset.action || 'open', r);
-    });
+`;
+    tr.dataset.id = r.purchase_order_id;
+    tr.style.whiteSpace = 'nowrap';
+    rowById.set(String(r.purchase_order_id), r);
     body.appendChild(tr);
   });
 }
@@ -512,8 +507,23 @@ function bindModal() {
 function boot() {
   Modal.setup();
   $('#btnNova').addEventListener('click', openNew);
-  $('#btnRecarregar').addEventListener('click', load);
-  $('#btnBuscar').addEventListener('click', load);
+  let searchTimer = null;
+  $('#ocSearch').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 350); });
+  $('#ocBody').addEventListener('click', (e) => { if (e.target.closest('[data-stop]')) e.stopPropagation(); });
+  bindRowContextMenu($('#ocBody'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => { const r = rowById.get(tr.dataset.id); if (r) handleAction('open', r); },
+    getItems: (tr) => {
+      const r = rowById.get(tr.dataset.id);
+      if (!r) return [];
+      return [
+        { label: 'Abrir ordem', icon: 'edit', onSelect: () => handleAction('open', r) },
+        { label: 'PDF da ordem', icon: 'document', onSelect: () => handleAction('pdf', r) },
+        r.quotation_id && { label: `Abrir cotação ${r.quotation_number || ''}`.trim(), icon: 'view', onSelect: () => { window.location.href = `../purchaseQuotations/purchaseQuotation.html?id=${r.quotation_id}`; } },
+        { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => handleAction('delete', r) },
+      ].filter(Boolean);
+    },
+  });
   $('#btnLimpar').addEventListener('click', () => {
     $('#ocSearch').value = ''; $('#ocStatus').value = 'ACTIVE'; $('#ocFrom').value = ''; $('#ocTo').value = '';
     load();

@@ -23,7 +23,11 @@ import {
   finalizeInventory,
   reopenInventory,
   updateInventoryKeyboardSelection,
+  inventorySort,
+  rerenderInventoryTable,
 } from './inventory.inventories.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
 
 import {
   clearLotSelect,
@@ -207,10 +211,10 @@ function bindEvents(els) {
      Open/select inventory by clicking table row
   ──────────────────────────────────────────────────────────── */
 
-  els.inventoryTableBody?.addEventListener(
-    'click',
-    async (event) => {
-      // O lápis (data-act="open") abre como o clique na linha; Relatório e Estornar têm handler próprio
+  // Abre o inventário no duplo clique da linha ou pelo "Abrir" do botão direito
+  // (o botão direito clica nos botões escondidos de .inv-row-actions).
+  const openInventoryFromRow = async (event) => {
+      if (event.type === 'click' && !event.target.closest('[data-act="open"]')) return;
       const clickedAction = event.target.closest(
         [
           'a',
@@ -260,8 +264,43 @@ function bindEvents(els) {
 
       activateTab(els, 'edit');
       focusProductField(els);
-    }
-  );
+  };
+  els.inventoryTableBody?.addEventListener('click', openInventoryFromRow);
+  els.inventoryTableBody?.addEventListener('dblclick', openInventoryFromRow);
+
+  // Botão direito: Abrir / Relatório (PDF) / Estornar e reabrir
+  bindRowContextMenu(els.inventoryTableBody, {
+    rowSelector: 'tr[data-id]',
+    getItems: (tr) => {
+      const click = (act) => () => tr.querySelector(`.inv-row-actions [data-act="${act}"]`)?.click();
+      const items = [
+        { label: tr.querySelector('[data-act="open"]')?.title || 'Abrir', icon: 'edit', onSelect: click('open') },
+        { label: 'Relatório (PDF)', icon: 'document', onSelect: click('report') },
+      ];
+      if (tr.querySelector('[data-act="reopen"]')) {
+        items.push({ label: 'Estornar estoque e reabrir', icon: 'undo', danger: true, onSelect: click('reopen') });
+      }
+      return items;
+    },
+  });
+
+  // Ordenação das colunas da lista
+  createSortableTable({
+    table: '#inventoryTable',
+    allowedColumns: ['code', 'cost_total', 'notes', 'type', 'status', 'reference_date'],
+    onSort: ({ column, direction }) => {
+      inventorySort.column = column;
+      inventorySort.direction = direction;
+      rerenderInventoryTable(els);
+    },
+  });
+
+  // Busca enquanto digita (350 ms)
+  let searchTimer = null;
+  els.searchInventory?.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadInventories(els), 350);
+  });
 
   /* ────────────────────────────────────────────────────────────
      Reopen inventory

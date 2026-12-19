@@ -11,7 +11,8 @@ import {
   brl, dateBR, dom, esc, kpi, pct, pill, qty, shortDate, signedPct, state,
 } from './promotions.state.js';
 
-const COLSPAN = { list: 14, camp: 11, sug: 12, perf: 10 };
+// Ações ficam escondidas na linha (td.row-actions-cell) e aparecem no botão direito.
+const COLSPAN = { list: 13, camp: 10, sug: 11, perf: 10 };
 const STATUS_ORDER = { ENDING: 1, ACTIVE: 2, SCHEDULED: 3, FLAGGED: 4, ENDED: 5 };
 const REASON_ORDER = { EXPIRING: 1, STALE: 2, ABOVE_MAX: 3, CURVE_C: 4 };
 const RESULT_ORDER = { GOOD: 1, WEAK: 2, NEW: 3, BAD: 4, WAITING: 5 };
@@ -53,7 +54,7 @@ function productCell(row) {
   const campaign = row.campaign_name
     ? ` ${pill('primary', `🎯 ${row.campaign_name}`, 'Campanha')}`
     : '';
-  return `<td class="td-left" title="${esc(row.description)}"><b>${esc(row.product_code)}</b> · ${esc(row.description)}${campaign}</td>`;
+  return `<td class="td-left" title="${esc(row.description)}"><span style="display:block;max-width:clamp(130px,calc(26vw - 230px),560px);overflow:hidden;text-overflow:ellipsis"><b>${esc(row.product_code)}</b> · ${esc(row.description)}</span>${campaign}</td>`;
 }
 
 function checkCell(tab, key) {
@@ -83,10 +84,10 @@ function listRow(r) {
     ])
     : actionIconsHtml([{ action: 'add', title: 'Definir preço promocional', attrs: { 'data-act': 'promo', 'data-code': r.product_code } }]);
 
-  return `<tr data-key="${esc(key)}">
+  return `<tr data-key="${esc(key)}" style="white-space:nowrap">
     ${r.promotion_id && open ? checkCell('list', key) : '<td class="table-cell-select"></td>'}
     ${productCell(r)}
-    <td class="td-left">${esc(r.group_name || '—')}</td>
+    <td class="td-left"><span style="display:block;max-width:clamp(70px,calc(10vw - 65px),220px);overflow:hidden;text-overflow:ellipsis" title="${esc(r.group_name || '')}">${esc(r.group_name || '—')}</span></td>
     <td class="td-right">${brl(r.regular_price)}</td>
     <td class="td-right"><b>${brl(r.promo_price)}</b></td>
     <td class="td-right">${pct(r.discount_pct, 0)}</td>
@@ -97,7 +98,7 @@ function listRow(r) {
     <td class="td-right">${qty(r.stock_qty)}</td>
     <td class="td-right">${r.status === 'SCHEDULED' || !r.promotion_id ? '—' : qty(r.sold_qty)}</td>
     <td class="td-right">${r.status === 'SCHEDULED' || !r.promotion_id ? '—' : brl(r.sold_revenue)}</td>
-    <td class="td-center">${icons}</td>
+    <td class="row-actions-cell" style="display:none">${icons}</td>
   </tr>`;
 }
 
@@ -114,7 +115,7 @@ function sugRow(r) {
     ? `<span class="read-only-text__value--warning" title="Limitado pela margem mínima de ${pct(state.settings.min_margin_pct, 0)}">${r.suggested_discount_pct}% ⚠</span>`
     : `${r.suggested_discount_pct}%`;
 
-  return `<tr data-key="${esc(key)}">
+  return `<tr data-key="${esc(key)}" style="white-space:nowrap">
     ${checkCell('sug', key)}
     ${productCell(r)}
     <td class="td-center">${pill(REASON_PILL[r.reason], reasonText + others, r.reasons_label)}</td>
@@ -126,7 +127,7 @@ function sugRow(r) {
     <td class="td-center"><b>${esc(r.curve || '—')}</b></td>
     <td class="td-right">${brl(r.regular_price)}</td>
     <td class="td-right">${discount}</td>
-    <td class="td-center">${actionIconsHtml([
+    <td class="row-actions-cell" style="display:none">${actionIconsHtml([
       { action: 'add', title: 'Colocar em promoção', attrs: { 'data-act': 'promo', 'data-code': r.product_code } },
       { action: 'view', title: 'Abrir produto', attrs: { 'data-act': 'product', 'data-code': r.product_code } },
     ])}</td>
@@ -137,7 +138,7 @@ function perfRow(r) {
   const variation = r.variation_pct === null
     ? '—'
     : `<b class="${r.variation_pct >= 0 ? 'read-only-text__value--success' : 'read-only-text__value--danger'}">${signedPct(r.variation_pct)}</b>`;
-  return `<tr>
+  return `<tr style="white-space:nowrap">
     ${productCell(r)}
     <td class="td-center">${shortDate(r.starts_at)} a ${shortDate(r.ends_at || r.win_end)}</td>
     <td class="td-right">${qty(r.per_day_before)}</td>
@@ -172,7 +173,7 @@ function campRow(c) {
     !open && { action: 'undo', title: 'Reabrir campanha', attrs: { 'data-act': 'camp-reopen', 'data-id': c.campaign_id } },
     !c.products_total && { action: 'delete', title: 'Excluir campanha (sem produtos)', attrs: { 'data-act': 'camp-delete', 'data-id': c.campaign_id } },
   ]);
-  return `<tr data-key="${esc(c.campaign_id)}">
+  return `<tr data-key="${esc(c.campaign_id)}" style="white-space:nowrap">
     <td class="td-left" title="${esc(c.description || c.name)}"><b>${esc(c.name)}</b>${c.description ? ` · ${esc(c.description)}` : ''}</td>
     <td class="td-center">${dateBR(c.starts_at)} a ${c.ends_at ? dateBR(c.ends_at) : 'sem data'}</td>
     <td class="td-center">${pill(tone, statusText)}</td>
@@ -183,7 +184,7 @@ function campRow(c) {
     <td class="td-right">${brl(c.discount_given)}</td>
     <td class="td-right">${brl(c.gross_profit)}</td>
     <td class="td-right">${pct(c.margin_pct)}</td>
-    <td class="td-center">${icons}</td>
+    <td class="row-actions-cell" style="display:none">${icons}</td>
   </tr>`;
 }
 

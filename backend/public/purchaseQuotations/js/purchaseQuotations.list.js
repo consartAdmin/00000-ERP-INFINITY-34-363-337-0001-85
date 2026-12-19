@@ -5,13 +5,14 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import {
   api, notify, confirmCenter, escapeHtml, fmtMoney, fmtDate, statusPill, QUOTATION_STATUS, openPdf,
 } from './purchasing.shared.js';
 
 const $ = (s) => document.querySelector(s);
-const COLS = 11;
+const COLS = 10;
+const rowById = new Map();
 const state = { rows: [], sorted: [], sortColumn: 'quotation_number', sortDirection: 'desc', page: 1, pageSize: 50 };
 
 const editorUrl = (id) => `purchaseQuotation.html${id ? `?id=${id}` : ''}`;
@@ -55,12 +56,13 @@ function render(rows) {
     return;
   }
   body.innerHTML = '';
+  rowById.clear();
   rows.forEach((r) => {
     const tr = document.createElement('tr');
     const cells = r.items_count * r.suppliers_count;
     tr.innerHTML = `
       <td><b>${escapeHtml(r.quotation_number)}</b></td>
-      <td class="td-left"><b>${escapeHtml(r.title || '(sem título)')}</b>${r.created_by_name ? `<br><small>${escapeHtml(r.created_by_name)}</small>` : ''}</td>
+      <td class="td-left"><span style="display:block;max-width:clamp(200px,26vw,640px);overflow:hidden;text-overflow:ellipsis"><b>${escapeHtml(r.title || '(sem título)')}</b></span>${r.created_by_name ? `<small>${escapeHtml(r.created_by_name)}</small>` : ''}</td>
       <td>${fmtDate(r.quotation_date)}</td>
       <td>${fmtDate(r.response_due) || '—'}</td>
       <td>${r.items_count}</td>
@@ -69,17 +71,10 @@ function render(rows) {
       <td>${r.winners_total ? fmtMoney(r.winners_total) : '—'}</td>
       <td>${r.orders_count ? `${r.orders_count} · ${fmtMoney(r.orders_total)}` : '—'}</td>
       <td>${statusPill(QUOTATION_STATUS, r.status)}</td>
-      <td>${actionIconsHtml([
-        { action: 'edit', title: 'Abrir', attrs: { 'data-action': 'open' } },
-        { action: 'document', title: 'Mapa comparativo (PDF)', attrs: { 'data-action': 'pdf' } },
-        { action: 'copy', title: 'Duplicar (sem preços)', attrs: { 'data-action': 'copy' } },
-        { action: 'delete', title: 'Excluir', attrs: { 'data-action': 'delete' } },
-      ])}</td>`;
-    tr.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-action]');
-      if (btn) e.stopPropagation();
-      handleAction(btn?.dataset.action || 'open', r);
-    });
+`;
+    tr.dataset.id = r.quotation_id;
+    tr.style.whiteSpace = 'nowrap';
+    rowById.set(String(r.quotation_id), r);
     body.appendChild(tr);
   });
 }
@@ -126,8 +121,22 @@ async function load() {
 
 function boot() {
   $('#btnNova').addEventListener('click', () => { window.location.href = editorUrl(); });
-  $('#btnRecarregar').addEventListener('click', load);
-  $('#btnBuscar').addEventListener('click', load);
+  let searchTimer = null;
+  $('#qtSearch').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 350); });
+  bindRowContextMenu($('#qtBody'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => { const r = rowById.get(tr.dataset.id); if (r) handleAction('open', r); },
+    getItems: (tr) => {
+      const r = rowById.get(tr.dataset.id);
+      if (!r) return [];
+      return [
+        { label: 'Abrir cotação', icon: 'edit', onSelect: () => handleAction('open', r) },
+        { label: 'Mapa comparativo (PDF)', icon: 'document', onSelect: () => handleAction('pdf', r) },
+        { label: 'Duplicar (sem preços)', icon: 'copy', onSelect: () => handleAction('copy', r) },
+        { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => handleAction('delete', r) },
+      ];
+    },
+  });
   $('#btnLimpar').addEventListener('click', () => {
     $('#qtSearch').value = ''; $('#qtStatus').value = 'OPEN'; $('#qtFrom').value = ''; $('#qtTo').value = '';
     load();

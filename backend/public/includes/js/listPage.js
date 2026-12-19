@@ -42,6 +42,52 @@ export async function askConfirm(message, title = 'Confirmar', okLabel = 'Confir
   })) === true;
 }
 
+/**
+ * Pede um texto num modal modals.css (no lugar do prompt() nativo).
+ * Resolve com o texto digitado (sem espaços nas pontas) ou null se cancelar.
+ * askText({ title, label, placeholder, value, okLabel })
+ */
+export function askText({ title = 'Informe', label = 'Nome', placeholder = '', value = '', okLabel = 'Salvar' } = {}) {
+  return new Promise((resolve) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'modal is-open';
+    wrap.innerHTML = `
+      <div class="modal__backdrop" data-ask-cancel></div>
+      <div class="modal__dialog">
+        <div class="modal__panel modal-width-4" role="dialog" aria-modal="true">
+          <header class="modal__header modal-header-color-7">
+            <h3 class="modal__title">${escHtml(title)}</h3>
+            <button type="button" class="modal__close" aria-label="Fechar" data-ask-cancel>&times;</button>
+          </header>
+          <form class="modal__body" autocomplete="off" novalidate>
+            <div class="fields fields-h-5 fields-w-full fields-font-3">
+              <label>${escHtml(label)}</label>
+              <input type="text" maxlength="120" placeholder="${escHtml(placeholder)}" value="${escHtml(value)}" />
+            </div>
+          </form>
+          <footer class="modal__footer modal-footer-color-2">
+            <button type="button" class="btn btn-cancel btn-sm" data-ask-cancel>Cancelar</button>
+            <button type="button" class="btn btn-save btn-sm" data-ask-ok>${escHtml(okLabel)}</button>
+          </footer>
+        </div>
+      </div>`;
+    document.body.appendChild(wrap);
+    const input = wrap.querySelector('input');
+    const done = (result) => {
+      document.removeEventListener('keydown', onKey, true);
+      wrap.remove();
+      resolve(result);
+    };
+    const ok = () => { const v = input.value.trim(); if (v) done(v); else input.focus(); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
+    document.addEventListener('keydown', onKey, true);
+    wrap.querySelectorAll('[data-ask-cancel]').forEach((el) => el.addEventListener('click', () => done(null)));
+    wrap.querySelector('[data-ask-ok]').addEventListener('click', ok);
+    wrap.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); ok(); });
+    setTimeout(() => { input.focus(); input.select(); }, 30);
+  });
+}
+
 // Liga abrir/fechar de um modal modals.css (.modal + .is-open).
 export function bindModal(modal, { closeButtons = [], onClose } = {}) {
   const close = () => { modal.classList.remove('is-open'); onClose?.(); };

@@ -21,13 +21,13 @@
 <body class="consart-theme page-locations-batch p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="table-layout-integrated table-max-height-700">
+    <section class="table-layout-integrated table-max-height-viewport">
 
       <!-- FILTROS -->
       <div class="table-layout-integrated__filter">
         <div class="fields-inline fields-inline-wrap fields-gap-3 plb-filter">
           <div class="fields fields-w-20 fields-h-6 fields-font-3">
-            <label for="plbSearch">Buscar produto</label>
+            <label for="plbSearch">Buscar</label>
             <input id="plbSearch" type="search" placeholder="SKU, descrição ou código de barras..." autocomplete="off" />
           </div>
 
@@ -55,17 +55,17 @@
             <span>Só com estoque positivo</span>
           </label>
 
-          <button id="plbBtnSearch" class="btn btn-filter btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Buscar</span></button>
-          <button id="plbBtnClear" class="btn btn-clean btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
-
-          <div class="plb-actions">
-            <button id="plbBtnOpenModal" class="btn btn-new btn-sm" type="button" disabled>📍 Alterar localização <span id="plbSelectedCountBtn">(0)</span></button>
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="plbBtnClear" type="button" class="btn btn-toolbar btn-tool-icon" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/><path d="m16 3 5 5M21 3l-5 5"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
+            <button id="plbBtnSelectAll" type="button" class="btn btn-toolbar btn-tool-icon" title="Marcar todos do filtro" aria-label="Marcar todos do filtro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 4 4L17 6"/><path d="m11 16 2 2 8-8"/></svg><span class="btn-tool-label">Marcar todos do filtro</span></button>
+            <button id="plbBtnClearSelection" type="button" class="btn btn-toolbar btn-tool-icon" title="Limpar seleção" aria-label="Limpar seleção"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar seleção</span></button>
+            <button id="plbBtnOpenModal" type="button" class="btn btn-new btn-tool-icon" title="Alterar localização dos selecionados" aria-label="Alterar localização dos selecionados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg><span class="btn-tool-label">Alterar localização dos selecionados <span id="plbSelectedCountBtn">(0)</span></span></button>
           </div>
         </div>
       </div>
 
       <!-- GRID -->
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="productslocationsbatch.tblproducts">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="productslocationsbatch.lista2">
         <table id="plbTable" class="table table-fixed table-zebra table-zebra-hover table-sticky-head"
           aria-label="Produtos e localização atual">
           <thead>
@@ -106,19 +106,16 @@
           <div class="summary-pill summary-pill--warning">
             <span id="plbSelectedInfo">0 selecionado(s)</span>
           </div>
-          <button id="plbBtnSelectAll" class="btn btn-toolbar btn-sm" type="button"
-            title="Marca todos os produtos do filtro atual (todas as páginas)">Marcar todos do filtro</button>
-          <button id="plbBtnClearSelection" class="btn btn-clean btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar seleção</span></button>
         </div>
 
         <div class="table-footer__pagination">
-          <button type="button" id="plbBtnPrev" class="btn btn-clean btn-sm">◀ Anterior</button>
+          <button type="button" id="plbBtnPrev" class="btn btn-clean btn-sm">Anterior</button>
           <span id="plbPageInfo" class="plb-page-info">Página 1 de 1</span>
-          <button type="button" id="plbBtnNext" class="btn btn-new btn-sm">Próxima ▶</button>
+          <button type="button" id="plbBtnNext" class="btn btn-new btn-sm">Próxima</button>
         </div>
 
         <div class="table-footer__page-size">
-          <label for="plbPageSize">Linhas</label>
+          <label for="plbPageSize">Mostrar</label>
           <select id="plbPageSize" class="table-footer__page-size-select">
             <option value="25">25</option>
             <option value="50" selected>50</option>
@@ -137,7 +134,7 @@
     <div class="modal__backdrop" data-modal-close="backdrop"></div>
     <div class="modal__dialog">
       <section class="modal__panel modal__panel--lg plb-modal-panel" role="document">
-        <header class="modal__header">
+        <header class="modal__header modal-header-color-7">
           <h3 class="modal__title" id="plbModalTitle">📍 Alterar localização em lote</h3>
           <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
         </header>
@@ -210,7 +207,7 @@
           </div>
         </div>
 
-        <footer class="modal__footer plb-modal-footer">
+        <footer class="modal__footer modal-footer-color-2 plb-modal-footer">
           <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
           <button type="button" id="plbBtnConfirm" class="btn btn-new btn-sm">✔ Confirmar alteração <span id="plbSelectedCountConfirm">(0)</span></button>
         </footer>
@@ -225,7 +222,7 @@
   <script type="module" src="/public/includes/js/core.js"></script>
   <!-- appFeature PRODUCT_LOCATIONS: LOCATIONS_DISABLED → página bloqueada com aviso -->
   <script type="module">import { guardProductLocationsPage } from "/public/includes/js/productLocationsFeature.js"; guardProductLocationsPage();</script>
-  <script type="module" src="/public/productsLocationsBatch/productsLocationsBatch.js?v=2"></script>
+  <script type="module" src="/public/productsLocationsBatch/productsLocationsBatch.js?v=3"></script>
 </body>
 
 </html>

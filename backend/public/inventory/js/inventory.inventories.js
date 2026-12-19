@@ -128,16 +128,44 @@ function costTotalCell(inv) {
   const text = total != null && Number.isFinite(total) ? fmtMoney(total) : '—';
   return `<td class="col-number"${title}>${escapeHtml(text)}${semCusto > 0 ? ' *' : ''}</td>`;
 }
+/* Ordenação das colunas (na página atual) — sortableTable em inventory.index.js */
+export const inventorySort = { column: '', direction: 'asc', last: null };
+
+function sortInventoryRows(rows) {
+  const { column, direction } = inventorySort;
+  if (!column) return rows;
+  const factor = direction === 'desc' ? -1 : 1;
+  const value = (inv) => {
+    if (column === 'cost_total') return Number(inv.cost_total) || 0;
+    if (column === 'notes') return getInventoryNotes(inv) || '';
+    if (column === 'type') return inventoryTypeLabel(inv.type) || '';
+    return String(inv[column] ?? '');
+  };
+  return [...rows].sort((a, b) => {
+    const va = value(a);
+    const vb = value(b);
+    if (typeof va === 'number') return (va - vb) * factor;
+    return va.localeCompare(vb, 'pt-BR', { numeric: true, sensitivity: 'base' }) * factor;
+  });
+}
+
+/** Redesenha a última página carregada (usado ao trocar a ordenação). */
+export function rerenderInventoryTable(els) {
+  if (inventorySort.last) renderInventoryTable(els, inventorySort.last);
+}
+
 export function renderInventoryTable(els, inventories, onPick) {
   const tbody = els.inventoryTableBody;
   if (!tbody) return;
+  inventorySort.last = inventories;
+  inventories = sortInventoryRows(inventories);
 
   tbody.innerHTML = '';
   state.inventoryRowsCache = [];
   state.inventoryKeyboardIndex = -1;
 
   if (!inventories.length) {
-    tbody.innerHTML = '<tr><td colspan="8" class="table-empty-state">Nenhum inventário encontrado.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" class="table-empty-state">Nenhum inventário encontrado.</td></tr>';
     refreshSelectionUi();
     return;
   }
@@ -145,7 +173,7 @@ export function renderInventoryTable(els, inventories, onPick) {
   inventories.forEach((inv) => {
     const tr = document.createElement('tr');
     tr.dataset.id = inv.inventory_id;
-    tr.title = 'Clique para abrir o inventário';
+    tr.title = 'Duplo clique para abrir · botão direito para mais ações';
 
     const status = String(inv.status || '').toUpperCase();
     const canReopen = status === 'FINALIZED';
@@ -171,8 +199,7 @@ export function renderInventoryTable(els, inventories, onPick) {
       <td class="td-left">${escapeHtml(notesText)}</td>
       <td>${escapeHtml(inventoryTypeLabel(inv.type))}</td>
       <td>${inventoryStatusPill(status)}</td>
-      <td>${inv.reference_date ? fmtDatePt(inv.reference_date) : ''}</td>
-      <td>${actionIconsHtml(actions)}</td>
+      <td>${inv.reference_date ? fmtDatePt(inv.reference_date) : ''}<span class="inv-row-actions" hidden>${actionIconsHtml(actions)}</span></td>
     `;
 
     // Relatório abre o PDF; "Abrir" (lápis) e o clique na linha são tratados no index.js

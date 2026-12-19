@@ -50,7 +50,7 @@
 .pl-col-sku{ width: 90px; }
 .pl-col-desc{ width: 32%; }
 .pl-col-local{ width: 130px; }
-.pl-col-corr{ width: 180px; }
+.pl-col-corr{ width: 100px; }
 .pl-col-small{ width: 80px; }
 .pl-col-notes{ width: auto; }
 .pl-col-actions{ width: 170px; text-align:right; }
@@ -183,7 +183,7 @@
 }
 
 /* Coluna "Principal" (localização principal do produto) */
-.pl-col-primary{ width: 150px; text-align: center; white-space: nowrap; }
+.pl-col-primary{ width: 110px; text-align: center; white-space: nowrap; }
 
 .pl-primary-badge{
   display: inline-flex;

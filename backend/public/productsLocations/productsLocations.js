@@ -10,6 +10,8 @@
 import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearch.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { askText, notify } from '/public/includes/js/listPage.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 // ---------------------------------------------------------------------
 // Helper definitivo: utiliza a função global getApiBase() do apiBase.js
@@ -129,19 +131,13 @@ function openListTab() {
 /* --------------------------------------------------------------------- */
 
 function bindEvents() {
-  $('#btnRecarregarLocalizacoes')?.addEventListener('click', () => {
-    loadFilterValues();
-    loadLocations();
-  });
+  bindLocationsRowMenu();
 
   $('#btnNovaLocalizacao')?.addEventListener('click', () => {
     resetForm();
     openEditorTab();
   });
 
-  $('#btnBuscarLocalizacoes')?.addEventListener('click', () => {
-    loadLocations();
-  });
 
   $('#btnLimparFiltroLocalizacoes')?.addEventListener('click', () => {
     const q = $('#qLocalizacoes');
@@ -711,7 +707,7 @@ function handleBinChange() {
 /* --------------------------------------------------------------------- */
 
 async function quickAddLocal() {
-  const name = prompt('Nome do local (ex: DEPÓSITO CENTRAL):');
+  const name = await askText({ title: 'Novo local', label: 'Nome do local', placeholder: 'Ex.: DEPÓSITO CENTRAL' });
   if (!name) return;
 
   try {
@@ -724,13 +720,13 @@ async function quickAddLocal() {
     }
   } catch (err) {
     console.error('[localizacoes] quickAddLocal error:', err);
-    alert('Erro ao criar local.');
+    notify('Erro ao criar local.', 'error');
   }
 }
 
 async function quickAddCorridor() {
   const localId = $('#localSelect')?.value || null;
-  const name = prompt('Nome do corredor (ex: A1, B3):');
+  const name = await askText({ title: 'Novo corredor', label: 'Nome do corredor', placeholder: 'Ex.: A1, B3' });
   if (!name) return;
 
   try {
@@ -747,13 +743,13 @@ async function quickAddCorridor() {
     }
   } catch (err) {
     console.error('[localizacoes] quickAddCorridor error:', err);
-    alert('Erro ao criar corredor.');
+    notify('Erro ao criar corredor.', 'error');
   }
 }
 
 async function quickAddShelf() {
   const corridorId = $('#corridorSelect')?.value || null;
-  const name = prompt('Nome da prateleira (ex: 3, 4B):');
+  const name = await askText({ title: 'Nova prateleira / gôndola', label: 'Nome da prateleira', placeholder: 'Ex.: 3, 4B' });
   if (!name) return;
 
   try {
@@ -770,13 +766,13 @@ async function quickAddShelf() {
     }
   } catch (err) {
     console.error('[localizacoes] quickAddShelf error:', err);
-    alert('Erro ao criar prateleira.');
+    notify('Erro ao criar prateleira.', 'error');
   }
 }
 
 async function quickAddBin() {
   const shelfId = $('#shelfSelect')?.value || null;
-  const name = prompt('Nome do bin (ex: B, C, 7B):');
+  const name = await askText({ title: 'Nova bandeja', label: 'Nome da bandeja', placeholder: 'Ex.: B, C, 7B' });
   if (!name) return;
 
   try {
@@ -793,13 +789,13 @@ async function quickAddBin() {
     }
   } catch (err) {
     console.error('[localizacoes] quickAddBin error:', err);
-    alert('Erro ao criar bin.');
+    notify('Erro ao criar bandeja.', 'error');
   }
 }
 
 async function quickAddPosition() {
   const binId = $('#binSelect')?.value || null;
-  const name = prompt('Nome da posição (ex: 7, 7A):');
+  const name = await askText({ title: 'Nova posição', label: 'Nome da posição', placeholder: 'Ex.: 7, 7A' });
   if (!name) return;
 
   try {
@@ -816,7 +812,7 @@ async function quickAddPosition() {
     }
   } catch (err) {
     console.error('[localizacoes] quickAddPosition error:', err);
-    alert('Erro ao criar posição.');
+    notify('Erro ao criar posição.', 'error');
   }
 }
 
@@ -864,7 +860,7 @@ async function loadLocations() {
   } catch (err) {
     if (reqId !== __locReqSeq) return;
     console.error('[localizacoes] loadLocations error:', err);
-    alert('Error loading locations.');
+    notify('Erro ao carregar as localizações.', 'error');
   }
 }
 
@@ -876,6 +872,8 @@ function renderLocationsTable() {
 
   cacheLocations.forEach((loc) => {
     const tr = document.createElement('tr');
+    tr.dataset.id = String(loc.id);
+    tr.style.whiteSpace = 'nowrap';
 
     const tdProd = document.createElement('td');
     tdProd.textContent = loc.product_code || '';
@@ -913,51 +911,45 @@ function renderLocationsTable() {
     const tdPrimary = document.createElement('td');
     tdPrimary.classList.add('pl-col-primary');
     if (loc.is_primary) {
-      const badge = document.createElement('span');
-      badge.className = 'pl-primary-badge';
-      badge.textContent = '⭐ Principal';
-      tdPrimary.appendChild(badge);
-    } else if (loc.is_active !== false) {
-      const btnPrimary = document.createElement('button');
-      btnPrimary.type = 'button';
-      btnPrimary.className = 'btn btn-toolbar btn-sm';
-      btnPrimary.textContent = '☆ Tornar principal';
-      btnPrimary.title = 'Usar esta como localização principal do produto';
-      btnPrimary.addEventListener('click', () => setPrimaryLocation(loc, btnPrimary));
-      tdPrimary.appendChild(btnPrimary);
+      tdPrimary.innerHTML = '<span class="summary-pill summary-pill--success">Principal</span>';
+    } else {
+      tdPrimary.innerHTML = '<span class="muted">—</span>';
     }
     tr.appendChild(tdPrimary);
 
-    const tdActions = document.createElement('td');
-    tdActions.classList.add('col-acoes');
-
-    const actionsWrapper = document.createElement('div');
-    actionsWrapper.classList.add('page-locations__row-actions');
-
-    const btnEdit = document.createElement('button');
-    btnEdit.type = 'button';
-    btnEdit.className = 'btn btn-toolbar btn-sm';
-    btnEdit.textContent = '✏ Editar';
-    btnEdit.addEventListener('click', () => startEditLocation(loc.id));
-    actionsWrapper.appendChild(btnEdit);
-
-    const btnDelete = document.createElement('button');
-    btnDelete.type = 'button';
-    btnDelete.className = 'btn btn-toolbar btn-sm';
-    btnDelete.textContent = '🗑 Excluir';
-    btnDelete.addEventListener('click', () => deleteLocation(loc.id));
-    actionsWrapper.appendChild(btnDelete);
-
-    tdActions.appendChild(actionsWrapper);
-    tr.appendChild(tdActions);
-
+    // Editar / Tornar principal / Excluir ficam no botão direito (bindLocationsRowMenu)
     tbody.appendChild(tr);
   });
 
+  if (!cacheLocations.length) {
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted">Nenhuma localização encontrada.</td></tr>';
+  }
+
   const totalInfo = $('#totalInfoLocalizacoes');
   if (totalInfo) {
-    totalInfo.textContent = `${listState.total} localização(ões)`;
+    totalInfo.textContent = `${listState.total} ${listState.total === 1 ? 'localização' : 'localizações'}`;
   }
+}
+
+/** Botão direito (Editar / Tornar principal / Excluir) + duplo clique edita. Liga uma vez. */
+function bindLocationsRowMenu() {
+  const tbody = $('#tblLocalizacoes tbody');
+  if (!tbody) return;
+  const find = (tr) => cacheLocations.find((loc) => String(loc.id) === tr.dataset.id);
+  bindRowContextMenu(tbody, {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => { const loc = find(tr); if (loc) startEditLocation(loc.id); },
+    getItems: (tr) => {
+      const loc = find(tr);
+      if (!loc) return [];
+      const items = [{ label: 'Editar', icon: 'edit', onSelect: () => startEditLocation(loc.id) }];
+      if (!loc.is_primary && loc.is_active !== false) {
+        items.push({ label: 'Tornar principal', icon: 'confirm', onSelect: () => setPrimaryLocation(loc) });
+      }
+      items.push({ label: 'Excluir', icon: 'delete', danger: true, onSelect: () => deleteLocation(loc.id) });
+      return items;
+    },
+  });
 }
 
 /** Marca a localização como principal do produto e recarrega a lista */
@@ -970,7 +962,7 @@ async function setPrimaryLocation(loc, btn) {
     await loadLocations();
   } catch (err) {
     console.error('[localizacoes] setPrimaryLocation error:', err);
-    alert('Não foi possível definir a localização principal.');
+    notify('Não foi possível definir a localização principal.', 'error');
     if (btn) btn.disabled = false;
   }
 }
@@ -1003,7 +995,7 @@ async function handleSaveLocation(evt) {
   const notes = $('#notes')?.value.trim() || '';
 
   if (!product_code) {
-    alert('Product code is required.');
+    notify('Informe o código do produto.', 'warning');
     $('#productCode')?.focus();
     return;
   }
@@ -1017,7 +1009,7 @@ async function handleSaveLocation(evt) {
   const store_id = localSelect?.value ? Number(localSelect.value) : null;
 
   if (!store_id || !corridorSelect?.value || !shelfSelect?.value) {
-    alert('Selecione Local, Corredor e Prateleira (tabelas auxiliares).');
+    notify('Selecione Local, Corredor e Prateleira (tabelas auxiliares).', 'warning');
     return;
   }
 
@@ -1060,7 +1052,7 @@ async function handleSaveLocation(evt) {
     await loadLocations();
   } catch (err) {
     console.error('[localizacoes] handleSaveLocation error:', err);
-    alert('Error saving location.');
+    notify('Erro ao salvar a localização.', 'error');
   }
 }
 

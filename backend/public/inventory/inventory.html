@@ -31,19 +31,19 @@
          │ 1) RELAÇÃO DE INVENTÁRIOS                     │
          ╰──────────────────────────────────────────────╯ -->
     <section class="tab-panel is-active" id="tab-list">
-      <div class="table-layout-integrated table-max-height-700">
+      <div class="table-layout-integrated table-max-height-viewport">
 
         <!-- FILTROS + AÇÕES (div, não <header>: topGradientBar injeta o título) -->
         <div class="table-layout-integrated__filter">
           <div class="fields-inline fields-inline-wrap fields-gap-3">
 
             <div class="fields fields-h-6 fields-w-20 fields-font-3">
-              <label for="searchInventory">Pesquisar</label>
+              <label for="searchInventory">Buscar</label>
               <input id="searchInventory" type="search" placeholder="Descrição ou observação..." autocomplete="off">
             </div>
 
             <div class="fields fields-h-6 fields-w-10 fields-font-3">
-              <label for="statusFilter">Status</label>
+              <label for="statusFilter">Situação</label>
               <select id="statusFilter">
                 <option value="">Todos</option>
                 <option value="OPEN">Aberto</option>
@@ -53,31 +53,27 @@
               </select>
             </div>
 
-            <button id="btnSearchInventories" type="button" class="btn btn-filter btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar Filtros</span></button>
-            <button id="btnClearInventoryFilters" type="button" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
-
             <div class="btn-inline btn-gap-2 btn-position-right">
-              <button id="btnFinalizeSelected" type="button" class="btn btn-toolbar btn-sm" title="Finaliza e aplica no estoque os inventários marcados (pede senha)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 4 4L17 6"/><path d="m11 16 2 2 8-8"/></svg><span id="btnFinalizeSelectedLabel">Finalizar selecionados</span></button>
-              <button id="btnImportInventoryXls" type="button" class="btn btn-toolbar btn-sm" title="Importar contagem de uma planilha .xls/.xlsx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg><span>Importar XLS</span></button>
+              <button id="btnFinalizeSelected" type="button" class="btn btn-toolbar btn-tool-icon" title="Finalizar selecionados" aria-label="Finalizar selecionados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 4 4L17 6"/><path d="m11 16 2 2 8-8"/></svg><span class="btn-tool-label" id="btnFinalizeSelectedLabel">Finalizar selecionados</span></button>
+              <button id="btnImportInventoryXls" type="button" class="btn btn-toolbar btn-tool-icon" title="Importar contagem (.xls/.xlsx)" aria-label="Importar contagem (.xls/.xlsx)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg><span class="btn-tool-label">Importar contagem (.xls/.xlsx)</span></button>
               <input id="inputImportInventoryXls" type="file" accept=".xls,.xlsx" hidden>
-              <button id="btnDownloadInventoryTemplate" type="button" class="btn btn-toolbar btn-sm" title="Baixar o modelo CSV da importação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><span>Modelo CSV</span></button>
-              <button id="btnNewInventory" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo inventário</span></button>
+              <button id="btnDownloadInventoryTemplate" type="button" class="btn btn-toolbar btn-tool-icon" title="Baixar modelo CSV" aria-label="Baixar modelo CSV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><span class="btn-tool-label">Baixar modelo CSV</span></button>
+              <button id="btnNewInventory" type="button" class="btn btn-new btn-tool-icon" title="Novo inventário" aria-label="Novo inventário"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo inventário</span></button>
             </div>
           </div>
         </div>
 
-        <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="inventory.inventorytablebody">
-          <table class="table table-zebra table-zebra-hover table-sticky-head">
+        <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="inventory.lista2">
+          <table id="inventoryTable" class="table table-zebra table-zebra-hover table-sticky-head">
             <thead>
               <tr>
                 <th class="table-col-select"><input id="inventorySelectPage" type="checkbox" title="Marcar todos os abertos da página"></th>
-                <th class="th-left">Descrição</th>
-                <th class="table-col-w-5 col-number" title="Soma de Total × Custo unitário dos itens (custo atual do cadastro do produto)">Custo total</th>
-                <th class="th-left">Observações</th>
-                <th class="table-col-w-4">Tipo</th>
-                <th class="table-col-w-5">Status</th>
-                <th class="table-col-w-5">Data de referência</th>
-                <th class="table-col-w-6">Ações</th>
+                <th class="th-left table-sortable" data-sort-column="code" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Descrição <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                <th title="Soma de Total × Custo unitário dos itens (custo atual do cadastro do produto)" class="table-col-w-5 col-number table-sortable" data-sort-column="cost_total" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Custo total <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                <th class="th-left table-sortable" data-sort-column="notes" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Observações <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                <th class="table-col-w-4 table-sortable" data-sort-column="type" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Tipo <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                <th class="table-col-w-5 table-sortable" data-sort-column="status" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                <th class="table-col-w-5 table-sortable" data-sort-column="reference_date" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Data de referência <span data-sort-icon aria-hidden="true">↕</span></button></th>
               </tr>
             </thead>
             <tbody id="inventoryTableBody"></tbody>
@@ -594,7 +590,7 @@
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/inventory/js/inventory.index.js?v=dock-07"></script>
+  <script type="module" src="/public/inventory/js/inventory.index.js?v=dock-08"></script>
   <!-- appFeature PRODUCT_LOCATIONS: LOCATIONS_DISABLED → oculta [data-feature="PRODUCT_LOCATIONS"] -->
   <script type="module">import { initProductLocationsFeature } from "/public/includes/js/productLocationsFeature.js"; initProductLocationsFeature();</script>
   <!-- Importador XLS + download do modelo CSV -->

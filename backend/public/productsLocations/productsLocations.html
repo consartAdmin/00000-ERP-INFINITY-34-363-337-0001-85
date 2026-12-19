@@ -14,7 +14,7 @@
   <title>LOCALIZAÇÃO DE PRODUTOS | CONSART ERP</title>
 
   <link rel="stylesheet" href="/public/includes/css/style.css" />
-  <link rel="stylesheet" href="/public/productsLocations/productsLocations.css?v=ds-04" />
+  <link rel="stylesheet" href="/public/productsLocations/productsLocations.css?v=ds-05" />
 </head>
 
 <body class="consart-theme page-locations p-page pw-page--full ph-page--xr">
@@ -34,33 +34,9 @@
     <!-- ╭──────────────────────────────────────────────╮
          │ ABA — LISTA                                  │
          ╰──────────────────────────────────────────────╯ -->
-    <section class="table-layout-integrated table-max-height-700 pl-panel is-active" data-panel="list">
+    <section class="table-layout-integrated table-max-height-viewport pl-panel is-active" data-panel="list">
       <div class="table-layout-integrated__filter">
-
-        <!-- TÍTULO + AÇÕES (cabeçalho integrado à barra de filtros; div, não <header>) -->
-        <div class="pl-toolbar">
-          <div class="pl-toolbar__title">
-            <span class="pl-toolbar__icon" aria-hidden="true">📍</span>
-            <div>
-              <h1>Mapa de Localização</h1>
-              <p>Onde cada produto está armazenado: local, corredor, gôndola, bandeja e posição</p>
-            </div>
-          </div>
-
-          <div class="pl-toolbar__actions">
-            <button id="btnRecarregarLocalizacoes" class="btn btn-toolbar btn-sm" type="button" title="Recarregar">
-              <span aria-hidden="true">↻</span>
-              <span>Recarregar</span>
-            </button>
-
-            <button id="btnNovaLocalizacao" class="btn btn-new btn-sm" type="button">
-              <span aria-hidden="true">＋</span>
-              <span>Nova localização</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- FILTERS -->
+        <!-- FILTROS (o título vem do topGradientBar) -->
         <div class="fields-inline fields-inline-wrap fields-gap-3 pl-filter">
           <div class="fields fields-w-20 fields-h-6 fields-font-3">
             <label for="qLocalizacoes">Buscar</label>
@@ -98,15 +74,15 @@
             </select>
           </div>
 
-          <div class="btn-inline">
-            <button id="btnBuscarLocalizacoes" class="btn btn-search btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Buscar</span></button>
-            <button id="btnLimparFiltroLocalizacoes" class="btn btn-clean btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnLimparFiltroLocalizacoes" type="button" class="btn btn-toolbar btn-tool-icon" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
+            <button id="btnNovaLocalizacao" type="button" class="btn btn-new btn-tool-icon" title="Nova localização" aria-label="Nova localização"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova localização</span></button>
           </div>
         </div>
       </div>
 
       <!-- GRID -->
-      <div class="table-scroll table-scroll--flex table-row-h-20" data-table-settings="productslocations.tbllocalizacoes">
+      <div class="table-scroll table-scroll--flex table-row-h-20" data-table-settings="productslocations.lista2">
         <table id="tblLocalizacoes" class="table table-fixed table-zebra table-zebra-hover table-sticky-head"
           aria-label="Localizações de produtos">
           <thead>
@@ -129,7 +105,6 @@
                   class="table-sort-button" data-sort-button>Observações <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="pl-col-primary table-sortable" data-sort-column="principal" aria-sort="none" title="Localização principal exibida na Edição de Produtos"><button type="button"
                   class="table-sort-button" data-sort-button>Principal <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="pl-col-actions col-acoes">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -147,13 +122,13 @@
         </div>
 
         <div class="table-footer__pagination">
-          <button type="button" id="plBtnPrev" class="btn btn-clean btn-sm">◀ Anterior</button>
+          <button type="button" id="plBtnPrev" class="btn btn-clean btn-sm">Anterior</button>
           <span id="plPageInfo" class="pl-page-info">Página 1 de 1</span>
-          <button type="button" id="plBtnNext" class="btn btn-new btn-sm">Próxima ▶</button>
+          <button type="button" id="plBtnNext" class="btn btn-new btn-sm">Próxima</button>
         </div>
 
         <div class="table-footer__page-size">
-          <label for="plPageSize">Linhas</label>
+          <label for="plPageSize">Mostrar</label>
           <select id="plPageSize" class="table-footer__page-size-select">
             <option value="50">50</option>
             <option value="100" selected>100</option>
@@ -292,7 +267,7 @@
   <script type="module" src="/public/includes/js/core.js"></script>
   <!-- appFeature PRODUCT_LOCATIONS: LOCATIONS_DISABLED → página bloqueada com aviso -->
   <script type="module">import { guardProductLocationsPage } from "/public/includes/js/productLocationsFeature.js"; guardProductLocationsPage();</script>
-  <script type="module" src="/public/productsLocations/productsLocations.js?v=4"></script>
+  <script type="module" src="/public/productsLocations/productsLocations.js?v=5"></script>
 
 </body>
 

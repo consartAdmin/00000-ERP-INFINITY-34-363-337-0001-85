@@ -38,7 +38,7 @@
     <!-- Sem <header> de card: o topGradientBar injeta o título e o breadcrumb -->
     <input id="xmlFile" type="file" accept=".xml,text/xml,application/xml" hidden />
 
-    <section class="table-layout-integrated table-max-height-700">
+    <section class="table-layout-integrated table-max-height-viewport">
 
       <!-- FILTER -->
       <div class="table-layout-integrated__filter">
@@ -47,7 +47,7 @@
         <div class="fields-inline fields-inline-wrap fields-gap-3">
 
           <div class="fields fields-h-6 fields-w-20 fields-font-3">
-            <label for="fQ">Busca</label>
+            <label for="fQ">Buscar</label>
             <input id="fQ" type="text" placeholder="Fornecedor, número, série, chave ou observação..." />
           </div>
 
@@ -63,7 +63,7 @@
 
           <div class="fields fields-h-6 fields-w-12 fields-font-3">
             <label for="fSupplierDoc">CNPJ / CPF</label>
-            <input id="fSupplierDoc" type="text" placeholder="Somente números" />
+            <input id="fSupplierDoc" type="text" placeholder="00.000.000/0000-00" />
           </div>
 
           <!-- Período (emissão): date-range-field (carregado pelo core.js) -->
@@ -76,19 +76,17 @@
           <input type="hidden" id="fDateTo" />
           <input type="hidden" id="fOrderBy" value="issueDate desc" />
 
-          <button class="btn btn-filter btn-sm" id="btnApply" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar Filtros</span></button>
-          <button class="btn btn-clean btn-sm" id="btnClear" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
-
           <div class="btn-inline btn-gap-2 btn-position-right">
-            <button class="btn btn-load btn-sm" id="btnImportXml" type="button" title="Importar XML NF-e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Importar XML</span></button>
-            <button class="btn btn-load btn-sm" id="btnImportFromDfe" type="button" title="Importar o XML direto da caixa de entrada DF-e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H4z"/><path d="m4 16 4 4h8l4-4"/><path d="M12 7v6"/><path d="m9 10 3 3 3-3"/></svg><span>Importar do DF-e</span></button>
-            <button class="btn btn-new btn-sm" id="btnNew" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova Entrada</span></button>
+            <button id="btnClear" type="button" class="btn btn-toolbar btn-tool-icon" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
+            <button id="btnImportXml" type="button" class="btn btn-load btn-tool-icon" title="Importar XML NF-e" aria-label="Importar XML NF-e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="btn-tool-label">Importar XML NF-e</span></button>
+            <button id="btnImportFromDfe" type="button" class="btn btn-load btn-tool-icon" title="Importar do DF-e" aria-label="Importar do DF-e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H4z"/><path d="m4 16 4 4h8l4-4"/><path d="M12 7v6"/><path d="m9 10 3 3 3-3"/></svg><span class="btn-tool-label">Importar do DF-e</span></button>
+            <button id="btnNew" type="button" class="btn btn-new btn-tool-icon" title="Nova entrada" aria-label="Nova entrada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova entrada</span></button>
           </div>
         </div>
       </div>
 
       <!-- TABLE SCROLL -->
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="expenseentries.tbody">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="expenseentries.lista2">
         <table id="expenseEntriesTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
@@ -114,12 +112,7 @@
               </th>
               <th class="table-sortable" data-sort-column="supplierName" aria-sort="none">
                 <button type="button" class="table-sort-button" data-sort-button title="Ordenar por Fornecedor">
-                  Fornecedor <span data-sort-icon aria-hidden="true">↕</span>
-                </button>
-              </th>
-              <th class="table-sortable" data-sort-column="supplierDocument" aria-sort="none" style="width:170px">
-                <button type="button" class="table-sort-button" data-sort-button title="Ordenar por CNPJ / CPF">
-                  CNPJ / CPF <span data-sort-icon aria-hidden="true">↕</span>
+                  Fornecedor / CNPJ-CPF <span data-sort-icon aria-hidden="true">↕</span>
                 </button>
               </th>
               <th class="ee-right table-sortable" data-sort-column="totalExpenseValue" aria-sort="none" style="width:130px">
@@ -132,7 +125,6 @@
                   Situação <span data-sort-icon aria-hidden="true">↕</span>
                 </button>
               </th>
-              <th style="width:150px">Ações</th>
             </tr>
           </thead>
           <tbody id="tbody"></tbody>
@@ -263,7 +255,7 @@
               </div>
               <div class="fields fields-w-full fields-h-6 fields-font-3 modal-field--span-2">
                 <label for="supplierDocument">CNPJ / CPF</label>
-                <input id="supplierDocument" type="text" placeholder="Somente números" />
+                <input id="supplierDocument" type="text" placeholder="00.000.000/0000-00" />
               </div>
             </div>
 
@@ -462,7 +454,7 @@
 
     <script type="module" src="/public/includes/js/core.js"></script>
 
-    <script type="module" src="/public/expenseEntries/js/expenseEntries.init.js?v=20261121-fornecedor"></script>
+    <script type="module" src="/public/expenseEntries/js/expenseEntries.init.js?v=20261219-lote3"></script>
 
 </body>
 

@@ -14,7 +14,7 @@
 .ps-table .c-num { width: 82px; }
 .ps-table .c-cov { width: 105px; }
 .ps-table .c-sit { width: 125px; }
-.ps-table .c-actions { width: 90px; }
+
 .ps-table th, .ps-table td { text-align: center; }
 .ps-table .l { text-align: left !important; }
 .ps-table .num { text-align: right !important; font-variant-numeric: tabular-nums; }
