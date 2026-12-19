@@ -93,26 +93,32 @@ function getAdditionalPriceColumns(rows = []) {
   return [...columns.values()];
 }
 
+// Cabeçalho ordenável (sortableTable.js, ordenação feita no servidor)
+function sortTh(column, label, cls = '') {
+  return `<th class="${cls} table-sortable" data-sort-column="${column}" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>${label} <span data-sort-icon aria-hidden="true">↕</span></button></th>`;
+}
+
 export function renderTableHeader(additionalPriceColumns = []) {
   const header = document.querySelector('#productsTableHeader');
   if (!header) return;
 
   header.innerHTML = `
-    <th class="col-id">ID</th>
-    <th class="col-code">Código</th>
-    <th class="col-descricao">Descrição</th>
-    <th class="col-codbarras">Cód. Barras</th>
-    <th class="col-ref">Ref. Fab.</th>
-    <th class="text-right col-preco-custo">Preço de Custo</th>
+    ${sortTh('product_id', 'ID', 'col-id')}
+    ${sortTh('product_code', 'Código', 'col-code')}
+    ${sortTh('description', 'Descrição', 'col-descricao')}
+    ${sortTh('barcode', 'Cód. Barras', 'col-codbarras')}
+    ${sortTh('manufacturer_ref', 'Ref. Fab.', 'col-ref')}
+    ${sortTh('cost_price', 'Preço de Custo', 'text-right col-preco-custo')}
     <th class="text-right col-preco-varejo">Preço Varejo</th>
     ${additionalPriceColumns.map(({ key, label }) =>
       `<th class="text-right col-preco-adicional ${priceColumnClass(key)}">${sanitize(label)}</th>`).join('')}
     <th class="text-right col-estoque">Estoque</th>
     ${state.showLocations ? '<th class="col-local">Localização</th>' : ''}
-    <th class="col-ativo">Status</th>
+    ${sortTh('is_active', 'Status', 'col-ativo')}
     <th class="col-fiscal">Prod. Fiscal</th>
     ${state.showImages ? '<th class="text-center col-img">Imagem</th>' : ''}
   `;
+  state.sorter?.refresh();
 
   syncColumns({
     additionalPriceColumns,
@@ -383,6 +389,8 @@ export async function loadProducts() {
 
       /* ✅ FILTROS */
       filters: state.filters,
+      sort: state.sort,
+      dir: state.dir,
 
       signal: state.aborter.signal,
     });

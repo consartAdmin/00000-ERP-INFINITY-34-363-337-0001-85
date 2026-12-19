@@ -19,6 +19,7 @@ import { bindCameraDropZone } from './products.dragdrop.js';
 import { bindColumnsSettings } from './products.columns.js';
 import './products.filterWidth.js';
 import { loadProducts, renderTableHeader } from './products.render.js';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { resolveShowProductImages } from '/public/includes/js/productImagesFeature.js';
 import { resolveUseProductLocations } from '/public/includes/js/productLocationsFeature.js';
 
@@ -40,6 +41,19 @@ async function bootstrap() {
     ]);
     state.showImages = showImages;
     state.showLocations = showLocations;
+    // Ordenação pelos cabeçalhos (servidor: ?sort=&dir=)
+    state.sorter = createSortableTable({
+      table: '#productsTable',
+      defaultColumn: state.sort,
+      defaultDirection: state.dir,
+      allowedColumns: ['product_id', 'product_code', 'description', 'barcode', 'manufacturer_ref', 'cost_price', 'is_active'],
+      onSort: ({ column, direction }) => {
+        state.sort = column;
+        state.dir = direction;
+        state.page = 1;
+        return loadProducts();
+      },
+    });
     // cabeçalho já no modo certo antes de a lista carregar
     renderTableHeader();
 
