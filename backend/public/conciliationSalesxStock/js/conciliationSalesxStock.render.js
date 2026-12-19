@@ -264,7 +264,7 @@ function createRowHtml(row, isTotal) {
     : dateBR(row.movement_date);
 
   return `
-    <tr>
+    <tr data-sku="${escapeHtml(row.sku)}" style="white-space:nowrap">
       <td>${escapeHtml(row.sku)}</td>
 
       <td>${escapeHtml(row.description)}</td>

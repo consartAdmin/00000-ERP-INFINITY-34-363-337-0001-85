@@ -15,43 +15,10 @@
 
 <body class="page consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim conciliation-page">
-
-    <section class="summary summary--between summary-gap-12 conciliation-summary" aria-label="Resumo">
-      <article class="summary-pill summary-flex-1 summary-height-7 conciliation-summary__item">
-        <span>Produtos vendidos</span>
-        <strong id="csProductsCount">0</strong>
-      </article>
-
-      <article class="summary-pill summary-flex-1 summary-height-7 conciliation-summary__item">
-        <span>Produtos para comprar</span>
-        <strong id="csProductsToBuy">0</strong>
-      </article>
-
-      <article class="summary-pill summary-flex-1 summary-height-7 conciliation-summary__item">
-        <span>Quantidade vendida</span>
-        <strong id="csQuantitySold">0</strong>
-      </article>
-
-      <article class="summary-pill summary-flex-1 summary-height-7 conciliation-summary__item">
-        <span>Quantidade recebida</span>
-        <strong id="csQuantityInbound">0</strong>
-      </article>
-
-      <article class="summary-pill summary-flex-1 summary-height-7 conciliation-summary__item">
-        <span>Estoque disponível</span>
-        <strong id="csAvailableStock">0</strong>
-      </article>
-
-      <article class="summary-pill summary-pill--warning summary-flex-1 summary-height-7 conciliation-summary__item">
-        <span>Quantidade a comprar</span>
-        <strong id="csQuantityToBuy">0</strong>
-      </article>
-    </section>
-
-    <section class="table-layout-integrated table-max-height-600">
-      <div class="table-layout-integrated-filter">
-        <div class="header">
-          <div class="fields-inline fields-gap-3">
+    <section class="table-layout-integrated table-max-height-viewport">
+      <div class="table-layout-integrated__filter">
+        <div>
+          <div class="fields-inline fields-inline-wrap fields-gap-3">
 
             <div class="fields fields-h-6 fields-w-16 fields-font-3">
               <date-range-field id="csDateRange" class="drf-width-3 drf-height-3" label="Período"
@@ -59,7 +26,7 @@
             </div>
 
             <div class="fields fields-h-6 fields-w-20">
-              <label for="csSearch">Produto</label>
+              <label for="csSearch">Buscar</label>
               <input id="csSearch" type="search" placeholder="Código ou descrição" />
             </div>
 
@@ -73,7 +40,7 @@
               </select>
             </div>
 
-            <div class="fields fields-h-6 fields-w-10">
+            <div class="fields fields-h-6 fields-w-12">
               <label for="csViewMode">Visualização</label>
               <select id="csViewMode" name="viewMode">
                 <option value="operation" selected>Por Operação</option>
@@ -88,12 +55,8 @@
               </label>
             </div>
 
-            <div class="btn-inline btn-gap-3">
-              <button id="csClear" class="btn btn-clean btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
-              <button id="csApply" class="btn btn-search btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar</span></button>
-            </div>
-
-            <div class="btn-position-right">
+            <div class="btn-inline btn-gap-2 btn-position-right">
+              <button id="csClear" type="button" class="btn btn-toolbar btn-tool-icon" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
               <div class="export-actions">
                 <button id="btnExportPdf" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar PDF" aria-label="Exportar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
 
@@ -102,9 +65,17 @@
             </div>
           </div>
         </div>
+        <div class="btn-inline btn-gap-2" style="flex-wrap:wrap;margin-top:6px" aria-label="Resumo">
+            <div class="summary-pill" style="border:1px solid #e2e8f0" title="Produtos vendidos no período">Vendidos: <b id="csProductsCount">0</b></div>
+            <div class="summary-pill" style="border:1px solid #e2e8f0" title="Produtos para comprar">Para comprar: <b id="csProductsToBuy">0</b></div>
+            <div class="summary-pill" style="border:1px solid #e2e8f0" title="Quantidade vendida">Qtd. vendida: <b id="csQuantitySold">0</b></div>
+            <div class="summary-pill" style="border:1px solid #e2e8f0" title="Quantidade recebida">Qtd. recebida: <b id="csQuantityInbound">0</b></div>
+            <div class="summary-pill" style="border:1px solid #e2e8f0" title="Estoque disponível">Estoque: <b id="csAvailableStock">0</b></div>
+            <div class="summary-pill summary-pill--warning" style="border:1px solid #fcd34d" title="Quantidade a comprar">A comprar: <b id="csQuantityToBuy">0</b></div>
+        </div>
       </div>
 
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="conciliationsalesxstock.cstable">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="conciliationsalesxstock.lista2">
         <table id="csTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
