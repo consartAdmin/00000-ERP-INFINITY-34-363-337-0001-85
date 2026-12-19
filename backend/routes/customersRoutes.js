@@ -20,6 +20,10 @@ router.post('/ensure', controller.ensureTable);
 // 🔎 Busca leve (autocomplete/lookup)
 router.get('/search', controller.search);
 
+// ⚙ Configurações de Clientes (obrigatórios + campos do PDF/Excel)
+router.get('/settings', controller.getSettings);
+router.put('/settings', controller.saveSettings);
+
 // ✅ RELATÓRIOS (PRECISAM VIR ANTES DO "/:id")
 router.get('/report/pdf', controller.reportPdf);
 router.get('/report/excel', controller.reportExcel);

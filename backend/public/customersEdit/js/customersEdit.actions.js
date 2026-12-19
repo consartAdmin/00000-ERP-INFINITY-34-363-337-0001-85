@@ -44,6 +44,9 @@ const ROUTES = Object.freeze({
   customerPriceTable:
     (id) => `${API_BASE}/api/customer-price-tables/customers/${encodeURIComponent(id)}/price-table`,
 
+  customersSettings:
+    `${API_BASE}/api/customers/settings`,
+
   // ---------------------------------------------------------------------
   // 🔹 segmentos vindos da customerSegmentsController
   // ---------------------------------------------------------------------
@@ -751,6 +754,7 @@ export async function initializeCustomersEdit() {
 
   set('customer_id', id);
   await loadCustomer(id);
+  void loadCustomerSettings();
   await initCustomerPriceTable(id);
   await initSellerModule(id);
 }
@@ -1276,6 +1280,42 @@ function fieldLabel(el) {
   return (label?.textContent || el?.name || el?.id || 'Campo').trim().replace(/\s+/g, ' ');
 }
 
+// Configurações de Clientes (⚙ na Listagem): campos obrigatórios ao salvar.
+// Sem a configuração, vale o padrão de antes: Tabela de Preços obrigatória.
+const FALLBACK_REQUIRED = [
+  { key: 'price_table', label: 'Tabela de Preços', inputs: ['price_table_id'] },
+];
+let customerSettingsPromise = null;
+
+function loadCustomerSettings() {
+  if (!customerSettingsPromise) {
+    customerSettingsPromise = fetch(ROUTES.customersSettings, { headers: { Accept: 'application/json' } })
+      .then(async (r) => {
+        const js = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(js?.error || `HTTP ${r.status}`);
+        const data = js.data || {};
+        const required = new Set(data.required_fields || []);
+        return (data.fields || []).filter((f) => required.has(f.key) && f.required !== null);
+      })
+      .catch((err) => {
+        console.warn('[customerEdit] configurações de clientes:', err);
+        customerSettingsPromise = null;
+        return FALLBACK_REQUIRED;
+      });
+  }
+  return customerSettingsPromise;
+}
+
+function isEmptyInput(el, positive) {
+  if (!el) return false; // campo que não existe nesta tela não bloqueia
+  const raw = String(el.value ?? '').trim();
+  if (positive) {
+    const n = Number(raw.includes(',') ? raw.replace(/\./g, '').replace(',', '.') : raw);
+    return !Number.isFinite(n) || n <= 0;
+  }
+  return raw === '';
+}
+
 function warnPriceTableMissing() {
   const select = document.getElementById('price_table_id');
   const loadFailed = !!select && select.disabled;
@@ -1289,20 +1329,38 @@ function warnPriceTableMissing() {
   if (select && !loadFailed) revealField(select);
 }
 
-// Validação dos atributos do HTML (required, type="email", pattern) com aviso no modal.
-function checkRequiredFields() {
+// 1) Campos obrigatórios da configuração; 2) atributos do HTML (type="email", pattern).
+async function checkRequiredFields() {
   const form = document.getElementById('formCliente');
   if (!form) return true;
+
+  const required = await loadCustomerSettings();
+  for (const field of required) {
+    const inputs = (field.inputs || []).map((id) => document.getElementById(id));
+    const missing = inputs.find((el) => isEmptyInput(el, field.requiredPositive));
+    if (!missing) continue;
+
+    if (field.key === 'price_table') {
+      warnPriceTableMissing();
+      return false;
+    }
+
+    showCenterModal({
+      variant: 'warning',
+      title: 'Cliente não foi salvo',
+      message: field.requiredPositive
+        ? `O cliente não foi salvo porque o campo "${field.label}" precisa ser maior que zero. Corrija e clique em Salvar novamente.`
+        : `O cliente não foi salvo porque o campo "${field.label}" está vazio. Preencha e clique em Salvar novamente.`
+    });
+    const focusEl = (field.focus && document.getElementById(field.focus)) || missing;
+    revealField(focusEl.type === 'hidden' ? (focusEl.closest('.fields')?.querySelector('input:not([type=hidden]), select') || focusEl) : focusEl);
+    return false;
+  }
 
   const invalid = Array.from(form.elements).find(
     (el) => el.willValidate && !el.checkValidity()
   );
   if (!invalid) return true;
-
-  if (invalid.id === 'price_table_id') {
-    warnPriceTableMissing();
-    return false;
-  }
 
   const empty = invalid.validity?.valueMissing;
   showCenterModal({
@@ -1336,7 +1394,7 @@ async function onSubmit(e) {
 
   // O form usa novalidate: sem isso o navegador barrava o envio em silêncio
   // (ex.: Tabela de Preços vazia) e nenhum aviso aparecia.
-  if (!checkRequiredFields()) return;
+  if (!(await checkRequiredFields())) return;
 
   const tipoPessoa = $('#person_type')?.value || 'J';
   const tradeName = trimOrNull(get('trade_name'));
@@ -1481,9 +1539,8 @@ async function onSubmit(e) {
     });
   }
 
-  if (!Number.isSafeInteger(priceTableId) || priceTableId <= 0) {
-    return warnPriceTableMissing();
-  }
+  // Tabela de Preços só é exigida quando marcada como obrigatória (checkRequiredFields).
+  const hasPriceTable = Number.isSafeInteger(priceTableId) && priceTableId > 0;
 
   try {
     const r = await fetch(ROUTES.customerById(id), {
@@ -1516,7 +1573,7 @@ async function onSubmit(e) {
     await saveCustomerCredit(id, creditLimit);
 
     // Salva uma única tabela de preços ativa para o cliente.
-    await saveCustomerPriceTable(id, priceTableId);
+    if (hasPriceTable) await saveCustomerPriceTable(id, priceTableId);
 
     // ✅ mantém seu vínculo seller ↔ customer
     await saveSellerForCustomerRelation(id);
