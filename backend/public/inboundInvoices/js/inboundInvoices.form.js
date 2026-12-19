@@ -108,6 +108,12 @@ function initItemProductSuggest({ state, input, index, item }) {
   }, 200));
 }
 
+// CEST da NF-e no formato 00.000.00.
+function formatCest(value) {
+  const d = String(value ?? '').replace(/\D/g, '');
+  return d.length === 7 ? `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5)}` : d;
+}
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -445,7 +451,10 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
         </td>
         `}
 
-        <td>${escapeHtml(item.ncm || '')}</td>
+        <td title="NCM ${escapeHtml(item.ncm || '—')} • CEST ${escapeHtml(formatCest(item.cest) || 'não informado na NF-e')}">
+          <div>${escapeHtml(item.ncm || '')}</div>
+          <div style="color:#5b6b80; font-size:.75rem; margin-top:2px; white-space:nowrap;">CEST ${escapeHtml(formatCest(item.cest) || '—')}</div>
+        </td>
         <td data-fiscal-cell data-index="${idx}"></td>
         <td>${item.cfop || ''}</td>
 

@@ -143,6 +143,7 @@ export function initSave({ core, ROUTES, state, refs, switchTab }) {
       ),
 
       ncm: toStrOrNull(it?.ncm),
+      cest: toStrOrNull(it?.cest),
       cfop: toStrOrNull(it?.cfop),
 
       unit: toStrOrNull(

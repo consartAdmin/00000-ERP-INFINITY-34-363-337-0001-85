@@ -376,6 +376,7 @@ async function parseNfeItemsFromXml(xmlString) {
         product_id: null,
         description: product.xProd || null,
         ncm: product.NCM || null,
+        cest: product.CEST || null,
         cfop: product.CFOP || null,
         unit: product.uCom || null,
         quantity: parseNum(product.qCom),
