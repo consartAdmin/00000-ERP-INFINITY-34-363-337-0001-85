@@ -13,7 +13,8 @@ import { openPdf, openSeparationPdf, openDirectSaleTicket, transformToOrder, cop
 import { openBudgetEmailModal } from './budgets.email.js';
 import { openBudgetWhatsappModal } from './budgets.whatsapp.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
-import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
 import {
   applyNfeIssuanceModeUI,
@@ -209,8 +210,16 @@ export function bindListUI() {
     applyFiltersAndFetch
   );
 
+  // Busca ao digitar (350 ms) ou Enter
+  let searchTimer = null;
+  $q?.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(applyFiltersAndFetch, 350);
+  });
+
   $q?.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
+      clearTimeout(searchTimer);
       applyFiltersAndFetch();
     }
   });
@@ -278,8 +287,22 @@ if (tbody && !tbody.dataset.actionsBound) {
 
   // Duplo clique na linha abre o orçamento para editar;
   // botão direito abre o menu com as mesmas ações da coluna Ações.
+  // Sem coluna Ações: o menu usa os botões escondidos da linha
+  // (clicar no item dispara o botão, a regra continua em onListAction).
+  const ROW_MENU_ICON = {
+    open: 'edit', separation: 'document', copy: 'copy', pdf: 'download',
+    email: 'email', whatsapp: 'link', order: 'confirm', delete: 'delete',
+  };
   bindRowContextMenu(tbody, {
     onDoubleClick: (tr) => openBudgetFromRow(tr.dataset.id, tr.dataset.status),
+    getItems: (tr) => [...tr.querySelectorAll('.row-actions-cell [data-act]')]
+      .filter((btn) => !btn.hidden && !btn.disabled)
+      .map((btn) => ({
+        label: btn.getAttribute('title') || btn.dataset.act,
+        icon: ROW_MENU_ICON[btn.dataset.act] || 'view',
+        danger: btn.dataset.act === 'delete',
+        onSelect: () => btn.click(),
+      })),
   });
 }
 
@@ -633,14 +656,17 @@ export function renderList() {
     }
 
     const tr = document.createElement('tr');
+    tr.style.whiteSpace = 'nowrap';
     tr.dataset.id = String(id ?? '');
     tr.dataset.status = status;
     tr.innerHTML = `
       <td class="num ta-right">${escapeHtml(number)}</td>
       <td>${escapeHtml(data)}</td>
-      <td title="${escapeHtml(cli)}">${escapeHtml(clip(cli, 50))}</td>
-      <td class="cell-obs" title="${obsTitle}">${obsText}</td>
-      <td class="num">${escapeHtml(doc)}</td>
+      <td title="${escapeHtml(cli)}">
+        <span style="display:block;max-width:clamp(200px,calc(30vw - 160px),620px);overflow:hidden;text-overflow:ellipsis">${escapeHtml(cli || '—')}</span>
+        <small class="text-muted">${escapeHtml(displayCpfCnpj(doc) || '—')}</small>
+      </td>
+      <td class="cell-obs" title="${obsTitle}"><span style="display:block;max-width:clamp(140px,calc(22vw - 140px),520px);overflow:hidden;text-overflow:ellipsis">${escapeHtml(obsRaw || '')}</span></td>
       <td class="num ta-right">${escapeHtml(itens)}</td>
       <td class="money ta-right">${fmtMoney(total)}</td>
 
@@ -654,7 +680,7 @@ export function renderList() {
         ${escapeHtml(clip(seller, 30) || '—')}
       </td>
 
-      <td class="col-acoes row gap-8">
+      <td class="row-actions-cell" style="display:none">
         ${actionsHtml}
       </td>
     `;
