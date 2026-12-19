@@ -273,7 +273,7 @@
 
     .product-units-row {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) minmax(0, 1.1fr) minmax(0, 1.9fr) auto;
+      grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) minmax(0, 2fr) auto;
       gap: 12px;
       align-items: end;
     }
@@ -836,10 +836,6 @@
                         <span>Fator</span>
                         <input type="number" step="0.01" id="unitFactor" name="unitFactor" readonly class="is-readonly">
                       </div>
-                      <div class="fields fields-h-6 fields-w-full">
-                        <span>Descrição</span>
-                        <input type="text" id="unitDesc" name="unitDesc" readonly class="is-readonly">
-                      </div>
 
                       <div class="fields fields-h-6 fields-w-full">
                         <span>Código de Barras (Unidade)</span>
@@ -881,7 +877,6 @@
                         <tr>
                           <th>Imagem</th>
                           <th>Unidade</th>
-                          <th>Descrição</th>
                           <th>Fator</th>
                           <th>Código de Barras</th>
                           <th>Largura</th>

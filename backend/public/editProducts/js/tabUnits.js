@@ -376,7 +376,7 @@ export async function initUnitsTab(ctx, { productId, productCode }) {
     if (!rows.length) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="11" class="muted" style="padding:12px 14px;">
+          <td colspan="10" class="muted" style="padding:12px 14px;">
             Nenhuma unidade cadastrada para este produto.
           </td>
         </tr>
@@ -391,7 +391,6 @@ export async function initUnitsTab(ctx, { productId, productCode }) {
       tr.innerHTML = `
         <td>${renderUnitImageCell(imagesByBarcode.get(r.barcode_id))}</td>
         <td>${r.unit || '—'}</td>
-        <td>${r.description || ''}</td>
         <td>${r.fator != null ? ctx.Num.formatBR(r.fator, 4) : ''}</td>
         <td>${r.barcode || ''}</td>
         <td>${r.width_cm != null ? ctx.Num.formatBR(r.width_cm, 2) : ''}</td>
