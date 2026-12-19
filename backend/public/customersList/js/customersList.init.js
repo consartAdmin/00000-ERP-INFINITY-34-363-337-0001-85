@@ -20,12 +20,14 @@ import {
 import { readInitialForm } from './customersList.form.js';
 import { showError } from './customersList.modal.js';
 import {
+  openCustomerEdit,
   renderListMeta,
   renderRows,
   renderTableMessage,
 } from './customersList.render.js';
 import { state } from './customersList.state.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 const SORTABLE_COLUMNS = Object.freeze([
   'customer_id',
@@ -59,6 +61,7 @@ async function boot() {
     bindActions(loadAndRender);
     bindFilterEvents(loadAndRender);
     bindCustomersTableSort();
+    bindCustomersRowMenu();
     await preloadLookups();
     fillFiltersCombos();
     await loadAndRender();
@@ -86,9 +89,19 @@ function bindCustomersTableSort() {
   });
 }
 
+// Sem coluna Ações: botão direito na linha abre o menu e o duplo clique edita.
+function bindCustomersRowMenu() {
+  bindRowContextMenu(document.getElementById('tbody'), {
+    onDoubleClick: (tr) => openCustomerEdit(tr.dataset.id),
+    getItems: (tr) => (tr.dataset.id
+      ? [{ label: 'Editar cliente', icon: 'edit', onSelect: () => openCustomerEdit(tr.dataset.id) }]
+      : []),
+  });
+}
+
 export async function loadAndRender() {
   const counter = document.getElementById('apTableInfo');
-  if (!document.querySelector('#tbody tr[data-edit], #tbody .action-icons')) {
+  if (!document.querySelector('#tbody tr[data-id]')) {
     renderTableMessage('Carregando clientes…');
   }
   if (counter) counter.textContent = 'Carregando…';

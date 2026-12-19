@@ -8,30 +8,19 @@
 'use strict';
 
 import { ROUTES } from './customersList.config.js';
-import { buildReportQuery, clearFilterForm } from './customersList.form.js';
+import { buildReportQuery } from './customersList.form.js';
 import {
   showError,
   showExportCancelled,
   showMissingKey,
 } from './customersList.modal.js';
-import {
-  resetFiltersState,
-  state,
-} from './customersList.state.js';
+import { state } from './customersList.state.js';
 import { $ } from './customersList.utils.js';
 import { askExportKey } from './customersList.validation.js';
 
 export function bindActions(loadAndRender) {
   $('#btnNew')?.addEventListener('click', () => {
     location.href = (window.erpCompanyUrl ? window.erpCompanyUrl('/public/customersRegistration/customersRegistration.html') : '/public/customersRegistration/customersRegistration.html');
-  });
-  $('#btnBack')?.addEventListener('click', () => {
-    location.href = '/public/home/home.html';
-  });
-  $('#btnReload')?.addEventListener('click', () => {
-    resetFiltersState();
-    clearFilterForm();
-    void loadAndRender();
   });
   $('#btnPdf')?.addEventListener('click', onExportPdf);
   $('#btnExcel')?.addEventListener('click', onExportExcel);

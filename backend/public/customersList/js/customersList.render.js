@@ -16,7 +16,6 @@ import {
   pick,
   safe,
 } from './customersList.utils.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 
 /** Linha única de aviso na tabela (carregando, vazio ou erro). */
 export function renderTableMessage(message) {
@@ -142,18 +141,10 @@ export function renderRows(rows) {
       <td>${escapeHtml(safe(sellerName))}</td>
       <td>${escapeHtml(safe(segmentName))}</td>
       <td class="col-status"></td>
-      <td>${escapeHtml(fmtBool(pick(customer.is_active, customer.ativo, customer.active)))}</td>
-      <td>
-        ${actionIconsHtml([
-          { action: 'edit', title: 'Editar cliente', attrs: { 'data-edit': id ?? '' } },
-        ])}
-      </td>`;
+      <td>${escapeHtml(fmtBool(pick(customer.is_active, customer.ativo, customer.active)))}</td>`;
+    if (id != null && id !== '') row.dataset.id = String(id);
 
     renderStatus(row.querySelector('.col-status'), statusLabel, statusColor);
-    row.querySelector('[data-edit]')?.addEventListener('click', () => {
-      if (id == null || id === '') return;
-      location.href = (window.erpCompanyUrl ? window.erpCompanyUrl(`/public/customersEdit/customersEdit.html?id=${encodeURIComponent(id)}`) : `/public/customersEdit/customersEdit.html?id=${encodeURIComponent(id)}`);
-    });
     tbody.appendChild(row);
   }
 }
@@ -205,4 +196,11 @@ export function renderListMeta() {
     const button = $(`#${id}`);
     if (button) button.disabled = disabled;
   }
+}
+
+// Abre a edição do cliente (botão direito > Editar ou duplo clique na linha).
+export function openCustomerEdit(id) {
+  if (id == null || id === '') return;
+  const path = `/public/customersEdit/customersEdit.html?id=${encodeURIComponent(id)}`;
+  location.href = window.erpCompanyUrl ? window.erpCompanyUrl(path) : path;
 }
