@@ -419,21 +419,58 @@ export async function importRows(buffer, { updateExisting = false } = {}) {
   return result;
 }
 
-/** Modelo .xlsx com as colunas aceitas, uma linha de exemplo e instruções. */
-export function buildTemplate() {
+/* ──────────────────────────────────────────────────────────
+   Modelo (1 linha de exemplo) e Exemplo (5 clientes fictícios)
+────────────────────────────────────────────────────────── */
+
+function withCnpjDigits(base12) {
+  const d = base12.split('').map(Number);
+  const calc = (len, w) => {
+    let sum = 0;
+    for (let i = 0; i < len; i += 1) sum += d[i] * w[i];
+    const r = sum % 11;
+    return r < 2 ? 0 : 11 - r;
+  };
+  d.push(calc(12, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]));
+  d.push(calc(13, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]));
+  return d.join('').replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+}
+
+function withCpfDigits(base9) {
+  const d = base9.split('').map(Number);
+  const calc = (len) => {
+    let sum = 0;
+    for (let i = 0; i < len; i += 1) sum += d[i] * (len + 1 - i);
+    const r = (sum * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  d.push(calc(9));
+  d.push(calc(10));
+  return d.join('').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+}
+
+// Clientes fictícios do arquivo de exemplo (chave = campo de IMPORT_COLUMNS)
+const EXAMPLE_ROWS = [
+  { customer_type: 'J', tax_id: withCnpjDigits('123456780001'), trade_name: 'MERCADO BOM PREÇO', legal_name: 'MERCADO BOM PRECO LTDA', state_registration: '0012345670012', email: 'contato@bompreco.com.br', phone_number: '(31) 3333-4444', mobile_number: '(31) 99999-1111', contact_name: 'JOÃO', postal_code: '30140-071', street_type: 'RUA', street_name: 'DOS GUAJAJARAS', street_number: '100', address_complement: 'LOJA 2', neighborhood: 'CENTRO', city: 'Belo Horizonte', state: 'MG', segment_name: 'SUPERMERCADO', seller_name: 'CARLOS', financial_contact_name: 'MARIA', financial_contact_email: 'financeiro@bompreco.com.br', financial_contact_phone: '(31) 3333-4445', billing_email: 'cobranca@bompreco.com.br', invoice_email: 'nfe@bompreco.com.br', financial_contact_notes: 'Cliente desde 2019', is_active: 'S' },
+  { customer_type: 'J', tax_id: withCnpjDigits('234567890001'), trade_name: 'PADARIA PÃO QUENTE', legal_name: 'PADARIA PAO QUENTE EIRELI', state_registration: '0023456780034', email: 'padaria@paoquente.com.br', phone_number: '(31) 3222-5566', contact_name: 'ANA', postal_code: '32010-000', street_type: 'AVENIDA', street_name: 'JOÃO CÉSAR DE OLIVEIRA', street_number: '2500', neighborhood: 'ELDORADO', city: 'Contagem', state: 'MG', ibge_city_code: '3118601', segment_name: 'PADARIA', is_active: 'S' },
+  { customer_type: 'J', tax_id: withCnpjDigits('345678900001'), trade_name: 'DISTRIBUIDORA SÃO JORGE', legal_name: 'SAO JORGE COMERCIO DE ALIMENTOS LTDA', email: 'compras@saojorge.com.br', phone_number: '(11) 3456-7890', mobile_number: '(11) 98888-2222', contact_name: 'PEDRO', postal_code: '01310-100', street_type: 'AVENIDA', street_name: 'PAULISTA', street_number: '1000', address_complement: 'SALA 12', neighborhood: 'BELA VISTA', city: 'São Paulo', state: 'SP', segment_name: 'ATACADO', is_active: 'S' },
+  { customer_type: 'F', tax_id: withCpfDigits('123456789'), trade_name: 'JOSÉ DA SILVA', legal_name: 'JOSÉ DA SILVA', email: 'jose.silva@email.com', mobile_number: '(31) 97777-3333', postal_code: '30110-000', street_type: 'RUA', street_name: 'DA BAHIA', street_number: '50', address_complement: 'APTO 301', neighborhood: 'LOURDES', city: 'Belo Horizonte', state: 'MG', financial_contact_notes: 'Pessoa física', is_active: 'S' },
+  { customer_type: 'J', tax_id: withCnpjDigits('456789010001'), trade_name: 'RESTAURANTE SABOR MINEIRO', legal_name: 'SABOR MINEIRO RESTAURANTE LTDA', state_registration: '0034567890056', municipal_registration: '12345', email: 'contato@sabormineiro.com.br', phone_number: '(31) 3555-6677', contact_name: 'LÚCIA', postal_code: '30130-010', street_type: 'RUA', street_name: 'DOS TIMBIRAS', street_number: '800', neighborhood: 'FUNCIONÁRIOS', city: 'Belo Horizonte', state: 'MG', segment_name: 'RESTAURANTE', financial_contact_notes: 'Inativo, fechou em 2025', is_active: 'N' },
+];
+
+function buildWorkbook(dataRows, firstHelpLine) {
   const header = IMPORT_COLUMNS.map((c) => c.label);
-  const example = IMPORT_COLUMNS.map((c) => c.example);
-  const ws = XLSX.utils.aoa_to_sheet([header, example]);
+  const ws = XLSX.utils.aoa_to_sheet([header, ...dataRows]);
   ws['!cols'] = IMPORT_COLUMNS.map((c) => ({ wch: Math.max(14, c.label.length + 4) }));
 
   const help = XLSX.utils.aoa_to_sheet([
     ['Como preencher'],
-    ['• Uma linha por cliente. Apague a linha de exemplo.'],
+    [firstHelpLine],
     ['• Obrigatório: Nome Fantasia ou Razão Social. As outras colunas podem ficar vazias ou ser removidas.'],
     ['• CNPJ/CPF com ou sem pontuação. Se já existir um cliente com o mesmo CNPJ/CPF, ele é pulado (ou atualizado, se marcar a opção).'],
     ['• Tipo: J (jurídica) ou F (física). Vazio: o sistema decide pelo CNPJ/CPF.'],
     ['• Código IBGE: se ficar vazio, o sistema procura pela Cidade + UF.'],
-    ['• Vendedor e Segmento: use o nome igual ao cadastrado no sistema.'],
+    ['• Vendedor e Segmento: use o nome igual ao cadastrado no sistema (se não existir, só gera aviso).'],
     ['• Ativo: S ou N (vazio = S).'],
     [`• Até ${MAX_IMPORT_ROWS} clientes por arquivo. Só a 1ª aba é lida.`],
   ]);
@@ -445,4 +482,20 @@ export function buildTemplate() {
   return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
 }
 
-export default { analyze, importRows, buildTemplate, readSheet, IMPORT_COLUMNS, MAX_IMPORT_ROWS };
+/** Modelo .xlsx com as colunas aceitas, uma linha de exemplo e instruções. */
+export function buildTemplate() {
+  return buildWorkbook(
+    [IMPORT_COLUMNS.map((c) => c.example)],
+    '• Uma linha por cliente. Apague a linha de exemplo.',
+  );
+}
+
+/** Exemplo .xlsx com 5 clientes fictícios preenchidos (para testar). */
+export function buildExample() {
+  return buildWorkbook(
+    EXAMPLE_ROWS.map((r) => IMPORT_COLUMNS.map((c) => r[c.key] ?? '')),
+    '• Uma linha por cliente. Os clientes desta planilha são fictícios, só para teste.',
+  );
+}
+
+export default { analyze, importRows, buildTemplate, buildExample, readSheet, IMPORT_COLUMNS, MAX_IMPORT_ROWS };

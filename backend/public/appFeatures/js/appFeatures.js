@@ -250,6 +250,61 @@ function showDefaultField(type) {
   });
 }
 
+// ─────────────────────────────────────────────────────────────
+// Arquivos para baixar por funcionalidade (modelos de importação etc.)
+// ─────────────────────────────────────────────────────────────
+const FEATURE_FILES = Object.freeze({
+  CUSTOMERS_EXCEL_IMPORT: {
+    hint: 'Planilhas da importação de clientes (Lista de Clientes > Importar Excel). O exemplo tem 5 clientes fictícios para teste.',
+    files: [
+      { label: 'Modelo para importar', url: '/api/customers/import/template', filename: 'modelo-importar-clientes.xlsx' },
+      { label: 'Exemplo preenchido', url: '/api/customers/import/example', filename: 'exemplo-importar-clientes.xlsx' },
+    ],
+  },
+});
+
+const DOWNLOAD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>';
+
+function renderFeatureFiles(code) {
+  const section = $('afFilesSection');
+  if (!section) return;
+  const cfg = FEATURE_FILES[String(code || '').toUpperCase()];
+  if (!cfg) {
+    section.style.display = 'none';
+    $('afFilesList').innerHTML = '';
+    return;
+  }
+  $('afFilesList').innerHTML = cfg.files.map((f, i) => `<button type="button" class="btn btn-load btn-sm" data-file-idx="${i}" title="Baixar ${escapeHtml(f.filename)}">${DOWNLOAD_ICON}<span>${escapeHtml(f.label)}</span></button>`).join('');
+  $('afFilesHint').textContent = cfg.hint || '';
+  $('afFilesList').querySelectorAll('[data-file-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => void downloadFeatureFile(cfg.files[Number(btn.dataset.fileIdx)], btn));
+  });
+  section.style.display = '';
+}
+
+async function downloadFeatureFile(file, btn) {
+  btn.disabled = true;
+  try {
+    const res = await fetch(file.url, { headers: authHeaders(), credentials: 'include' });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = file.filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  } catch (error) {
+    showError(error);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function openFeatureModal(row = null) {
   let options = [];
   let assignments = [];
@@ -285,6 +340,7 @@ async function openFeatureModal(row = null) {
   refreshOptionSelects();
 
   showDefaultField(type);
+  renderFeatureFiles(row?.feature_code);
   $('featureModalTitle').textContent = row
     ? `Funcionalidade #${row.feature_id}: ${row.feature_code}`
     : 'Nova funcionalidade';

@@ -27,6 +27,7 @@ router.get('/report/excel', controller.reportExcel);
 // 📥 Importar clientes do Excel (implantação) — appFeature CUSTOMERS_EXCEL_IMPORT
 router.get('/import/status', importController.status);
 router.get('/import/template', importController.template);
+router.get('/import/example', importController.example);
 router.post('/import/preview', importController.handleUpload, importController.preview);
 router.post('/import', importController.handleUpload, importController.runImport);
 

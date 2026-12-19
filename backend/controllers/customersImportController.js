@@ -3,6 +3,9 @@
 // ║ (implantação de cliente novo)                                      ║
 // ║ GET  /api/customers/import/status    → liberado? (appFeature)      ║
 // ║ GET  /api/customers/import/template  → modelo .xlsx                ║
+// ║ GET  /api/customers/import/example   → exemplo .xlsx (5 clientes)  ║
+// ║ (modelo/exemplo não exigem a funcionalidade: baixados também na    ║
+// ║  tela Funcionalidades antes de ligar)                              ║
 // ║ POST /api/customers/import/preview   → valida sem gravar (file)    ║
 // ║ POST /api/customers/import           → grava (file, update_existing)║
 // ║ Liberado pela funcionalidade CUSTOMERS_EXCEL_IMPORT = ON           ║
@@ -13,6 +16,7 @@ import {
   analyze,
   importRows,
   buildTemplate,
+  buildExample,
 } from '../repositories/customers/customersImport.repository.js';
 import { runWithCustomersTable } from '../repositories/customers/customers.table.js';
 import { getErpCompany } from '../utils/erpCompany.js';
@@ -57,16 +61,27 @@ export async function status(_req, res) {
   res.json({ ok: true, enabled: await isCustomersExcelImportOn() });
 }
 
+function sendXlsx(res, buf, filename) {
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.send(buf);
+}
+
 export async function template(_req, res) {
   try {
-    if (!(await guard(res))) return;
-    const buf = buildTemplate();
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', 'attachment; filename="modelo-importar-clientes.xlsx"');
-    res.send(buf);
+    sendXlsx(res, buildTemplate(), 'modelo-importar-clientes.xlsx');
   } catch (e) {
     console.error('[customersImport.template]', e);
     res.status(500).json({ ok: false, error: e?.message || 'Falha ao gerar o modelo.' });
+  }
+}
+
+export async function example(_req, res) {
+  try {
+    sendXlsx(res, buildExample(), 'exemplo-importar-clientes.xlsx');
+  } catch (e) {
+    console.error('[customersImport.example]', e);
+    res.status(500).json({ ok: false, error: e?.message || 'Falha ao gerar o exemplo.' });
   }
 }
 
@@ -95,4 +110,4 @@ export async function runImport(req, res) {
   }
 }
 
-export default { status, template, preview, runImport, handleUpload };
+export default { status, template, example, preview, runImport, handleUpload };
