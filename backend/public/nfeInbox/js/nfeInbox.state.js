@@ -31,6 +31,9 @@ export const state = {
   currentRows: [],
   selectedId: null,
   selectedRowEl: null,
+  // Notas marcadas (checkbox) para Ações em lote; valem entre páginas e
+  // são limpas quando o filtro muda.
+  checkedIds: new Set(),
   loading: false,
 };
 
@@ -81,6 +84,10 @@ export function getDom() {
     $mfReasonCount: byId('nfi-mf-reason-count'),
     $mfConfirm: byId('nfi-mf-confirm'),
     $btnDownloadXmlLote: byId('btnNfiDownloadXmlLote'),
+    $btnBatch: byId('btnNfiBatchActions'),
+    $batchLabel: byId('nfi-batch-label'),
+    $checkPage: byId('nfi-check-page'),
+    $btnAccounting: byId('btnNfiAccounting'),
     $modal,
     $entryModal,
     $entryBackdrop: $entryModal?.querySelector('.nfi-modal-backdrop'),

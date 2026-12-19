@@ -707,6 +707,12 @@ To define the widght size from the columns
     border-right: var(--table-column-border-width) solid var(--table-column-border-color);
 }
 
+/* Linhas verticais visíveis (estilo Excel). O tema dock deixa as linhas
+   de coluna transparentes; esta classe liga de novo só na tabela que usar. */
+.table.table-grid-lines {
+    --table-column-border-color: #dfe5ee;
+}
+
 /* =========================================================
    Text Position
 ========================================================= */

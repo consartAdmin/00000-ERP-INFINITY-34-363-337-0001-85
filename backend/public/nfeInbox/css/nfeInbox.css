@@ -142,16 +142,9 @@
     color: #b42318;
 }
 
-/* Linha do título: "Filtros" à esquerda, status da sincronização à direita. */
-.nfi-filter-header {
-    align-items: center;
-    flex-wrap: nowrap;
-}
-
-.nfi-filter-header .nfi-sync-info {
-    margin-left: auto;
-    margin-right: 2px;
-    flex: 0 0 auto;
+/* Selo da última sincronização no rodapé, ao lado do total de registros. */
+.table-footer__info .nfi-sync-info {
+    margin-left: 8px;
 }
 
 /* ==========================================================

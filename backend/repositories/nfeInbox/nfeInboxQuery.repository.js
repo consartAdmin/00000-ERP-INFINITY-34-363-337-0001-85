@@ -24,6 +24,7 @@ export async function list({
   dataIni,
   dataFim,
   q,
+  ids,
   sort,
   order,
   limit = 100,
@@ -36,6 +37,7 @@ export async function list({
     dataIni,
     dataFim,
     q,
+    ids,
   });
 
   const lim = Number(limit);
@@ -78,6 +80,7 @@ export async function count({
   dataIni,
   dataFim,
   q,
+  ids,
 } = {}) {
   const { values, whereSql } = buildListFilters({
     cnpjEmpresa,
@@ -86,6 +89,7 @@ export async function count({
     dataIni,
     dataFim,
     q,
+    ids,
   });
 
   const { rows } = await pool.query(

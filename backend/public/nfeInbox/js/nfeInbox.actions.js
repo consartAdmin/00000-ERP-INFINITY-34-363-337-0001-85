@@ -7,7 +7,7 @@ import * as api from './nfeInbox.api.js';
 import { IMPORT_BATCH_SIZE, INBOUND_ENTRY_PAGE } from './nfeInbox.config.js';
 import { buildFilterParams, extractRows, extractTotal, getPeriodo } from './nfeInbox.form.js';
 import { notify } from './nfeInbox.modal.js';
-import { renderSyncInfo, renderTable, selectRow, setLoading, setSelected, setSyncRunning, updatePagination } from './nfeInbox.render.js';
+import { renderBatchState, renderSyncInfo, renderTable, selectRow, setLoading, setSelected, setSyncRunning, updatePagination } from './nfeInbox.render.js';
 import { cssEscape, downloadBlob, getFilenameFromDisposition } from './nfeInbox.utils.js';
 import { getSelectedRow, validateFilters, validateSelectedRow, validateXmlFiles } from './nfeInbox.validation.js';
 
@@ -66,6 +66,16 @@ export function createActions(dom, state, modals) {
           selectRow(dom, state, row);
         },
 
+        // Caixa de marcação: entra/sai das notas do "Ações em lote".
+        onCheck: (row, item, checked) => {
+          const id = String(item?.id ?? row.dataset.id ?? '');
+          if (!id) return;
+          if (checked) state.checkedIds.add(id);
+          else state.checkedIds.delete(id);
+          row.classList.toggle('is-selected', checked);
+          renderBatchState(dom, state);
+        },
+
         // Dois cliques: seleciona a linha e abre o modal de detalhes.
         onOpenDetail: (row, item) => {
           selectRow(dom, state, row);
@@ -84,6 +94,7 @@ export function createActions(dom, state, modals) {
         },
       });
       updatePagination(dom, state);
+      renderBatchState(dom, state);
 
       if (state.selectedId) {
         const row = dom.$tbody?.querySelector(`tr[data-id="${cssEscape(state.selectedId)}"]`);
@@ -176,7 +187,7 @@ export function createActions(dom, state, modals) {
     try {
       if (dom.$btnSyncDfe) {
         dom.$btnSyncDfe.disabled = true;
-        dom.$btnSyncDfe.textContent = '⏳ Sincronizando...';
+        dom.$btnSyncDfe.setAttribute('aria-busy', 'true');
       }
       setSyncRunning(dom);
       // O backend resolve o CNPJ por NFE_INBOX_CNPJ_EMPRESA no .env.
@@ -191,7 +202,7 @@ export function createActions(dom, state, modals) {
     } finally {
       if (dom.$btnSyncDfe) {
         dom.$btnSyncDfe.disabled = false;
-        dom.$btnSyncDfe.textContent = '🔄 Sincronizar DF-e';
+        dom.$btnSyncDfe.removeAttribute('aria-busy');
       }
       // Sucesso ou falha, relê o status real publicado pelo backend.
       await refreshSyncStatus();
@@ -210,7 +221,7 @@ export function createActions(dom, state, modals) {
     try {
       if (dom.$btnImportXml) {
         dom.$btnImportXml.disabled = true;
-        dom.$btnImportXml.textContent = 'Enviando XML...';
+        dom.$btnImportXml.setAttribute('aria-busy', 'true');
       }
       for (let index = 0; index < files.length; index += IMPORT_BATCH_SIZE) {
         const batch = files.slice(index, index + IMPORT_BATCH_SIZE);
@@ -228,20 +239,21 @@ export function createActions(dom, state, modals) {
     } finally {
       if (dom.$btnImportXml) {
         dom.$btnImportXml.disabled = false;
-        dom.$btnImportXml.textContent = '⬆️ Importar XML';
+        dom.$btnImportXml.removeAttribute('aria-busy');
       }
       if (dom.$fileInput) dom.$fileInput.value = '';
     }
   }
 
+  /** ZIP com o XML das notas marcadas (Ações em lote). */
   async function downloadXmlBatch() {
-    if (!state.currentRows.length) return notify('Não há notas na lista para baixar em lote.', 'info');
+    const ids = [...state.checkedIds];
+    if (!ids.length) return notify('Marque as notas que quer baixar.', 'info');
     try {
-      if (dom.$btnDownloadXmlLote) {
-        dom.$btnDownloadXmlLote.disabled = true;
-        dom.$btnDownloadXmlLote.textContent = '⏳ Gerando ZIP...';
-      }
-      const params = buildFilterParams(dom, state);
+      if (dom.$btnBatch) dom.$btnBatch.disabled = true;
+      notify(`Gerando ZIP com ${ids.length} XML...`, 'info');
+      const params = buildFilterParams(dom, state, { paginate: false });
+      params.set('ids', ids.join(','));
       const { response, blob } = await api.downloadXmlBatch(params);
       const headerName = getFilenameFromDisposition(response.headers.get('Content-Disposition') || '');
       const { dataIni, dataFim } = getPeriodo(dom);
@@ -252,11 +264,28 @@ export function createActions(dom, state, modals) {
       console.error('[nfeInbox] downloadXmlBatch:', batchError);
       notify(batchError.message || 'Erro ao baixar XML em lote.', 'error');
     } finally {
-      if (dom.$btnDownloadXmlLote) {
-        dom.$btnDownloadXmlLote.disabled = !state.currentRows.length;
-        dom.$btnDownloadXmlLote.textContent = '📄 Baixar XML Lote';
-      }
+      if (dom.$btnBatch) dom.$btnBatch.disabled = false;
     }
+  }
+
+  /** Marca/desmarca todas as notas da página atual. */
+  function toggleCheckPage(checked) {
+    dom.$tbody?.querySelectorAll('tr').forEach((row) => {
+      const check = row.querySelector('.nfi-row-check');
+      const id = row.dataset.id;
+      if (!check || !id) return;
+      check.checked = checked;
+      row.classList.toggle('is-selected', checked);
+      if (checked) state.checkedIds.add(id);
+      else state.checkedIds.delete(id);
+    });
+    renderBatchState(dom, state);
+  }
+
+  /** Filtro mudou: as marcações antigas deixam de valer. */
+  function clearChecked() {
+    state.checkedIds.clear();
+    renderBatchState(dom, state);
   }
 
   function openEntry() {
@@ -326,6 +355,8 @@ export function createActions(dom, state, modals) {
     refreshSyncStatus,
     importXml,
     downloadXmlBatch,
+    toggleCheckPage,
+    clearChecked,
     openEntry,
     confirmEntry,
   };
