@@ -6,9 +6,11 @@ export const state = {
   rows: [],
   filteredRows: [],
   search: '',
-  includeInactive: false,
+  status: 'true',          // 'true' = ativos | 'false' = inativos | '' = todos
   page: 1,
   pageSize: 50,
+  orderBy: 'unit',
+  orderDir: 'asc',
   editingId: null,
   loading: false,
   saving: false,
