@@ -39,23 +39,11 @@
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
     <section class="table-layout-integrated">
+      <!-- Barra única: filtros (aplicam sozinhos) + ícone Limpar à esquerda;
+           Ações em lote (só com notas marcadas), Importar XML e Sincronizar à direita.
+           As ações de uma nota ficam no botão direito da linha (rowContextMenu). -->
       <form id="nfi-filter-form" class="table-layout-integrated__filter">
-
-        <!-- =======================
-             LINHA 1 — FILTROS
-             ======================= -->
-        <div class="fields fields-inline fields-gap-3 nfi-filter-header">
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
-            <div>
-              <h2>Filtros</h2>
-            </div>
-          </div>
-
-          <!-- Data/hora da última sincronização DF-e (preenchida via API) -->
-          <span id="nfi-sync-info" class="nfi-sync-info" data-sync-status="never">—</span>
-        </div>
-
-        <div class="fields fields-inline fields-gap-3">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
           <div class="fields fields-h-6 fields-w-8 fields-font-3">
             <label for="situacao">Situação</label>
             <select id="situacao" name="situacao">
@@ -90,53 +78,27 @@
               locale="pt-BR"></date-range-field>
           </div>
 
-          <div class="nfi-actions nfi-actions--inline menu-botoes">
-            <button type="submit" class="btn btn-search btn-sm" id="btnNfiApplyFilters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Filtrar</span></button>
-            <button type="button" class="btn btn-clean btn-sm" id="btnNfiClearFilters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
+          <button type="button" class="btn btn-clean btn-tool-icon btn-tool-icon--field" id="btnNfiClearFilters"
+            title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
+
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <!-- Aparece só com notas marcadas: Baixar XML (.zip) e Enviar à contabilidade -->
+            <button type="button" id="btnNfiBatchActions" class="btn btn-toolbar btn-sm" style="display:none"
+              aria-haspopup="menu" title="Ações para as notas marcadas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg><span id="nfi-batch-label">Ações em lote</span></button>
+
+            <button type="button" id="btnNfiImportXml" class="btn btn-toolbar btn-tool-icon" title="Importar XML"
+              aria-label="Importar XML"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg><span class="btn-tool-label">Importar XML</span></button>
+
+            <!-- Sincronização DF-e sob demanda; o resultado aparece no selo do rodapé -->
+            <button type="button" id="btnNfiSyncDfe" class="btn btn-toolbar btn-tool-icon"
+              title="Sincronizar DF-e (buscar na SEFAZ as NF-e emitidas contra o CNPJ da empresa)"
+              aria-label="Sincronizar DF-e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span class="btn-tool-label">Sincronizar DF-e</span></button>
+
+            <!-- Aberto pelo item "Enviar à contabilidade" do menu Ações em lote (accountingPack.js) -->
+            <button type="button" id="btnNfiAccounting" hidden></button>
           </div>
 
-          <!-- =======================
-             LINHA 2 — HEADER + BUSCA
-             ======================= -->
-          <div class="fields fields-inline fields-gap-3">
-
-            <!-- =======================
-             LINHA 3 — CONTROLES + BOTÕES
-             ======================= -->
-
-            <!-- Abre o modal de manifestação do destinatário (#nfi-manifest-modal) -->
-            <button type="button" id="btnNfiManifest" class="btn btn-toolbar btn-sm"
-              title="Manifestar a NF selecionada na SEFAZ (ciência, confirmação, desconhecimento ou não realizada)"
-              disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Manifestar</span></button>
-
-            <button type="button" id="btnNfiDownloadXml" class="btn btn-toolbar btn-sm"
-              title="Baixar XML oficial (se disponível) da NF selecionada" disabled>📄 Baixar XML</button>
-
-            <button type="button" id="btnNfiDownloadXmlLote" class="btn btn-toolbar btn-sm"
-              title="Baixar XML oficial (se disponível) da NF selecionada" disabled>📄 Baixar XML Lote</button>
-
-            <!-- Envia ZIP (XMLs das notas do filtro + relatório PDF) ao e-mail da contabilidade -->
-            <button type="button" id="btnNfiAccounting" class="btn btn-toolbar btn-sm"
-              title="Enviar à contabilidade: XMLs de todas as notas do filtro + relatório, num só arquivo .zip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>Enviar à contabilidade</span></button>
-
-            <!-- ✅ NOVO: PDF / DANFE -->
-            <button type="button" id="btnNfiDownloadPdf" class="btn btn-toolbar btn-sm"
-              title="Baixar DANFE (PDF) gerado a partir do XML da NF selecionada" disabled>🧾 Baixar PDF</button>
-
-            <button type="button" id="btnNfiEntrada" class="btn btn-toolbar btn-sm"
-              title="Iniciar processo de entrada de produtos para a NF selecionada" disabled>📥 Entrada NF</button>
-
-            <button type="button" id="btnNfiImportXml" class="btn btn-toolbar btn-sm">⬆️ Importar XML</button>
-
-            <!-- Dispara a sincronização DF-e sob demanda; o resultado aparece
-                 no indicador "Última sincronização" no topo dos filtros. -->
-            <button type="button" id="btnNfiSyncDfe" class="btn btn-toolbar btn-sm"
-              title="Buscar na SEFAZ as NF-e emitidas contra o CNPJ da empresa">🔄 Sincronizar DF-e</button>
-
-            <div class="fields fields-h-6 fields-w-20 fields-font-3">
-              <input id="nfi-file-input" type="file" accept=".xml,application/xml,text/xml" multiple hidden />
-            </div>
-          </div>
+          <input id="nfi-file-input" type="file" accept=".xml,application/xml,text/xml" multiple hidden />
         </div>
       </form>
 
@@ -145,9 +107,10 @@
       <!-- =================================================== -->
 
       <div class="table-scroll table-height-500 table-row-h-28" data-table-settings="nfeinbox.nfi-table">
-        <table id="nfi-table" class="table table-zebra table-zebra-hover table-sticky-head">
+        <table id="nfi-table" class="table table-zebra table-zebra-hover table-sticky-head table-grid-lines">
           <thead>
             <tr>
+              <th class="table-col-select"><input type="checkbox" id="nfi-check-page" title="Marcar todas da página" aria-label="Marcar todas da página"></th>
               <th class="table-sortable" data-sort-column="data_autorizacao" aria-sort="none">
                 <button type="button" class="table-sort-button" data-sort-button>
                   Data <span data-sort-icon aria-hidden="true">↕</span>
@@ -209,6 +172,8 @@
               0 Registros
             </span>
           </div>
+          <!-- Data/hora da última sincronização DF-e (preenchida via API) -->
+          <span id="nfi-sync-info" class="nfi-sync-info" data-sync-status="never">—</span>
         </div>
 
         <div class="table-footer__pagination">
@@ -489,7 +454,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
   <script type="module" src="/public/includes/js/date-range-field.js"></script>
-  <script type="module" src="./js/nfeInbox.init.js?v=14"></script>
+  <script type="module" src="./js/nfeInbox.init.js?v=15"></script>
   <script type="module" src="/public/modalsSearch/inboundModals.js"></script>
 </body>
 

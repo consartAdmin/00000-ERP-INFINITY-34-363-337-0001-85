@@ -16,6 +16,7 @@
 // ║                                                                      ║
 // ║ Sem coluna Ações: passe getItems(tr) → [{ label, icon, danger,       ║
 // ║   onSelect }] (icon = nome do actionIcons.js: edit, delete...).      ║
+// ║ Menu de um botão: openMenuAtElement(botao, items).                   ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import { actionIconSvg } from './actionIcons.js';
@@ -143,6 +144,25 @@ function openMenu(tr, x, y, actionSelector, getItems) {
   const { offsetWidth: w, offsetHeight: h } = menu;
   menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - w - 8))}px`;
   menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - h - 8))}px`;
+  menu.querySelector('button')?.focus({ preventScroll: true });
+}
+
+/**
+ * Abre o mesmo menu abaixo de um botão (ex.: "Ações em lote").
+ * items = [{ label, icon, danger, onSelect }] — mesmo formato do getItems.
+ */
+export function openMenuAtElement(anchor, items = []) {
+  if (!anchor) return;
+  const menu = ensureMenu();
+  const count = buildCustomItems(null, () => items);
+  if (!count) { closeMenu(); return; }
+  menuRow?.classList.remove('row-context-active');
+  menuRow = null;
+  menu.hidden = false;
+  const r = anchor.getBoundingClientRect();
+  const { offsetWidth: w, offsetHeight: h } = menu;
+  menu.style.left = `${Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8))}px`;
+  menu.style.top = `${Math.max(8, Math.min(r.bottom + 6, window.innerHeight - h - 8))}px`;
   menu.querySelector('button')?.focus({ preventScroll: true });
 }
 
