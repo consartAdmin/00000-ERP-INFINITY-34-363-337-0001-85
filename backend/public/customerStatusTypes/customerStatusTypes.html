@@ -22,7 +22,7 @@
 <body class="page consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="table-layout-integrated table-max-height-700">
+    <section class="table-layout-integrated table-max-height-viewport">
       <!-- FILTROS + AÇÕES (o título vem do topGradientBar) -->
       <div class="table-layout-integrated__filter">
         <div class="fields-inline fields-inline-wrap fields-gap-3">
@@ -82,14 +82,12 @@
         </div>
         <div class="table-footer__page-size">
           <label for="typesRowsPerPage">Mostrar</label>
-          <div class="fields fields-h-6 fields-w-3 fields-font-3">
-            <select id="typesRowsPerPage" class="table-footer__page-size-select">
-              <option value="20">20</option>
-              <option value="50" selected>50</option>
-              <option value="100">100</option>
-              <option value="200">200</option>
-            </select>
-          </div>
+          <select id="typesRowsPerPage" class="table-footer__page-size-select">
+            <option value="20">20 linhas</option>
+            <option value="50" selected>50 linhas</option>
+            <option value="100">100 linhas</option>
+            <option value="200">200 linhas</option>
+          </select>
         </div>
       </footer>
     </section>
