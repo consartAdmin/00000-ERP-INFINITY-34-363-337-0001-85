@@ -3,7 +3,7 @@ import { createSupplier, downloadReport, listAttachments, listSuppliers, removeS
 import sefazApi from './suppliers.sefazApi.js?v=6';
 import { suppliersState as state } from './suppliers.state.js';
 import { collectSupplierPayload } from './suppliers.form.js';
-import { renderAttachments, renderLoading, renderPagination, renderSuppliers } from './suppliers.render.js?v=7';
+import { renderAttachments, renderLoading, renderPagination, renderSuppliers } from './suppliers.render.js?v=8';
 import { validateSupplier } from './suppliers.validation.js';
 import { rememberSegments, revealFieldTab } from './suppliers.tabs.js';
 import { askConfirm, formatCep, formatCnpj, onlyDigits, qs, showToast } from './suppliers.utils.js';

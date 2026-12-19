@@ -1,8 +1,7 @@
 import { suppliersState as state } from './suppliers.state.js';
 import { escapeHtml, formatCnpj, onlyDigits, qs } from './suppliers.utils.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 
-const COLSPAN = 9;
+const COLSPAN = 8;
 const formatDoc = (v) => { const d = onlyDigits(v); return d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` : (d.length === 14 ? formatCnpj(d) : (v ?? '')); };
 const statusPill = (active) => (active === false
   ? '<span class="summary-pill summary-pill--danger">Inativo</span>'
@@ -21,15 +20,12 @@ export function renderSuppliers(rows = []) {
   }
   body.innerHTML = rows.map((row) => {
     const id = escapeHtml(row.supplier_id);
-    return `<tr data-id="${id}" title="Duplo clique para editar">
+    return `<tr data-id="${id}" title="Duplo clique para editar · botão direito para mais ações">
       <td>${id}</td><td class="td-left">${escapeHtml(row.name)}</td><td>${escapeHtml(formatDoc(row.tax_id))}</td>
       <td class="td-left">${escapeHtml(row.city)}</td><td>${escapeHtml(row.state)}</td>
       <td>${escapeHtml(row.phone)}</td><td class="td-left">${escapeHtml(row.email)}</td>
       <td>${statusPill(row.is_active)}</td>
-      <td class="col-actions">${actionIconsHtml([
-        { action: 'edit', title: 'Editar', attrs: { 'data-action': 'edit', 'data-id': row.supplier_id } },
-        { action: 'delete', title: 'Excluir', attrs: { 'data-action': 'delete', 'data-id': row.supplier_id } },
-      ])}</td></tr>`;
+      </tr>`;
   }).join('');
 }
 export function renderPagination() {

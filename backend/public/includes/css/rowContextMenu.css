@@ -31,3 +31,4 @@
   width: 20px; height: 20px; flex: 0 0 20px; font-size: 15px; line-height: 1;
 }
 .row-context-icon img { width: 18px; height: 18px; object-fit: contain; }
+.row-context-icon svg { width: 16px; height: 16px; }
