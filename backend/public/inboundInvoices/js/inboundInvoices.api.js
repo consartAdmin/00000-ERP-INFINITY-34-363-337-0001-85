@@ -589,6 +589,7 @@ export function loadProductUnits({ core, ROUTES, state }, productCode) {
             description: firstText(row.unit_description, row.description),
             fator: toPositiveNumberOrNull(row.fator) ?? 1,
             standard: row.standard === true,
+            inbound_standard: row.inbound_standard === true,
           }))
           .filter((row) => row.unit);
       })
@@ -602,10 +603,13 @@ export function loadProductUnits({ core, ROUTES, state }, productCode) {
   return state.productUnitsCache.get(code);
 }
 
-// Unidade da NF-e fora do cadastro do produto → usa a padrão (ou a primeira).
-export function pickProductUnit(units, selected) {
+// Produto recém-vinculado (preferInbound) → unidade marcada "Entrada NF-e".
+// Senão: a unidade já escolhida; fora do cadastro → a de Saída (padrão) ou a primeira.
+export function pickProductUnit(units, selected, { preferInbound = false } = {}) {
   const selectedUnit = String(selected || '').trim().toUpperCase();
-  return units.find((unit) => unit.unit === selectedUnit)
+  const inbound = preferInbound ? units.find((unit) => unit.inbound_standard) : null;
+  return inbound
+    || units.find((unit) => unit.unit === selectedUnit)
     || units.find((unit) => unit.standard)
     || units[0]
     || null;

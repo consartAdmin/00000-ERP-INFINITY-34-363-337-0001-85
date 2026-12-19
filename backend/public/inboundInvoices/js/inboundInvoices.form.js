@@ -378,7 +378,10 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
       }
       const useProductUnits = productUnits.length > 0 && !state.inboundInvoiceReadOnly;
       item._productUnits = useProductUnits ? productUnits : null;
-      if (useProductUnits) applyProductUnit(item, pickProductUnit(productUnits, item.unit));
+      if (useProductUnits) {
+        applyProductUnit(item, pickProductUnit(productUnits, item.unit, { preferInbound: item._preferInboundUnit === true }));
+        delete item._preferInboundUnit;
+      }
 
       const erpProductLabel = erpProductCode
         ? `${erpProductCode}${erpProductDescription ? ` — ${erpProductDescription}` : ''}`

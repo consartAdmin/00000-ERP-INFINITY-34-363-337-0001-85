@@ -47,7 +47,7 @@ export function initDadosGeraisTab(ctx) {
     const pill = ctx.$('#codigoBarrasUnidade');
     if (pill) {
       const unit = String(e.detail?.unit ?? '').trim();
-      pill.textContent = unit ? `(${unit} · padrão)` : '';
+      pill.textContent = unit ? `(${unit} · saída)` : '';
       pill.hidden = !(standardBarcode.hasStandard && unit);
     }
   });

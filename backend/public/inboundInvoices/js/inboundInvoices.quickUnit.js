@@ -60,6 +60,7 @@ export function initQuickUnit({ core, ROUTES, state, refs }) {
     fator: core.qs('#qu_fator'),
     barcode: core.qs('#qu_barcode'),
     standard: core.qs('#qu_standard'),
+    inbound: core.qs('#qu_inbound'),
     width: core.qs('#qu_width_cm'),
     length: core.qs('#qu_length_cm'),
     height: core.qs('#qu_height_cm'),
@@ -119,6 +120,8 @@ export function initQuickUnit({ core, ROUTES, state, refs }) {
 
     fillUnitSelect(item);
     f.standard.checked = !(item._productUnits || []).length;
+    // Cadastrada pela Nota de Entrada: vira a "Entrada NF-e" se o produto ainda não tem uma.
+    if (f.inbound) f.inbound.checked = !(item._productUnits || []).some((u) => u.inbound_standard);
 
     modal.classList.add('is-open');
     f.unit.focus();
@@ -157,6 +160,7 @@ export function initQuickUnit({ core, ROUTES, state, refs }) {
           description: unit.description,
           barcode,
           standard: f.standard.checked,
+          inbound_standard: !!f.inbound?.checked,
           is_active: true,
           width_cm: numberOrNull(f.width.value),
           length_cm: numberOrNull(f.length.value),

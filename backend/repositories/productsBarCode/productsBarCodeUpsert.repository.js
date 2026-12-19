@@ -4,6 +4,7 @@
 
 import { TB_PRODUCTS_BAR_CODE, PK_PRODUCTS_BAR_CODE } from './productsBarCode.constants.js';
 import { validationError, normalizeWritePayload } from './productsBarCode.sanitizers.js';
+import { clearOtherMarks } from './productsBarCodeMarks.repository.js';
 
 /* ================================================================ */
 /* UPSERT                                                           */
@@ -83,6 +84,7 @@ export async function upsertForUnit(pgPool, payload = {}) {
                  length_cm = COALESCE($13, length_cm),
                  height_cm = COALESCE($14, height_cm),
                  weight_kg = COALESCE($15, weight_kg),
+                 inbound_standard = COALESCE($16, inbound_standard),
                  updated_at = NOW()
            WHERE ${PK_PRODUCTS_BAR_CODE} = $1
            RETURNING *
@@ -103,9 +105,11 @@ export async function upsertForUnit(pgPool, payload = {}) {
           data.length_cm ?? null,
           data.height_cm ?? null,
           data.weight_kg ?? null,
+          data.inbound_standard ?? null,
         ]
       );
 
+      await clearOtherMarks(client, rows[0], data);
       await client.query('COMMIT');
       return { success: true, updated: true, ...rows[0] };
     }
@@ -127,13 +131,14 @@ export async function upsertForUnit(pgPool, payload = {}) {
           width_cm,
           length_cm,
           height_cm,
-          weight_kg
+          weight_kg,
+          inbound_standard
         )
         VALUES
         (
           $1, $2, $3, $4, $5,
           $6, $7, $8, $9, $10,
-          $11, $12, $13, $14
+          $11, $12, $13, $14, $15
         )
         RETURNING *
         `,
@@ -152,9 +157,11 @@ export async function upsertForUnit(pgPool, payload = {}) {
         data.length_cm ?? null,
         data.height_cm ?? null,
         data.weight_kg ?? null,
+        data.inbound_standard ?? false,
       ]
     );
 
+    await clearOtherMarks(client, rows[0], data);
     await client.query('COMMIT');
     return { success: true, created: true, ...rows[0] };
   } catch (error) {

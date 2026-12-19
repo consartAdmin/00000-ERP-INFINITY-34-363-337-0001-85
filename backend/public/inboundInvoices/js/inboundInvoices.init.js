@@ -16,7 +16,7 @@ import { initTabs, switchTab, initImportXml } from './inboundInvoices.actions.js
 import { initImportFromDfe } from './inboundInvoices.dfe.js?v=20261219-rascunho-1';
 import { initQuickSupplier } from './inboundInvoices.supplier.js';
 import { initList } from './inboundInvoices.render.js?v=20261219-ref-1';
-import { initForm } from './inboundInvoices.form.js?v=20261219-ref-1';
+import { initForm } from './inboundInvoices.form.js?v=20261219-uso-1';
 import { initLinkProduct } from './inboundInvoices.modal.js';
 import { initQuickProduct } from './inboundInvoices.quickProduct.js';
 import { initFiscalLink } from './inboundInvoices.fiscal.js?v=20261219-fiscal-1';
