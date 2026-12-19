@@ -13,7 +13,12 @@
 // ║     rowSelector: 'tr',            // opcional                        ║
 // ║     actionSelector: '[data-act]', // opcional                        ║
 // ║   });                                                                ║
+// ║                                                                      ║
+// ║ Sem coluna Ações: passe getItems(tr) → [{ label, icon, danger,       ║
+// ║   onSelect }] (icon = nome do actionIcons.js: edit, delete...).      ║
 // ╚══════════════════════════════════════════════════════════════════════╝
+
+import { actionIconSvg } from './actionIcons.js';
 
 const INTERACTIVE = 'button, a, label, input, select, textarea, .btn';
 
@@ -39,8 +44,10 @@ function ensureMenu() {
     const item = ev.target.closest('button[data-index]');
     if (!item || !menuEl.__targets) return;
     const target = menuEl.__targets[Number(item.dataset.index)];
+    const row = menuRow;
     closeMenu();
-    target?.click();
+    if (typeof target?.onSelect === 'function') target.onSelect(row);
+    else target?.click?.();
   });
 
   menuEl.addEventListener('keydown', (ev) => {
@@ -64,6 +71,29 @@ function isVisibleAction(btn) {
   if (btn.closest('[hidden]')) return false;
   const st = window.getComputedStyle(btn);
   return st.display !== 'none' && st.visibility !== 'hidden';
+}
+
+function buildCustomItems(tr, getItems) {
+  const menu = ensureMenu();
+  const items = (getItems(tr) || []).filter(Boolean);
+  menu.__targets = items;
+  menu.innerHTML = '';
+  items.forEach((it, index) => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.setAttribute('role', 'menuitem');
+    item.dataset.index = String(index);
+    if (it.danger) item.classList.add('is-danger');
+    const icon = document.createElement('span');
+    icon.className = 'row-context-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    if (it.icon) icon.innerHTML = actionIconSvg(it.icon);
+    const label = document.createElement('span');
+    label.textContent = it.label || '';
+    item.append(icon, label);
+    menu.appendChild(item);
+  });
+  return items.length;
 }
 
 function buildItems(tr, actionSelector) {
@@ -102,9 +132,10 @@ function buildItems(tr, actionSelector) {
   return targets.length;
 }
 
-function openMenu(tr, x, y, actionSelector) {
+function openMenu(tr, x, y, actionSelector, getItems) {
   const menu = ensureMenu();
-  if (!buildItems(tr, actionSelector)) { closeMenu(); return; }
+  const count = typeof getItems === 'function' ? buildCustomItems(tr, getItems) : buildItems(tr, actionSelector);
+  if (!count) { closeMenu(); return; }
   menuRow?.classList.remove('row-context-active');
   menuRow = tr;
   tr.classList.add('row-context-active');
@@ -119,6 +150,7 @@ export function bindRowContextMenu(tbody, {
   onDoubleClick = null,
   rowSelector = 'tr',
   actionSelector = '[data-act]',
+  getItems = null,
 } = {}) {
   if (!tbody || tbody.__rowContextMenuBound) return;
   tbody.__rowContextMenuBound = true;
@@ -143,6 +175,6 @@ export function bindRowContextMenu(tbody, {
     const tr = rowOf(ev.target);
     if (!tr) return;
     ev.preventDefault();
-    openMenu(tr, ev.clientX, ev.clientY, actionSelector);
+    openMenu(tr, ev.clientX, ev.clientY, actionSelector, getItems);
   });
 }

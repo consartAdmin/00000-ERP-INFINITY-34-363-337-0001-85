@@ -1,9 +1,10 @@
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { SORTABLE_COLUMNS } from './suppliers.config.js';
 import { suppliersState as state } from './suppliers.state.js';
 import { deleteAttachment, deleteSupplier, exportSuppliers, formatCnpjInput, loadSuppliers,
-  lookupCnpj, saveSupplier, uploadAttachments } from './suppliers.actions.js';
-import { openEditSupplierModal, openNewSupplierModal, showSupplierModal } from './suppliers.modal.js';
+  lookupCnpj, saveSupplier, uploadAttachments } from './suppliers.actions.js?v=8';
+import { openEditSupplierModal, openNewSupplierModal, showSupplierModal } from './suppliers.modal.js?v=8';
 import { qs, showToast } from './suppliers.utils.js';
 import { bindSupplierTabs } from './suppliers.tabs.js';
 import {
@@ -36,10 +37,13 @@ function bindEvents() {
   qs('#btnCloseModal')?.addEventListener('click', () => showSupplierModal(false));
   qs('#btnCancelModal')?.addEventListener('click', () => showSupplierModal(false));
   qs('#supplierForm')?.addEventListener('submit', saveSupplier);
-  qs('#suppliersTableBody')?.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-action]'); if (!button) return;
-    if (button.dataset.action === 'edit') openEditSupplierModal(button.dataset.id);
-    if (button.dataset.action === 'delete') deleteSupplier(button.dataset.id);
+  // Sem coluna Ações: duplo clique edita; botão direito abre o menu (rowContextMenu global).
+  bindRowContextMenu(qs('#suppliersTableBody'), {
+    onDoubleClick: (tr) => openEditSupplierModal(tr.dataset.id),
+    getItems: (tr) => [
+      { label: 'Editar', icon: 'edit', onSelect: () => openEditSupplierModal(tr.dataset.id) },
+      { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => deleteSupplier(tr.dataset.id) },
+    ],
   });
   qs('#btnUploadAttachment')?.addEventListener('click', () => state.currentSupplierId
     ? qs('#supplierAttachmentInput')?.click() : showToast('Salve o fornecedor antes de enviar anexos.', 'warning'));

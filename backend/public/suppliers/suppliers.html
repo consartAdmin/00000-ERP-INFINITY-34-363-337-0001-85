@@ -21,54 +21,34 @@
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <div class="header">
-      <div class="fields fields-inline fields-gap-3">
-        <div class="fields fields-h-6 fields-w-40 fields-font-3">
-
-          <div>
-            <h2 class="page-header__title">Fornecedores</h2>
-            <p class="page-header__subtitle">Consulte, cadastre e gerencie os fornecedores da empresa.</p>
-          </div>
-        </div>
-
-        <div class="btn-position-right">
-          <button type="button" class="btn btn-load btn-sm" id="btnReload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Atualizar</span></button>
-          <button type="button" class="btn btn-new btn-sm" id="btnNewSupplier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo Fornecedor</span></button>
-
-        </div>
-      </div>
-    </div>
-
     <!-- ===================================================== -->
     <!-- INTEGRATED TABLE                                      -->
     <!-- ===================================================== -->
-    <section class="table-layout-integrated table-max-height-600">
+    <section class="table-layout-integrated table-max-height-700">
+      <!-- FILTROS + AÇÕES (o título vem do topGradientBar) -->
       <div class="table-layout-integrated__filter">
-
-        <div class="fields fields-inline fields-gap-3">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
 
           <div class="fields fields-h-6 fields-w-20 fields-font-3">
-            <label for="searchInput"> 🔎 Pesquisar</label>
-            <input id="searchInput" type="text" placeholder="Nome, CNPJ/CPF, Email, Website..." autocomplete="off" />
+            <label for="searchInput">Buscar</label>
+            <input id="searchInput" type="search" placeholder="Nome, CNPJ/CPF, Email, Website..." autocomplete="off" />
           </div>
 
-          <div class="fields fields-h-6 fields-w-5 fields-font-3">
-            <div for="supplierStatusFilter">Status</div>
-
-            <select id="supplierStatusFilter" name="supplierStatusFilter" class="form-control"
-              title="Filtrar fornecedores por status">
+          <div class="fields fields-h-6 fields-w-8 fields-font-3">
+            <label for="supplierStatusFilter">Status</label>
+            <select id="supplierStatusFilter" name="supplierStatusFilter" title="Filtrar fornecedores por status">
               <option value="">Todos</option>
               <option value="ACTIVE">Ativos</option>
               <option value="INACTIVE">Inativos</option>
             </select>
           </div>
 
-          <div class="btn-position-right">
-            <div class="export-actions">
-              <button id="btnExportPdf" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar PDF" aria-label="Exportar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
+          <button type="button" class="btn btn-load btn-sm" id="btnReload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Atualizar</span></button>
 
-              <button id="btnExportExcel" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar Excel" aria-label="Exportar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
-            </div>
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnExportPdf" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar PDF" aria-label="Exportar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
+            <button id="btnExportExcel" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar Excel" aria-label="Exportar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
+            <button type="button" class="btn btn-new btn-tool-icon" id="btnNewSupplier" title="Novo fornecedor" aria-label="Novo fornecedor"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M18.5 8.5v6M15.5 11.5h6"/></svg><span class="btn-tool-label">Novo fornecedor</span></button>
           </div>
         </div>
       </div>
@@ -76,46 +56,46 @@
       <!-- =================================================== -->
       <!-- TABLE                                               -->
       <!-- =================================================== -->
-      <div class="table-scroll table-height-flex table-row-h-28" data-table-settings="suppliers.supplierstable">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="suppliers.supplierstable">
         <table id="suppliersTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
-              <th class="table-sortable" data-sort-column="supplier_id" aria-sort="ascending">
-                <button type="button" class="table-sort-button" data-sort-button>
+              <th class="table-col-w-2 table-sortable" data-sort-column="supplier_id" aria-sort="ascending">
+                <button type="button" class="table-sort-button is-sorted" data-sort-button data-sort-direction="asc">
                   # <span data-sort-icon aria-hidden="true">↑</span>
                 </button>
               </th>
-              <th class="table-sortable" data-sort-column="name" aria-sort="none">
+              <th class="th-left table-sortable" data-sort-column="name" aria-sort="none">
                 <button type="button" class="table-sort-button" data-sort-button>
                   Nome <span data-sort-icon aria-hidden="true">↕</span>
                 </button>
               </th>
-              <th class="table-sortable" data-sort-column="tax_id" aria-sort="none">
+              <th class="table-col-w-6 table-sortable" data-sort-column="tax_id" aria-sort="none">
                 <button type="button" class="table-sort-button" data-sort-button>
                   CNPJ / CPF <span data-sort-icon aria-hidden="true">↕</span>
                 </button>
               </th>
-              <th class="table-sortable" data-sort-column="city" aria-sort="none">
+              <th class="th-left table-col-w-6 table-sortable" data-sort-column="city" aria-sort="none">
                 <button type="button" class="table-sort-button" data-sort-button>
                   Cidade <span data-sort-icon aria-hidden="true">↕</span>
                 </button>
               </th>
-              <th class="table-sortable" data-sort-column="state" aria-sort="none">
+              <th class="table-col-w-2 table-sortable" data-sort-column="state" aria-sort="none">
                 <button type="button" class="table-sort-button" data-sort-button>
-                  Estado <span data-sort-icon aria-hidden="true">↕</span>
+                  UF <span data-sort-icon aria-hidden="true">↕</span>
                 </button>
               </th>
-              <th class="table-sortable" data-sort-column="phone" aria-sort="none">
+              <th class="table-col-w-5 table-sortable" data-sort-column="phone" aria-sort="none">
                 <button type="button" class="table-sort-button" data-sort-button>
                   Telefone <span data-sort-icon aria-hidden="true">↕</span>
                 </button>
               </th>
-              <th class="table-sortable" data-sort-column="email" aria-sort="none">
+              <th class="th-left table-sortable" data-sort-column="email" aria-sort="none">
                 <button type="button" class="table-sort-button" data-sort-button>
                   Email <span data-sort-icon aria-hidden="true">↕</span>
                 </button>
               </th>
-              <th class="col-actions">Ações</th>
+              <th class="table-col-w-3">Status</th>
             </tr>
           </thead>
 
@@ -213,38 +193,38 @@
             <section class="modal-section supplier-modal__section">
               <h3 class="supplier-modal__section-title">Informações Principais</h3>
 
-              <div class="fields-inline fields-gap-3">
-                <div class="fields fields-h-5 fields-w-20 fields-font-3">
-                  <label for="name">Razão Social *</label>
-                  <input id="name" name="name" type="text" required />
-                </div>
-
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
-                  <label for="trade_name">Nome Fantasia</label>
-                  <input id="trade_name" name="trade_name" type="text" maxlength="200" />
-                </div>
-
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+              <div class="modal-form-grid modal-form-grid--6">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="tax_id">CNPJ / CPF</label>
                   <input id="tax_id" name="tax_id" type="text" inputmode="numeric" autocomplete="off" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-3">
+                  <label for="name">Razão Social *</label>
+                  <input id="name" name="name" type="text" required />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                  <label for="trade_name">Nome Fantasia</label>
+                  <input id="trade_name" name="trade_name" type="text" maxlength="200" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="phone">Telefone</label>
                   <input id="phone" name="phone" type="text" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="mobile">Celular / WhatsApp</label>
                   <input id="mobile" name="mobile" type="text" maxlength="20" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                   <label for="email">Email</label>
                   <input id="email" name="email" type="email" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                   <label for="website">Website</label>
                   <input id="website" name="website" type="url" placeholder="https://..." />
                 </div>
@@ -254,33 +234,15 @@
             <div class="modal-divider"></div>
 
             <section class="modal-section supplier-modal__section">
-              <h3 class="supplier-modal__section-title">Contato Comercial</h3>
-
-              <div class="fields-inline fields-gap-3">
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
-                  <label for="sales_rep">Representante Comercial</label>
-                  <input id="sales_rep" name="sales_rep" type="text" />
-                </div>
-
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
-                  <label for="sales_rep_email">Email Comercial</label>
-                  <input id="sales_rep_email" name="sales_rep_email" type="email" />
-                </div>
-              </div>
-            </section>
-
-            <div class="modal-divider"></div>
-
-            <section class="modal-section supplier-modal__section">
               <h3 class="supplier-modal__section-title">Endereço</h3>
 
-              <div class="fields-inline fields-gap-3">
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+              <div class="modal-form-grid modal-form-grid--6">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="postal_code">CEP</label>
                   <input id="postal_code" name="postal_code" type="text" inputmode="numeric" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="address_street_type">Logradouro</label>
                   <input id="address_street_type" name="address_street_type" type="text" list="streetTypeOptions" maxlength="30" placeholder="RUA, AVENIDA..." />
                   <datalist id="streetTypeOptions">
@@ -299,32 +261,32 @@
                   </datalist>
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-3">
                   <label for="address_street">Endereço</label>
                   <input id="address_street" name="address_street" type="text" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="address_number">Número</label>
                   <input id="address_number" name="address_number" type="text" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                   <label for="address_complement">Complemento</label>
                   <input id="address_complement" name="address_complement" type="text" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                   <label for="address_district">Bairro</label>
                   <input id="address_district" name="address_district" type="text" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="city">Cidade</label>
                   <input id="city" name="city" type="text" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="state">Estado</label>
                   <input id="state" name="state" type="text" maxlength="2" />
                 </div>
@@ -334,20 +296,30 @@
             <div class="modal-divider"></div>
 
             <section class="modal-section supplier-modal__section">
-              <h3 class="supplier-modal__section-title">Credenciais de Acesso</h3>
+              <h3 class="supplier-modal__section-title">Contato Comercial e Credenciais de Acesso</h3>
 
-              <div class="fields-inline fields-gap-3">
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
+              <div class="modal-form-grid modal-form-grid--6">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
+                  <label for="sales_rep">Representante Comercial</label>
+                  <input id="sales_rep" name="sales_rep" type="text" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
+                  <label for="sales_rep_email">Email Comercial</label>
+                  <input id="sales_rep_email" name="sales_rep_email" type="email" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="login">Login</label>
                   <input id="login" name="login" type="text" autocomplete="username" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="password">Senha</label>
                   <input id="password" name="password" type="text" autocomplete="new-password" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                   <label for="access_website">Website de Acesso</label>
                   <input id="access_website" name="access_website" type="url" placeholder="https://..." />
                 </div>
@@ -360,7 +332,7 @@
               <h3 class="supplier-modal__section-title">Observações</h3>
 
               <div class="modal-form-grid modal-form-grid--6">
-                <div class="fields fields-font-3 modal-field--span-full supplier-modal__observation">
+                <div class="fields fields-w-full fields-font-3 modal-field--span-full supplier-modal__observation">
                   <label for="observations">Observações</label>
                   <textarea id="observations" name="observations" rows="4"
                     placeholder="Anotações internas, condições comerciais, credenciais de portais ou detalhes de serviços..."></textarea>
@@ -633,7 +605,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="js/suppliers.init.js?v=5"></script>
+  <script type="module" src="js/suppliers.init.js?v=8"></script>
 </body>
 
 </html>
