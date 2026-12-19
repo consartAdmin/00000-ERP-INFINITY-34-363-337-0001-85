@@ -97,6 +97,10 @@
     #tab-form .inbound-form-section__content > .table-scroll {
       height: auto; min-height: 0; max-height: calc(100dvh - 220px);
     }
+    /* Na página (nota nova/rascunho) a página inteira rola: itens sem rolagem própria,
+       para as Parcelas (Contas a Pagar) logo abaixo; folga para o rodapé do usuário. */
+    #tab-form.is-page .inbound-form-section__content > .table-scroll { max-height: none; overflow-y: visible; }
+    #tab-form.is-page .modal__panel { margin-bottom: 64px; }
     /* Itens cabem na tela: títulos quebram linha, produto e classificação com largura limitada. */
     #tab-form .inbound-form-section__content > .table-scroll thead th { white-space: normal; line-height: 1.2; }
     #tab-form [data-role="product-cell"] { max-width: 15rem; }
