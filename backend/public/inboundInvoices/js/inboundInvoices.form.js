@@ -330,6 +330,7 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
     const currentRender = ++renderVersion;
 
     refs.itemsTbody.innerHTML = '';
+    state.actions.syncLinkAllButton?.();
 
     const simpleMode = isSimpleStockMode(state);
 

@@ -14,6 +14,8 @@
 import { formatCpfCnpj } from '/public/includes/js/documentMask.js';
 import { initSuggestList, esc } from '/public/includes/js/suggestList.js';
 import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearch.js';
+import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+import { actionIconsHtml } from '/public/includes/js/actionIcons.js?v=20261219-link-1';
 
 const onlyDigits = (v) => String(v ?? '').replace(/\D/g, '');
 const normRef = (v) => String(v ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '');
@@ -270,5 +272,119 @@ export function initLmRef({ core, state, refs }) {
     closeModal();
   }, true);
 
+  // ── Vincular todos: ícone no cabeçalho "Código NF-e" ─────────────────────
+  // Grava o vínculo cProd x fornecedor x produto de todos os itens de uma vez.
+  // Só libera se todos os itens com código NF-e já têm produto do cadastro.
+  const thLinkAll = core.qs('#thNfCodeLinkAll');
+  if (thLinkAll) {
+    thLinkAll.insertAdjacentHTML('beforeend', actionIconsHtml([{
+      action: 'link',
+      title: 'Vincular todos os itens: grava o código NF-e de cada item deste fornecedor no produto escolhido (vale para as próximas notas)',
+      attrs: { 'data-act': 'link-all', id: 'btnLinkAllItems' },
+    }]));
+  }
+  const btnLinkAll = core.qs('#btnLinkAllItems');
+
+  const nfCodeOf = (item) => String(item?.nf_product_code ?? '').trim();
+  const skuOf = (item) => String(item?.product_code ?? '').trim();
+  const isLinked = (item) => {
+    const linked = String(item?.lm_ref_product_code ?? '').trim();
+    return Boolean(linked) && linked === skuOf(item);
+  };
+
+  function syncLinkAllButton() {
+    if (!btnLinkAll) return;
+    const items = (state.currentItems || []).filter((it) => nfCodeOf(it));
+    const wrap = btnLinkAll.closest('.action-icons') || btnLinkAll;
+    wrap.hidden = Boolean(state.inboundInvoiceReadOnly) || !items.length || items.every(isLinked);
+  }
+
+  async function linkAllItems() {
+    if (state.inboundInvoiceReadOnly) return;
+    const issuerTaxId = onlyDigits(refs.fldIssuer?.value);
+    const items = (state.currentItems || []).filter((it) => nfCodeOf(it));
+    if (!items.length) return;
+
+    if (!issuerTaxId) {
+      await showCenterModal({ variant: 'warning', title: 'Emitente não informado', message: 'Informe o CNPJ do emitente da nota para vincular os itens ao fornecedor.', timeoutMs: null });
+      return;
+    }
+
+    const missing = items.filter((it) => !skuOf(it));
+    if (missing.length) {
+      const list = missing.map((it) => {
+        const n = (state.currentItems || []).indexOf(it) + 1;
+        return `<li>Item ${n} · ${esc(nfCodeOf(it))} · ${esc(String(it.description ?? '').trim() || '—')}</li>`;
+      }).join('');
+      await showCenterModal({
+        variant: 'warning',
+        title: 'Vínculo não autorizado',
+        message: `${missing.length === 1 ? 'Este item está' : `Estes ${missing.length} itens estão`} sem produto do cadastro. `
+          + `Preencha o produto de todos os itens antes de vincular.<ul style="text-align:left;margin:8px 0 0;padding-left:18px;">${list}</ul>`,
+        timeoutMs: null,
+      });
+      return;
+    }
+
+    const pending = items.filter((it) => !isLinked(it));
+    if (!pending.length) {
+      core.toast.info('Tudo vinculado', 'Todos os itens já estão vinculados a este fornecedor.');
+      syncLinkAllButton();
+      return;
+    }
+
+    const ok = await showCenterModal({
+      variant: 'info',
+      title: 'Vincular todos os itens',
+      message: `Gravar o vínculo de <strong>${pending.length}</strong> ${pending.length === 1 ? 'item' : 'itens'} com o fornecedor `
+        + `<strong>${esc(formatCpfCnpj(issuerTaxId))}</strong>? As próximas notas dele já chegam com estes produtos.`,
+      okText: 'Vincular todos',
+      closeText: 'Cancelar',
+      timeoutMs: null,
+    });
+    if (ok !== true) return;
+
+    btnLinkAll.disabled = true;
+    let saved = 0;
+    try {
+      for (const item of pending) {
+        const res = await fetch(`${apiBase()}/api/inbound-invoices/lm-ref`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            issuer_tax_id: issuerTaxId,
+            nf_product_code: nfCodeOf(item),
+            product_code: skuOf(item),
+            description: String(item.description ?? '').trim() || null,
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || json?.ok === false) throw new Error(json?.error || `Erro HTTP ${res.status}.`);
+        item.lm_ref_product_code = skuOf(item);
+        saved += 1;
+      }
+      core.toast.success('Itens vinculados', `${saved} ${saved === 1 ? 'vínculo gravado' : 'vínculos gravados'}. As próximas notas deste fornecedor já vêm com os produtos.`);
+    } catch (error) {
+      console.error('[INBOUND][LM_REF][LINK_ALL]', error);
+      await showCenterModal({
+        variant: 'error',
+        title: 'Erro ao vincular',
+        message: `${saved ? `${saved} ${saved === 1 ? 'item foi vinculado' : 'itens foram vinculados'} antes do erro.<br><br>` : ''}${esc(error?.message || 'Não foi possível gravar os vínculos.')}`,
+        timeoutMs: null,
+      });
+    } finally {
+      btnLinkAll.disabled = false;
+      await state.actions.renderItemsTable?.(state.currentItems);
+    }
+  }
+
+  btnLinkAll?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    void linkAllItems();
+  });
+
   state.actions.openLmRefModal = openLmRefModal;
+  state.actions.syncLinkAllButton = syncLinkAllButton;
+  syncLinkAllButton();
 }
