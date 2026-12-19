@@ -19,6 +19,7 @@ import { initList } from './inboundInvoices.render.js';
 import { initForm } from './inboundInvoices.form.js';
 import { initLinkProduct } from './inboundInvoices.modal.js';
 import { initQuickProduct } from './inboundInvoices.quickProduct.js';
+import { initFiscalLink } from './inboundInvoices.fiscal.js?v=20261219-fiscal-1';
 import { initQuickLot } from './inboundInvoices.quickLot.js';
 import { initQuickUnit } from './inboundInvoices.quickUnit.js';
 import { initSave } from './inboundInvoices.validation.js';
@@ -179,6 +180,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initCostUi({ core, ROUTES, state, refs });
     initLinkProduct({ core, ROUTES, state, refs });
     initQuickProduct({ core, ROUTES, state, refs });
+    initFiscalLink({ core, ROUTES, state, refs });
     initQuickLot({ core, ROUTES, state, refs });
     initQuickUnit({ core, ROUTES, state, refs });
     initSave({ core, ROUTES, state, refs, switchTab });

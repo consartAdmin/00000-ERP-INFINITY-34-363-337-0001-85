@@ -302,7 +302,8 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
         `}
 
         <td>${item.description || ''}</td>
-        <td>${item.ncm || ''}</td>
+        <td>${escapeHtml(item.ncm || '')}</td>
+        <td data-fiscal-cell data-index="${idx}"></td>
         <td>${item.cfop || ''}</td>
 
         <td>
@@ -350,6 +351,7 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
 
     applyReadOnlyMode(Boolean(state.inboundInvoiceReadOnly));
     state.actions.refreshCosts?.();
+    void state.actions.refreshFiscalCheck?.();
   }
 
   function renderInstallmentsTable(rows) {

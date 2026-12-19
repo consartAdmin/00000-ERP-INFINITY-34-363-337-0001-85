@@ -651,6 +651,15 @@ export function initSave({ core, ROUTES, state, refs, switchTab }) {
       return false;
     }
 
+    // Produto sem classificação fiscal / NCM sem classificação: vínculo obrigatório.
+    const fiscal = state.actions.validateFiscalLinks?.() || { ok: true };
+    if (!fiscal.ok) {
+      console.warn('[VALIDATE][FISCAL_LINK_REQUIRED]', fiscal);
+      core.toast.warn(fiscal.title || 'Vínculo fiscal obrigatório', fiscal.message);
+      if (Number.isInteger(fiscal.index)) void state.actions.openFiscalLinkModal?.(fiscal.index);
+      return false;
+    }
+
     return true;
   }
 

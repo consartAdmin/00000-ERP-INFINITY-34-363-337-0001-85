@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="/public/includes/css/modals.css" />
   <link rel="stylesheet" href="./inboundInvoicesDfeModal.css" />
   <link rel="stylesheet" href="./inboundInvoicesCost.css?v=20261217-cost-1" />
+  <link rel="stylesheet" href="./inboundInvoicesFiscal.css?v=20261219-fiscal-1" />
 
   <style>
     /* The shared modal stylesheet uses .is-open; this screen keeps its
@@ -420,6 +421,7 @@
                           <th data-role="lot-column" hidden style="display:none">Lote (obrigatório)</th>
                           <th>Descrição NF-e</th>
                           <th>NCM</th>
+                          <th title="Classificação fiscal do produto (obrigatória para salvar)">Classif. fiscal</th>
                           <th>CFOP</th>
                           <th>U.M</th>
                           <th>Qtd</th>
@@ -723,6 +725,102 @@
   <!-- ============================================================= -->
   <!-- MODAL — NOVO LOTE (item da NF-e já vinculado a um produto)     -->
   <!-- ============================================================= -->
+  <!-- Vínculo fiscal obrigatório (produto sem classificação / NCM sem classificação) -->
+  <div id="fiscalLinkModal" class="modal">
+    <div id="fiscalLinkBackdrop" class="modal__backdrop"></div>
+
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-7" role="dialog" aria-modal="true" aria-labelledby="fiscalLinkTitle">
+
+        <header class="modal__header modal-header-color-7">
+          <div>
+            <h3 id="fiscalLinkTitle" class="modal__title">
+              Classifica&ccedil;&atilde;o fiscal do produto
+            </h3>
+            <div id="fiscalLinkSubtitle" class="muted" style="font-size:.8rem;"></div>
+          </div>
+
+          <button type="button" id="btnCloseFiscalLink" class="modal__close" aria-label="Fechar">
+            &times;
+          </button>
+        </header>
+
+        <form id="formFiscalLink" class="modal__body" autocomplete="off">
+          <div class="modal-section">
+            <div id="fiscalLinkAlert" class="fiscal-alert"></div>
+
+            <div id="flExistingSection">
+              <div class="muted fiscal-section-title">Classifica&ccedil;&otilde;es cadastradas para este NCM</div>
+            </div>
+            <div id="flExistingList" class="fiscal-options"></div>
+
+            <div id="flNewSection" class="fiscal-new">
+              <div class="muted fiscal-section-title">Nova classifica&ccedil;&atilde;o fiscal</div>
+
+              <div class="fields-inline fields-inline-wrap fields-gap-3">
+                <div class="fields fields-w-full fields-h-5 fields-font-3">
+                  <label for="fl_classification_name">Nome da classifica&ccedil;&atilde;o *</label>
+                  <input id="fl_classification_name" maxlength="150" />
+                </div>
+              </div>
+
+              <div class="fields-inline fields-inline-wrap fields-gap-3">
+                <div class="fields fields-w-20 fields-h-5 fields-font-3">
+                  <label for="fl_ncm">NCM (da NF-e) *</label>
+                  <input id="fl_ncm" maxlength="10" inputmode="numeric" />
+                </div>
+
+                <div class="fields fields-w-20 fields-h-5 fields-font-3">
+                  <label for="fl_cest">CEST</label>
+                  <input id="fl_cest" maxlength="9" inputmode="numeric" placeholder="Opcional" />
+                </div>
+
+                <div class="fields fields-w-20 fields-h-5 fields-font-3">
+                  <label for="fl_fiscal_profile_id">Perfil fiscal (ICMS/PIS/COFINS) *</label>
+                  <select id="fl_fiscal_profile_id"></select>
+                </div>
+              </div>
+
+              <div class="fields-inline fields-inline-wrap fields-gap-3">
+                <div class="fields fields-w-full fields-h-5 fields-font-3">
+                  <label for="fl_ncm_description">Descri&ccedil;&atilde;o do NCM</label>
+                  <input id="fl_ncm_description" maxlength="500" placeholder="Opcional" />
+                </div>
+              </div>
+
+              <div class="fields-inline fields-inline-wrap fields-gap-3">
+                <div class="fields fields-w-full fields-h-5 fields-font-3">
+                  <label for="fl_template_id">Copiar IBS/CBS e Imposto Seletivo de</label>
+                  <select id="fl_template_id"></select>
+                </div>
+              </div>
+            </div>
+
+            <label class="fiscal-apply-same">
+              <input type="checkbox" id="fl_apply_same_ncm" />
+              <span id="flApplySameLabel"></span>
+            </label>
+          </div>
+        </form>
+
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" id="btnCancelFiscalLink" class="btn btn-cancel btn-sm">
+            Cancelar
+          </button>
+
+          <a href="/public/fiscalClassification/fiscalClassification.html" target="_blank" rel="noopener" class="btn btn-sm">
+            Abrir Classifica&ccedil;&otilde;es Fiscais
+          </a>
+
+          <button type="submit" form="formFiscalLink" id="btnSaveFiscalLink" class="btn btn-save btn-sm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Vincular</span>
+          </button>
+        </footer>
+
+      </div>
+    </div>
+  </div>
+
   <div id="quickLotModal" class="modal">
     <div id="quickLotBackdrop" class="modal__backdrop"></div>
 
@@ -950,7 +1048,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="./js/inboundInvoices.init.js?v=20261218-outras-1"></script>
+  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-fiscal-1"></script>
 </body>
 
 </html>

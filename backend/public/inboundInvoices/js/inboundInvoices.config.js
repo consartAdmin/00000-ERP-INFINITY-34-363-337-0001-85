@@ -12,6 +12,10 @@ const base = () => core.getBase();
 export const ROUTES = {
   inboundBase: () => `${base()}/api/inbound-invoices`,
   quickProduct: () => `${base()}/api/inbound-invoices/quick-product`,
+  fiscalCheck: () => `${base()}/api/inbound-invoices/fiscal-check`,
+  fiscalClassifications: () => `${base()}/api/v2/fiscal-classifications`,
+  fiscalProfiles: () => `${base()}/api/v2/fiscal-profiles`,
+  productsFiscalCurrent: () => `${base()}/api/v2/products-fiscal/current`,
 
   // App Features
   appFeatureResolve: (featureCode) =>

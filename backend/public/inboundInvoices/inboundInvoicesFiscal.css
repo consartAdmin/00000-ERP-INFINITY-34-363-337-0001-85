@@ -1,0 +1,57 @@
+/* Vínculo fiscal obrigatório — Notas de Entrada */
+.fiscal-chip {
+  display: inline-block;
+  max-width: 220px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.fiscal-chip--ok { background: #e7f6ec; color: #1e7b3c; border: 1px solid #b8e2c6; }
+.fiscal-chip--warn { background: #fff6e0; color: #8a5a00; border: 1px solid #f1d58f; }
+.fiscal-chip--missing { background: #fdecec; color: #b42318; border: 1px solid #f5c2c0; }
+
+.fiscal-link-btn {
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: .75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fiscal-link-btn--required { background: #fdecec; color: #b42318; border: 1px solid #e59a95; }
+.fiscal-link-btn--required:hover { background: #fbd9d7; }
+.fiscal-link-btn--ghost { background: transparent; color: #475467; border: 1px solid #d0d5dd; margin-left: 6px; }
+.fiscal-link-btn--ghost:hover { background: #f2f4f7; }
+.fiscal-hint { font-size: .7rem; margin-top: 2px; white-space: nowrap; }
+
+.fiscal-alert { padding: 8px 12px; border-radius: 8px; font-size: .85rem; margin-bottom: 12px; }
+.fiscal-alert--warn { background: #fff6e0; border: 1px solid #f1d58f; color: #7a4f00; }
+.fiscal-alert--info { background: #eef4ff; border: 1px solid #c7d7fe; color: #1d3a8a; }
+
+.fiscal-section-title { font-weight: 700; margin: 10px 0 6px; }
+.fiscal-options { display: flex; flex-direction: column; gap: 6px; }
+.fiscal-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid #e4e7ec;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.fiscal-option:has(input:checked) { border-color: #2e90fa; background: #f5faff; }
+.fiscal-option__name { font-weight: 700; }
+.fiscal-option__meta { margin-left: auto; font-size: .75rem; color: #667085; }
+.fiscal-option--new .fiscal-option__name { color: #1570ef; }
+.fiscal-new { margin-top: 10px; }
+.fiscal-new[hidden] { display: none; }
+.fiscal-apply-same { display: flex; gap: 8px; align-items: center; margin-top: 14px; font-size: .85rem; }
+#fiscalLinkModal [hidden] { display: none !important; }
+.fiscal-new .fields-inline { margin-bottom: 10px; }
+.fiscal-alert:empty { display: none; }
+.fiscal-options:has(> input[hidden]:only-child) { display: none; }
