@@ -162,15 +162,19 @@ export function initList({ core, ROUTES, state, refs, switchTab }) {
       tr.innerHTML = `
   <td>${inboundId}</td>
   <td class="td-left">
-    <div style="max-width:clamp(12rem, 16vw, 34rem); overflow:hidden; text-overflow:ellipsis;"
+    <div style="max-width:clamp(12rem, 18vw, 34rem); overflow:hidden; text-overflow:ellipsis;"
       title="${escapeListHtml(supplierName)}">${escapeListHtml(supplierName)}</div>
     <div style="color:var(--text-muted, #64748b); font-size:.75rem; margin-top:2px;">${escapeListHtml(issuerDoc)}</div>
   </td>
-  <td class="td-left"><div style="max-width:clamp(10rem, 12vw, 34rem); overflow:hidden; text-overflow:ellipsis;"
-    title="${escapeListHtml(accessKey)}">${escapeListHtml(accessKey)}</div></td>
-  <td>${escapeListHtml(row.invoice_number || '')}</td>
-  <td>${escapeListHtml(row.series ?? '')}</td>
-  <td>${escapeListHtml(formatCpfCnpj(row.recipient || ''))}</td>
+  <td class="td-left">
+    <div style="max-width:clamp(10rem, 14vw, 34rem); overflow:hidden; text-overflow:ellipsis;"
+      title="${escapeListHtml(accessKey)}">${escapeListHtml(accessKey)}</div>
+    <div style="color:var(--text-muted, #64748b); font-size:.75rem; margin-top:2px;">Dest.: ${escapeListHtml(formatCpfCnpj(row.recipient || ''))}</div>
+  </td>
+  <td>
+    <div>${escapeListHtml(row.invoice_number || '')}</div>
+    <div style="color:var(--text-muted, #64748b); font-size:.75rem; margin-top:2px;">Série ${escapeListHtml(row.series ?? '')}</div>
+  </td>
   <td class="td-right">${core.moneyBR(row.total_amount || 0)}</td>
   <td>${formatIssueDate(row.issue_date)}</td>
   <td>${formatIssueDate(row.entry_date) || formatIssueDate(row.created_at)}</td>
