@@ -119,6 +119,8 @@ export function initLinkProduct({ core, ROUTES, state, refs }) {
         resolvedProduct.unit || resolvedProduct.unidade || ''
       );
       if (unitCode) item.unit = unitCode;
+      // Produto recém-vinculado: a U.M vem da unidade marcada "Entrada NF-e" (se houver).
+      item._preferInboundUnit = true;
 
       // A new selection is an explicit refresh, including previously empty lists.
       clearLotsCaches(state);

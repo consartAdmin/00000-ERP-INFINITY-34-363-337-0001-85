@@ -18,6 +18,7 @@ import {
   notifyProductImagesChanged,
 } from './productImagesApi.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 const UNITS_EVENT_SOURCE = 'units';
 const UNIT_IMAGE_TYPES = /^image\/(jpeg|png|webp)$/i;
@@ -59,6 +60,7 @@ export async function initUnitsTab(ctx, { productId, productCode }) {
     btnGenerate: ['#btnGenerateUnitBarcode'],
     ativo: ['#unitIsActive'],
     padrao: ['#unitIsDefault'],
+    entradaNfe: ['#unitIsInbound'],
     form: ['#formUnitProduct'],
     tbody: ['#unitsTableBody'],
   };
@@ -167,6 +169,7 @@ export async function initUnitsTab(ctx, { productId, productCode }) {
 
           is_active: pu.is_active !== false,
           standard: !!(pu.standard ?? pu.padrao),
+          inbound_standard: !!pu.inbound_standard,
         }))
         .filter((pu) => pu.barcode_id);
 
@@ -356,6 +359,14 @@ export async function initUnitsTab(ctx, { productId, productCode }) {
     `;
   }
 
+  // Coluna Uso: Saída (unidade padrão do produto) e Entrada NF-e (Nota de Entrada).
+  function usePillsHtml(r) {
+    const pills = [];
+    if (r.standard) pills.push('<span class="summary-pill summary-pill--success">Saída</span>');
+    if (r.inbound_standard) pills.push('<span class="summary-pill summary-pill--warning">Entrada NF-e</span>');
+    return pills.join(' ') || '<span class="muted">—</span>';
+  }
+
   function renderUnitsTable(rows = [], imagesByBarcode = new Map()) {
     const tbody = qUnit('tbody');
     if (!tbody) return;
@@ -365,7 +376,7 @@ export async function initUnitsTab(ctx, { productId, productCode }) {
     if (!rows.length) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="12" class="muted" style="padding:12px 14px;">
+          <td colspan="11" class="muted" style="padding:12px 14px;">
             Nenhuma unidade cadastrada para este produto.
           </td>
         </tr>
@@ -393,20 +404,7 @@ export async function initUnitsTab(ctx, { productId, productCode }) {
           : '<span class="badge badge-danger">Não</span>'
         }
         </td>
-        <td>
-          ${r.standard
-          ? '<span class="badge badge-success">Sim</span>'
-          : '<span class="badge">Não</span>'
-        }
-        </td>
-        <td style="white-space:nowrap;">
-          <div class="btn-inline btn-gap-3">
-            <button type="button"  class="btn btn-new btn-sm act-edit" title="Editar unidade">✏️</button>
-            <button type="button" class="btn btn-new btn-sm act-image" title="Vincular imagem à unidade">🖼️</button>
-            <button type="button" class="btn btn-new btn-sm act-standard" title="Tornar Padrão">Padrão</button>
-            <button type="button" class="btn btn-new btn-sm act-remove" title="Remover">🗑️</button>
-          </div>
-        </td>
+        <td style="white-space:nowrap;">${usePillsHtml(r)}</td>
       `;
 
       tbody.appendChild(tr);
@@ -553,6 +551,7 @@ export async function initUnitsTab(ctx, { productId, productCode }) {
     const inpWG = qUnit('weight');
 
     if (chkDefault) chkDefault.checked = false;
+    if (qUnit('entradaNfe')) qUnit('entradaNfe').checked = false;
     if (chkActive) chkActive.checked = true;
 
     if (inpB) inpB.value = '';
@@ -579,6 +578,7 @@ export async function initUnitsTab(ctx, { productId, productCode }) {
     }
 
     const standard = !!qUnit('padrao')?.checked;
+    const inboundStandard = !!qUnit('entradaNfe')?.checked;
     const isActive = qUnit('ativo')?.checked !== false;
 
     const barcodeInput = qUnit('barcode');
@@ -604,6 +604,7 @@ export async function initUnitsTab(ctx, { productId, productCode }) {
       description: selected.description,
       barcode,
       standard,
+      inbound_standard: inboundStandard,
       is_active: isActive,
       width_cm: ctx.Num.toNumOrNull(qUnit('width')?.value),
       length_cm: ctx.Num.toNumOrNull(qUnit('length')?.value),
@@ -660,9 +661,10 @@ export async function initUnitsTab(ctx, { productId, productCode }) {
     if (inpWG) inpWG.value = item.weight_kg ?? '';
 
     if (chkDefault) chkDefault.checked = !!item.standard;
+    if (qUnit('entradaNfe')) qUnit('entradaNfe').checked = !!item.inbound_standard;
     if (chkActive) chkActive.checked = item.is_active !== false;
 
-    safeToast('✏️ Unidade carregada para edição. Ajuste os campos e clique em Adicionar.', 'info');
+    safeToast('✏️ Unidade carregada para edição. Ajuste os campos e clique em Salvar Unidade.', 'info');
   }
 
   async function setStandard(id) {
@@ -778,6 +780,25 @@ export async function initUnitsTab(ctx, { productId, productCode }) {
       };
 
       tbody.addEventListener('click', tbody.__bound);
+
+      // Sem coluna Ações: botão direito na linha (e duplo clique = Editar).
+      const rowId = (tr) => Number(tr?.dataset?.id);
+      const run = (fn, msg) => (tr) => {
+        const id = rowId(tr);
+        if (!Number.isInteger(id)) return;
+        Promise.resolve(fn(id)).catch((err) => {
+          console.error(err);
+          safeToast(`⚠️ ${msg}: ${err.message || err}`, 'error');
+        });
+      };
+      bindRowContextMenu(tbody, {
+        onDoubleClick: run(editUnit, 'Falha ao editar unidade'),
+        getItems: (tr) => (Number.isInteger(rowId(tr)) ? [
+          { label: 'Editar unidade', icon: 'edit', onSelect: run(editUnit, 'Falha ao editar unidade') },
+          { label: 'Vincular imagem', icon: 'image', onSelect: run(pickUnitImage, 'Falha ao vincular imagem') },
+          { label: 'Remover unidade', icon: 'delete', danger: true, onSelect: run(removeUnit, 'Falha ao remover unidade') },
+        ] : []),
+      });
     }
   }
 

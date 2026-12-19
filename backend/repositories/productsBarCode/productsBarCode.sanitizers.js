@@ -106,5 +106,9 @@ export function normalizeWritePayload(payload = {}, { insert = false } = {}) {
     data.standard = toBoolean(data.standard, insert ? false : null);
   }
 
+  if (Object.prototype.hasOwnProperty.call(data, 'inbound_standard')) {
+    data.inbound_standard = toBoolean(data.inbound_standard, insert ? false : null);
+  }
+
   return data;
 }

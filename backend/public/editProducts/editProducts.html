@@ -849,7 +849,8 @@
                         </div>
                       </div>
                       <div class="product-units-flags">
-                        <label><input type="checkbox" id="unitIsDefault" name="unitIsDefault"> Padrão</label>
+                        <label title="Unidade padrão do produto: venda e código de barras de Dados Gerais"><input type="checkbox" id="unitIsDefault" name="unitIsDefault"> Saída</label>
+                        <label title="Unidade escolhida na Nota de Entrada ao importar a NF-e"><input type="checkbox" id="unitIsInbound" name="unitIsInbound"> Entrada NF-e</label>
                         <label><input type="checkbox" id="unitIsActive" name="unitIsActive" checked> Ativo</label>
                       </div>
                     </div>
@@ -888,8 +889,7 @@
                           <th>Altura</th>
                           <th>Peso</th>
                           <th>Ativo</th>
-                          <th>Padrão</th>
-                          <th>Ações</th>
+                          <th>Uso</th>
                         </tr>
                       </thead>
                       <tbody id="unitsTableBody"></tbody>
@@ -1937,7 +1937,7 @@
     <script type="module" src="/public/includes/js/productsLocationsModals.js"></script>
     <!-- appFeature PRODUCT_LOCATIONS: LOCATIONS_DISABLED → oculta [data-feature="PRODUCT_LOCATIONS"] -->
     <script type="module">import { initProductLocationsFeature } from "/public/includes/js/productLocationsFeature.js"; initProductLocationsFeature();</script>
-    <script type="module" src="/public/editProducts/js/selectLoads.js?v=20261218-01"></script>
+    <script type="module" src="/public/editProducts/js/selectLoads.js?v=20261219-uso-1"></script>
     <script type="module" src="/public/editProducts/js/productsMovements.js?v=20260601-02"></script>
     <script type="module" src="/public/editProducts/js/productImages.js?v=20260820-01">
     </script>

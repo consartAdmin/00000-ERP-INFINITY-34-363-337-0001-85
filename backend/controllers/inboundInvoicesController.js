@@ -863,6 +863,8 @@ async function findPrimaryBarcodeUnit({ productId, productCode } = {}) {
   const unitCodeCol = column('unit_code', 'unit', 'unidade', 'u_m', 'um');
   const unitIdCol = column('unit_id');
   const primaryCol = column('is_primary', 'primary', 'is_default');
+  const inboundCol = column('inbound_standard');
+  const standardCol = column('standard');
   const activeCol = column('is_active', 'active');
   const conversionCol = column('conversion_factor', 'factor', 'multiplier');
 
@@ -900,7 +902,10 @@ async function findPrimaryBarcodeUnit({ productId, productCode } = {}) {
     unitExpression = `NULLIF(BTRIM(u.unit::text), '')`;
   }
 
+  // Unidade marcada "Entrada NF-e" no cadastro; depois a de Saída (padrão).
   const order = [];
+  if (inboundCol) order.push(`COALESCE(pb.${quoteIdent(inboundCol)}, FALSE) DESC`);
+  if (standardCol) order.push(`COALESCE(pb.${quoteIdent(standardCol)}, FALSE) DESC`);
   if (primaryCol) order.push(`COALESCE(pb.${quoteIdent(primaryCol)}, FALSE) DESC`);
   if (barcodeIdCol) order.push(`pb.${quoteIdent(barcodeIdCol)} ASC`);
 

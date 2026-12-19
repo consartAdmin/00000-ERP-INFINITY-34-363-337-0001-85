@@ -4,6 +4,7 @@
 
 import { TB_PRODUCTS_BAR_CODE, PK_PRODUCTS_BAR_CODE } from './productsBarCode.constants.js';
 import { selectProjection } from './productsBarCode.sql.js';
+import { clearOtherMarks } from './productsBarCodeMarks.repository.js';
 import {
   toPositiveIntegerOrNull,
   toBoolean,
@@ -39,6 +40,7 @@ export async function updateById(pgPool, payload = {}) {
              length_cm = COALESCE($13, length_cm),
              height_cm = COALESCE($14, height_cm),
              weight_kg = COALESCE($15, weight_kg),
+             inbound_standard = COALESCE($16, inbound_standard),
              updated_at = NOW()
        WHERE ${PK_PRODUCTS_BAR_CODE} = $1
        RETURNING *
@@ -59,9 +61,11 @@ export async function updateById(pgPool, payload = {}) {
       data.length_cm ?? null,
       data.height_cm ?? null,
       data.weight_kg ?? null,
+      data.inbound_standard ?? null,
     ]
   );
 
+  await clearOtherMarks(pgPool, rows[0], data);
   return rows[0] || null;
 }
 
