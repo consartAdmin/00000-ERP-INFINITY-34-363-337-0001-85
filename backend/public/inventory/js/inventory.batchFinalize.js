@@ -61,9 +61,11 @@ export function refreshSelectionUi() {
   const { btn, btnLabel, selectPage } = els();
   const n = selected.size;
 
-  if (btn) btn.disabled = running || n === 0;
+  // Ícone fica habilitado (desabilitado ele "pisca" como ocupado); sem seleção o clique avisa
+  if (btn) btn.disabled = running;
   if (btnLabel && !running) {
     btnLabel.textContent = n ? `Finalizar selecionados (${n})` : 'Finalizar selecionados';
+    if (btn) btn.title = btnLabel.textContent;
   }
 
   if (selectPage) {
@@ -154,7 +156,11 @@ function friendlyError(err) {
 ────────────────────────────────────────────────────────────── */
 
 async function runBatch({ afterReload } = {}) {
-  if (running || selected.size === 0) return;
+  if (running) return;
+  if (selected.size === 0) {
+    showCenterModal({ variant: 'warning', title: 'Nenhum inventário marcado', message: 'Marque na lista os inventários abertos que quer finalizar.' });
+    return;
+  }
 
   const list = [...selected.entries()].map(([id, code]) => ({ id, code }));
   const n = list.length;
