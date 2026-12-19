@@ -16,16 +16,17 @@ import { initTabs, switchTab, initImportXml } from './inboundInvoices.actions.js
 import { initImportFromDfe } from './inboundInvoices.dfe.js?v=20261219-rascunho-1';
 import { initQuickSupplier } from './inboundInvoices.supplier.js';
 import { initList } from './inboundInvoices.render.js?v=20261219-ref-1';
-import { initForm } from './inboundInvoices.form.js?v=20261219-uso-1';
+import { initForm } from './inboundInvoices.form.js?v=20261219-lmref-1';
 import { initLinkProduct } from './inboundInvoices.modal.js';
 import { initQuickProduct } from './inboundInvoices.quickProduct.js';
 import { initFiscalLink } from './inboundInvoices.fiscal.js?v=20261219-fiscal-1';
 import { initQuickLot } from './inboundInvoices.quickLot.js';
 import { initQuickUnit } from './inboundInvoices.quickUnit.js';
+import { initLmRef } from './inboundInvoices.lmRef.js?v=20261219-lmref-1';
 import { initSave } from './inboundInvoices.validation.js?v=20261219-ncm-1';
 import { loadUnits } from './inboundInvoices.api.js';
 import { initInboundStockMode } from './inboundInvoices.stock.js';
-import { initCostUi } from './inboundInvoices.costUi.js?v=20261218-outras-1';
+import { initCostUi } from './inboundInvoices.costUi.js?v=20261219-fator-1';
 
 const SORTABLE_COLUMNS = Object.freeze([
   'id',
@@ -185,6 +186,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initFiscalLink({ core, ROUTES, state, refs });
     initQuickLot({ core, ROUTES, state, refs });
     initQuickUnit({ core, ROUTES, state, refs });
+    initLmRef({ core, state, refs });
     initSave({ core, ROUTES, state, refs, switchTab });
     initQuickSupplier({ core, ROUTES, state, refs });
     initImportXml({ core, ROUTES, state, refs, switchTab });
