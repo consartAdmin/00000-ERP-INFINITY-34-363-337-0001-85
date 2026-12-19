@@ -12,12 +12,15 @@
 'use strict';
 
 import { getStockMode as resolveStockMode, isSimpleStockMode as resolveSimpleStockMode } from './inboundInvoices.stock.js';
+import { onlyDigits } from '/public/includes/js/documentMask.js';
 
 export function initSave({ core, ROUTES, state, refs, switchTab }) {
   const API_INBOUND = ROUTES.inboundBase();
   const API_AUTO_IMPORT = '/api/inbound/auto-from-dfe';
 
   let isSubmitting = false;
+  // 'draft' = Salvar rascunho (sem validações de produto/lote/fiscal, sem estoque e sem Contas a Pagar).
+  let pendingSaveMode = 'final';
 
   const getStockMode = () => resolveStockMode(state);
   const isSimpleStockMode = () => resolveSimpleStockMode(state);
@@ -260,29 +263,29 @@ export function initSave({ core, ROUTES, state, refs, switchTab }) {
     );
   };
 
-  const setSubmittingState = (submitting) => {
+  const setSubmittingState = (submitting, mode = 'final') => {
     isSubmitting = Boolean(submitting);
 
-    const submitButton =
+    const finalButton =
       refs.btnSave ||
       refs.btnSubmit ||
       refs.form?.querySelector('button[type="submit"]');
+    const draftButton = document.querySelector('#btnSaveDraft');
+    const activeButton = mode === 'draft' ? draftButton : finalButton;
 
-    if (!submitButton) return;
+    [finalButton, draftButton].forEach((button) => {
+      if (button) button.disabled = isSubmitting;
+    });
 
-    submitButton.disabled = isSubmitting;
+    if (!activeButton) return;
+    // Troca só o texto do <span>, sem apagar o ícone do botão.
+    const label = activeButton.querySelector('span') || activeButton;
 
     if (isSubmitting) {
-      submitButton.dataset.originalText =
-        submitButton.dataset.originalText ||
-        submitButton.textContent ||
-        'Salvar';
-
-      submitButton.textContent = 'Processando...';
-    } else {
-      submitButton.textContent =
-        submitButton.dataset.originalText ||
-        'Salvar';
+      label.dataset.originalText = label.dataset.originalText || label.textContent || '';
+      label.textContent = 'Processando...';
+    } else if (label.dataset.originalText) {
+      label.textContent = label.dataset.originalText;
     }
   };
 
@@ -663,18 +666,85 @@ export function initSave({ core, ROUTES, state, refs, switchTab }) {
     return true;
   }
 
+  // Depois de salvar (rascunho ou final): limpa o formulário e volta para a lista.
+  async function returnToListAfterSave() {
+    state.page = 1;
+
+    // Clear the finalized invoice identity and all transient XML state.
+    // The next import must always create a new inbound invoice.
+    await state.actions.resetFormState?.();
+
+    // Return to list using the module and enforce the visual state as fallback.
+    try {
+      switchTab?.('list');
+    } catch (switchError) {
+      console.warn(
+        '[INBOUND][SAVE][TAB_SWITCH_WARNING]',
+        switchError
+      );
+    }
+
+    const listTab = document.querySelector('#tab-list');
+    const formTab = document.querySelector('#tab-form');
+
+    if (listTab) {
+      listTab.hidden = false;
+      listTab.classList.add('ativa', 'is-active');
+    }
+
+    if (formTab) {
+      formTab.hidden = true;
+      formTab.classList.remove('ativa', 'is-active');
+    }
+
+    try {
+      await state.actions.loadInvoices?.();
+    } catch (reloadError) {
+      console.warn(
+        '[INBOUND][SAVE][LIST_RELOAD_WARNING]',
+        reloadError
+      );
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Rascunho: só o mínimo para gravar (itens importados e vínculos terminados).
+  function validateDraft() {
+    if (Number(state.pendingProductLinks || 0) > 0) {
+      core.toast.warn('Aguarde', 'Aguarde o carregamento do produto antes de salvar.');
+      return false;
+    }
+    const items = Array.isArray(state.currentItems) ? state.currentItems : [];
+    if (!items.length) {
+      core.toast.warn('Sem itens', 'Importe o XML primeiro.');
+      return false;
+    }
+    return true;
+  }
+
+  document.querySelector('#btnSaveDraft')?.addEventListener('click', () => {
+    if (state.inboundInvoiceReadOnly || isSubmitting) return;
+    pendingSaveMode = 'draft';
+    if (typeof refs.form?.requestSubmit === 'function') refs.form.requestSubmit();
+    else refs.form?.dispatchEvent(new Event('submit', { cancelable: true }));
+  });
+
   // ===============================================================
   // SUBMIT PRINCIPAL
   // ===============================================================
   refs.form?.addEventListener('submit', async (e) => {
     e.preventDefault();
 
+    const isDraft = pendingSaveMode === 'draft';
+    pendingSaveMode = 'final';
+
     if (state.inboundInvoiceReadOnly || isSubmitting) return;
-    if (!validateBeforeSaveOrPost()) return;
+    if (!(isDraft ? validateDraft() : validateBeforeSaveOrPost())) return;
 
-    setSubmittingState(true);
+    setSubmittingState(true, isDraft ? 'draft' : 'final');
 
-    const traceId = makeTraceId('INB');
+    const traceId = makeTraceId(isDraft ? 'INB-DRAFT' : 'INB');
 
     try {
       const accessKey =
@@ -717,7 +787,7 @@ export function initSave({ core, ROUTES, state, refs, switchTab }) {
           console.log('[AUTO_IMPORT] iniciando...', { traceId, accessKey });
 
           const { resp: autoResp, text: autoText, json } = await fetchJsonSafe(
-            `${API_AUTO_IMPORT}?accessKey=${encodeURIComponent(accessKey)}&traceId=${encodeURIComponent(traceId)}`,
+            `${API_AUTO_IMPORT}?accessKey=${encodeURIComponent(accessKey)}&traceId=${encodeURIComponent(traceId)}${isDraft ? '&draft=1' : ''}`,
             {
               method: 'POST',
               headers: {
@@ -823,7 +893,7 @@ export function initSave({ core, ROUTES, state, refs, switchTab }) {
           }
 
           console.log('[AUTO_IMPORT] sucesso:', { traceId, autoImportJson });
-          core.toast.success('NF-e importada', 'XML processado com sucesso.');
+          if (!isDraft) core.toast.success('NF-e importada', 'XML processado com sucesso.');
         } catch (err) {
           console.error('[AUTO_IMPORT] exception:', { traceId, err });
           core.toast.error(
@@ -874,7 +944,7 @@ export function initSave({ core, ROUTES, state, refs, switchTab }) {
         })),
       });
 
-      if (!isSimpleStockMode()) {
+      if (!isDraft && !isSimpleStockMode()) {
         const missingLotAfterBuild = itemsPayload.find(
           (it) => !toIntOrNull(it?.lot_id)
         );
@@ -890,7 +960,7 @@ export function initSave({ core, ROUTES, state, refs, switchTab }) {
           );
           return;
         }
-      } else {
+      } else if (isSimpleStockMode()) {
         console.log('[INBOUND][STOCK_SIMPLE][PAYLOAD_READY]', {
           traceId,
           mode: getStockMode(),
@@ -910,8 +980,9 @@ export function initSave({ core, ROUTES, state, refs, switchTab }) {
         access_key: accessKey,
         invoice_number: String(refs.fldNum?.value || '').trim(),
         series: String(refs.fldSeries?.value || '').trim(),
-        issuer: String(refs.fldIssuer?.value || '').trim(),
-        recipient: String(refs.fldRec?.value || '').trim(),
+        // Campos mostram a máscara (11.065.582/0001-00); o banco guarda só os números.
+        issuer: onlyDigits(refs.fldIssuer?.value) || String(refs.fldIssuer?.value || '').trim(),
+        recipient: onlyDigits(refs.fldRec?.value) || String(refs.fldRec?.value || '').trim(),
         // campo vazio = não mexe (undefined some do JSON): não apaga a data já gravada na importação
         issue_date: refs.fldIssueDate?.value || undefined,
         entry_date: refs.fldEntryDate?.value || undefined,
@@ -974,6 +1045,7 @@ export function initSave({ core, ROUTES, state, refs, switchTab }) {
 
           // 🔁 força novo submit automático (SEM loop infinito)
           setTimeout(() => {
+            pendingSaveMode = isDraft ? 'draft' : 'final';
             refs.form?.dispatchEvent(new Event('submit'));
           }, 300);
 
@@ -981,6 +1053,17 @@ export function initSave({ core, ROUTES, state, refs, switchTab }) {
         }
 
         core.toast.error('Erro ao salvar', backendError);
+        return;
+      }
+
+      if (isDraft) {
+        // Rascunho: parcelas do XML já ficaram gravadas pelo auto-import (sem Contas a Pagar).
+        console.log('[FRONT][INBOUND][DRAFT][SAVED]', { traceId, invoiceId });
+        core.toast.success(
+          'Rascunho salvo',
+          'A nota ficou como Rascunho. Abra pela lista para terminar e clique em Finalizar e lançar.'
+        );
+        await returnToListAfterSave();
         return;
       }
 
@@ -997,6 +1080,24 @@ export function initSave({ core, ROUTES, state, refs, switchTab }) {
       state.actions.renderInstallmentsTable?.(
         state.currentInstallments
       );
+
+      // Nota que era rascunho (já existia, sem auto-import agora): garante as
+      // Contas a Pagar das parcelas gravadas no rascunho. Idempotente por parcela.
+      if (!autoImportJson && accessKey) {
+        try {
+          const { resp: apResp, json: apJson, text: apText } = await fetchJsonSafe(
+            `${API_AUTO_IMPORT}?accessKey=${encodeURIComponent(accessKey)}&traceId=${encodeURIComponent(traceId)}`,
+            { method: 'POST', headers: { 'x-inbound-trace-id': traceId } }
+          );
+          console.log('[FRONT][INBOUND][FINALIZE][ENSURE_AP]', {
+            traceId,
+            status: apResp.status,
+            body: apJson || apText,
+          });
+        } catch (apError) {
+          console.warn('[FRONT][INBOUND][FINALIZE][ENSURE_AP_ERROR]', { traceId, apError });
+        }
+      }
 
       await reloadInvoiceState(invoiceId, traceId);
 
@@ -1067,45 +1168,7 @@ export function initSave({ core, ROUTES, state, refs, switchTab }) {
           : 'NF-e salva, Contas a Pagar criada e estoque aplicado.'
       );
 
-      state.page = 1;
-
-      // Clear the finalized invoice identity and all transient XML state.
-      // The next import must always create a new inbound invoice.
-      await state.actions.resetFormState?.();
-
-      // Return to list using the module and enforce the visual state as fallback.
-      try {
-        switchTab?.('list');
-      } catch (switchError) {
-        console.warn(
-          '[INBOUND][SAVE][TAB_SWITCH_WARNING]',
-          switchError
-        );
-      }
-
-      const listTab = document.querySelector('#tab-list');
-      const formTab = document.querySelector('#tab-form');
-
-      if (listTab) {
-        listTab.hidden = false;
-        listTab.classList.add('ativa', 'is-active');
-      }
-
-      if (formTab) {
-        formTab.hidden = true;
-        formTab.classList.remove('ativa', 'is-active');
-      }
-
-      try {
-        await state.actions.loadInvoices?.();
-      } catch (reloadError) {
-        console.warn(
-          '[INBOUND][SAVE][LIST_RELOAD_WARNING]',
-          reloadError
-        );
-      }
-
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      await returnToListAfterSave();
     } catch (err) {
       console.error('[INBOUND][SAVE][FATAL]', {
         traceId,
@@ -1118,7 +1181,7 @@ export function initSave({ core, ROUTES, state, refs, switchTab }) {
         err?.message || 'Falha inesperada ao salvar/postar a nota.'
       );
     } finally {
-      setSubmittingState(false);
+      setSubmittingState(false, isDraft ? 'draft' : 'final');
     }
   });
 

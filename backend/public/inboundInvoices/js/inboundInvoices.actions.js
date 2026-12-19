@@ -8,6 +8,7 @@
 
 'use strict';
 
+import { formatCpfCnpj } from '/public/includes/js/documentMask.js';
 import { clearLotsCaches } from './inboundInvoices.api.js';
 
 function getPanels() {
@@ -114,8 +115,8 @@ export function initImportXml({ core, ROUTES, state, refs, switchTab }) {
     if (refs.fldKey) refs.fldKey.value = d.accessKey ?? refs.fldKey.value;
     if (refs.fldNum) refs.fldNum.value = d.invoiceNumber ?? refs.fldNum.value;
     if (refs.fldSeries) refs.fldSeries.value = d.series ?? refs.fldSeries.value;
-    if (refs.fldIssuer) refs.fldIssuer.value = d.issuerCnpj ?? refs.fldIssuer.value;
-    if (refs.fldRec) refs.fldRec.value = d.recipientCnpj ?? refs.fldRec.value;
+    if (refs.fldIssuer) refs.fldIssuer.value = formatCpfCnpj(d.issuerCnpj ?? refs.fldIssuer.value);
+    if (refs.fldRec) refs.fldRec.value = formatCpfCnpj(d.recipientCnpj ?? refs.fldRec.value);
     // datas do XML (dhEmi / dhSaiEnt): sem elas o Salvar gravava a nota com data de emissão vazia
     if (refs.fldIssueDate && d.issueDate) refs.fldIssueDate.value = String(d.issueDate).slice(0, 10);
     if (refs.fldEntryDate && d.entryDate) refs.fldEntryDate.value = String(d.entryDate).slice(0, 10);
