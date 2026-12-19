@@ -53,20 +53,11 @@ const param = (v, max = 120) => {
   return { type: 'text', text: s || '-' };
 };
 
-async function sendTemplate(cfg, to, params) {
+async function postMessage(cfg, payload) {
   const res = await fetch(`https://graph.facebook.com/${cfg.version}/${cfg.phoneNumberId}/messages`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${cfg.token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      messaging_product: 'whatsapp',
-      to,
-      type: 'template',
-      template: {
-        name: cfg.template,
-        language: { code: cfg.lang },
-        components: [{ type: 'body', parameters: params }],
-      },
-    }),
+    body: JSON.stringify({ messaging_product: 'whatsapp', ...payload }),
     signal: AbortSignal.timeout(15000),
   });
   const json = await res.json().catch(() => ({}));
@@ -75,6 +66,22 @@ async function sendTemplate(cfg, to, params) {
   }
   return json.messages?.[0]?.id || null;
 }
+
+const sendTemplate = (cfg, to, params) => postMessage(cfg, {
+  to,
+  type: 'template',
+  template: { name: cfg.template, language: { code: cfg.lang }, components: [{ type: 'body', parameters: params }] },
+});
+
+// Texto livre: a Meta só entrega se quem recebe mandou mensagem para o número
+// que envia nas últimas 24h. Serve de reserva enquanto o modelo não é aprovado.
+const sendText = (cfg, to, params) => postMessage(cfg, {
+  to,
+  type: 'text',
+  text: {
+    body: `Novo Lead! Formulário preenchido pelo ${params[0].text}.\n\nNome: ${params[1].text}\nWhatsApp: ${params[2].text}\nEmpresa: ${params[3].text}\n\nO card já está no CRM.`,
+  },
+});
 
 /**
  * Manda o aviso "Novo Lead". Nunca lança erro: devolve { ok, sent, errors }
@@ -94,7 +101,13 @@ export async function sendNewLeadAlert({ name, phone, company, origem } = {}) {
       await sendTemplate(cfg, to, params);
       sent += 1;
     } catch (err) {
-      errors.push(`…${to.slice(-4)}: ${err.message}`);
+      try {
+        await sendText(cfg, to, params);
+        sent += 1;
+        console.warn('[whatsappLeadAlert] modelo falhou, enviado como texto:', err.message);
+      } catch (err2) {
+        errors.push(`…${to.slice(-4)}: ${err.message} | texto: ${err2.message}`);
+      }
     }
   }
   if (errors.length) console.error('[whatsappLeadAlert] falhou', JSON.stringify(errors));
