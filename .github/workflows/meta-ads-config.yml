@@ -159,6 +159,7 @@ jobs:
           WA_TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN || secrets.WHATSAPP_TOKEN }}
           WA_ALERT: ${{ vars.WHATSAPP_LEAD_ALERT }}
           WA_ALERT_TO: ${{ vars.WHATSAPP_LEAD_ALERT_TO }}
+          WA_TEMPLATE: ${{ vars.WHATSAPP_LEAD_TEMPLATE }}
         run: |
           set -euo pipefail
           if [ -z "$WA_PHONE_ID" ]; then
@@ -169,6 +170,7 @@ jobs:
           if [ -n "$WA_TOKEN" ]; then VARS="${VARS}@CONSART__WHATSAPP_ACCESS_TOKEN=$WA_TOKEN"; fi
           if [ -n "$WA_ALERT" ]; then VARS="${VARS}@CONSART__WHATSAPP_LEAD_ALERT=$WA_ALERT"; fi
           if [ -n "$WA_ALERT_TO" ]; then VARS="${VARS}@CONSART__WHATSAPP_LEAD_ALERT_TO=$WA_ALERT_TO"; fi
+          if [ -n "$WA_TEMPLATE" ]; then VARS="${VARS}@CONSART__WHATSAPP_LEAD_TEMPLATE=$WA_TEMPLATE"; fi
           gcloud run services update "$SERVICE" --project "$PROJECT" --region "$REGION" --update-env-vars="$VARS" >/dev/null
           echo "✅ Aviso Novo Lead no WhatsApp configurado."
 

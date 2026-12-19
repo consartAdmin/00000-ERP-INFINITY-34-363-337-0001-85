@@ -24,6 +24,10 @@ on:
         description: "ID da conta do WhatsApp Business (vazio = secret ou descobrir)"
         type: string
         default: ""
+      modelo:
+        description: "Nome do modelo (padrão consart_novo_lead). Se trocar, cadastre a variável WHATSAPP_LEAD_TEMPLATE com o mesmo nome"
+        type: string
+        default: "consart_novo_lead"
 
 permissions:
   contents: read
@@ -37,7 +41,7 @@ jobs:
       WABA: ${{ inputs.waba_id || secrets.WHATSAPP_BUSINESS_ACCOUNT_ID }}
       BUSINESS_ID: "934285823406523"
       GRAPH: https://graph.facebook.com/v23.0
-      TEMPLATE: consart_novo_lead
+      TEMPLATE: ${{ inputs.modelo || 'consart_novo_lead' }}
     steps:
       - name: Conta do WhatsApp Business
         run: |
