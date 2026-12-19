@@ -14,11 +14,13 @@ import {
 } from './suppliers.sanitizers.js';
 import { normalizeRow } from './suppliers.mappers.js';
 import { validateFinancialClassification } from './suppliersValidate.repository.js';
+import { ensureSupplierExtraColumns, normalizeSupplierExtras } from './suppliers.extra.js';
 
 /* ──────────────────────────────────────────────────────────────
    create — cria novo fornecedor
 ────────────────────────────────────────────────────────────── */
 export async function create(data = {}) {
+  await ensureSupplierExtraColumns();
   const client = await pool.connect();
   try {
     const payload = {
@@ -47,6 +49,7 @@ export async function create(data = {}) {
       chart_account_id: cleanPositiveInteger(data.chart_account_id),
       cash_category_id: cleanPositiveInteger(data.cash_category_id),
       cash_subcategory_id: cleanPositiveInteger(data.cash_subcategory_id),
+      ...normalizeSupplierExtras(data),
     };
 
     payload.address =

@@ -773,6 +773,12 @@ const editAccountsPayableModalModule = (() => {
         source?.cash_category_id ?? source?.category_id ?? supplier?.cash_category_id,
         source?.cash_subcategory_id ?? source?.subcategory_id ?? supplier?.cash_subcategory_id,
       );
+
+      // Tipo de documento padrão do fornecedor (só quando ainda não escolhido)
+      if (!documentTypeSelect?.value) {
+        const docTypeId = source?.document_type_id ?? supplier?.document_type_id;
+        if (docTypeId) await loadDocumentTypes(docTypeId);
+      }
     }
 
     function money(v) {

@@ -6,6 +6,7 @@ import suppliersAttachmentsApi from '../repositories/suppliersAttachments/suppli
 import { ensureSuppliersTable, list, search, getById, create, update, remove } from '../repositories/suppliers/suppliers.index.js';
 import { generateReportsSuppliersExcel } from '../generationExcel/generationReportsSuppliersExcel.js';
 import { generateReportsSuppliersPdf } from '../generationPdf/generationReportsSuppliersPdf.js';
+import { listSupplierInboundInvoices, listSupplierProducts, listSupplierOpenPayables } from '../services/supplierOverview.js';
 
 function sendResult(res, result, context = 'suppliers') {
   if (!result || typeof result !== 'object') {
@@ -49,10 +50,26 @@ export async function ensureSuppliersBoot() {
   }
 }
 
+function overviewHandler(fn, label) {
+  return async (req, res) => {
+    try {
+      return res.json({ ok: true, data: await fn(req.params.id, req.query) });
+    } catch (err) {
+      const status = err.status || 500;
+      if (status >= 500) console.error(`[suppliersController:${label}] Erro:`, err);
+      return res.status(status).json({ ok: false, error: status >= 500 ? `Erro ao carregar ${label}.` : err.message });
+    }
+  };
+}
+
+const listInboundInvoices = overviewHandler(listSupplierInboundInvoices, 'notas de entrada');
+const listProducts = overviewHandler(listSupplierProducts, 'produtos do fornecedor');
+const listOpenPayables = overviewHandler(listSupplierOpenPayables, 'contas a pagar');
+
 async function listSuppliers(req, res) {
   try {
-    const { page, limit, sort, dir, q } = req.query;
-    return sendResult(res, await list({ page, limit, sort, dir, q }), 'list');
+    const { page, limit, sort, dir, q, status } = req.query;
+    return sendResult(res, await list({ page, limit, sort, dir, q, status }), 'list');
   } catch (err) {
     console.error('[suppliersController:listSuppliers] Erro:', err);
     return res.status(500).json({ ok: false, error: 'Erro interno ao listar fornecedores.' });
@@ -144,4 +161,5 @@ export default {
   exportExcel: (req, res) => exportReport(req, res, 'excel'),
   exportPdf: (req, res) => exportReport(req, res, 'pdf'),
   listAttachments, uploadAttachment, deleteAttachment,
+  listInboundInvoices, listProducts, listOpenPayables,
 };

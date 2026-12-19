@@ -198,3 +198,97 @@
     min-height: 100px;
   }
 }
+
+/* ── Abas do cadastro (Dados Gerais | Fiscal | Classificações | Financeiro | Anexos) ── */
+#supplierModalBackdrop .supplier-tabs {
+  padding: 6px 16px 0;
+  flex: 0 0 auto;
+}
+
+#supplierModalBackdrop .supplier-tab-panel[hidden] {
+  display: none !important;
+}
+
+#supplierModalBackdrop .supplier-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.supplier-modal__table {
+  max-height: calc(320px / var(--ui-zoom, 1));
+  overflow: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.supplier-modal__table table {
+  width: 100%;
+  font-size: 12px;
+}
+
+.supplier-modal__table td.text-right,
+.supplier-modal__table th.text-right {
+  text-align: right;
+}
+
+.supplier-modal__key {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.supplier-chips-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.supplier-chips-label {
+  font-size: 12px;
+  color: #475569;
+}
+
+.supplier-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.supplier-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #f8fafc;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.supplier-chip input {
+  margin: 0;
+}
+
+.supplier-chip:has(input:checked) {
+  background: #dbeafe;
+  border-color: #3b82f6;
+}
+
+#document_type_id {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.supplier-inactive-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 10px;
+}

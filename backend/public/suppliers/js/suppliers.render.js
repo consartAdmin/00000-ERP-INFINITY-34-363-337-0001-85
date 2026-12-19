@@ -15,7 +15,7 @@ export function renderSuppliers(rows = []) {
   body.innerHTML = rows.map((row) => {
     const id = escapeHtml(row.supplier_id);
     return `<tr data-id="${id}">
-      <td>${id}</td><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.tax_id)}</td>
+      <td>${id}</td><td>${escapeHtml(row.name)}${row.is_active === false ? ' <span class="supplier-inactive-tag">INATIVO</span>' : ''}</td><td>${escapeHtml(row.tax_id)}</td>
       <td>${escapeHtml(row.city)}</td><td>${escapeHtml(row.state)}</td>
       <td>${escapeHtml(row.phone)}</td><td>${escapeHtml(row.email)}</td>
       <td class="col-actions">
