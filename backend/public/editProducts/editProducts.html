@@ -145,7 +145,7 @@
 
     .product-general-layout {
       display: grid;
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 24px;
       align-items: start;
     }
@@ -297,7 +297,16 @@
     }
 
     .product-units-table table {
-      min-width: 760px;
+      min-width: 0;
+    }
+
+    /* Meio a meio com Dados Gerais: células mais justas para caber sem rolagem */
+    .product-units-table .table {
+      --table-cell-pad-x: 4px;
+    }
+
+    .product-units-table .table thead th {
+      white-space: normal;
     }
 
     /* Mesmas cores do bloco Descrição (entity-header) */
@@ -880,7 +889,7 @@
                           <th>Fator</th>
                           <th>Código de Barras</th>
                           <th>Largura</th>
-                          <th>Comprimento</th>
+                          <th>Compr.</th>
                           <th>Altura</th>
                           <th>Peso</th>
                           <th>Ativo</th>
