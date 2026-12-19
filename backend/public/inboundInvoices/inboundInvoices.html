@@ -315,7 +315,7 @@
                       <span class="cte-box__hint">opcional; rateado entre os itens e somado ao custo</span>
                     </div>
 
-                    <div class="fields-inline fields-gap-3">
+                    <div class="fields-inline fields-inline-wrap fields-gap-3">
                       <div class="fields fields-h-5 fields-w-20 fields-font-3">
                         <label for="cte_access_key">Chave do CT-e</label>
                         <input id="cte_access_key" maxlength="44" inputmode="numeric" />
@@ -353,8 +353,8 @@
                       <input type="hidden" id="cte_total_value" />
 
                       <div class="btn-inline cte-box__actions">
-                        <button type="button" id="btnImportCte" class="btn btn-new btn-sm btn-h-5">📥 Importar CT-e (XML)</button>
-                        <button type="button" id="btnClearCte" class="btn btn-toolbar btn-sm btn-h-5">Limpar</button>
+                        <button type="button" id="btnImportCte" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Importar XML do CT-e" aria-label="Importar XML do CT-e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg><span class="btn-tool-label">Importar CT-e</span></button>
+                        <button type="button" id="btnClearCte" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Limpar dados do CT-e" aria-label="Limpar dados do CT-e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg><span class="btn-tool-label">Limpar CT-e</span></button>
                       </div>
                     </div>
 
@@ -1173,7 +1173,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-lista-consart-2"></script>
+  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-nova-1"></script>
 </body>
 
 </html>

@@ -199,6 +199,15 @@ export function initImportXml({ core, ROUTES, state, refs, switchTab }) {
         clearLotsCaches(state);
         preencherFormularioFromXml(json.data);
 
+        // Título da página com os dados do XML (não os da última nota aberta).
+        if (refs.editModalTitle) {
+          refs.editModalTitle.textContent = `NF-e de Entrada ${refs.fldNum?.value || ''}`.trim();
+        }
+        if (refs.editModalSubtitle) {
+          refs.editModalSubtitle.textContent =
+            `Nova \u2022 importada do XML \u2022 S\u00e9rie ${refs.fldSeries?.value || '-'} \u2022 ${supplierName || supplierTaxId}`;
+        }
+
         state.currentItems = (json.data?.items || []).map((it) => ({
           ...it,
 
