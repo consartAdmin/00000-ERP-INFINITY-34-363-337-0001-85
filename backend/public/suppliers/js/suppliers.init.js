@@ -2,8 +2,8 @@ import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { SORTABLE_COLUMNS } from './suppliers.config.js';
 import { suppliersState as state } from './suppliers.state.js';
 import { deleteAttachment, deleteSupplier, exportSuppliers, formatCnpjInput, loadSuppliers,
-  lookupCnpj, saveSupplier, uploadAttachments } from './suppliers.actions.js?v=6';
-import { openEditSupplierModal, openNewSupplierModal, showSupplierModal } from './suppliers.modal.js';
+  lookupCnpj, saveSupplier, uploadAttachments } from './suppliers.actions.js?v=7';
+import { openEditSupplierModal, openNewSupplierModal, showSupplierModal } from './suppliers.modal.js?v=7';
 import { qs, showToast } from './suppliers.utils.js';
 import { bindSupplierTabs } from './suppliers.tabs.js';
 import {
@@ -40,6 +40,10 @@ function bindEvents() {
     const button = event.target.closest('[data-action]'); if (!button) return;
     if (button.dataset.action === 'edit') openEditSupplierModal(button.dataset.id);
     if (button.dataset.action === 'delete') deleteSupplier(button.dataset.id);
+  });
+  qs('#suppliersTableBody')?.addEventListener('dblclick', (event) => {
+    if (event.target.closest('[data-action]')) return;
+    const row = event.target.closest('tr[data-id]'); if (row) openEditSupplierModal(row.dataset.id);
   });
   qs('#btnUploadAttachment')?.addEventListener('click', () => state.currentSupplierId
     ? qs('#supplierAttachmentInput')?.click() : showToast('Salve o fornecedor antes de enviar anexos.', 'warning'));

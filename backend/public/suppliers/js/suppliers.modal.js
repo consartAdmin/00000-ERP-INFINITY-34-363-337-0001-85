@@ -2,7 +2,7 @@ import { EDIT_SUPPLIER_PASSWORD, EDIT_SUPPLIER_PASSWORD_ENABLED } from './suppli
 import { suppliersState as state } from './suppliers.state.js';
 import { getSupplier, listAttachments } from './suppliers.api.js';
 import { fillSupplierForm, resetSupplierForm } from './suppliers.form.js';
-import { renderAttachments } from './suppliers.render.js';
+import { renderAttachments } from './suppliers.render.js?v=7';
 import { qs, showToast } from './suppliers.utils.js';
 import { syncSupplierSubcategories } from './suppliers.financial.js';
 import { resetSupplierTabs } from './suppliers.tabs.js';
