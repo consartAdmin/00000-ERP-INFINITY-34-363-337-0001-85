@@ -1,8 +1,8 @@
 <!-- ╔════════════════════════════════════════════════════════════════════╗
-     ║ FILE: productsLmRef.html                                         ║
-     ║ MODULE: Produtos LM Referência                                   ║
-     ║ DESCRIPTION: Gestão das referências de produtos LM               ║
-     ║ CONSART ERP                                                      ║
+     ║ productsLmRef.html — Vínculo Ref. fornecedor x produto (NF-e)      ║
+     ║ Código do produto na NF-e do fornecedor (cProd) → SKU do cadastro. ║
+     ║ A Nota de Entrada usa estes vínculos para preencher o produto.     ║
+     ║ CONSART ERP — só classes do design system (style.css)              ║
      ╚════════════════════════════════════════════════════════════════════╝ -->
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -13,122 +13,160 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/public/imagens/brasaoConsartInfinity.png">
   <link rel="icon" type="image/png" sizes="64x64" href="/public/imagens/brasaoConsartInfinity.png">
   <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
-  <title>PRODUTOS LM REFERÊNCIA | CONSART ERP</title>
+  <title>VÍNCULO REF. FORNECEDOR x PRODUTO | CONSART ERP</title>
   <link rel="stylesheet" href="/public/includes/css/style.css">
-  <link rel="stylesheet" href="./productsLmRef.css">
-  <link rel="stylesheet" href="./productsLmRefModal.css">
   <link rel="stylesheet" href="/public/modalsSearch/suppliersModalSearch.css">
 </head>
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
-    <header class="header">
-      <div class="fields-inline">
-        <div class="fields-inline fields-h-6 fields-w-full fields-font-3"><h2>Produtos LM Referência</h2></div>
-      </div>
-      <div class="fields-inline fields-h-6 fields-w-full fields-font-3">
-        <p>Gerencie o relacionamento entre fornecedores, códigos de nota fiscal e códigos internos de produtos.</p>
-        <div class="btn-inline btn-position-right">
-          <button id="btnNew" class="btn btn-tolbar btn-sm" type="button">Nova Referência</button>
-          <button id="btnRefresh" class="btn btn-tolbar btn-sm" type="button">Atualizar</button>
-        </div>
-      </div>
-    </header>
 
-    <div id="productsLmRefMessage" class="products-lm-ref-message" hidden></div>
-
-    <section class="table-layout-integrated">
-      <div class="table-layout-integrated__filter table-max-height-500">
-        <div><h2 class="tp-section-title">Filtros de pesquisa</h2></div>
-        <div class="fields-inline fields-gap-3">
+    <section class="table-layout-integrated table-max-height-700">
+      <!-- FILTROS + AÇÕES (o título vem do topGradientBar) -->
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
           <div class="fields fields-h-6 fields-w-20 fields-font-3">
-            <label for="searchInput">Pesquisar</label>
-            <input id="searchInput" type="search" placeholder="Código NF, código do produto ou descrição...">
+            <label for="searchInput">Buscar</label>
+            <input id="searchInput" type="search" autocomplete="off"
+              placeholder="Código NF-e, SKU, descrição, fornecedor ou CNPJ" />
           </div>
+
           <div class="fields fields-h-6 fields-w-20 fields-font-3">
-            <label for="searchStatus">Status</label>
-            <select id="searchStatus">
-              <option value="">Todos</option><option value="true">Ativo</option><option value="false">Inativo</option>
+            <label for="supplierFilter">Fornecedor</label>
+            <select id="supplierFilter"><option value="">Todos</option></select>
+          </div>
+
+          <div class="fields fields-h-6 fields-w-8 fields-font-3">
+            <label for="statusFilter">Status</label>
+            <select id="statusFilter">
+              <option value="">Todos</option>
+              <option value="true" selected>Ativos</option>
+              <option value="false">Inativos</option>
             </select>
           </div>
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
-            <label aria-hidden="true">&nbsp;</label>
-            <button id="btnSearch" class="btn btn-search btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Buscar</span></button>
+
+          <button type="button" class="btn btn-load btn-sm" id="btnReload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Atualizar</span></button>
+
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button type="button" class="btn btn-new btn-tool-icon" id="btnNew" title="Novo vínculo" aria-label="Novo vínculo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span class="btn-tool-label">Novo vínculo</span></button>
           </div>
         </div>
       </div>
 
-      <div class="table-scroll table-height-fkex table-row-h-28" data-table-settings="productslmref.bodytable">
-        <table class="table table-zebra table-zebra-hover table-sticky-head">
-          <thead><tr>
-            <th style="width:80px">ID</th><th style="width:120px">Fornecedor</th>
-            <th style="min-width:170px">Código NF</th><th style="min-width:170px">Código Produto</th>
-            <th style="min-width:320px">Descrição</th><th style="width:110px">Status</th>
-            <th style="width:180px">Ações</th>
-          </tr></thead>
-          <tbody id="bodyTable"></tbody>
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="productslmref.table">
+        <table id="lmRefTable" class="table table-zebra table-zebra-hover table-sticky-head">
+          <thead>
+            <tr>
+              <th class="th-left table-sortable" data-sort-column="supplier_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Fornecedor <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-5 table-sortable" data-sort-column="nf_product_code" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Código NF-e <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="description" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Descrição na NF-e <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="product_code" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>SKU <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="product_description" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Produto no cadastro <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-3 table-sortable" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-5 table-sortable" data-sort-column="updated_at" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Atualizado em <span data-sort-icon aria-hidden="true">↕</span></button></th>
+            </tr>
+          </thead>
+          <tbody id="lmRefTableBody">
+            <tr><td colspan="7" class="text-center text-muted">Carregando…</td></tr>
+          </tbody>
         </table>
-        <div id="loadingIndicator" class="products-lm-ref-loading" hidden>Carregando...</div>
       </div>
 
       <footer class="table-footer">
         <div class="table-footer__info">
-          <div class="summary-pill summary-pill--success summary-width-5 summary-left-space-3">
-            <span id="apTableInfo">0 registros</span>
+          <div class="summary-pill summary-pill-success summary-width-5 summary-left-space-3">
+            <span id="tableInfo">0 registros</span>
+          </div>
+        </div>
+        <div class="table-footer__pagination">
+          <button id="btnPrevious" type="button" class="btn btn-toolbar btn-sm">Anterior</button>
+          <span id="pageInfo">Página 1 de 1</span>
+          <button id="btnNext" type="button" class="btn btn-toolbar btn-sm">Próxima</button>
+        </div>
+        <div class="table-footer__page-size">
+          <label for="pageSize">Mostrar</label>
+          <div class="fields fields-h-6 fields-w-3 fields-font-3">
+            <select id="pageSize" class="table-footer__page-size-select">
+              <option value="20">20</option>
+              <option value="50" selected>50</option>
+              <option value="100">100</option>
+              <option value="200">200</option>
+            </select>
           </div>
         </div>
       </footer>
     </section>
   </main>
 
-  <dialog id="productsLmRefModal" class="products-lm-ref-modal">
-    <form id="productsLmRefForm" method="dialog" novalidate>
-      <header class="products-lm-ref-modal__header">
-        <h2 id="formTitle">Nova referência de produto</h2>
-        <button id="btnCloseModal" class="btn btn-toolbar btn-sm" type="button" aria-label="Fechar">×</button>
-      </header>
-      <div class="products-lm-ref-modal__body">
-        <div class="products-lm-ref-form-grid">
-          <div class="fields fields-h-6 fields-font-3">
-            <label for="supplierName">Fornecedor</label>
-            <div class="products-lm-ref-lookup">
-              <input id="supplierName" name="supplierName" type="text" readonly placeholder="Clique para pesquisar o fornecedor...">
-              <button id="btnPickSupplier" class="btn btn-toolbar btn-sm" type="button" title="Pesquisar fornecedor" aria-label="Pesquisar fornecedor">🔍</button>
+  <!-- ============================================================= -->
+  <!-- MODAL — NOVO / EDITAR VÍNCULO (modals.css)                     -->
+  <!-- ============================================================= -->
+  <div id="lmRefModal" class="modal">
+    <div id="lmRefBackdrop" class="modal__backdrop"></div>
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-7" role="dialog" aria-modal="true" aria-labelledby="lmRefTitle">
+        <header class="modal__header modal-header-color-7">
+          <div>
+            <h3 id="lmRefTitle" class="modal__title">Novo vínculo</h3>
+            <div id="lmRefSubtitle" class="muted" style="font-size:.8rem;">Código do produto na NF-e do fornecedor → produto do cadastro</div>
+          </div>
+          <button type="button" id="btnCloseModal" class="modal__close" aria-label="Fechar">&times;</button>
+        </header>
+
+        <form id="lmRefForm" class="modal__body" autocomplete="off" novalidate>
+          <div class="modal-section">
+            <div class="muted" style="font-size:.8rem; font-weight:600;">Na NF-e do fornecedor</div>
+
+            <div class="fields-inline fields-gap-3" style="align-items:flex-end;">
+              <div class="fields fields-grow fields-h-5 fields-font-3">
+                <label for="fSupplier">Fornecedor *</label>
+                <input id="fSupplier" placeholder="Digite o nome ou CNPJ do fornecedor" />
+              </div>
+              <button type="button" id="btnPickSupplier" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Abrir a busca de fornecedores" aria-label="Buscar fornecedor">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="btn-tool-label">Buscar</span>
+              </button>
             </div>
-            <input id="supplierId" name="supplierId" type="hidden">
-            <span class="products-lm-ref-error" data-error="supplierId"></span>
-          </div>
-          <div class="fields fields-h-6 fields-font-3">
-            <label for="nfProductCode">Código do produto na NF</label><input id="nfProductCode" name="nfProductCode" maxlength="60" required>
-            <span class="products-lm-ref-error" data-error="nfProductCode"></span>
-          </div>
-          <div class="fields fields-h-6 fields-font-3">
-            <label for="productCode">Código interno do produto</label>
-            <div class="products-lm-ref-lookup">
-              <input id="productCode" name="productCode" maxlength="50" required placeholder="Pesquise o produto (F2)">
-              <button id="btnPickProduct" class="btn btn-toolbar btn-sm" type="button" title="Pesquisar produto" aria-label="Pesquisar produto">🔍</button>
+
+            <div class="fields-inline fields-inline-wrap fields-gap-3">
+              <div class="fields fields-w-12 fields-h-5 fields-font-3">
+                <label for="fNfCode">Código NF-e *</label>
+                <input id="fNfCode" maxlength="60" placeholder="cProd" />
+              </div>
+              <div class="fields fields-grow fields-h-5 fields-font-3">
+                <label for="fDescription">Descrição na NF-e</label>
+                <input id="fDescription" maxlength="255" placeholder="Como o produto vem escrito na nota (opcional)" />
+              </div>
             </div>
-            <span class="products-lm-ref-error" data-error="productCode"></span>
-          </div>
-          <div class="fields fields-h-6 fields-font-3 products-lm-ref-form-grid__full">
-            <label for="description">Descrição</label>
-            <div class="products-lm-ref-lookup">
-              <input id="description" name="description" maxlength="255" required placeholder="Preenchida pela pesquisa de produto (F2)">
-              <button id="btnPickProductByDescription" class="btn btn-toolbar btn-sm" type="button" title="Pesquisar produto" aria-label="Pesquisar produto">🔍</button>
+
+            <div class="muted" style="font-size:.8rem; font-weight:600; margin-top:12px;">No cadastro Consart</div>
+
+            <div class="fields-inline fields-gap-3" style="align-items:flex-end;">
+              <div class="fields fields-grow fields-h-5 fields-font-3">
+                <label for="fProduct">Produto (SKU ou descrição) *</label>
+                <input id="fProduct" placeholder="Digite o SKU ou parte da descrição" />
+              </div>
+              <button type="button" id="btnPickProduct" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Abrir a busca completa de produtos" aria-label="Buscar produto">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="btn-tool-label">Buscar</span>
+              </button>
             </div>
-            <span class="products-lm-ref-error" data-error="description"></span>
+
+            <label class="row center" style="gap:6px; justify-content:flex-start; margin-top:8px;">
+              <input type="checkbox" id="fActive" checked />
+              Ativo (usado nas próximas Notas de Entrada)
+            </label>
           </div>
-          <label class="products-lm-ref-checkbox"><input name="isActive" type="checkbox" checked> Ativo</label>
-        </div>
+        </form>
+
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" id="btnCancelModal" class="btn btn-cancel btn-sm">Cancelar</button>
+          <button type="submit" form="lmRefForm" id="btnSave" class="btn btn-save btn-sm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar vínculo</span>
+          </button>
+        </footer>
       </div>
-      <footer class="products-lm-ref-modal__footer">
-        <button id="cancelEditButton" class="btn btn-toolbar btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
-        <button class="btn btn-tolbar btn-sm" type="submit">Salvar</button>
-      </footer>
-    </form>
-  </dialog>
+    </div>
+  </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="./js/productsLmRef.init.js"></script>
+  <script type="module" src="./js/productsLmRef.init.js?v=20261219-layout-1"></script>
 </body>
 </html>
-

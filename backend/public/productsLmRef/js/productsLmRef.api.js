@@ -1,32 +1,28 @@
-import { PRODUCTS_LM_REF_CONFIG } from './productsLmRef.config.js';
+// productsLmRef.api.js — /api/products-lm-ref (CONSART ERP)
+import { apiBase } from './productsLmRef.utils.js';
 
 async function request(path = '', options = {}) {
-  const response = await fetch(`${PRODUCTS_LM_REF_CONFIG.apiBaseUrl}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...options.headers },
+  const response = await fetch(`${apiBase()}/api/products-lm-ref${path}`, {
+    credentials: 'same-origin',
+    cache: 'no-store',
     ...options,
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...options.headers },
   });
-
   const body = response.status === 204 ? null : await response.json().catch(() => null);
-  if (!response.ok) throw new Error(body?.message || `Request failed (${response.status}).`);
+  if (!response.ok) throw new Error(body?.message || body?.error || `Erro HTTP ${response.status}.`);
   return body;
 }
 
-export function fetchProductsLmRef(filters = {}) {
-  const params = new URLSearchParams({ limit: PRODUCTS_LM_REF_CONFIG.pageSize });
-  if (filters.search) params.set('search', filters.search);
-  if (filters.isActive !== '') params.set('isActive', filters.isActive);
+export function listLmRef({ search, supplierId, isActive, page, limit, orderBy, orderDir }) {
+  const params = new URLSearchParams({ limit: String(limit), offset: String((page - 1) * limit) });
+  if (search) params.set('search', search);
+  if (supplierId) params.set('supplierId', supplierId);
+  if (isActive !== '') params.set('isActive', isActive);
+  if (orderBy) params.set('orderBy', orderBy);
+  if (orderDir) params.set('orderDir', orderDir);
   return request(`?${params}`);
 }
 
-export const createProductLmRef = (data) => request('', {
-  method: 'POST',
-  body: JSON.stringify(data),
-});
-
-export const updateProductLmRef = (id, data) => request(`/${id}`, {
-  method: 'PATCH',
-  body: JSON.stringify(data),
-});
-
-export const deleteProductLmRef = (id) => request(`/${id}`, { method: 'DELETE' });
-
+export const createLmRef = (data) => request('', { method: 'POST', body: JSON.stringify(data) });
+export const updateLmRef = (id, data) => request(`/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
+export const deleteLmRef = (id) => request(`/${id}`, { method: 'DELETE' });
