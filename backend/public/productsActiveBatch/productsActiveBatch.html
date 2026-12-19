@@ -1,162 +1,89 @@
+<!-- ╔════════════════════════════════════════════════════════════════════╗
+     ║ 🔁 public/productsActiveBatch — Ativar / Desativar produtos em lote ║
+     ║ Padrão Consart: filtros + ação em lote numa barra, botão direito.  ║
+     ╚════════════════════════════════════════════════════════════════════╝ -->
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="UTF-8" />
+  <title>ATIVAR / DESATIVAR PRODUTOS (LOTE) | CONSART ERP</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="/public/imagens/brasaoConsartInfinity.png">
-  <link rel="icon" type="image/png" sizes="64x64" href="/public/imagens/brasaoConsartInfinity.png">
-  <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
-
-  <title>ATIVAR / DESATIVAR PRODUTOS (LOTE) | CONSART ERP</title>
-
-  <!-- 🎨 Design System CONSART -->
-  <link rel="stylesheet" href="/public/includes/css/style.css"/>
-
-  <!-- CSS específico desta página -->
-  <link rel="stylesheet" href="./productsActiveBatch.css" />
+  <link rel="stylesheet" href="/public/includes/css/style.css" />
 </head>
 
-<body class="consart-theme c-page page" style="--consart-input-h: 30px;">
+<body class="page consart-theme p-page pw-page--full ph-page--xr">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
 
-  <main class="consart-container consart-container--fixed consart-container--full consart-container--vh-92 consart-lr">
-
-    <!-- LEFT -->
-    <section class="pab-panel pab-left consart-lr-panel">
-
-      <div class="pab-panel-header">
-        <div class="pab-title-row">
-          <h2>Produtos</h2>
-
-          <div class="pab-header-actions">
-            <button id="pab-prev-page" type="button" class="btn btn-toolbar btn-sm" title="Página anterior">
-              &laquo; Anterior
-            </button>
-
-            <span id="pab-page-info" class="pab-page-pill">Página 1</span>
-
-            <button id="pab-next-page" type="button" class="btn btn-toolbar btn-sm" title="Próxima página">
-              Próxima &raquo;
-            </button>
+    <section class="table-layout-integrated table-max-height-viewport">
+      <!-- FILTROS + AÇÃO EM LOTE (o título vem do topGradientBar) -->
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
+            <label for="searchInput">Buscar</label>
+            <input id="searchInput" type="search" autocomplete="off" placeholder="SKU, descrição ou código de barras (mín. 3 letras)…" />
           </div>
-        </div>
-
-        <div class="pab-search-box">
-          <label for="pab-search-input">Buscar produtos</label>
-
-          <div class="pab-search-input-wrapper">
-            <input
-              id="pab-search-input"
-              type="text"
-              placeholder="Digite SKU, descrição, código de barras..."
-              autocomplete="off"
-            />
-
-            <button id="pab-search-btn" type="button" class="btn btn-search btn-sm">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Buscar</span>
-            </button>
+          <div class="fields fields-h-6 fields-w-8 fields-font-3">
+            <label for="statusFilter">Situação</label>
+            <select id="statusFilter"><option value="all">Todos</option><option value="active">Ativos</option><option value="inactive">Inativos</option></select>
           </div>
 
-          <small class="pab-help">
-            Dica: mínimo 3 caracteres para buscar. Você pode marcar vários produtos e ativar/desativar em lote.
-          </small>
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnActivate" type="button" class="btn btn-new btn-tool-icon" title="Ativar os selecionados" aria-label="Ativar os selecionados"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg><span class="btn-tool-label">Ativar os selecionados</span></button>
+            <button id="btnDeactivate" type="button" class="btn btn-delete btn-tool-icon" title="Desativar os selecionados" aria-label="Desativar os selecionados"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg><span class="btn-tool-label">Desativar os selecionados</span></button>
+            <button id="btnClearSelection" type="button" class="btn btn-toolbar btn-tool-icon" title="Limpar seleção" aria-label="Limpar seleção"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar seleção</span></button>
+          </div>
         </div>
+        <div class="muted" style="font-size:.75rem;margin-top:4px;">Marque os produtos e use ▶ (ativar) ou ⏸ (desativar). Sem nada marcado, a ação vale para todos os produtos do filtro (busca ou situação), sempre com confirmação. Botão direito numa linha: ativar/desativar só ela.</div>
       </div>
 
-      <div class="pab-filter-row">
-        <label for="pab-status-filter">Status</label>
-        <select id="pab-status-filter">
-          <option value="all">Todos</option>
-          <option value="active">Somente ativos</option>
-          <option value="inactive">Somente inativos</option>
-        </select>
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="productsactivebatch.lista2">
+        <table id="productsTable" class="table table-zebra table-zebra-hover table-sticky-head">
+          <thead>
+            <tr>
+              <th class="table-col-select"><input type="checkbox" id="selectAll" aria-label="Selecionar todos da página"></th>
+              <th class="text-center table-sortable" data-sort-column="product_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="text-center table-sortable" data-sort-column="sku" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>SKU <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="td-left table-sortable" data-sort-column="description" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Descrição <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="text-center table-sortable" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
+            </tr>
+          </thead>
+          <tbody id="productsBody">
+            <tr><td colspan="5" class="text-center text-muted">Carregando…</td></tr>
+          </tbody>
+        </table>
       </div>
 
-      <div class="pab-filter-row">
-        <label class="pab-check">
-          <input type="checkbox" id="pab-only-selected-mode" />
-          <span>Modo seleção: operar apenas selecionados (ignorar filtros q/status)</span>
-        </label>
-        <small class="pab-help">
-          Se marcado, os botões do painel direito enviam <strong>apenas product_ids</strong>. Se desmarcado, você pode operar por busca/filtro.
-        </small>
-      </div>
-
-      <div class="consart-lr-scroll">
-        <div class="pab-table-wrapper">
-          <table class="pab-table consart-table-sticky">
-            <thead>
-              <tr>
-                <th><input type="checkbox" id="pab-select-all" /></th>
-                <th>Produto ID</th>
-                <th>SKU</th>
-                <th>Descrição</th>
-                <th>Status</th>
-                <th>Ação</th>
-              </tr>
-            </thead>
-            <tbody id="pab-products-body"></tbody>
-          </table>
+      <footer class="table-footer">
+        <div class="table-footer__info">
+          <div class="summary-pill summary-pill-success summary-width-5 summary-left-space-3">
+            <span id="tableInfo">0 registros</span>
+          </div>
+          <div class="summary summary--center summary-gap-8">
+            <div class="summary-pill summary-pill--info" id="sumSelected">0 selecionados</div>
+          </div>
         </div>
-      </div>
-
-      <div class="pab-footer">
-        <div class="pab-selection-info">
-          <strong id="pab-selected-count">0</strong> produtos selecionados
+        <div class="table-footer__pagination">
+          <button id="prevPage" type="button" class="btn btn-toolbar btn-sm">Anterior</button>
+          <span id="pageInfo">Página 1 de 1</span>
+          <button id="nextPage" type="button" class="btn btn-toolbar btn-sm">Próxima</button>
         </div>
-
-        <div class="pab-footer-hint">
-          Selecione produtos e use o painel à direita para ativar/desativar em lote.
+        <div class="table-footer__page-size">
+          <label for="pageSize">Mostrar</label>
+          <select id="pageSize" class="table-footer__page-size-select">
+            <option value="20">20 linhas</option>
+            <option value="50" selected>50 linhas</option>
+            <option value="100">100 linhas</option>
+            <option value="200">200 linhas</option>
+          </select>
         </div>
-      </div>
-
+      </footer>
     </section>
-
-    <!-- RIGHT -->
-    <section class="pab-panel pab-right consart-lr-panel">
-
-      <div class="pab-card">
-        <h2>Ativar / Desativar em Lote</h2>
-
-        <div class="pab-alert-box">
-          <p>
-            <strong>Atenção:</strong> esta ação altera <strong>is_active</strong> em massa.
-            Use com cuidado — principalmente se estiver filtrando por busca/status.
-          </p>
-        </div>
-
-        <div class="pab-field-group">
-          <label>Alvo da operação</label>
-          <div class="pab-kv">
-            <div><strong>Selecionados:</strong> <span id="pab-summary-selected">0</span></div>
-            <div><strong>Status filtro:</strong> <span id="pab-summary-status">-</span></div>
-            <div><strong>Busca (q):</strong> <span id="pab-summary-q">-</span></div>
-          </div>
-        </div>
-
-        <button id="pab-activate-batch" type="button" class="btn btn-toolbar btn-md pab-btn-full">
-          Ativar produtos (lote)
-        </button>
-
-        <button id="pab-deactivate-batch" type="button" class="btn btn-toolbar btn-md pab-btn-full pab-btn-danger">
-          Desativar produtos (lote)
-        </button>
-      </div>
-
-      <div class="pab-card pab-summary-card">
-        <h3>Resumo rápido</h3>
-        <ul>
-          <li><strong>Produtos selecionados:</strong> <span id="pab-summary-selected-2">0</span></li>
-          <li><strong>Status atual (filtro):</strong> <span id="pab-summary-status-2">-</span></li>
-          <li><strong>Operação:</strong> <span id="pab-summary-op">-</span></li>
-        </ul>
-      </div>
-
-    </section>
-
   </main>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="./productsActiveBatch.js"></script>
+  <script type="module" src="/public/productsActiveBatch/productsActiveBatch.js"></script>
 </body>
+
 </html>
