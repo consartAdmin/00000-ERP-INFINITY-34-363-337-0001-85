@@ -114,31 +114,20 @@
             </div>
         </div>
 
-        <section class="table-layout-integrated">
-            <div class="table-layout-integrated__filter table-max-height-500">
-
-                <div class="uc-list-title-row">
-                    <h2>Registros finalizados e NF-e</h2>
-                    <button id="btnNewUsoConsumo" class="btn btn-new btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo Uso e Consumo</span></button>
-                </div>
-
-                <!-- Container for all vertical lines -->
-                <div class="fields-inline fields-gap-3">
-
-                    <!-- Line 1: fields side by side -->
-                    <div class="fields-inline">
-                        <div class="fields fields-h-6 fields-w-30 fields-font-3">
-                            <input id="search" type="search" placeholder="Pesquisar...">
-                        </div>
-
-                        <div class="btn-inline">
-                            <button id="btnSearch" class="btn btn-search btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Buscar</span></button>
-                        </div>
+        <section class="table-layout-integrated table-max-height-viewport">
+            <div class="table-layout-integrated__filter">
+                <div class="fields-inline fields-inline-wrap fields-gap-3">
+                    <div class="fields fields-h-6 fields-w-25 fields-font-3">
+                        <label for="search">Buscar</label>
+                        <input id="search" type="search" placeholder="Número, departamento, responsável, NF-e..." autocomplete="off">
+                    </div>
+                    <div class="btn-inline btn-gap-2 btn-position-right">
+                        <button id="btnNewUsoConsumo" class="btn btn-new btn-tool-icon" type="button" title="Novo Uso e Consumo" aria-label="Novo Uso e Consumo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo Uso e Consumo</span></button>
                     </div>
                 </div>
             </div>
 
-            <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="usoconsumo.rows">
+            <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="usoconsumo.lista2">
                 <table class="table table-zebra table-zebra-hover table-sticky-head">
                     <thead>
                         <tr>
@@ -154,12 +143,11 @@
                             <th>NF-e</th>
                             <th>Status NF-e</th>
                             <th>Data</th>
-                            <th>Ações</th>
                         </tr>
                     </thead>
                     <tbody id="rows">
                         <tr>
-                            <td colspan="13">Carregando...</td>
+                            <td colspan="12">Carregando...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -168,7 +156,7 @@
             <footer class="table-footer">
 
                 <div class="table-footer__info">
-                    <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
+                    <div class="summary-pill summary-pill--success">
                         <span id="apTableInfo">0 Registros </span>
                     </div>
                 </div>
@@ -202,7 +190,7 @@
 
     </main>
     <script type="module" src="/public/includes/js/core.js"></script>
-    <script type="module" src="./usoConsumo.js?v=2"></script>
+    <script type="module" src="./usoConsumo.js?v=3"></script>
 </body>
 
 </html>
