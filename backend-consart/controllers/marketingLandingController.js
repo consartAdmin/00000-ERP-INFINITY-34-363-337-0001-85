@@ -5,6 +5,7 @@
 // ╚═════════════════════════════════════════════════════════════════════╝
 
 import { createLandingLead, parseLandingLead } from '../services/marketing/landingLeads.js';
+import { sendNewLeadAlert } from '../services/marketing/whatsappLeadAlert.js';
 
 // Limite simples em memória: 5 envios por IP a cada 10 minutos
 const WINDOW_MS = 10 * 60 * 1000;
@@ -37,6 +38,12 @@ export async function submitLead(req, res) {
       return res.status(500).json({ ok: false, error: 'Não conseguimos registrar agora. Chame no WhatsApp.' });
     }
     console.log('[landingLead] card criado', JSON.stringify({ id: result.id, landing: parsed.lead.landing }));
+    // Aviso "Novo Lead" no WhatsApp da Consart (não segura a resposta do formulário)
+    const l = parsed.lead;
+    sendNewLeadAlert({
+      name: l.name, phone: l.phone, company: l.company,
+      origem: `site${l.interest ? ` (${l.interest})` : ''}`,
+    }).catch(() => {});
     return res.json({ ok: true });
   } catch (err) {
     console.error('[landingLead] erro:', err);

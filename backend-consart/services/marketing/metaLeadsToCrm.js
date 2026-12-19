@@ -9,10 +9,13 @@ import {
   existingLeadIds, insertLead, leadsWithoutDeal, setLeadDeal,
 } from '../../repositories/marketingAds/marketingMetaLeads.repository.js';
 import { fetchMetaLeads } from './metaLeadsApi.js';
+import { sendNewLeadAlert } from './whatsappLeadAlert.js';
 
 // O Meta guarda os leads por 90 dias
 const MAX_LOOKBACK_DAYS = 90;
 const LEAD_SOURCE_NAME = 'Meta Ads';
+// Aviso "Novo Lead" no WhatsApp só para leads recentes (a importação pode trazer leads antigos)
+const ALERT_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 const SKIP_FIELDS = new Set(['full_name', 'first_name', 'last_name', 'email', 'phone_number']);
 
 const prettify = (name) => String(name || '').replace(/_/g, ' ').replace(/\?$/, '').trim();
@@ -52,6 +55,15 @@ async function createDealForLead(lead, ctx) {
   });
 
   await setLeadDeal(lead.leadgen_id, res.ok ? res.id : null, res.ok ? null : res.error);
+
+  const createdMs = Date.parse(lead.lead_created_at || '') || 0;
+  if (res.ok && ctx.alert && Date.now() - createdMs < ALERT_MAX_AGE_MS) {
+    const company = (lead.field_data || []).find((f) => /company|empresa|razao|razão/i.test(f.name || ''))?.values?.[0];
+    await sendNewLeadAlert({
+      name: lead.full_name, phone: lead.phone || lead.email, company,
+      origem: `Meta Ads${lead.form_name ? ` (${lead.form_name})` : ''}`,
+    });
+  }
   return res.ok;
 }
 
@@ -81,7 +93,7 @@ export async function importMetaLeadsToCrm({ since, userId = null }) {
   for (const lead of fresh) {
     if (!(await insertLead(lead))) continue; // outro processo já importou
     imported += 1;
-    if (await createDealForLead(lead, ctx)) crmCreated += 1;
+    if (await createDealForLead(lead, { ...ctx, alert: true })) crmCreated += 1;
     else crmFailed += 1;
   }
 
