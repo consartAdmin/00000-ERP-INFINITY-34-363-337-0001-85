@@ -319,6 +319,12 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
     return item;
   }
 
+  // Vínculo cProd x fornecedor já gravado e igual ao produto da linha: não mostra o ícone.
+  function hasSupplierLink(item) {
+    const linked = String(item?.lm_ref_product_code ?? '').trim();
+    return Boolean(linked) && linked === String(item?.product_code ?? '').trim();
+  }
+
   async function renderItemsTable(items) {
     if (!refs.itemsTbody) return;
     const currentRender = ++renderVersion;
@@ -401,7 +407,7 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
         <td>
           <div class="table-cell-inline" style="justify-content:center;">
             <span>${escapeHtml(item.nf_product_code ?? '')}</span>
-            ${readOnly || !String(item.nf_product_code ?? '').trim() ? '' : actionIconsHtml([{
+            ${readOnly || !String(item.nf_product_code ?? '').trim() || hasSupplierLink(item) ? '' : actionIconsHtml([{
               action: 'link',
               title: `Vincular o código ${item.nf_product_code} deste fornecedor a um produto do cadastro (vale para as próximas notas)`,
               attrs: { 'data-act': 'link-by-ref', 'data-index': idx },

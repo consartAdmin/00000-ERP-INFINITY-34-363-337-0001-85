@@ -223,6 +223,7 @@ export function initQuickProduct({ core, ROUTES, state, refs }) {
       closeModal();
 
       // Mesmo fluxo da lupa: atualiza o item, recarrega e seleciona o lote.
+      if (product?.product_lm_ref_id) item.lm_ref_product_code = product.product_code;
       await state.actions.linkProductToItem?.(index, item, product);
 
       if (String(item.product_code ?? '').trim() === String(product.product_code)) {

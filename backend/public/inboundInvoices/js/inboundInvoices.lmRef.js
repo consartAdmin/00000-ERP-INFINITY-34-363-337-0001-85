@@ -229,8 +229,11 @@ export function initLmRef({ core, state, refs }) {
       if (!res.ok || json?.ok === false) throw new Error(json?.error || `Erro HTTP ${res.status}.`);
 
       closeModal();
+      item.lm_ref_product_code = product.product_code;
       if (state.currentItems?.[index] === item && String(item.product_code ?? '').trim() !== product.product_code) {
         await state.actions.linkProductToItem?.(index, item, product);
+      } else if (state.currentItems?.[index] === item) {
+        await state.actions.renderItemsTable?.(state.currentItems);
       }
       core.toast.success(
         json?.data?.created ? 'Vínculo criado' : 'Vínculo atualizado',
