@@ -12,7 +12,7 @@ export const state = {
   total: 0,
 
   // Sorting
-  orderBy: 'created_at',
+  orderBy: 'entry_date',
   orderDirection: 'desc',
 
   // Date range filter (YYYY-MM-DD)

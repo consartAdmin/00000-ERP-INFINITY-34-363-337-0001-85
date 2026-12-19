@@ -28,6 +28,8 @@ const ORDER_COLUMNS = Object.freeze({
   total_amount: 'ii.total_amount',
   issue_date: 'ii.issue_date',
   created_at: 'ii.created_at',
+  // Data da Entrada NF-e (cai na data de criação quando vazia).
+  entry_date: 'COALESCE(ii.entry_date, ii.created_at::date)',
   status: 'ii.status',
 });
 
