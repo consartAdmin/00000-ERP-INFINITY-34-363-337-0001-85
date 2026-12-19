@@ -405,18 +405,8 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
       tr.innerHTML = `
         <td>${idx + 1}</td>
 
-        <td>
-          <div class="table-cell-inline" style="justify-content:center;">
-            <span>${escapeHtml(item.nf_product_code ?? '')}</span>
-            ${readOnly || !String(item.nf_product_code ?? '').trim() || hasSupplierLink(item) ? '' : actionIconsHtml([{
-              action: 'link',
-              title: `Vincular o código ${item.nf_product_code} deste fornecedor a um produto do cadastro (vale para as próximas notas)`,
-              attrs: { 'data-act': 'link-by-ref', 'data-index': idx },
-            }])}
-          </div>
-        </td>
 
-        <td>
+        <td data-role="product-cell">
           <div class="table-cell-inline">
             ${readOnly ? `
             <span class="table-cell-inline__text" title="${escapeHtml(erpProductLabel)}">
@@ -443,10 +433,17 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
             ])}
           </div>
 
-          ${nfeDescription ? `
-          <div style="color:var(--primary); font-size:.75rem; margin-top:2px; overflow:hidden; text-overflow:ellipsis;"
-            title="Descri\u00e7\u00e3o na NF-e: ${escapeHtml(nfeDescription)}">
-            NF-e: ${escapeHtml(nfeDescription)}
+          ${nfeDescription || String(item.nf_product_code ?? '').trim() ? `
+          <div class="table-cell-inline" style="gap:4px; margin-top:2px;">
+            ${readOnly || !String(item.nf_product_code ?? '').trim() || hasSupplierLink(item) ? '' : actionIconsHtml([{
+              action: 'link',
+              title: `Vincular o código ${item.nf_product_code} deste fornecedor a um produto do cadastro (vale para as próximas notas)`,
+              attrs: { 'data-act': 'link-by-ref', 'data-index': idx },
+            }])}
+            <span style="color:var(--primary); font-size:.75rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;"
+              title="C\u00f3digo ${escapeHtml(item.nf_product_code ?? '')} \u2022 descri\u00e7\u00e3o na NF-e: ${escapeHtml(nfeDescription)}">
+              NF-e ${escapeHtml(item.nf_product_code ?? '')}${nfeDescription ? `: ${escapeHtml(nfeDescription)}` : ''}
+            </span>
           </div>` : ''}
         </td>
 
@@ -493,17 +490,23 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
         <td title="NCM ${escapeHtml(item.ncm || '—')} • CEST ${escapeHtml(formatCest(item.cest) || 'não informado na NF-e')}">
           <div>${escapeHtml(item.ncm || '')}</div>
           <div style="color:#5b6b80; font-size:.75rem; margin-top:2px; white-space:nowrap;">CEST ${escapeHtml(formatCest(item.cest) || '—')}</div>
+          <div style="color:#5b6b80; font-size:.75rem; white-space:nowrap;" title="CFOP">CFOP ${escapeHtml(item.cfop || '—')}</div>
         </td>
         <td data-fiscal-cell data-index="${idx}"></td>
-        <td>${item.cfop || ''}</td>
 
-        <td>${item.unit_price != null ? Number(item.unit_price).toFixed(2) : ''}</td>
-        <td>${item.total_price != null ? Number(item.total_price).toFixed(2) : ''}</td>
-        <td>${item.ipi != null ? Number(item.ipi).toFixed(2) : ''}</td>
-        <td data-cost="discount"></td>
-        <td data-cost="freight"></td>
-        <td data-cost="icms_st"></td>
-        <td data-cost="cte_freight"></td>
+        <td>
+          <div>${item.unit_price != null ? Number(item.unit_price).toFixed(2) : ''}</div>
+          <div style="color:#5b6b80; font-size:.75rem; margin-top:2px;" title="Valor total do item">${item.total_price != null ? Number(item.total_price).toFixed(2) : ''}</div>
+        </td>
+        <td>
+          <div title="IPI">${item.ipi != null ? Number(item.ipi).toFixed(2) : ''}</div>
+          <div style="color:#5b6b80; font-size:.75rem; margin-top:2px;" title="ICMS-ST" data-cost="icms_st"></div>
+        </td>
+        <td>
+          <div title="Frete da NF-e" data-cost="freight"></div>
+          <div style="color:#5b6b80; font-size:.75rem; margin-top:2px;" title="Frete do CT-e rateado" data-cost="cte_freight"></div>
+          <div style="color:#b42318; font-size:.75rem;" title="Desconto" data-cost="discount"></div>
+        </td>
         <td class="cost-col">
           <button type="button" class="cost-cell-btn" data-cost="unit" data-index="${idx}"
             title="Ver a composição do custo deste item"></button>

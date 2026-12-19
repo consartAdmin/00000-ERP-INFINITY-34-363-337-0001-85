@@ -92,6 +92,22 @@
     }
     #tab-form.is-page .modal__body { overflow: visible; max-height: none; }
     #tab-form.is-page .modal__header { position: sticky; top: 0; z-index: 5; background: #fff; }
+    /* Itens: sem área vazia fixa de 400px; com muitos itens a tabela ocupa a
+       altura visível da janela (cabeçalho fixo da página + rodapé do usuário). */
+    #tab-form .inbound-form-section__content > .table-scroll {
+      height: auto; min-height: 0; max-height: calc(100dvh - 220px);
+    }
+    /* Na página (nota nova/rascunho) a página inteira rola: itens sem rolagem própria,
+       para as Parcelas (Contas a Pagar) logo abaixo; folga para o rodapé do usuário. */
+    #tab-form.is-page .inbound-form-section__content > .table-scroll { max-height: none; overflow-y: visible; }
+    #tab-form.is-page .modal__panel { margin-bottom: 64px; }
+    /* Itens cabem na tela: títulos quebram linha, produto e classificação com largura limitada. */
+    #tab-form .inbound-form-section__content > .table-scroll thead th { white-space: normal; line-height: 1.2; }
+    #tab-form [data-role="product-cell"] { max-width: 15rem; }
+    #tab-form td[data-fiscal-cell] { white-space: normal; max-width: 9rem; }
+    #tab-form td .tbl-pick-wrap:has([data-role="lot-select"]) .tbl-pick-label { max-width: 4rem; overflow: hidden; text-overflow: ellipsis; }
+    #tab-form td[data-fiscal-cell] .fiscal-hint { white-space: normal; }
+    #tab-form td[data-fiscal-cell] .fiscal-link-btn, #tab-form td[data-fiscal-cell] .fiscal-chip { white-space: normal; max-width: 100%; text-align: center; }
     #tab-form.is-page #btnCloseInvoiceModal { white-space: nowrap; flex: 0 0 auto; gap: 6px; }
   </style>
 </head>
@@ -370,25 +386,20 @@
                 <div class="inbound-form-section__content">
 
                   <!-- Fixed-height items table with internal vertical scrolling. -->
-                  <div class="table-scroll table-height-400 table-row-h-20" data-table-settings="inboundinvoices.tblitemsbody">
+                  <div class="table-scroll table-height-400 table-row-h-20" data-table-settings="inboundinvoices.itens2">
                     <table class="table table-fixed table-zebra table-zebra-hover table-sticky-head">
                       <colgroup>
                         <col class="table-col-w-1" />
-                        <col class="table-col-w-3" />
                         <col class="table-col-w-9" />
-                        <col class="table-col-w-2" />
-                        <col class="table-col-w-3" />
-                        <col class="table-col-w-7" data-role="lot-column" hidden style="display:none" />
-                        <col class="table-col-w-2" />
-                        <col class="table-col-w-3" />
-                        <col class="table-col-w-4" />
                         <col class="table-col-w-3" />
                         <col class="table-col-w-2" />
-                        <col class="table-col-w-2" />
-                        <col class="table-col-w-3" />
-                        <col class="table-col-w-2" />
+                        <col class="table-col-w-3" data-role="lot-column" hidden style="display:none" />
                         <col class="table-col-w-3" />
                         <col class="table-col-w-4" />
+                        <col class="table-col-w-3" />
+                        <col class="table-col-w-2" />
+                        <col class="table-col-w-3" />
+                        <col class="table-col-w-3" />
                       </colgroup>
 
                       <thead>
@@ -396,12 +407,7 @@
                           <th>#</th>
                           <th>
                             <div class="table-cell-inline" style="justify-content:center;" id="thNfCodeLinkAll">
-                              <span>Código NF-e</span>
-                            </div>
-                          </th>
-                          <th>
-                            <div class="table-cell-inline" style="justify-content:center;">
-                              <span>Produto (cadastro)</span>
+                              <span title="Produto do cadastro; embaixo, o código e a descrição na NF-e">Produto (cadastro) / Código NF-e</span>
                             </div>
                           </th>
                           <th>
@@ -412,19 +418,14 @@
                           <th>Qtd</th>
                           <th data-role="lot-column" hidden style="display:none">
                             <div class="table-cell-inline" style="justify-content:center;">
-                              <span>Lote (obrigatório)</span>
+                              <span title="Lote obrigatório">Lote *</span>
                             </div>
                           </th>
-                          <th>NCM / CEST</th>
+                          <th title="NCM / CEST / CFOP do item na NF-e">NCM / CEST / CFOP</th>
                           <th title="Classificação fiscal do produto (obrigatória para salvar)">Classif. fiscal</th>
-                          <th>CFOP</th>
-                          <th>Vlr Unit.</th>
-                          <th>Vlr Total</th>
-                          <th>IPI</th>
-                          <th>Desc.</th>
-                          <th>Frete NF-e</th>
-                          <th>ICMS-ST</th>
-                          <th>Frete CT-e</th>
+                          <th title="Valor unitário / valor total do item na NF-e">Unit. / Total</th>
+                          <th title="IPI / ICMS-ST do item">IPI / ICMS-ST</th>
+                          <th title="Frete da NF-e / frete do CT-e rateado / desconto">Frete NF-e / CT-e / Desc.</th>
                           <th class="cost-col" title="Custo total do item ÷ quantidade, na unidade da nota">Custo Unit. Final</th>
                         </tr>
                       </thead>
@@ -1173,7 +1174,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-nova-1"></script>
+  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-nova-2"></script>
 </body>
 
 </html>
