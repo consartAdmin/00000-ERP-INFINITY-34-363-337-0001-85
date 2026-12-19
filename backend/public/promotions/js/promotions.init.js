@@ -9,6 +9,7 @@ import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { downloadExport, promotionsApi } from './promotions.api.js';
 import { openCampaignModal, openPromoModal, openSettingsModal, setupModals } from './promotions.modal.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { renderFooter, renderKpis, renderMessage, renderTable, syncCheckAll } from './promotions.render.js';
 import { addDaysIso, dom, esc, state, todayIso } from './promotions.state.js';
 
@@ -318,6 +319,12 @@ function openFromSuggestions(codes) {
   });
 }
 
+const ROW_MENU_ICON = {
+  edit: 'edit', end: 'pause', repeat: 'copy', promo: 'add', product: 'view',
+  'camp-view': 'view', 'camp-add': 'add', 'camp-edit': 'edit', 'camp-pdf': 'document',
+  'camp-end': 'pause', 'camp-reopen': 'undo', 'camp-delete': 'delete',
+};
+
 function onTableClick(event) {
   const btn = event.target.closest('[data-act]');
   if (!btn) return;
@@ -388,8 +395,9 @@ async function exportTab(format, button) {
 
 function bind() {
   document.querySelectorAll('.tab[data-tab]').forEach((btn) => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
-  dom.btnSearch.addEventListener('click', reloadCurrent);
-  dom.q.addEventListener('keydown', (e) => { if (e.key === 'Enter') reloadCurrent(); });
+  let searchTimer = null;
+  dom.q.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(reloadCurrent, 350); });
+  dom.q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(searchTimer); reloadCurrent(); } });
   [dom.groupFilter, dom.statusFilter, dom.campaignFilter, dom.campStatusFilter, dom.reasonFilter, dom.staleDays, dom.expiringDays].forEach((s) => s.addEventListener('change', reloadCurrent));
   dom.periodFilter?.addEventListener('change', () => { if (state.tab === 'perf') reloadCurrent(); });
 
@@ -406,6 +414,17 @@ function bind() {
   Object.values(dom.tbodies).forEach((tbody) => {
     tbody.addEventListener('click', onTableClick);
     tbody.addEventListener('change', onSelectChange);
+    // Botão direito: mostra as ações escondidas da linha; duplo clique = 1ª ação
+    bindRowContextMenu(tbody, {
+      rowSelector: 'tr[data-key]',
+      onDoubleClick: (tr) => tr.querySelector('.row-actions-cell [data-act]')?.click(),
+      getItems: (tr) => [...tr.querySelectorAll('.row-actions-cell [data-act]')].map((btn) => ({
+        label: btn.getAttribute('title') || btn.dataset.act,
+        icon: ROW_MENU_ICON[btn.dataset.act] || 'edit',
+        danger: /delete|end$/.test(btn.dataset.act),
+        onSelect: () => btn.click(),
+      })),
+    });
   });
   dom.checkAll.list.addEventListener('change', () => onCheckAll('list'));
   dom.checkAll.sug.addEventListener('change', () => onCheckAll('sug'));
