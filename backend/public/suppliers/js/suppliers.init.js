@@ -3,10 +3,10 @@ import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { SORTABLE_COLUMNS } from './suppliers.config.js';
 import { suppliersState as state } from './suppliers.state.js';
 import { deleteAttachment, deleteSupplier, exportSuppliers, formatCnpjInput, loadSuppliers,
-  lookupCnpj, saveSupplier, uploadAttachments } from './suppliers.actions.js?v=8';
-import { openEditSupplierModal, openNewSupplierModal, showSupplierModal } from './suppliers.modal.js?v=8';
+  lookupCnpj, saveSupplier, uploadAttachments } from './suppliers.actions.js?v=9';
+import { openEditSupplierModal, openNewSupplierModal, showSupplierModal } from './suppliers.modal.js?v=9';
 import { qs, showToast } from './suppliers.utils.js';
-import { bindSupplierTabs } from './suppliers.tabs.js';
+import { bindSupplierTabs } from './suppliers.tabs.js?v=9';
 import {
   clearSupplierChartAccount,
   initializeSupplierFinancialFields,

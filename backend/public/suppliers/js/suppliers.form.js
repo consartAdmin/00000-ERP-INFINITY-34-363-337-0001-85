@@ -1,5 +1,5 @@
 import { buildLegacyAddress, cleanValue, formatCnpj, onlyDigits, qs } from './suppliers.utils.js';
-import { collectSupplierExtras, fillSupplierExtras } from './suppliers.tabs.js';
+import { collectSupplierExtras, fillSupplierExtras } from './suppliers.tabs.js?v=9';
 
 const fields = ['supplier_id', 'name', 'tax_id', 'state_registration', 'phone', 'email', 'website',
   'login', 'password', 'observations', 'access_website', 'address', 'address_street_type', 'address_street', 'address_number',

@@ -6,7 +6,8 @@
 import { openCashDocumentTypesModal } from '/public/cashDocumentTypes/cashDocumentTypesModal.js';
 import { SUPPLIERS_API } from './suppliers.config.js';
 import { suppliersState as state } from './suppliers.state.js';
-import { escapeHtml, qs } from './suppliers.utils.js';
+import { escapeHtml, qs, showToast } from './suppliers.utils.js';
+import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 
 const qsa = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const loaded = new Set(); // abas com lista já carregada para o fornecedor atual
@@ -30,7 +31,7 @@ export function showSupplierTab(name = 'dados') {
 export function resetSupplierTabs() {
   loaded.clear();
   const empty = state.currentSupplierId ? 'Carregando...' : 'Salve o fornecedor para ver esta lista.';
-  setEmpty('#supplierInboundTbody', 6, empty);
+  setEmpty('#supplierInboundTbody', 7, empty);
   setEmpty('#supplierProductsTbody', 6, empty);
   setEmpty('#supplierPayablesTbody', 6, empty);
   showSupplierTab('dados');
@@ -114,7 +115,12 @@ const TAB_LISTS = {
     tbody: '#supplierInboundTbody', path: 'inbound-invoices', empty: 'Nenhuma nota de entrada com o CNPJ deste fornecedor.',
     row: (r) => `<tr><td>${escapeHtml(r.invoice_number)}</td><td>${escapeHtml(r.series)}</td><td>${date(r.issue_date)}</td>
       <td class="supplier-modal__key">${escapeHtml(key(r.access_key))}</td>
-      <td>${escapeHtml(INBOUND_STATUS[r.status] || r.status || '')}</td><td class="text-right">${money(r.total_amount)}</td></tr>`,
+      <td>${escapeHtml(INBOUND_STATUS[r.status] || r.status || '')}</td><td class="text-right">${money(r.total_amount)}</td>
+      <td>${r.nfe_inbox_id ? actionIconsHtml([
+        { action: 'xml', title: 'Baixar XML', attrs: { 'data-nfe-download': 'xml', 'data-id': r.nfe_inbox_id, 'data-key': r.access_key || '' } },
+        { action: 'document', title: 'Baixar DANFE (PDF)', attrs: { 'data-nfe-download': 'pdf', 'data-id': r.nfe_inbox_id, 'data-key': r.access_key || '' } },
+      ]) : '<span class="text-muted" title="Nota sem registro na Gestão DF-e">—</span>'}</td></tr>`,
+    cols: 7,
   },
   classificacoes: {
     tbody: '#supplierProductsTbody', path: 'products', empty: 'Nenhum produto vinculado a este fornecedor.',
@@ -136,21 +142,49 @@ async function loadTabLists(name) {
   if (!cfg || !state.currentSupplierId || loaded.has(name)) return;
   loaded.add(name);
   const supplierId = state.currentSupplierId;
-  setEmpty(cfg.tbody, 6, 'Carregando...');
+  const cols = cfg.cols || 6;
+  setEmpty(cfg.tbody, cols, 'Carregando...');
   try {
     const rows = await fetchList(cfg.path);
     if (supplierId !== state.currentSupplierId) return;
     const body = qs(cfg.tbody);
-    if (!rows.length) setEmpty(cfg.tbody, 6, cfg.empty);
+    if (!rows.length) setEmpty(cfg.tbody, cols, cfg.empty);
     else if (body) body.innerHTML = rows.map(cfg.row).join('');
   } catch (err) {
     loaded.delete(name);
-    setEmpty(cfg.tbody, 6, err.message || 'Erro ao carregar a lista.');
+    setEmpty(cfg.tbody, cols, err.message || 'Erro ao carregar a lista.');
   }
+}
+
+/* ── Download XML / DANFE (rotas da Gestão DF-e) ──────────────── */
+async function downloadNfeFile(btn) {
+  const { nfeDownload: kind, id, key: accessKey } = btn.dataset;
+  btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+  try {
+    const res = await fetch(`/api/nfe-inbox/${encodeURIComponent(id)}/${kind}`, { credentials: 'same-origin' });
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      throw new Error(json.message || (res.status === 404 ? 'Arquivo ainda não disponível para esta nota.' : `Erro HTTP ${res.status}.`));
+    }
+    const blob = kind === 'xml'
+      ? new Blob([await res.text()], { type: 'application/xml' })
+      : await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = kind === 'xml' ? `${accessKey || id}-nfe.xml` : `DANFE-${accessKey || id}.pdf`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (err) {
+    await showToast(err.message || 'Não foi possível baixar o arquivo.', 'warning');
+  } finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
 }
 
 /* ── Eventos ──────────────────────────────────────────────────── */
 export function bindSupplierTabs() {
+  qs('#supplierInboundTbody')?.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-nfe-download]');
+    if (btn) downloadNfeFile(btn);
+  });
   qsa('[data-supplier-tab]').forEach((btn) => btn.addEventListener('click', () => showSupplierTab(btn.dataset.supplierTab)));
   qs('#btnDocumentTypes')?.addEventListener('click', (ev) => {
     ev.preventDefault();
