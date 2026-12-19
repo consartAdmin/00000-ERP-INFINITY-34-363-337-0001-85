@@ -401,9 +401,9 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
         <td>
           <div class="table-cell-inline" style="justify-content:center;">
             <span>${escapeHtml(item.nf_product_code ?? '')}</span>
-            ${readOnly || erpProductCode || !String(item.nf_product_code ?? '').trim() ? '' : actionIconsHtml([{
+            ${readOnly || !String(item.nf_product_code ?? '').trim() ? '' : actionIconsHtml([{
               action: 'link',
-              title: `Vincular pela Ref. fábrica: procura no cadastro o produto com Ref. fábrica ${item.nf_product_code}`,
+              title: `Vincular o código ${item.nf_product_code} deste fornecedor a um produto do cadastro (vale para as próximas notas)`,
               attrs: { 'data-act': 'link-by-ref', 'data-index': idx },
             }])}
           </div>
@@ -713,46 +713,7 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
     syncSelectedItemRow();
   });
 
-  // Vincular pela Ref. fábrica: o código do produto na NF-e (cProd) do
-  // fornecedor costuma ser a Ref. fábrica cadastrada no produto.
-  const normRef = (v) => String(v ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '');
-  refs.itemsTbody?.addEventListener('click', async (ev) => {
-    const button = ev.target.closest('button[data-act="link-by-ref"]');
-    if (!button || button.disabled || state.inboundInvoiceReadOnly) return;
-    const index = Number(button.dataset.index);
-    const item = state.currentItems?.[index];
-    const ref = String(item?.nf_product_code ?? '').trim();
-    if (!item || !ref) return;
-    const apiBase = window.API_BASE || window.location.origin;
-    button.disabled = true;
-    try {
-      const url = `${apiBase}/api/products/search?q=${encodeURIComponent(ref)}&limit=50`;
-      const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
-      const json = res.ok ? await res.json() : null;
-      const rows = json?.rows || json?.data || [];
-      const matches = rows.filter((p) => normRef(p.manufacturer_ref) && normRef(p.manufacturer_ref) === normRef(ref));
-      if (matches.length === 1) {
-        await state.actions.linkProductToItem?.(index, item, matches[0]);
-        core.toast.success('Produto vinculado', `Ref. fábrica ${ref} → ${matches[0].product_code} — ${matches[0].description || ''}`);
-        return;
-      }
-      if (matches.length > 1) {
-        core.toast.warn('Mais de um produto', `${matches.length} produtos têm a Ref. fábrica ${ref}. Escolha na busca.`);
-        openProductsModalSearch({
-          apiBase,
-          initialQuery: ref,
-          onPick: (product) => state.actions.linkProductToItem?.(index, item, product),
-        });
-        return;
-      }
-      core.toast.warn('Ref. fábrica não encontrada', `Nenhum produto do cadastro tem a Ref. fábrica ${ref}.`);
-    } catch (error) {
-      console.error('[INBOUND][LINK_BY_REF]', error);
-      core.toast.error('Erro', 'Não foi possível buscar o produto pela Ref. fábrica.');
-    } finally {
-      if (button.isConnected) button.disabled = false;
-    }
-  });
+  // Ícone de link ao lado do Código NF-e: modal de vínculo em inboundInvoices.lmRef.js.
 
   refs.itemsTbody?.closest('table')?.tHead?.addEventListener('click', (ev) => {
     const button = ev.target.closest('button[data-head-act]');
@@ -797,6 +758,8 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
     const productUnit = item._productUnits?.find((unit) => unit.unit === sel.value);
     if (productUnit) applyProductUnit(item, productUnit);
     else item.unit = sel.value || null;
+    // Custo Unit. Final é por unidade do estoque: muda com o fator da U.M.
+    state.actions.refreshCosts?.();
   });
 
   refs.itemsTbody?.addEventListener('change', async (ev) => {

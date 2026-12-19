@@ -1004,6 +1004,85 @@
   </div>
 
   <!-- ============================================================= -->
+  <!-- MODAL — VÍNCULO ITEM DA NF-e x FORNECEDOR x PRODUTO            -->
+  <!-- ============================================================= -->
+  <div id="lmRefModal" class="modal">
+    <div id="lmRefBackdrop" class="modal__backdrop"></div>
+
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-7" role="dialog" aria-modal="true" aria-labelledby="lmRefTitle">
+
+        <header class="modal__header modal-header-color-7">
+          <div>
+            <h3 id="lmRefTitle" class="modal__title">Vincular produto do fornecedor</h3>
+            <div id="lmRefSubtitle" class="muted" style="font-size:.8rem;"></div>
+          </div>
+
+          <button type="button" id="btnCloseLmRef" class="modal__close" aria-label="Fechar">
+            &times;
+          </button>
+        </header>
+
+        <form id="formLmRef" class="modal__body" autocomplete="off">
+          <div class="modal-section">
+            <div class="muted" style="font-size:.8rem; font-weight:600;">Na NF-e do fornecedor</div>
+
+            <div class="fields-inline fields-inline-wrap fields-gap-3">
+              <div class="fields fields-grow fields-h-5 fields-font-3">
+                <label for="lr_supplier">Fornecedor</label>
+                <input id="lr_supplier" readonly class="is-readonly" />
+              </div>
+            </div>
+
+            <div class="fields-inline fields-inline-wrap fields-gap-3">
+              <div class="fields fields-w-12 fields-h-5 fields-font-3">
+                <label for="lr_nf_code">C&oacute;digo NF-e</label>
+                <input id="lr_nf_code" readonly class="is-readonly" />
+              </div>
+
+              <div class="fields fields-w-6 fields-h-5 fields-font-3">
+                <label for="lr_nf_unit">U.M</label>
+                <input id="lr_nf_unit" readonly class="is-readonly" />
+              </div>
+
+              <div class="fields fields-grow fields-h-5 fields-font-3">
+                <label for="lr_nf_desc">Descri&ccedil;&atilde;o na NF-e</label>
+                <input id="lr_nf_desc" readonly class="is-readonly" />
+              </div>
+            </div>
+
+            <div class="muted" style="font-size:.8rem; font-weight:600; margin-top:12px;">No cadastro Consart</div>
+
+            <div class="fields-inline fields-gap-3" style="align-items:flex-end;">
+              <div class="fields fields-grow fields-h-5 fields-font-3">
+                <label for="lr_product">Produto (SKU ou descri&ccedil;&atilde;o) *</label>
+                <input id="lr_product" placeholder="Digite o SKU ou parte da descri&ccedil;&atilde;o" />
+              </div>
+
+              <button type="button" id="btnLmRefSearch" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Abrir a busca completa de produtos" aria-label="Buscar produto">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="btn-tool-label">Buscar</span>
+              </button>
+            </div>
+
+            <div id="lr_hint" class="muted" style="font-size:.8rem; margin-top:6px;" hidden></div>
+          </div>
+        </form>
+
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" id="btnCancelLmRef" class="btn btn-cancel btn-sm">
+            Cancelar
+          </button>
+
+          <button type="submit" form="formLmRef" id="btnSaveLmRef" class="btn btn-save btn-sm" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar v&iacute;nculo</span>
+          </button>
+        </footer>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================= -->
   <!-- MODAL — IMPORTAR XML DIRETO DO DF-e                            -->
   <!-- Estrutura padrao de /public/includes/css/modals.css            -->
   <!-- ============================================================= -->
@@ -1077,7 +1156,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-uso-1"></script>
+  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-lmref-1"></script>
 </body>
 
 </html>

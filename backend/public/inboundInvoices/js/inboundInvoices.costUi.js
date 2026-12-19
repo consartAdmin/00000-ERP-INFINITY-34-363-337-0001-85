@@ -23,6 +23,32 @@ function fmt(value) {
   return Number.isFinite(n) ? BRL.format(n) : '';
 }
 
+const COST4 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+
+// Custo por unidade do estoque: até 4 casas (ex.: 135,24 ÷ 25 = 5,4096).
+function fmtCost(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? COST4.format(n) : '';
+}
+
+// Fator da U.M do item (CX c/25 = 25). O estoque e o custo do produto ficam na unidade base.
+function itemFactor(item) {
+  const n = Number(item?.conversion_factor);
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
+
+// Custo Unit. Final = custo na U.M da nota ÷ fator (preço 100 por CX c/25 = 4,00).
+function baseUnitCost(c, item) {
+  if (c?.unit_cost == null) return null;
+  return c.unit_cost / itemFactor(item);
+}
+
+// Nome da unidade base (fator 1) entre as unidades do produto.
+function baseUnitName(item) {
+  const base = (item?._productUnits || []).find((u) => Number(u?.fator) === 1);
+  return base?.unit || 'unidade';
+}
+
 function fmtQty(value) {
   const n = Number(value);
   return Number.isFinite(n) ? n.toLocaleString('pt-BR', { maximumFractionDigits: 4 }) : '';
@@ -345,7 +371,8 @@ export function initCostUi({ core, ROUTES, state, refs }) {
       set('icms_st', fmt(c.icms_st));
       set('cte_freight', fmt(c.cte_freight));
       const btn = tr.querySelector('[data-cost="unit"]');
-      if (btn) btn.textContent = c.unit_cost == null ? '—' : `${fmt(c.unit_cost)} ⓘ`;
+      const base = baseUnitCost(c, state.currentItems?.[idx]);
+      if (btn) btn.textContent = base == null ? '—' : `${fmtCost(base)} ⓘ`;
     });
     renderSummary(calc);
     hidePopover();
@@ -388,7 +415,8 @@ export function initCostUi({ core, ROUTES, state, refs }) {
       <table>
         ${lines.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}
         <tr class="t"><td>Custo total do item</td><td>${fmt(c.total)}</td></tr>
-        <tr><td>÷ ${fmtQty(it.quantity)} ${esc(it.unit || '')}</td><td><b>${c.unit_cost == null ? '—' : fmt(c.unit_cost)} / ${esc(it.unit || 'UN')}</b></td></tr>
+        <tr><td>÷ ${fmtQty(it.quantity)} ${esc(it.unit || '')}</td><td>${c.unit_cost == null ? '—' : fmt(c.unit_cost)} / ${esc(it.unit || 'UN')}</td></tr>
+        <tr><td>÷ fator ${fmtQty(itemFactor(it))} (${esc(it.unit || 'UN')} c/ ${fmtQty(itemFactor(it))} ${esc(baseUnitName(it))})</td><td><b>${c.unit_cost == null ? '—' : fmtCost(baseUnitCost(c, it))} / ${esc(baseUnitName(it))}</b></td></tr>
       </table>`;
     f.popover.hidden = false;
 
