@@ -57,6 +57,20 @@ function escapeHtml(value) {
     .replace(/'/g, '&#039;');
 }
 
+// Status gravado em inboundInvoices.status → texto do campo Status do modal.
+const INBOUND_STATUS_LABELS = Object.freeze({
+  PENDING: 'Pendente',
+  POSTED: 'Lan\u00e7ada',
+  CANCELLED: 'Cancelada',
+  CANCELED: 'Cancelada',
+});
+
+function inboundStatusLabel(status) {
+  const key = String(status ?? '').trim().toUpperCase();
+  if (!key) return 'Pendente';
+  return INBOUND_STATUS_LABELS[key] || key;
+}
+
 const PICK_ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
 function selectedOptionLabel(select) {
@@ -495,7 +509,10 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
       refs.fldTotal.value = row.total_amount ?? 0;
       if (refs.fldIssueDate) refs.fldIssueDate.value = String(row.issue_date || '').slice(0, 10);
       if (refs.fldEntryDate) refs.fldEntryDate.value = String(row.entry_date || '').slice(0, 10);
-      if (refs.fldStatus) refs.fldStatus.value = row.status || '';
+      if (refs.fldStatus) {
+        refs.fldStatus.value = inboundStatusLabel(row.status);
+        refs.fldStatus.title = row.status ? `Status: ${row.status}` : '';
+      }
       state.actions.fillCte?.(row);
 
       state.currentItems = (Array.isArray(itemsJson) ? itemsJson : []).map((it) => ({

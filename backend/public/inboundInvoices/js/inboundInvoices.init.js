@@ -12,11 +12,11 @@ import { core } from './inboundInvoices.utils.js';
 import { ROUTES } from './inboundInvoices.config.js';
 import { state } from './inboundInvoices.state.js';
 
-import { initTabs, switchTab, initImportXml } from './inboundInvoices.actions.js';
+import { initTabs, switchTab, initImportXml } from './inboundInvoices.actions.js?v=20261219-status-1';
 import { initImportFromDfe } from './inboundInvoices.dfe.js';
 import { initQuickSupplier } from './inboundInvoices.supplier.js';
 import { initList } from './inboundInvoices.render.js';
-import { initForm } from './inboundInvoices.form.js?v=20261219-nfe-nome-1';
+import { initForm } from './inboundInvoices.form.js?v=20261219-status-1';
 import { initLinkProduct } from './inboundInvoices.modal.js';
 import { initQuickProduct } from './inboundInvoices.quickProduct.js';
 import { initFiscalLink } from './inboundInvoices.fiscal.js?v=20261219-fiscal-1';
