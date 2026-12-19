@@ -6,6 +6,9 @@ import pool from '../../config/db.js';
 import { TB, ALIAS } from './suppliers.constants.js';
 import { ok, fail } from './suppliers.utils.js';
 import { normalizeRow } from './suppliers.mappers.js';
+import { ensureSupplierExtraColumns, SUPPLIER_EXTRA_COLUMNS } from './suppliers.extra.js';
+
+const EXTRA_SELECT = SUPPLIER_EXTRA_COLUMNS.map((c) => `${ALIAS}.${c},`).join('\n        ');
 
 /* ──────────────────────────────────────────────────────────────
    list — lista fornecedores com paginação + filtro q
@@ -16,8 +19,10 @@ export async function list({
   sort = 'supplier_id',
   dir = 'asc',
   q,
+  status,
 } = {}) {
   try {
+    await ensureSupplierExtraColumns();
     const pg = Number(page) > 0 ? Number(page) : 1;
     const lim = Number(limit) > 0 && Number(limit) <= 200 ? Number(limit) : 20;
     const offset = (pg - 1) * lim;
@@ -51,9 +56,14 @@ export async function list({
           OR LOWER(COALESCE(${ALIAS}.city, '')) LIKE $${idx}
           OR LOWER(COALESCE(${ALIAS}.state, '')) LIKE $${idx}
           OR LOWER(COALESCE(${ALIAS}.sales_rep, '')) LIKE $${idx}
+          OR LOWER(COALESCE(${ALIAS}.trade_name, '')) LIKE $${idx}
         )
       `);
     }
+
+    const st = String(status || '').trim().toUpperCase();
+    if (st === 'ACTIVE') where.push(`${ALIAS}.is_active IS NOT FALSE`);
+    if (st === 'INACTIVE') where.push(`${ALIAS}.is_active = FALSE`);
 
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
@@ -91,6 +101,7 @@ export async function list({
         cc.name AS cash_category_name,
         ${ALIAS}.cash_subcategory_id,
         csc.name AS cash_subcategory_name,
+        ${EXTRA_SELECT}
         COUNT(*) OVER() AS total_count
       FROM ${TB} ${ALIAS}
       LEFT JOIN public."chartOfAccounts" coa ON coa.id = ${ALIAS}.chart_account_id
@@ -122,6 +133,6 @@ export async function list({
 /* ──────────────────────────────────────────────────────────────
    search — atalho para list com q
 ────────────────────────────────────────────────────────────── */
-export async function search(q, { page = 1, limit = 20 } = {}) {
-  return list({ page, limit, q });
+export async function search(q, { page = 1, limit = 20, status } = {}) {
+  return list({ page, limit, q, status });
 }

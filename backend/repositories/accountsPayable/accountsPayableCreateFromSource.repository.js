@@ -61,6 +61,7 @@ export async function createFromSource({
         attachment_url,
         source_type,
         source_id,
+        document_type_id,
         created_at,
         updated_at
       ) VALUES (
@@ -68,6 +69,7 @@ export async function createFromSource({
         $5, $6, $7, $8, $9,
         $10, $11, $12, $13, $14,
         $15, $16,
+        (SELECT s.document_type_id FROM public.suppliers s WHERE s.supplier_id = $1::integer),
         NOW(), NOW()
       )
       RETURNING *

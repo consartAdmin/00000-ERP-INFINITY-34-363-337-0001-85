@@ -14,7 +14,7 @@
 
   <link rel="stylesheet" href="/public/includes/css/style.css">
   <link rel="stylesheet" href="suppliers.css?v=5">
-  <link rel="stylesheet" href="suppliersModal.css?v=5">
+  <link rel="stylesheet" href="suppliersModal.css?v=6">
   <link rel="stylesheet" href="/public/modalsSearch/chartAccountsModalSearch.css">
 </head>
 
@@ -186,7 +186,7 @@
           <div class="supplier-modal__heading">
             <h2 class="modal__title" id="modalTitle">Novo Fornecedor</h2>
             <p class="supplier-modal__subtitle">
-              Complete o cadastro do fornecedor com informações organizadas de endereço e acesso.
+              Cadastro completo do fornecedor: dados gerais, fiscal, classificações, financeiro e anexos.
             </p>
           </div>
 
@@ -198,16 +198,30 @@
           <input type="hidden" id="supplier_id" name="supplier_id" />
           <input type="hidden" id="address" name="address" />
 
+          <nav class="tab-list supplier-tabs" role="tablist" aria-label="Abas do cadastro do fornecedor">
+            <button type="button" class="tab is-active" role="tab" aria-selected="true" data-supplier-tab="dados"><span>Dados Gerais</span></button>
+            <button type="button" class="tab" role="tab" aria-selected="false" data-supplier-tab="fiscal"><span>Fiscal</span></button>
+            <button type="button" class="tab" role="tab" aria-selected="false" data-supplier-tab="classificacoes"><span>Classificações</span></button>
+            <button type="button" class="tab" role="tab" aria-selected="false" data-supplier-tab="financeiro"><span>Financeiro</span></button>
+            <button type="button" class="tab" role="tab" aria-selected="false" data-supplier-tab="anexos"><span>Anexos</span></button>
+          </nav>
+
           <div class="modal__body supplier-modal__body">
 
-            <!-- INFORMAÇÕES PRINCIPAIS -->
+            <!-- ABA DADOS -->
+            <div class="supplier-tab-panel is-active" id="supplier-tab-dados" role="tabpanel">
             <section class="modal-section supplier-modal__section">
               <h3 class="supplier-modal__section-title">Informações Principais</h3>
 
               <div class="fields-inline fields-gap-3">
                 <div class="fields fields-h-5 fields-w-20 fields-font-3">
-                  <label for="name">Nome *</label>
+                  <label for="name">Razão Social *</label>
                   <input id="name" name="name" type="text" required />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-12 fields-font-3">
+                  <label for="trade_name">Nome Fantasia</label>
+                  <input id="trade_name" name="trade_name" type="text" maxlength="200" />
                 </div>
 
                 <div class="fields fields-h-5 fields-w-10 fields-font-3">
@@ -216,13 +230,13 @@
                 </div>
 
                 <div class="fields fields-h-5 fields-w-10 fields-font-3">
-                  <label for="state_registration">Inscrição Estadual</label>
-                  <input id="state_registration" name="state_registration" type="text" />
+                  <label for="phone">Telefone</label>
+                  <input id="phone" name="phone" type="text" />
                 </div>
 
                 <div class="fields fields-h-5 fields-w-10 fields-font-3">
-                  <label for="phone">Telefone</label>
-                  <input id="phone" name="phone" type="text" />
+                  <label for="mobile">Celular / WhatsApp</label>
+                  <input id="mobile" name="mobile" type="text" maxlength="20" />
                 </div>
 
                 <div class="fields fields-h-5 fields-w-10 fields-font-3">
@@ -230,7 +244,7 @@
                   <input id="email" name="email" type="email" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
+                <div class="fields fields-h-5 fields-w-10 fields-font-3">
                   <label for="website">Website</label>
                   <input id="website" name="website" type="url" placeholder="https://..." />
                 </div>
@@ -239,9 +253,8 @@
 
             <div class="modal-divider"></div>
 
-            <!-- CONTATO COMERCIAL / FINANCEIRO -->
             <section class="modal-section supplier-modal__section">
-              <h3 class="supplier-modal__section-title">Contato Comercial / Financeiro</h3>
+              <h3 class="supplier-modal__section-title">Contato Comercial</h3>
 
               <div class="fields-inline fields-gap-3">
                 <div class="fields fields-h-5 fields-w-12 fields-font-3">
@@ -253,82 +266,11 @@
                   <label for="sales_rep_email">Email Comercial</label>
                   <input id="sales_rep_email" name="sales_rep_email" type="email" />
                 </div>
-
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
-                  <label for="finance_email">Email Financeiro</label>
-                  <input id="finance_email" name="finance_email" type="email" />
-                </div>
               </div>
             </section>
 
             <div class="modal-divider"></div>
 
-            <!-- CLASSIFICAÇÃO FINANCEIRA PADRÃO -->
-            <section class="modal-section supplier-modal__section">
-              <h3 class="supplier-modal__section-title">Classificação Financeira Padrão</h3>
-              <p class="supplier-modal__section-help">
-                Estes dados poderão ser preenchidos automaticamente em Contas a Pagar e nos demais módulos.
-              </p>
-
-              <div class="fields-inline fields-gap-3">
-                <div class="fields fields-h-5 fields-w-20 fields-font-3">
-                  <label for="chart_account_display">Conta do Plano de Contas</label>
-                  <input id="chart_account_id" name="chart_account_id" type="hidden" />
-                  <div class="supplier-account-search">
-                    <input id="chart_account_display" type="text" readonly
-                      placeholder="Nenhuma conta selecionada" />
-                    <button id="btnSearchChartAccount" type="button"
-                      class="btn btn-toolbar btn-sm" title="Buscar conta contábil"
-                      aria-label="Buscar conta contábil">🔍</button>
-                    <button id="btnClearChartAccount" type="button"
-                      class="btn btn-toolbar btn-sm" title="Limpar conta contábil"
-                      aria-label="Limpar conta contábil">✕</button>
-                  </div>
-                </div>
-
-                <div class="fields fields-h-5 fields-w-15 fields-font-3">
-                  <label for="cash_category_id">Categoria Financeira</label>
-                  <select id="cash_category_id" name="cash_category_id">
-                    <option value="">Selecione...</option>
-                  </select>
-                </div>
-
-                <div class="fields fields-h-5 fields-w-15 fields-font-3">
-                  <label for="cash_subcategory_id">Subcategoria Financeira</label>
-                  <select id="cash_subcategory_id" name="cash_subcategory_id" disabled>
-                    <option value="">Selecione uma categoria...</option>
-                  </select>
-                </div>
-              </div>
-            </section>
-
-            <div class="modal-divider"></div>
-
-            <!-- CREDENCIAIS DE ACESSO -->
-            <section class="modal-section supplier-modal__section">
-              <h3 class="supplier-modal__section-title">Credenciais de Acesso</h3>
-
-              <div class="fields-inline fields-gap-3">
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
-                  <label for="login">Login</label>
-                  <input id="login" name="login" type="text" autocomplete="username" />
-                </div>
-
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
-                  <label for="password">Senha</label>
-                  <input id="password" name="password" type="text" autocomplete="new-password" />
-                </div>
-
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
-                  <label for="access_website">Website de Acesso</label>
-                  <input id="access_website" name="access_website" type="url" placeholder="https://..." />
-                </div>
-              </div>
-            </section>
-
-            <div class="modal-divider"></div>
-
-            <!-- ENDEREÇO -->
             <section class="modal-section supplier-modal__section">
               <h3 class="supplier-modal__section-title">Endereço</h3>
 
@@ -391,7 +333,29 @@
 
             <div class="modal-divider"></div>
 
-            <!-- OBSERVAÇÕES -->
+            <section class="modal-section supplier-modal__section">
+              <h3 class="supplier-modal__section-title">Credenciais de Acesso</h3>
+
+              <div class="fields-inline fields-gap-3">
+                <div class="fields fields-h-5 fields-w-12 fields-font-3">
+                  <label for="login">Login</label>
+                  <input id="login" name="login" type="text" autocomplete="username" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-12 fields-font-3">
+                  <label for="password">Senha</label>
+                  <input id="password" name="password" type="text" autocomplete="new-password" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-12 fields-font-3">
+                  <label for="access_website">Website de Acesso</label>
+                  <input id="access_website" name="access_website" type="url" placeholder="https://..." />
+                </div>
+              </div>
+            </section>
+
+            <div class="modal-divider"></div>
+
             <section class="modal-section supplier-modal__section">
               <h3 class="supplier-modal__section-title">Observações</h3>
 
@@ -403,10 +367,224 @@
                 </div>
               </div>
             </section>
+            </div>
+
+            <!-- ABA FISCAL -->
+            <div class="supplier-tab-panel" id="supplier-tab-fiscal" role="tabpanel" hidden>
+            <section class="modal-section supplier-modal__section">
+              <h3 class="supplier-modal__section-title">Dados Fiscais</h3>
+              <div class="fields-inline fields-gap-3">
+                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                  <label for="person_type">Tipo de Pessoa</label>
+                  <select id="person_type" name="person_type"><option value="">Selecione...</option><option value="PJ">JURÍDICA</option><option value="PF">FÍSICA</option></select>
+                </div>
+
+                <div class="fields fields-h-5 fields-w-16 fields-font-3">
+                  <label for="ie_indicator">Indicador IE</label>
+                  <select id="ie_indicator" name="ie_indicator"><option value="">Selecione...</option><option value="1">1 - CONTRIBUINTE ICMS</option><option value="2">2 - CONTRIBUINTE ISENTO</option><option value="9">9 - NÃO CONTRIBUINTE</option></select>
+                </div>
+
+                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                  <label for="state_registration">Inscrição Estadual</label>
+                  <input id="state_registration" name="state_registration" type="text" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                  <label for="municipal_registration">Inscrição Municipal</label>
+                  <input id="municipal_registration" name="municipal_registration" type="text" maxlength="30" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-16 fields-font-3">
+                  <label for="tax_regime">Regime Tributário</label>
+                  <select id="tax_regime" name="tax_regime"><option value="">Selecione...</option><option value="SIMPLES">SIMPLES NACIONAL</option><option value="SIMPLES_EXCESSO">SIMPLES - EXCESSO SUBLIMITE</option><option value="NORMAL">REGIME NORMAL</option><option value="MEI">MEI</option></select>
+                </div>
+
+                <div class="fields fields-h-5 fields-w-8 fields-font-3">
+                  <label for="cnae">CNAE Principal</label>
+                  <input id="cnae" name="cnae" type="text" maxlength="12" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-8 fields-font-3">
+                  <label for="ibge_city_code">Cód. IBGE Cidade</label>
+                  <input id="ibge_city_code" name="ibge_city_code" type="text" maxlength="7" inputmode="numeric" />
+                </div>
+              </div>
+            </section>
 
             <div class="modal-divider"></div>
 
-            <!-- ANEXOS -->
+            <section class="modal-section supplier-modal__section">
+              <h3 class="supplier-modal__section-title">Notas de Entrada deste fornecedor</h3>
+              <p class="supplier-modal__section-help">Notas lançadas em Notas de Entrada / DF-e com o CNPJ deste fornecedor.</p>
+
+              <div class="table-scroll supplier-modal__table">
+                <table class="table table-zebra table-sticky-head">
+                  <thead><tr><th>Nº NF-e</th><th>Série</th><th>Emissão</th><th>Chave de Acesso</th><th>Status</th><th>Total</th></tr></thead>
+                  <tbody id="supplierInboundTbody"><tr><td colspan="6" class="text-center text-muted">Salve o fornecedor para ver as notas.</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+            </div>
+
+            <!-- ABA CLASSIFICACOES -->
+            <div class="supplier-tab-panel" id="supplier-tab-classificacoes" role="tabpanel" hidden>
+            <section class="modal-section supplier-modal__section">
+              <h3 class="supplier-modal__section-title">Classificações do Fornecedor</h3>
+              <div class="fields-inline fields-gap-3">
+                <div class="fields fields-h-5 fields-w-15 fields-font-3">
+                  <label for="segment">Segmento</label>
+                  <input id="segment" name="segment" type="text" list="supplierSegmentOptions" maxlength="80" placeholder="Ex.: METALURGIA" /><datalist id="supplierSegmentOptions"></datalist>
+                </div>
+
+                <div class="fields fields-h-5 fields-w-12 fields-font-3">
+                  <label for="classification">Classificação</label>
+                  <select id="classification" name="classification"><option value="">Selecione...</option><option value="A">A - PRINCIPAL</option><option value="B">B - SECUNDÁRIO</option><option value="C">C - EVENTUAL</option></select>
+                </div>
+
+                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                  <label for="is_active">Status</label>
+                  <select id="is_active" name="is_active"><option value="true">ATIVO</option><option value="false">INATIVO</option></select>
+                </div>
+              </div>
+              <div class="supplier-chips-field">
+                <span class="supplier-chips-label">Tipo de fornecedor (pode marcar mais de um)</span>
+                <div class="supplier-chips">
+                  <label class="supplier-chip"><input type="checkbox" name="supplier_types" value="FABRICANTE" /><span>FABRICANTE</span></label>
+                  <label class="supplier-chip"><input type="checkbox" name="supplier_types" value="DISTRIBUIDOR" /><span>DISTRIBUIDOR</span></label>
+                  <label class="supplier-chip"><input type="checkbox" name="supplier_types" value="REVENDA" /><span>REVENDA</span></label>
+                  <label class="supplier-chip"><input type="checkbox" name="supplier_types" value="PRESTADOR DE SERVIÇO" /><span>PRESTADOR DE SERVIÇO</span></label>
+                  <label class="supplier-chip"><input type="checkbox" name="supplier_types" value="TRANSPORTADORA" /><span>TRANSPORTADORA</span></label>
+                </div>
+              </div>
+            </section>
+
+            <div class="modal-divider"></div>
+
+            <section class="modal-section supplier-modal__section">
+              <h3 class="supplier-modal__section-title">Produtos vinculados a este fornecedor</h3>
+              <p class="supplier-modal__section-help">Mesmo vínculo da aba Fornecedores do produto (notas de entrada, manual e compras).</p>
+
+              <div class="table-scroll supplier-modal__table">
+                <table class="table table-zebra table-sticky-head">
+                  <thead><tr><th>Código</th><th>Produto</th><th>Cód. no fornecedor</th><th>Último custo</th><th>Última compra</th><th>Principal</th></tr></thead>
+                  <tbody id="supplierProductsTbody"><tr><td colspan="6" class="text-center text-muted">Salve o fornecedor para ver os produtos.</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+            </div>
+
+            <!-- ABA FINANCEIRO -->
+            <div class="supplier-tab-panel" id="supplier-tab-financeiro" role="tabpanel" hidden>
+            <section class="modal-section supplier-modal__section">
+              <h3 class="supplier-modal__section-title">Padrões para Contas a Pagar</h3>
+              <p class="supplier-modal__section-help">
+                Preenchidos automaticamente ao lançar uma conta a pagar ou nota de entrada deste fornecedor.
+              </p>
+
+              <div class="fields-inline fields-gap-3">
+                <div class="fields fields-h-5 fields-w-12 fields-font-3">
+                  <label for="document_type_id">Tipo de Documento</label>
+                  <div class="supplier-account-search">
+                    <select id="document_type_id" name="document_type_id">
+                      <option value="">Selecione...</option>
+                    </select>
+                    <button id="btnDocumentTypes" type="button" class="btn btn-toolbar btn-sm"
+                      title="Cadastrar tipos de documento" aria-label="Cadastrar tipos de documento">＋</button>
+                  </div>
+                </div>
+
+                <div class="fields fields-h-5 fields-w-20 fields-font-3">
+                  <label for="chart_account_display">Conta do Plano de Contas</label>
+                  <input id="chart_account_id" name="chart_account_id" type="hidden" />
+                  <div class="supplier-account-search">
+                    <input id="chart_account_display" type="text" readonly
+                      placeholder="Nenhuma conta selecionada" />
+                    <button id="btnSearchChartAccount" type="button"
+                      class="btn btn-toolbar btn-sm" title="Buscar conta contábil"
+                      aria-label="Buscar conta contábil">🔍</button>
+                    <button id="btnClearChartAccount" type="button"
+                      class="btn btn-toolbar btn-sm" title="Limpar conta contábil"
+                      aria-label="Limpar conta contábil">✕</button>
+                  </div>
+                </div>
+
+                <div class="fields fields-h-5 fields-w-15 fields-font-3">
+                  <label for="cash_category_id">Categoria Financeira</label>
+                  <select id="cash_category_id" name="cash_category_id">
+                    <option value="">Selecione...</option>
+                  </select>
+                </div>
+
+                <div class="fields fields-h-5 fields-w-15 fields-font-3">
+                  <label for="cash_subcategory_id">Subcategoria Financeira</label>
+                  <select id="cash_subcategory_id" name="cash_subcategory_id" disabled>
+                    <option value="">Selecione uma categoria...</option>
+                  </select>
+                </div>
+                <div class="fields fields-h-5 fields-w-12 fields-font-3">
+                  <label for="payment_terms">Condição de Pagamento</label>
+                  <input id="payment_terms" name="payment_terms" type="text" maxlength="60" placeholder="Ex.: 28/35/42 DIAS" />
+                </div>
+              </div>
+            </section>
+
+            <div class="modal-divider"></div>
+
+            <section class="modal-section supplier-modal__section">
+              <h3 class="supplier-modal__section-title">Contato Financeiro e Dados Bancários</h3>
+              <div class="fields-inline fields-gap-3">
+                <div class="fields fields-h-5 fields-w-12 fields-font-3">
+                  <label for="finance_contact">Contato Financeiro</label>
+                  <input id="finance_contact" name="finance_contact" type="text" maxlength="100" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-12 fields-font-3">
+                  <label for="finance_email">Email Financeiro</label>
+                  <input id="finance_email" name="finance_email" type="email" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                  <label for="finance_phone">Telefone Financeiro</label>
+                  <input id="finance_phone" name="finance_phone" type="text" maxlength="20" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                  <label for="bank_name">Banco</label>
+                  <input id="bank_name" name="bank_name" type="text" maxlength="80" placeholder="Ex.: 341 - ITAÚ" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-6 fields-font-3">
+                  <label for="bank_agency">Agência</label>
+                  <input id="bank_agency" name="bank_agency" type="text" maxlength="20" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-8 fields-font-3">
+                  <label for="bank_account">Conta</label>
+                  <input id="bank_account" name="bank_account" type="text" maxlength="30" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-15 fields-font-3">
+                  <label for="pix_key">Chave PIX</label>
+                  <input id="pix_key" name="pix_key" type="text" maxlength="120" />
+                </div>
+              </div>
+            </section>
+
+            <div class="modal-divider"></div>
+
+            <section class="modal-section supplier-modal__section">
+              <h3 class="supplier-modal__section-title">Contas a pagar em aberto</h3>
+              <div class="table-scroll supplier-modal__table">
+                <table class="table table-zebra table-sticky-head">
+                  <thead><tr><th>Documento</th><th>Tipo</th><th>Vencimento</th><th>Valor</th><th>Saldo</th><th>Status</th></tr></thead>
+                  <tbody id="supplierPayablesTbody"><tr><td colspan="6" class="text-center text-muted">Salve o fornecedor para ver as contas.</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+            </div>
+
+            <!-- ABA ANEXOS -->
+            <div class="supplier-tab-panel" id="supplier-tab-anexos" role="tabpanel" hidden>
             <section class="modal-section supplier-modal__section" id="attachmentsSection">
               <h3 class="supplier-modal__section-title">Anexos</h3>
 
@@ -435,6 +613,8 @@
                 </div>
               </div>
             </section>
+            </div>
+
           </div>
 
           <footer class="modal__footer">
@@ -453,7 +633,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="js/suppliers.init.js?v=4"></script>
+  <script type="module" src="js/suppliers.init.js?v=5"></script>
 </body>
 
 </html>

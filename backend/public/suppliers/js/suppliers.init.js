@@ -5,6 +5,7 @@ import { deleteAttachment, deleteSupplier, exportSuppliers, formatCnpjInput, loa
   lookupCnpj, saveSupplier, uploadAttachments } from './suppliers.actions.js';
 import { openEditSupplierModal, openNewSupplierModal, showSupplierModal } from './suppliers.modal.js';
 import { qs, showToast } from './suppliers.utils.js';
+import { bindSupplierTabs } from './suppliers.tabs.js';
 import {
   clearSupplierChartAccount,
   initializeSupplierFinancialFields,
@@ -24,6 +25,7 @@ function bindEvents() {
     state.search = event.currentTarget.value.trim(); state.page = 1;
     clearTimeout(timer); timer = setTimeout(loadSuppliers, 350);
   });
+  qs('#supplierStatusFilter')?.addEventListener('change', (event) => { state.status = event.currentTarget.value; state.page = 1; loadSuppliers(); });
   qs('#pageSize')?.addEventListener('change', (event) => { state.limit = Number(event.currentTarget.value) || 50; state.page = 1; loadSuppliers(); });
   qs('#btnPrevious')?.addEventListener('click', () => { if (state.page > 1) { state.page -= 1; loadSuppliers(); } });
   qs('#btnNext')?.addEventListener('click', () => { if (state.page * state.limit < state.total) { state.page += 1; loadSuppliers(); } });
@@ -54,6 +56,7 @@ function bindEvents() {
   qs('#btnSearchChartAccount')?.addEventListener('click', searchSupplierChartAccount);
   qs('#chart_account_display')?.addEventListener('click', searchSupplierChartAccount);
   qs('#btnClearChartAccount')?.addEventListener('click', clearSupplierChartAccount);
+  bindSupplierTabs();
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape') showSupplierModal(false); });
 }
 

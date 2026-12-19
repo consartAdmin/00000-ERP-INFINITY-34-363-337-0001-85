@@ -5,6 +5,7 @@
 
 import { SCHEMA, TB_FULL, TB_ATTACH } from './accountsPayable.constants.js';
 import { q } from './accountsPayable.utils.js';
+import { ensureSupplierExtraColumns } from '../suppliers/suppliers.extra.js';
 
 export async function ensureTable() {
   await q('SELECT 1');
@@ -84,6 +85,14 @@ export async function ensureTable() {
     ALTER TABLE ${TB_FULL}
       ADD COLUMN IF NOT EXISTS chart_account_id integer
   `);
+
+  // Tipo de documento do título (padrão vem do cadastro do fornecedor)
+  await q(`
+    ALTER TABLE ${TB_FULL}
+      ADD COLUMN IF NOT EXISTS document_type_id integer
+  `);
+  // suppliers.document_type_id (padrão do fornecedor) precisa existir para os INSERTs
+  await ensureSupplierExtraColumns();
 
   // Grupo de contas a pagar por categoria (filtro "Grupo" na tela Contas a Pagar)
   await q(`

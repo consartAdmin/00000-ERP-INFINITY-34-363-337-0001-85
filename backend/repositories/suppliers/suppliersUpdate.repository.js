@@ -14,11 +14,13 @@ import {
 } from './suppliers.sanitizers.js';
 import { normalizeRow } from './suppliers.mappers.js';
 import { validateFinancialClassification } from './suppliersValidate.repository.js';
+import { ensureSupplierExtraColumns, normalizeSupplierExtras } from './suppliers.extra.js';
 
 /* ──────────────────────────────────────────────────────────────
    update — atualiza fornecedor
 ────────────────────────────────────────────────────────────── */
 export async function update(id, data = {}) {
+  await ensureSupplierExtraColumns();
   const client = await pool.connect();
   try {
     const supplierId = Number(id);
@@ -52,6 +54,7 @@ export async function update(id, data = {}) {
       chart_account_id: data.chart_account_id !== undefined ? cleanPositiveInteger(data.chart_account_id) : undefined,
       cash_category_id: data.cash_category_id !== undefined ? cleanPositiveInteger(data.cash_category_id) : undefined,
       cash_subcategory_id: data.cash_subcategory_id !== undefined ? cleanPositiveInteger(data.cash_subcategory_id) : undefined,
+      ...normalizeSupplierExtras(data),
     };
 
     const currentResult = await client.query(

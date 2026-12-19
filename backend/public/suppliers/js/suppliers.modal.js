@@ -5,6 +5,7 @@ import { fillSupplierForm, resetSupplierForm } from './suppliers.form.js';
 import { renderAttachments } from './suppliers.render.js';
 import { qs, showToast } from './suppliers.utils.js';
 import { syncSupplierSubcategories } from './suppliers.financial.js';
+import { resetSupplierTabs } from './suppliers.tabs.js';
 
 export function showSupplierModal(visible) {
   const modal = qs('#supplierModalBackdrop'); if (!modal) return;
@@ -16,7 +17,7 @@ export async function openNewSupplierModal() {
   state.currentSupplierId = null; resetSupplierForm();
   syncSupplierSubcategories(null);
   if (qs('#modalTitle')) qs('#modalTitle').textContent = 'Novo Fornecedor';
-  renderAttachments([]); showSupplierModal(true); qs('#tax_id')?.focus();
+  renderAttachments([]); resetSupplierTabs(); showSupplierModal(true); qs('#tax_id')?.focus();
 }
 async function authorizeEdit() {
   if (!EDIT_SUPPLIER_PASSWORD_ENABLED) return true;
@@ -35,6 +36,6 @@ export async function openEditSupplierModal(id) {
     state.currentSupplierId = Number(data?.supplier_id || id) || null;
     if (qs('#modalTitle')) qs('#modalTitle').textContent = `Editar Fornecedor #${id}`;
     renderAttachments(await listAttachments(state.currentSupplierId));
-    showSupplierModal(true); qs('#name')?.focus();
+    resetSupplierTabs(); showSupplierModal(true); qs('#name')?.focus();
   } catch (error) { await showToast(error.message || 'Erro ao carregar fornecedor.', 'error'); }
 }

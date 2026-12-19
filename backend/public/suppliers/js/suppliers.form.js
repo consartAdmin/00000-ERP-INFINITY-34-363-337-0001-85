@@ -1,14 +1,20 @@
 import { buildLegacyAddress, cleanValue, formatCnpj, onlyDigits, qs } from './suppliers.utils.js';
+import { collectSupplierExtras, fillSupplierExtras } from './suppliers.tabs.js';
 
 const fields = ['supplier_id', 'name', 'tax_id', 'state_registration', 'phone', 'email', 'website',
   'login', 'password', 'observations', 'access_website', 'address', 'address_street_type', 'address_street', 'address_number',
   'address_complement', 'address_district', 'city', 'state', 'postal_code', 'sales_rep',
   'sales_rep_email', 'finance_email', 'chart_account_id', 'chart_account_display', 'cash_category_id',
-  'cash_subcategory_id'];
+  'cash_subcategory_id',
+  // abas Dados Gerais / Fiscal / Classificações / Financeiro
+  'trade_name', 'mobile', 'person_type', 'ie_indicator', 'municipal_registration', 'tax_regime', 'cnae',
+  'ibge_city_code', 'segment', 'classification', 'payment_terms', 'finance_contact', 'finance_phone',
+  'bank_name', 'bank_agency', 'bank_account', 'pix_key'];
 
 export function resetSupplierForm() {
   qs('#supplierForm')?.reset();
   fields.forEach((name) => { const field = qs(`#${name}`); if (field) field.value = ''; });
+  fillSupplierExtras({});
 }
 export function fillSupplierForm(data = {}) {
   fields.forEach((name) => {
@@ -22,6 +28,7 @@ export function fillSupplierForm(data = {}) {
     }
     field.value = value;
   });
+  fillSupplierExtras(data);
 }
 export function collectSupplierPayload(form) {
   const payload = Object.fromEntries(new FormData(form).entries());
@@ -34,5 +41,6 @@ export function collectSupplierPayload(form) {
   payload.chart_account_id = payload.chart_account_id ? Number(payload.chart_account_id) : null;
   payload.cash_category_id = payload.cash_category_id ? Number(payload.cash_category_id) : null;
   payload.cash_subcategory_id = payload.cash_subcategory_id ? Number(payload.cash_subcategory_id) : null;
+  Object.assign(payload, collectSupplierExtras(form));
   return { id, payload };
 }

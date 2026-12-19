@@ -1,7 +1,7 @@
 import { cleanValue, onlyDigits } from './suppliers.utils.js';
 
 export function validateSupplier(payload) {
-  if (!cleanValue(payload.name)) return { valid: false, message: 'Nome é obrigatório.', field: '#name' };
+  if (!cleanValue(payload.name)) return { valid: false, message: 'Razão social é obrigatória.', field: '#name' };
   const taxId = onlyDigits(payload.tax_id);
   if (taxId && ![11, 14].includes(taxId.length)) {
     return { valid: false, message: 'Informe um CNPJ ou CPF válido.', field: '#tax_id' };

@@ -25,7 +25,8 @@ export async function create(payload) {
     attachment_url,
     source_type,
     source_id,
-    chart_account_id
+    chart_account_id,
+    document_type_id
   } = payload || {};
 
   const sql = `
@@ -48,6 +49,7 @@ export async function create(payload) {
       source_type,
       source_id,
       chart_account_id,
+      document_type_id,
       created_at,
       updated_at
     ) VALUES (
@@ -55,6 +57,8 @@ export async function create(payload) {
       $6, $7, $8, $9, $10,
       $11, $12, $13, $14, $15,
       $16, $17, $18,
+      -- sem tipo informado, usa o padrão do fornecedor
+      COALESCE($19::integer, (SELECT s.document_type_id FROM public.suppliers s WHERE s.supplier_id = $1::integer)),
       NOW(), NOW()
     )
     RETURNING *
@@ -78,7 +82,8 @@ export async function create(payload) {
     attachment_url || null,
     source_type || null,
     source_id ?? null,
-    chart_account_id || null
+    chart_account_id || null,
+    Number(document_type_id) > 0 ? Number(document_type_id) : null
   ];
 
   const res = await q(sql, params);
@@ -102,7 +107,8 @@ export async function update(id, payload) {
     status,
     notes,
     attachment_url,
-    chart_account_id
+    chart_account_id,
+    document_type_id
   } = payload || {};
 
   const sql = `
@@ -124,6 +130,7 @@ export async function update(id, payload) {
       notes             = $14,
       attachment_url    = $15,
       chart_account_id  = CASE WHEN $17::boolean THEN $18::integer ELSE chart_account_id END,
+      document_type_id  = CASE WHEN $19::boolean THEN $20::integer ELSE document_type_id END,
       updated_at        = NOW()
     WHERE id = $16
     RETURNING *
@@ -148,7 +155,9 @@ export async function update(id, payload) {
     id,
     // a conta só muda quando o payload traz o campo (telas antigas não apagam)
     Object.prototype.hasOwnProperty.call(payload || {}, 'chart_account_id'),
-    chart_account_id || null
+    chart_account_id || null,
+    Object.prototype.hasOwnProperty.call(payload || {}, 'document_type_id'),
+    Number(document_type_id) > 0 ? Number(document_type_id) : null
   ];
 
   const res = await q(sql, params);
