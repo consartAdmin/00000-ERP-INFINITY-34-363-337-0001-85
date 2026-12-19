@@ -6,6 +6,7 @@ import { Router } from 'express';
 import controller from '../controllers/customersController.js';
 import { runWithCustomersTable } from '../repositories/customers/customers.table.js';
 import { getErpCompany } from '../utils/erpCompany.js';
+import importController from '../controllers/customersImportController.js';
 
 const router = Router();
 
@@ -22,6 +23,13 @@ router.get('/search', controller.search);
 // ✅ RELATÓRIOS (PRECISAM VIR ANTES DO "/:id")
 router.get('/report/pdf', controller.reportPdf);
 router.get('/report/excel', controller.reportExcel);
+
+// 📥 Importar clientes do Excel (implantação) — appFeature CUSTOMERS_EXCEL_IMPORT
+router.get('/import/status', importController.status);
+router.get('/import/template', importController.template);
+router.get('/import/example', importController.example);
+router.post('/import/preview', importController.handleUpload, importController.preview);
+router.post('/import', importController.handleUpload, importController.runImport);
 
 // Listagem completa para grids
 router.get('/', controller.list);

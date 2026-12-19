@@ -13,6 +13,7 @@ import {
   preloadLookups,
 } from './customersList.api.js';
 import { bindActions } from './customersList.actions.js';
+import { initCustomersImport } from './customersList.import.js';
 import {
   bindFilterEvents,
   fillFiltersCombos,
@@ -65,6 +66,8 @@ async function boot() {
     await preloadLookups();
     fillFiltersCombos();
     await loadAndRender();
+    // Botão Importar Excel: só com a funcionalidade CUSTOMERS_EXCEL_IMPORT = ON
+    await initCustomersImport(loadAndRender);
   } catch (error) {
     console.error('[customersList.boot]', error);
     showError('Erro', 'Não foi possível iniciar a lista de clientes.');
