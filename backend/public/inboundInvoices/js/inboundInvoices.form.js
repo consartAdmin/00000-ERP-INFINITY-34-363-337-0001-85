@@ -428,6 +428,11 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
                 title: 'Vincular produto',
                 attrs: { 'data-act': 'link-product', 'data-index': idx },
               },
+              ...(erpProductCode ? [] : [{
+                action: 'add',
+                title: 'Cadastrar produto a partir deste item da NF-e',
+                attrs: { 'data-act': 'create-product', 'data-index': idx },
+              }]),
             ])}
           </div>
 
@@ -447,6 +452,11 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
               labelFromValue: true,
               selectAttrs: `data-role="unit-select" data-index="${idx}"`,
             })}
+            ${readOnly || !erpProductCode ? '' : actionIconsHtml([{
+              action: 'add',
+              title: 'Nova unidade para o produto deste item',
+              attrs: { 'data-act': 'create-unit', 'data-index': idx },
+            }])}
 
           </div>
         </td>
@@ -463,6 +473,11 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
               emptyLabel: lotEmptyLabel,
               selectAttrs: `data-role="lot-select" data-index="${idx}"`,
             })}
+            ${readOnly || !erpProductCode ? '' : actionIconsHtml([{
+              action: 'add',
+              title: 'Novo lote para o produto deste item',
+              attrs: { 'data-act': 'create-lot', 'data-index': idx },
+            }])}
 
           </div>
         </td>
