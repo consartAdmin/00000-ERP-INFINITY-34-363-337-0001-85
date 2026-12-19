@@ -19,7 +19,6 @@ export function notify(message, type = 'info', title) {
   } catch (error) {
     console.error('[nfeInbox] Falha ao abrir o modal central:', error);
   }
-  window.alert(String(message ?? ''));
 }
 
 export function createModalManager(dom) {

@@ -3,6 +3,7 @@
  * ╚══════════════════════════════════════════════════════════════════╝ */
 'use strict';
 
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 import { fillManifestPill, formatDateOnly, formatMoney, getManifestCode, shortenKey } from './nfeInbox.utils.js';
 
 export function setSelected(dom, state, row = null) {
@@ -49,6 +50,24 @@ function createCell(text = '', className = '') {
   const cell = document.createElement('td');
   cell.textContent = text;
   if (className) cell.className = className;
+  return cell;
+}
+
+/** Razão social em cima e CNPJ/CPF com máscara embaixo (padrão Consart). */
+function createPartyCell(name, doc) {
+  const cell = document.createElement('td');
+  cell.className = 'td-left';
+  const top = document.createElement('span');
+  top.style.cssText = 'display:block;max-width:clamp(200px,calc(30vw - 200px),560px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+  top.textContent = name || displayCpfCnpj(doc) || '';
+  top.title = name || '';
+  cell.append(top);
+  const masked = displayCpfCnpj(doc);
+  if (name && masked) {
+    const small = document.createElement('small');
+    small.textContent = masked;
+    cell.append(small);
+  }
   return cell;
 }
 
@@ -99,8 +118,8 @@ export function renderTable(dom, state, rows = [], handlers = {}) {
     keyCell.title = item.chave_nfe || '';
     row.append(keyCell);
     row.append(createCell(item.numero || '', 'nfi-col-numero'));
-    row.append(createCell(item.emitente_razao || item.emitente_cnpj || ''));
-    row.append(createCell(item.destinatario_razao || item.destinatario_cnpj || ''));
+    row.append(createPartyCell(item.emitente_razao, item.emitente_cnpj));
+    row.append(createPartyCell(item.destinatario_razao, item.destinatario_cnpj));
     row.append(createCell(formatMoney(item.valor_total), 'nfi-col-right'));
 
     const statusCell = createCell();
