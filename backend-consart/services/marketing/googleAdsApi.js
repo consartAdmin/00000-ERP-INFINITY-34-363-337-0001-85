@@ -22,8 +22,11 @@ const DEFAULT_VERSION = 'v26';
 
 // Categorias de conversão contadas como lead (o resto que não é compra fica
 // só no total de conversões da plataforma).
+// Leads = formulários e afins. "Contato" (clique no WhatsApp do site) vai
+// para a coluna Conversas, para separar Formulário x WhatsApp na tela.
+const CONTACT_CATEGORIES = new Set(['CONTACT']);
 const LEAD_CATEGORIES = new Set([
-  'SUBMIT_LEAD_FORM', 'CONTACT', 'PHONE_CALL_LEAD', 'IMPORTED_LEAD', 'QUALIFIED_LEAD',
+  'SUBMIT_LEAD_FORM', 'PHONE_CALL_LEAD', 'IMPORTED_LEAD', 'QUALIFIED_LEAD',
   'CONVERTED_LEAD', 'BOOK_APPOINTMENT', 'REQUEST_QUOTE', 'SIGNUP', 'LEAD',
 ]);
 const PURCHASE_CATEGORIES = new Set(['PURCHASE']);
@@ -148,8 +151,9 @@ export async function fetchGoogleDailyCampaignInsights({ since, until }) {
   for (const r of byCategory) {
     const key = `${r.campaign?.id}|${r.segments?.date}`;
     const cat = String(r.segments?.conversionActionCategory || '');
-    const c = (conv[key] ||= { leads: 0, purchases: 0, purchaseValue: 0 });
+    const c = (conv[key] ||= { leads: 0, contacts: 0, purchases: 0, purchaseValue: 0 });
     if (LEAD_CATEGORIES.has(cat)) c.leads += num(r.metrics?.conversions);
+    if (CONTACT_CATEGORIES.has(cat)) c.contacts += num(r.metrics?.conversions);
     if (PURCHASE_CATEGORIES.has(cat)) {
       c.purchases += num(r.metrics?.conversions);
       c.purchaseValue += num(r.metrics?.conversionsValue);
@@ -174,7 +178,7 @@ export async function fetchGoogleDailyCampaignInsights({ since, until }) {
         clicks: Math.round(num(r.metrics?.clicks)),
         cost: Math.round(num(r.metrics?.costMicros) / 10000) / 100, // micros → reais (2 casas)
         leads: Math.round(c.leads || 0),
-        conversations: 0,
+        conversations: Math.round(c.contacts || 0), // cliques no WhatsApp do site
         conversions: Math.round((c.purchases || 0) * 100) / 100,
         conv_value: Math.round((c.purchaseValue || 0) * 100) / 100,
         source: 'google-api',
@@ -182,5 +186,5 @@ export async function fetchGoogleDailyCampaignInsights({ since, until }) {
     })
     // Dia sem nada (campanha parada) não vira lançamento
     .filter((r) => r.external_campaign_id && iso.test(r.entry_date)
-      && (r.impressions || r.clicks || r.cost || r.leads || r.conversions));
+      && (r.impressions || r.clicks || r.cost || r.leads || r.conversations || r.conversions));
 }
