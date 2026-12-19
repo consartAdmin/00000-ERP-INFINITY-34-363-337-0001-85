@@ -5,7 +5,7 @@
 
 'use strict';
 
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearch.js';
 
@@ -73,21 +73,20 @@ function render() {
 
   const body = $('#pcBody');
   if (!rows.length) {
-    body.innerHTML = `<tr><td colspan="8" class="muted" style="padding:14px">${
+    body.innerHTML = `<tr><td colspan="7" class="muted" style="padding:14px">${
       state.all.length ? 'Nenhum produto encontrado com esses filtros.'
-        : 'Nenhum produto industrializado ainda. Clique em "Novo industrializado" para escolher o produto e montar a composição.'
+        : 'Nenhum produto industrializado ainda. Clique em ＋ para escolher o produto e montar a composição.'
     }</td></tr>`;
   } else {
     body.innerHTML = rows.map((r) => `
-      <tr data-code="${esc(r.product_code)}">
+      <tr data-code="${esc(r.product_code)}" style="white-space:nowrap;" title="Duplo clique para editar a composição · botão direito para mais ações">
         <td><b>${esc(r.product_code)}</b></td>
         <td class="td-left"><b>${esc(r.description || '(produto não encontrado)')}</b></td>
-        <td class="pc-comp" title="${esc(r.components_text)}">${esc(r.components_text)}</td>
+        <td class="td-left pc-comp" title="${esc(r.components_text)}" style="max-width:clamp(220px,34vw,760px);overflow:hidden;text-overflow:ellipsis;">${esc(r.components_text)}</td>
         <td class="num">${r.components}</td>
         <td class="num"><b>${money(r.cost_price)}</b></td>
         <td class="num">${qty(r.available_qty)}</td>
         <td><span class="summary-pill ${r.is_active !== false ? 'summary-pill--success' : 'summary-pill--danger'}">${r.is_active !== false ? 'Ativo' : 'Inativo'}</span></td>
-        <td>${actionIconsHtml([{ action: 'edit', title: 'Editar composição', attrs: { 'data-action': 'edit' } }])}</td>
       </tr>`).join('');
   }
 
@@ -100,13 +99,13 @@ function render() {
 }
 
 async function load() {
-  $('#pcBody').innerHTML = '<tr><td colspan="8" class="muted" style="padding:14px">Carregando...</td></tr>';
+  $('#pcBody').innerHTML = '<tr><td colspan="7" class="muted" style="padding:14px">Carregando...</td></tr>';
   try {
     const data = await req(BASE);
     state.all = Array.isArray(data.rows) ? data.rows : [];
   } catch (err) {
     state.all = [];
-    $('#pcBody').innerHTML = `<tr><td colspan="8" class="muted" style="padding:14px">Falha ao carregar: ${esc(err.message)}</td></tr>`;
+    $('#pcBody').innerHTML = `<tr><td colspan="7" class="muted" style="padding:14px">Falha ao carregar: ${esc(err.message)}</td></tr>`;
     return;
   }
   render();
@@ -115,10 +114,6 @@ async function load() {
 function init() {
   $('#pcSearch').addEventListener('input', () => { state.page = 1; render(); });
   $('#pcFilterActive').addEventListener('change', () => { state.page = 1; render(); });
-  $('#btnLimparFiltros').addEventListener('click', () => {
-    $('#pcSearch').value = ''; $('#pcFilterActive').value = 'true'; state.page = 1; render();
-  });
-  $('#btnRecarregar').addEventListener('click', load);
   $('#btnPrev').addEventListener('click', () => { state.page -= 1; render(); });
   $('#btnNext').addEventListener('click', () => { state.page += 1; render(); });
   $('#pageSize').addEventListener('change', (e) => { state.pageSize = Number(e.target.value) || 50; state.page = 1; render(); });
@@ -133,9 +128,14 @@ function init() {
     });
   });
 
-  $('#pcBody').addEventListener('click', (e) => {
-    const tr = e.target.closest('tr[data-code]');
-    if (tr) window.location.href = editUrl(tr.dataset.code);
+  // Sem coluna Ações: duplo clique abre a composição; botão direito com as ações.
+  bindRowContextMenu($('#pcBody'), {
+    rowSelector: 'tr[data-code]',
+    onDoubleClick: (tr) => { window.location.href = editUrl(tr.dataset.code); },
+    getItems: (tr) => [
+      { label: 'Editar composição', icon: 'edit', onSelect: () => { window.location.href = editUrl(tr.dataset.code); } },
+      { label: 'Abrir em nova aba', icon: 'link', onSelect: () => window.open(editUrl(tr.dataset.code), '_blank') },
+    ],
   });
 
   try {

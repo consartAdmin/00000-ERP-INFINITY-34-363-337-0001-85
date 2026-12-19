@@ -23,18 +23,18 @@
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="table-layout-integrated table-max-height-700">
+    <section class="table-layout-integrated table-max-height-viewport">
 
       <div class="table-layout-integrated__filter">
         <div class="fields-inline fields-inline-wrap fields-gap-3">
 
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
             <label for="pcSearch">Buscar</label>
             <input id="pcSearch" type="search" placeholder="SKU, produto ou matéria-prima..." autocomplete="off">
           </div>
 
           <div class="fields fields-h-6 fields-w-8 fields-font-3">
-            <label for="pcFilterActive">Status</label>
+            <label for="pcFilterActive">Situação</label>
             <select id="pcFilterActive">
               <option value="true" selected>Ativos</option>
               <option value="false">Inativos</option>
@@ -42,16 +42,13 @@
             </select>
           </div>
 
-          <button id="btnLimparFiltros" type="button" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
-
           <div class="btn-inline btn-gap-2 btn-position-right">
-            <button id="btnNovo" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo industrializado</span></button>
-            <button id="btnRecarregar" type="button" class="btn btn-load btn-sm" title="Recarregar" aria-label="Recarregar" style="width:var(--btn-sm-height);min-width:var(--btn-sm-height);padding:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+            <button id="btnNovo" type="button" class="btn btn-new btn-tool-icon" title="Novo produto industrializado" aria-label="Novo produto industrializado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo produto industrializado</span></button>
           </div>
         </div>
       </div>
 
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="productscomposition.pcbody">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="productscomposition.lista2">
         <table id="pcTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
@@ -62,7 +59,6 @@
               <th class="table-col-w-3 table-sortable num" data-sort-column="cost_price" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Custo <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="table-col-w-3 table-sortable num" data-sort-column="available_qty" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Dá p/ produzir <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="table-col-w-2 table-sortable" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-2">Ações</th>
             </tr>
           </thead>
           <tbody id="pcBody"></tbody>
