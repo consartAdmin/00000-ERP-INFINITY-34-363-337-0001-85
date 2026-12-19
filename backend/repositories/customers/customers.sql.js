@@ -119,10 +119,20 @@ export function buildCustomerFilters(
 
     params.push(`%${norm}%`);
 
+    const textIdx = params.length;
+
+    // CNPJ/CPF com máscara (00.000.000/0000-00) acha o número gravado só com dígitos
+    const docDigits = /^[\d.\-/\s]+$/.test(norm) ? norm.replace(/\D/g, '') : '';
+    let docSql = '';
+    if (docDigits.length >= 3) {
+      params.push(`%${docDigits}%`);
+      docSql = ` OR REGEXP_REPLACE(COALESCE(${ALIAS}.tax_id,''), '\\D', '', 'g') LIKE $${params.length}`;
+    }
+
     where.push(`(
-      LOWER(COALESCE(${ALIAS}.trade_name,'')) LIKE $${params.length} OR
-      LOWER(COALESCE(${ALIAS}.legal_name,'')) LIKE $${params.length} OR
-      COALESCE(${ALIAS}.tax_id,'') LIKE $${params.length}
+      LOWER(COALESCE(${ALIAS}.trade_name,'')) LIKE $${textIdx} OR
+      LOWER(COALESCE(${ALIAS}.legal_name,'')) LIKE $${textIdx} OR
+      COALESCE(${ALIAS}.tax_id,'') LIKE $${textIdx}${docSql}
     )`);
   }
 

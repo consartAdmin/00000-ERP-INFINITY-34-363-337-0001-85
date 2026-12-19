@@ -16,6 +16,7 @@ import {
   pick,
   safe,
 } from './customersList.utils.js';
+import { formatCpfCnpj } from '/public/includes/js/documentMask.js';
 
 /** Linha única de aviso na tabela (carregando, vazio ou erro). */
 export function renderTableMessage(message) {
@@ -127,7 +128,7 @@ export function renderRows(rows) {
     row.innerHTML = `
       <td>${escapeHtml(safe(id))}</td>
       <td>${escapeHtml(safe(name))}</td>
-      <td>${escapeHtml(safe(taxId))}</td>
+      <td>${escapeHtml(safe(formatTaxId(taxId)))}</td>
       <td>${escapeHtml(safe(pick(customer.email, customer.mail)))}</td>
       <td>${escapeHtml(safe(pick(customer.phone_number, customer.phone, customer.telefone)))}</td>
       <td>${escapeHtml(safe(postalCode))}</td>
@@ -203,4 +204,12 @@ export function openCustomerEdit(id) {
   if (id == null || id === '') return;
   const path = `/public/customersEdit/customersEdit.html?id=${encodeURIComponent(id)}`;
   location.href = window.erpCompanyUrl ? window.erpCompanyUrl(path) : path;
+}
+
+// CNPJ 00.000.000/0000-00 e CPF 000.000.000-00 (zero à esquerda perdido volta: 13→14, 10→11 dígitos).
+function formatTaxId(value) {
+  const digits = onlyDigits(value);
+  if (digits.length === 13) return formatCpfCnpj(digits.padStart(14, '0'));
+  if (digits.length === 10) return formatCpfCnpj(digits.padStart(11, '0'));
+  return formatCpfCnpj(value);
 }
