@@ -23,7 +23,6 @@ export const dom = {
   // PÁGINAS DO MÓDULO
   // =========================================================
 
-  listPage: qs('#painel-lista'),
   formPage: qs('#painel-form'),
 
   // =========================================================
@@ -39,7 +38,7 @@ export const dom = {
 
   tableBody: qs('#tableBody'),
   searchInput: qs('#busca'),
-  searchButton: qs('#btnBuscar'),
+  activeFilter: qs('#filtroAtivo'),
 
   // =========================================================
   // PAGINAÇÃO
@@ -58,7 +57,7 @@ export const dom = {
   form: qs('#formFiscalProfile'),
   formTitle: qs('#formTitulo'),
   formSubtitle: qs('#formSubtitulo'),
-  clearButton: qs('#btnLimpar'),
+  closeButton: qs('#btnFecharModal'),
 
   // =========================================================
   // CAMPOS

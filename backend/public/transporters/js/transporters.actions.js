@@ -30,8 +30,9 @@ import {
   showCnpjLookupStatus,
   showTransporterModalError
 } from './transporters.modal.js';
-import { renderAttachments, renderTransportersTable } from './transporters.render.js';
-import { asArray, normalizeState, onlyDigits } from './transporters.utils.js';
+import { renderAttachments } from './transporters.render.js';
+import { asArray, escapeHtml, normalizeState, onlyDigits } from './transporters.utils.js';
+import { askConfirm, notify } from '/public/includes/js/listPage.js';
 import { validateTransporter } from './transporters.validation.js';
 
 let lastCnpjLookup = '';
@@ -112,35 +113,9 @@ export async function loadTransporters() {
 }
 
 export function applyFilters() {
-  const els = getPageElements();
-  const q = String(els.searchInput?.value || '').trim().toLowerCase();
-  const city = String(els.searchCity?.value || '').trim().toLowerCase();
-  const uf = String(els.searchState?.value || '').trim().toLowerCase();
-  const status = String(els.searchStatus?.value || '');
-
-  state.filteredRows = state.rows.filter((row) => {
-    const searchable = [
-      row.legal_name,
-      row.trade_name,
-      row.tax_id,
-      row.cpf,
-      row.city,
-      row.contact_name,
-      row.phone_number,
-      row.mobile_number,
-      row.notes
-    ].map((value) => String(value || '').toLowerCase());
-
-    const matchesText = !q || searchable.some((value) => value.includes(q));
-    const matchesCity = !city || String(row.city || '').toLowerCase().includes(city);
-    const matchesState = !uf || String(row.state || '').toLowerCase() === uf;
-    const matchesStatus = !status || String(Boolean(row.is_active)) === status;
-
-    return matchesText && matchesCity && matchesState && matchesStatus;
-  });
-
-  resetPagination();
-  renderTransportersTable();
+  // Busca/UF/Situação/ordenação/paginação ficam no listPage (transporters.init.js)
+  state.list?.setRows(state.rows);
+  state.list?.refresh();
 }
 
 export function openCreateModal() {
@@ -191,34 +166,18 @@ export async function saveTransporter() {
 }
 
 export async function deleteTransporter(id) {
-  const confirmed = window.confirm('Deseja realmente excluir esta transportadora?');
+  const row = state.rows.find((item) => Number(item.transporter_id) === Number(id));
+  const name = row?.trade_name || row?.legal_name || `#${id}`;
+  const confirmed = await askConfirm(`Excluir a transportadora <strong>"${escapeHtml(name)}"</strong>?`, 'Excluir transportadora', 'Excluir');
   if (!confirmed) return;
-
-  await removeTransporter(id);
-  await loadTransporters();
-}
-
-export async function handleTableClick(event) {
-  const button = event.target.closest('button[data-action]');
-  if (!button) return;
-
-  const id = Number(button.dataset.id);
-  const row = state.rows.find((item) => Number(item.transporter_id) === id);
-
   try {
-    if (button.dataset.action === 'edit' && row) {
-      await openEditModal(row);
-      return;
-    }
-
-    if (button.dataset.action === 'delete' && id) {
-      await deleteTransporter(id);
-    }
+    await removeTransporter(id);
+    await loadTransporters();
   } catch (error) {
-    console.error('[transporters.handleTableClick]', error);
-    alert(error.message || 'Erro ao executar a ação.');
+    await notify(escapeHtml(error.message || 'Não foi possível excluir a transportadora.'), 'error');
   }
 }
+
 
 export async function loadAttachments() {
   if (!state.editingId) {
@@ -275,7 +234,7 @@ export async function uploadAttachments(files = []) {
 export async function deleteAttachment(attachmentId) {
   if (!state.editingId || !attachmentId) return;
 
-  const confirmed = window.confirm('Deseja realmente excluir este anexo?');
+  const confirmed = await askConfirm('Excluir este anexo?', 'Excluir anexo', 'Excluir');
   if (!confirmed) return;
 
   try {
@@ -288,32 +247,7 @@ export async function deleteAttachment(attachmentId) {
   }
 }
 
-export function previousPage() {
-  if (state.page <= 1) return;
-  state.page -= 1;
-  renderTransportersTable();
-}
-
-export function nextPage() {
-  const totalPages = Math.max(1, Math.ceil(state.filteredRows.length / state.pageSize));
-  if (state.page >= totalPages) return;
-  state.page += 1;
-  renderTransportersTable();
-}
-
-export function changePageSize(value) {
-  const pageSize = Number(value);
-  state.pageSize = Number.isFinite(pageSize) && pageSize > 0 ? pageSize : 50;
-  resetPagination();
-  renderTransportersTable();
-}
-
-export function normalizeSearchStateInput() {
-  const els = getPageElements();
-  if (els.searchState) els.searchState.value = normalizeState(els.searchState.value);
-}
-
 export function handleLoadError(error) {
   console.error('[transporters.loadTransporters]', error);
-  alert(error.message || 'Erro ao carregar as transportadoras.');
+  state.list?.renderError(error.message || 'Erro ao carregar as transportadoras.');
 }

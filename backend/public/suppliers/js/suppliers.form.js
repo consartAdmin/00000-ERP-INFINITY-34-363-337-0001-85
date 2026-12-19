@@ -1,3 +1,4 @@
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 import { buildLegacyAddress, cleanValue, formatCnpj, onlyDigits, qs } from './suppliers.utils.js';
 import { collectSupplierExtras, fillSupplierExtras } from './suppliers.tabs.js?v=9';
 
@@ -20,7 +21,7 @@ export function fillSupplierForm(data = {}) {
   fields.forEach((name) => {
     const field = qs(`#${name}`); if (!field) return;
     let value = data[name] ?? '';
-    if (name === 'tax_id') value = formatCnpj(value);
+    if (name === 'tax_id') value = displayCpfCnpj(value);
     if (name === 'state') value = String(value).toUpperCase();
     if (name === 'address_street') value = data.address_street ?? data.address ?? '';
     if (name === 'chart_account_display') {

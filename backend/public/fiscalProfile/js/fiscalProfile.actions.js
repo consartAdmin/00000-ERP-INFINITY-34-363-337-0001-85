@@ -12,87 +12,37 @@ import {
   listFiscalProfiles,
   updateFiscalProfile,
 } from './fiscalProfile.api.js';
-import { buildListParams } from './fiscalProfile.filters.js';
 import { fillForm, readForm, resetForm } from './fiscalProfile.form.js';
 import { confirmDeleteProfile, toast } from './fiscalProfile.modal.js';
-import {
-  renderListError,
-  renderLoading,
-  renderPagination,
-  renderTable,
-} from './fiscalProfile.render.js';
 import { dom, state } from './fiscalProfile.state.js';
-import { scrollToPageTop } from './fiscalProfile.utils.js';
 import { validateFiscalProfile } from './fiscalProfile.validation.js';
 
-function setPageVisibility(page, visible) {
-  if (!page) return;
-
-  page.hidden = !visible;
-  page.classList.toggle('is-active', visible);
-  page.setAttribute('aria-hidden', String(!visible));
-}
-
-export function showListPage({ scroll = true } = {}) {
+export function showListPage() {
   state.currentView = 'list';
-
-  setPageVisibility(dom.listPage, true);
-  setPageVisibility(dom.formPage, false);
-
-  if (scroll) {
-    scrollToPageTop();
-  }
+  dom.formPage?.classList.remove('is-open');
 }
 
-export function showFormPage({ focus = false, scroll = true } = {}) {
+export function showFormPage({ focus = true } = {}) {
   state.currentView = 'form';
-
-  setPageVisibility(dom.listPage, false);
-  setPageVisibility(dom.formPage, true);
-
-  if (scroll) {
-    scrollToPageTop();
-  }
-
-  if (focus) {
-    dom.fields.profileName?.focus();
-  }
+  dom.formPage?.classList.add('is-open');
+  if (focus) setTimeout(() => dom.fields.profileName?.focus(), 30);
 }
 
 export async function loadProfiles() {
   if (state.loading) return;
-
   state.loading = true;
-  renderLoading();
-  let loadedSuccessfully = false;
-
   try {
-    const response = await listFiscalProfiles(buildListParams());
+    const params = new URLSearchParams({ search: '', limit: '500', offset: '0' });
+    const response = await listFiscalProfiles(params);
     const rows = Array.isArray(response?.data)
       ? response.data
       : Array.isArray(response?.rows) ? response.rows : [];
-    const offset = (state.page - 1) * state.pageSize;
-    state.total = Number(response?.total ?? (offset + rows.length + (rows.length === state.pageSize ? 1 : 0)));
-
-    renderTable(rows, {
-      onEdit: editProfile,
-      onDelete: removeProfile,
-    });
-
-    loadedSuccessfully = true;
+    state.list?.setRows(rows);
   } catch (error) {
     console.error('[fiscalProfile] Erro ao carregar perfis', error);
-    renderListError();
-    toast.error(
-      'Erro ao carregar',
-      'Não foi possível carregar os perfis fiscais.',
-    );
+    state.list?.renderError('Não foi possível carregar os perfis fiscais.');
   } finally {
     state.loading = false;
-
-    if (loadedSuccessfully) {
-      renderPagination();
-    }
   }
 }
 
@@ -113,7 +63,7 @@ export function returnToList() {
 
 export async function removeProfile(profile) {
   const id = profile.fiscal_profile_id;
-  if (!id || !confirmDeleteProfile(profile)) return;
+  if (!id || !(await confirmDeleteProfile(profile))) return;
 
   try {
     await deactivateFiscalProfile(id);
@@ -170,16 +120,3 @@ export async function submitProfile(event) {
   }
 }
 
-export function previousPage() {
-  if (state.loading || state.page <= 1) return;
-
-  state.page -= 1;
-  loadProfiles();
-}
-
-export function nextPage() {
-  if (state.loading) return;
-
-  state.page += 1;
-  loadProfiles();
-}

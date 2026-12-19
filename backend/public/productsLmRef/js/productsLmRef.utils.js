@@ -1,6 +1,6 @@
 // productsLmRef.utils.js — helpers da tela Vínculo Ref. (CONSART ERP)
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
-import { formatCpfCnpj } from '/public/includes/js/documentMask.js';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
 export const qs = (sel) => document.querySelector(sel);
 export const apiBase = () => window.API_BASE || window.location.origin;
@@ -12,8 +12,7 @@ export function esc(value) {
 }
 
 export const fmtDoc = (v) => {
-  const d = String(v ?? '').replace(/\D/g, '');
-  return d ? formatCpfCnpj(d) : '';
+  return displayCpfCnpj(v);
 };
 
 export function fmtDateTime(value) {

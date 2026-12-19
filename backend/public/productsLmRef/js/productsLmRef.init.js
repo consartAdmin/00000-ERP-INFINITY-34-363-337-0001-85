@@ -61,7 +61,7 @@ function bind() {
   });
   qs('#supplierFilter').addEventListener('change', (e) => { state.supplierId = e.target.value; state.page = 1; load(); });
   qs('#statusFilter').addEventListener('change', (e) => { state.isActive = e.target.value; state.page = 1; load(); });
-  qs('#btnReload').addEventListener('click', load);
+  qs('#btnReload')?.addEventListener('click', load);
   qs('#btnNew').addEventListener('click', () => openModal());
   qs('#pageSize').addEventListener('change', (e) => { state.limit = Number(e.target.value) || 50; state.page = 1; load(); });
   qs('#btnPrevious').addEventListener('click', () => { if (state.page > 1) { state.page -= 1; load(); } });
