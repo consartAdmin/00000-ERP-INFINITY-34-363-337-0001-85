@@ -1260,6 +1260,62 @@ async function saveCustomerPriceTable(customerId, priceId) {
 // ---------------------------------------------------------------------
 // Submit (PUT /api/customers/:id) + SellerForCustomer
 // ---------------------------------------------------------------------
+// Mostra a aba do campo e foca nele (campos em abas ocultas não recebem foco).
+function revealField(el) {
+  const panel = el?.closest?.('.tab-panel');
+  if (panel?.hidden && panel.id) {
+    document.querySelector(`[data-tab="${panel.id}"]`)?.click();
+  }
+  setTimeout(() => {
+    try { el.focus({ preventScroll: false }); } catch { /* ignore */ }
+  }, 50);
+}
+
+function fieldLabel(el) {
+  const label = el?.id ? document.querySelector(`label[for="${el.id}"]`) : null;
+  return (label?.textContent || el?.name || el?.id || 'Campo').trim().replace(/\s+/g, ' ');
+}
+
+function warnPriceTableMissing() {
+  const select = document.getElementById('price_table_id');
+  const loadFailed = !!select && select.disabled;
+  showCenterModal({
+    variant: 'warning',
+    title: 'Cliente não foi salvo',
+    message: loadFailed
+      ? 'As tabelas de preços não carregaram, por isso o cliente não pode ser salvo. Recarregue a página (F5) e tente de novo.'
+      : 'O cliente não foi salvo porque a Tabela de Preços está vazia. Selecione uma Tabela de Preços em Dados Gerais e clique em Salvar novamente.'
+  });
+  if (select && !loadFailed) revealField(select);
+}
+
+// Validação dos atributos do HTML (required, type="email", pattern) com aviso no modal.
+function checkRequiredFields() {
+  const form = document.getElementById('formCliente');
+  if (!form) return true;
+
+  const invalid = Array.from(form.elements).find(
+    (el) => el.willValidate && !el.checkValidity()
+  );
+  if (!invalid) return true;
+
+  if (invalid.id === 'price_table_id') {
+    warnPriceTableMissing();
+    return false;
+  }
+
+  const empty = invalid.validity?.valueMissing;
+  showCenterModal({
+    variant: 'warning',
+    title: 'Cliente não foi salvo',
+    message: empty
+      ? `O cliente não foi salvo porque o campo "${fieldLabel(invalid)}" está vazio. Preencha e clique em Salvar novamente.`
+      : `O cliente não foi salvo porque o campo "${fieldLabel(invalid)}" está inválido (${invalid.validationMessage}). Corrija e clique em Salvar novamente.`
+  });
+  revealField(invalid);
+  return false;
+}
+
 async function onSubmit(e) {
   e.preventDefault();
 
@@ -1277,6 +1333,10 @@ async function onSubmit(e) {
       message: 'ID inválido.'
     });
   }
+
+  // O form usa novalidate: sem isso o navegador barrava o envio em silêncio
+  // (ex.: Tabela de Preços vazia) e nenhum aviso aparecia.
+  if (!checkRequiredFields()) return;
 
   const tipoPessoa = $('#person_type')?.value || 'J';
   const tradeName = trimOrNull(get('trade_name'));
@@ -1422,11 +1482,7 @@ async function onSubmit(e) {
   }
 
   if (!Number.isSafeInteger(priceTableId) || priceTableId <= 0) {
-    return showCenterModal({
-      variant: 'warning',
-      title: 'Validação',
-      message: 'Selecione uma tabela de preços para o cliente.'
-    });
+    return warnPriceTableMissing();
   }
 
   try {
