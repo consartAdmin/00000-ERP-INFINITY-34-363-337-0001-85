@@ -18,6 +18,8 @@ import {
 } from './inboundInvoices.api.js';
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 import { formatCpfCnpj, attachCpfCnpjMask } from '/public/includes/js/documentMask.js';
+import { initSuggestList, esc as escSuggest } from '/public/includes/js/suggestList.js';
+import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearch.js';
 
 import {
   buildLotOptionsHtml,
@@ -47,6 +49,63 @@ function applyProductUnit(item, unit) {
   item.barcode_id = unit.barcode_id ?? null;
   item.barcode_unit = unit.unit;
   item.conversion_factor = unit.fator || 1;
+}
+
+// Busca de produto ao digitar (igual ao Orçamento): SKU, descrição, U.M e estoque.
+function stockQtyOf(p) {
+  const n = Number(p?.is_composite ? p?.composite_available_qty : (p?.stock_qty ?? p?.stock ?? p?.qty_available ?? 0));
+  return Number.isFinite(n) ? n : 0;
+}
+
+function initItemProductSuggest({ state, input, index, item }) {
+  if (!input) return;
+  const apiBase = window.API_BASE || window.location.origin;
+  const linked = input.value;
+  const link = async (product) => {
+    await state.actions?.linkProductToItem?.(index, item, product);
+  };
+  initSuggestList({
+    input,
+    fixed: true,
+    id: `inboundProductSuggest${index}`,
+    variant: 'suggest-list--product-link',
+    head: ['SKU', 'Descrição', 'U.M', 'Estoque'],
+    emptyText: 'Nenhum produto encontrado para',
+    async fetchRows(q) {
+      const url = `${apiBase}/api/products/search?q=${encodeURIComponent(q)}&limit=20&sort=description&dir=asc&composite=1`;
+      try {
+        const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
+        const json = res.ok ? await res.json() : null;
+        const rows = json?.rows || json?.data || [];
+        return { rows, more: Number(json?.total) > rows.length };
+      } catch {
+        return { rows: [] };
+      }
+    },
+    renderRow(p) {
+      const qty = stockQtyOf(p);
+      const cls = qty > 0 ? 'is-pos' : (qty < 0 ? 'is-neg' : 'is-zero');
+      const ref = p.manufacturer_ref ?? '';
+      return `
+        <span class="suggest-list__muted">${escSuggest(p.product_code ?? p.sku ?? '')}</span>
+        <span class="suggest-list__main">${escSuggest(p.description ?? p.descricao ?? '')}${ref ? ` <small>· Ref. ${escSuggest(ref)}</small>` : ''}</span>
+        <span class="suggest-list__muted">${escSuggest(p.unit || '')}</span>
+        <span class="suggest-list__stock ${cls}">${qty.toLocaleString('pt-BR', { maximumFractionDigits: 3 })}</span>`;
+    },
+    onPick: link,
+    onOpenFullSearch() {
+      openProductsModalSearch({
+        apiBase,
+        initialQuery: input.value.trim() === linked ? '' : input.value.trim(),
+        onPick: link,
+      });
+    },
+  });
+  input.addEventListener('focus', () => input.select());
+  // Saiu sem escolher: volta a mostrar o produto vinculado.
+  input.addEventListener('blur', () => setTimeout(() => {
+    if (input.isConnected && document.activeElement !== input) input.value = linked;
+  }, 200));
 }
 
 function escapeHtml(value) {
@@ -188,7 +247,11 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
 
     const cancelButton = refs.btnCancelForm || document.querySelector('#btnCancelForm');
     if (cancelButton) {
-      cancelButton.textContent = enabled ? 'Fechar' : 'Cancelar';
+      const cancelLabel = enabled ? 'Fechar' : 'Cancelar';
+      const cancelSpan = cancelButton.querySelector('span');
+      if (cancelSpan) cancelSpan.textContent = cancelLabel;
+      else cancelButton.textContent = cancelLabel;
+      cancelButton.title = cancelLabel;
       cancelButton.setAttribute('aria-label', enabled ? 'Fechar visualização' : 'Cancelar edição');
     }
   }
@@ -328,9 +391,16 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
 
         <td>
           <div class="table-cell-inline">
+            ${readOnly ? `
             <span class="table-cell-inline__text" title="${escapeHtml(erpProductLabel)}">
               ${escapeHtml(erpProductLabel)}
-            </span>
+            </span>` : `
+            <div class="fields fields-grow fields-h-6 fields-font-3">
+              <input type="text" data-role="product-search" data-index="${idx}" autocomplete="off"
+                value="${erpProductCode ? escapeHtml(erpProductLabel) : ''}"
+                placeholder="Buscar produto: SKU ou descrição"
+                title="Digite o SKU ou parte da descrição para buscar no cadastro" />
+            </div>`}
 
             ${readOnly ? '' : actionIconsHtml([
               {
@@ -417,6 +487,9 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
       tr.dataset.productCode = erpProductCode;
 
       refs.itemsTbody.appendChild(tr);
+      if (!readOnly) {
+        initItemProductSuggest({ state, input: tr.querySelector('[data-role="product-search"]'), index: idx, item });
+      }
     }
 
     applyReadOnlyMode(Boolean(state.inboundInvoiceReadOnly));
