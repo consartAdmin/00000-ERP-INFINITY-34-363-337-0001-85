@@ -697,11 +697,14 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
   });
 
   refs.editModal?.addEventListener('mousedown', (event) => {
+    if (refs.editModal.classList.contains('is-page')) return;
     if (event.target === refs.editModal) void closeEditModal();
   });
 
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || refs.editModal?.hidden) return;
+    // Página de edição: Esc não descarta a nota; use "Voltar para a lista".
+    if (refs.editModal?.classList.contains('is-page')) return;
     event.preventDefault();
     void closeEditModal();
   });
