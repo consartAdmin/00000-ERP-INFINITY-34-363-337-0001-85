@@ -5,6 +5,7 @@ export const state = {
   currentPriceId: null,
   selectedProduct: null,
   loading: false,
+  sort: { column: '', direction: 'asc' },
 };
 
 export function resetSelectedProduct() {

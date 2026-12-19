@@ -2,9 +2,12 @@ import { fetchLabelParameters, fetchPriceTables } from './labels.api.js';
 import { addProduct, addProductSelectedInModal, generateLabels } from './labels.actions.js';
 import { applyPreset, loadSavedConfig, readLabelsForm } from './labels.form.js';
 import { bindProductSearch } from './labels.modal.js';
-import { renderItems } from './labels.render.js';
+import { focusQuantity, removeItem, renderItems } from './labels.render.js';
 import { state } from './labels.state.js';
 import { $ } from './labels.utils.js';
+import { askConfirm } from '/public/includes/js/listPage.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
 
 function populateSelect(select, list, value, label) {
   if (!select) return;
@@ -53,6 +56,33 @@ function bindEvents() {
     state.currentPriceId = Number(event.target.value) || null;
   });
   bindProductSearch(addProductSelectedInModal);
+
+  $('#btnClearList')?.addEventListener('click', async () => {
+    if (!state.manualItems.length) return;
+    const ok = await askConfirm(`Tirar os ${state.manualItems.length} produto(s) da lista?`, 'Limpar a lista', 'Limpar');
+    if (!ok) return;
+    state.manualItems.splice(0);
+    renderItems();
+  });
+
+  // Ações da linha no botão direito; duplo clique vai para a quantidade.
+  bindRowContextMenu($('#tableBody'), {
+    rowSelector: 'tr[data-index]',
+    onDoubleClick: (tr) => focusQuantity(tr.dataset.index),
+    getItems: (tr) => [
+      { label: 'Alterar quantidade', icon: 'edit', onSelect: () => focusQuantity(tr.dataset.index) },
+      { label: 'Tirar da lista', icon: 'delete', danger: true, onSelect: () => removeItem(tr.dataset.index) },
+    ],
+  });
+
+  createSortableTable({
+    table: '#labelsTable',
+    allowedColumns: ['productCode', 'description', 'unit', 'barCode', 'labelsPerProduct'],
+    onSort: ({ column, direction }) => {
+      state.sort = { column, direction };
+      renderItems();
+    },
+  });
 }
 
 async function init() {
