@@ -31,6 +31,15 @@
       display: none !important;
     }
 
+    /* A nota abre por cima do menu superior (z-index 1000) e ocupa a tela toda;
+       os modais abertos a partir dela (produto, lote, unidade, fornecedor, DF-e...)
+       ficam acima dela. centerAlertModal (9999) continua por cima de todos. */
+    #tab-form { --modal-z-index: 5000; }
+    body.inbound-modal-open .modal:not(#tab-form) { --modal-z-index: 6000; }
+    /* termina acima do rodapé fixo do usuário (#status-usuario-bar) */
+    #tab-form:not(.is-page) .modal__dialog { align-items: flex-start; }
+    #tab-form:not(.is-page) .modal__panel { height: calc(100dvh - 32px - 40px); }
+
     body.inbound-modal-open {
       overflow: hidden;
     }
@@ -130,19 +139,17 @@
       </div>
 
       <!-- No additional #tab-list wrapper here -->
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="inboundinvoices.lista">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="inboundinvoices.lista2">
         <table id="inboundTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
               <th class="table-sortable" data-sort-column="id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button># <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="th-left table-sortable" data-sort-column="supplier_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Fornecedor / Emitente <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="th-left table-sortable" data-sort-column="access_key" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Chave de Acesso <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-sortable" data-sort-column="invoice_number" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Número <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-sortable" data-sort-column="series" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Série <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-sortable" data-sort-column="recipient" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Destinatário <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="access_key" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Chave de Acesso / Destinatário <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="invoice_number" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Número / Série <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="th-right table-sortable" data-sort-column="total_amount" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Total <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="table-sortable" data-sort-column="issue_date" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Emissão <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-sortable" data-sort-column="entry_date" aria-sort="descending"><button type="button" class="table-sort-button" data-sort-button>Data da Entrada NF-e <span data-sort-icon aria-hidden="true">↓</span></button></th>
+              <th class="table-sortable" data-sort-column="entry_date" aria-sort="descending"><button type="button" class="table-sort-button" data-sort-button>Entrada NF-e <span data-sort-icon aria-hidden="true">↓</span></button></th>
               <th class="table-sortable" data-sort-column="status" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
@@ -188,7 +195,7 @@
       hidden>
       <div class="modal__backdrop" aria-hidden="true"></div>
       <div class="modal__dialog">
-        <section class="modal__panel modal-width-12 modal-height-10">
+        <section class="modal__panel modal__panel--full">
           <header class="modal__header">
             <div>
               <h2 id="inboundEditModalTitle" class="modal__title">Nota Fiscal de Entrada</h2>
@@ -1166,7 +1173,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-lista-consart-1"></script>
+  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-lista-consart-2"></script>
 </body>
 
 </html>
