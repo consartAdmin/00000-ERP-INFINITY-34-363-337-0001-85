@@ -1,22 +1,12 @@
 // ╔════════════════════════════════════════════════════════════╗
 // ║ units.render.js — Renderização de Unidades                    ║
+// ║ Status em summary-pill; ações pelo botão direito / duplo clique║
 // ╚════════════════════════════════════════════════════════════╝
 
 import { state } from './units.state.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { esc } from './units.utils.js';
 
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;');
-}
-
-function getId(row) {
-  return row?.id ?? row?.unit_id ?? '';
-}
+const COLS = 5;
 
 function getFactor(row) {
   const value = Number(row?.fator);
@@ -26,29 +16,20 @@ function getFactor(row) {
   }) : '1,00';
 }
 
-function renderRow(row) {
-  const id = getId(row);
-  const active = row?.is_active !== false;
+const statusPill = (active) => (active
+  ? '<span class="summary-pill summary-pill--success">Ativo</span>'
+  : '<span class="summary-pill summary-pill--danger">Inativo</span>');
 
+function renderRow(row) {
+  const active = row?.is_active !== false;
   return `
-    <tr>
-      <td>${escapeHtml(id)}</td>
-      <td><strong>${escapeHtml(row?.unit)}</strong></td>
-      <td>${escapeHtml(row?.description || '—')}</td>
-      <td>${escapeHtml(getFactor(row))}</td>
-      <td>
-        <span class="units-badge ${active ? 'units-badge--active' : 'units-badge--inactive'}">
-          ${active ? 'Ativo' : 'Inativo'}
-        </span>
-      </td>
-      <td>
-        ${actionIconsHtml([
-          { action: 'edit', title: 'Editar unidade', attrs: { 'data-unit-action': 'edit', 'data-unit-id': id } },
-          { action: 'delete', title: 'Excluir unidade', attrs: { 'data-unit-action': 'delete', 'data-unit-id': id } },
-        ])}
-      </td>
-    </tr>
-  `;
+    <tr data-id="${esc(row.id)}" title="Duplo clique para editar · botão direito para mais ações">
+      <td>${esc(row.id)}</td>
+      <td><strong>${esc(row.unit)}</strong></td>
+      <td class="td-left">${row.description ? esc(row.description) : '<span class="muted">—</span>'}</td>
+      <td>${esc(getFactor(row))}</td>
+      <td>${statusPill(active)}</td>
+    </tr>`;
 }
 
 export function renderTable() {
@@ -57,51 +38,27 @@ export function renderTable() {
 
   const total = state.filteredRows.length;
   const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
-
   if (state.page > totalPages) state.page = totalPages;
 
   const start = (state.page - 1) * state.pageSize;
   const rows = state.filteredRows.slice(start, start + state.pageSize);
 
-  if (!rows.length) {
-    body.innerHTML = `
-      <tr>
-        <td colspan="6" class="units-table-empty">
-          Nenhuma unidade encontrada.
-        </td>
-      </tr>
-    `;
-  } else {
-    body.innerHTML = rows.map(renderRow).join('');
-  }
-
-  const activeCount = state.filteredRows.filter((row) => row?.is_active !== false).length;
-  const inactiveCount = state.filteredRows.length - activeCount;
+  body.innerHTML = rows.length
+    ? rows.map(renderRow).join('')
+    : `<tr><td colspan="${COLS}" class="text-center text-muted">Nenhuma unidade encontrada.</td></tr>`;
 
   if (state.refs.tableInfo) {
     state.refs.tableInfo.textContent = `${total} ${total === 1 ? 'registro' : 'registros'}`;
   }
-
-  if (state.refs.summaryTotal) state.refs.summaryTotal.textContent = String(total);
-  if (state.refs.summaryActive) state.refs.summaryActive.textContent = String(activeCount);
-  if (state.refs.summaryInactive) state.refs.summaryInactive.textContent = String(inactiveCount);
-
   if (state.refs.pageInfo) {
     state.refs.pageInfo.textContent = `Página ${state.page} de ${totalPages}`;
   }
-
   if (state.refs.previous) state.refs.previous.disabled = state.page <= 1;
   if (state.refs.next) state.refs.next.disabled = state.page >= totalPages;
 }
 
 export function renderError(message) {
   if (!state.refs.tableBody) return;
-
   state.refs.tableBody.innerHTML = `
-    <tr>
-      <td colspan="6" class="units-table-error">
-        ${escapeHtml(message || 'Erro ao carregar unidades.')}
-      </td>
-    </tr>
-  `;
+    <tr><td colspan="${COLS}" class="text-center text-muted">${esc(message || 'Erro ao carregar unidades.')}</td></tr>`;
 }

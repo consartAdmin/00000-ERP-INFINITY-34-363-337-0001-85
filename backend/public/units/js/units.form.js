@@ -7,7 +7,6 @@ import { validateUnitForm } from './units.validation.js';
 
 export function getFormData() {
   const { inputUnit, inputDescription, inputFator, inputIsActive } = state.refs;
-
   return {
     unit: inputUnit?.value ?? '',
     description: inputDescription?.value ?? '',
@@ -21,14 +20,7 @@ export function validateForm() {
 }
 
 export function fillForm(row = {}) {
-  const {
-    inputId,
-    inputUnit,
-    inputDescription,
-    inputFator,
-    inputIsActive,
-  } = state.refs;
-
+  const { inputId, inputUnit, inputDescription, inputFator, inputIsActive } = state.refs;
   if (inputId) inputId.value = row.id ?? row.unit_id ?? '';
   if (inputUnit) inputUnit.value = row.unit ?? '';
   if (inputDescription) inputDescription.value = row.description ?? '';
@@ -37,27 +29,5 @@ export function fillForm(row = {}) {
 }
 
 export function clearForm() {
-  fillForm({
-    id: '',
-    unit: '',
-    description: '',
-    fator: 1,
-    is_active: true,
-  });
-}
-
-export function setFormMessage(message = '', type = 'error') {
-  const el = state.refs.formMessage;
-  if (!el) return;
-
-  if (!message) {
-    el.hidden = true;
-    el.textContent = '';
-    el.className = 'units-form-message';
-    return;
-  }
-
-  el.hidden = false;
-  el.textContent = message;
-  el.className = `units-form-message is-${type}`;
+  fillForm({ id: '', unit: '', description: '', fator: 1, is_active: true });
 }
