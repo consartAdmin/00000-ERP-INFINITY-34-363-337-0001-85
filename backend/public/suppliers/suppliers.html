@@ -213,38 +213,38 @@
             <section class="modal-section supplier-modal__section">
               <h3 class="supplier-modal__section-title">Informações Principais</h3>
 
-              <div class="fields-inline fields-gap-3">
-                <div class="fields fields-h-5 fields-w-20 fields-font-3">
-                  <label for="name">Razão Social *</label>
-                  <input id="name" name="name" type="text" required />
-                </div>
-
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
-                  <label for="trade_name">Nome Fantasia</label>
-                  <input id="trade_name" name="trade_name" type="text" maxlength="200" />
-                </div>
-
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+              <div class="modal-form-grid modal-form-grid--6">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="tax_id">CNPJ / CPF</label>
                   <input id="tax_id" name="tax_id" type="text" inputmode="numeric" autocomplete="off" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-3">
+                  <label for="name">Razão Social *</label>
+                  <input id="name" name="name" type="text" required />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                  <label for="trade_name">Nome Fantasia</label>
+                  <input id="trade_name" name="trade_name" type="text" maxlength="200" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="phone">Telefone</label>
                   <input id="phone" name="phone" type="text" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="mobile">Celular / WhatsApp</label>
                   <input id="mobile" name="mobile" type="text" maxlength="20" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                   <label for="email">Email</label>
                   <input id="email" name="email" type="email" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                   <label for="website">Website</label>
                   <input id="website" name="website" type="url" placeholder="https://..." />
                 </div>
@@ -254,33 +254,15 @@
             <div class="modal-divider"></div>
 
             <section class="modal-section supplier-modal__section">
-              <h3 class="supplier-modal__section-title">Contato Comercial</h3>
-
-              <div class="fields-inline fields-gap-3">
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
-                  <label for="sales_rep">Representante Comercial</label>
-                  <input id="sales_rep" name="sales_rep" type="text" />
-                </div>
-
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
-                  <label for="sales_rep_email">Email Comercial</label>
-                  <input id="sales_rep_email" name="sales_rep_email" type="email" />
-                </div>
-              </div>
-            </section>
-
-            <div class="modal-divider"></div>
-
-            <section class="modal-section supplier-modal__section">
               <h3 class="supplier-modal__section-title">Endereço</h3>
 
-              <div class="fields-inline fields-gap-3">
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+              <div class="modal-form-grid modal-form-grid--6">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="postal_code">CEP</label>
                   <input id="postal_code" name="postal_code" type="text" inputmode="numeric" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="address_street_type">Logradouro</label>
                   <input id="address_street_type" name="address_street_type" type="text" list="streetTypeOptions" maxlength="30" placeholder="RUA, AVENIDA..." />
                   <datalist id="streetTypeOptions">
@@ -299,32 +281,32 @@
                   </datalist>
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-3">
                   <label for="address_street">Endereço</label>
                   <input id="address_street" name="address_street" type="text" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="address_number">Número</label>
                   <input id="address_number" name="address_number" type="text" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                   <label for="address_complement">Complemento</label>
                   <input id="address_complement" name="address_complement" type="text" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                   <label for="address_district">Bairro</label>
                   <input id="address_district" name="address_district" type="text" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="city">Cidade</label>
                   <input id="city" name="city" type="text" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-10 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="state">Estado</label>
                   <input id="state" name="state" type="text" maxlength="2" />
                 </div>
@@ -334,20 +316,30 @@
             <div class="modal-divider"></div>
 
             <section class="modal-section supplier-modal__section">
-              <h3 class="supplier-modal__section-title">Credenciais de Acesso</h3>
+              <h3 class="supplier-modal__section-title">Contato Comercial e Credenciais de Acesso</h3>
 
-              <div class="fields-inline fields-gap-3">
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
+              <div class="modal-form-grid modal-form-grid--6">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
+                  <label for="sales_rep">Representante Comercial</label>
+                  <input id="sales_rep" name="sales_rep" type="text" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
+                  <label for="sales_rep_email">Email Comercial</label>
+                  <input id="sales_rep_email" name="sales_rep_email" type="email" />
+                </div>
+
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="login">Login</label>
                   <input id="login" name="login" type="text" autocomplete="username" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="password">Senha</label>
                   <input id="password" name="password" type="text" autocomplete="new-password" />
                 </div>
 
-                <div class="fields fields-h-5 fields-w-12 fields-font-3">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                   <label for="access_website">Website de Acesso</label>
                   <input id="access_website" name="access_website" type="url" placeholder="https://..." />
                 </div>
@@ -360,7 +352,7 @@
               <h3 class="supplier-modal__section-title">Observações</h3>
 
               <div class="modal-form-grid modal-form-grid--6">
-                <div class="fields fields-font-3 modal-field--span-full supplier-modal__observation">
+                <div class="fields fields-w-full fields-font-3 modal-field--span-full supplier-modal__observation">
                   <label for="observations">Observações</label>
                   <textarea id="observations" name="observations" rows="4"
                     placeholder="Anotações internas, condições comerciais, credenciais de portais ou detalhes de serviços..."></textarea>
