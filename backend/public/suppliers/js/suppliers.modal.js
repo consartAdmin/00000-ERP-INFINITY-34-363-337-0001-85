@@ -1,11 +1,11 @@
 import { EDIT_SUPPLIER_PASSWORD, EDIT_SUPPLIER_PASSWORD_ENABLED } from './suppliers.config.js';
 import { suppliersState as state } from './suppliers.state.js';
 import { getSupplier, listAttachments } from './suppliers.api.js';
-import { fillSupplierForm, resetSupplierForm } from './suppliers.form.js';
+import { fillSupplierForm, resetSupplierForm } from './suppliers.form.js?v=9';
 import { renderAttachments } from './suppliers.render.js?v=8';
 import { qs, showToast } from './suppliers.utils.js';
 import { syncSupplierSubcategories } from './suppliers.financial.js';
-import { resetSupplierTabs } from './suppliers.tabs.js';
+import { resetSupplierTabs } from './suppliers.tabs.js?v=9';
 
 export function showSupplierModal(visible) {
   const modal = qs('#supplierModalBackdrop'); if (!modal) return;

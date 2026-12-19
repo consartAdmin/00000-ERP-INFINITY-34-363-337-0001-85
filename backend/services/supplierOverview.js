@@ -31,7 +31,11 @@ export async function listSupplierInboundInvoices(id, { limit = 100 } = {}) {
   const lim = Math.min(Math.max(Number(limit) || 100, 1), 500);
   const { rows } = await pool.query(
     `SELECT ii.inbound_id, ii.invoice_number, ii.series, ii.access_key,
-            ii.issue_date, ii.status, ii.total_amount
+            ii.issue_date, ii.status, ii.total_amount,
+            -- XML/DANFE vêm da Gestão DF-e (nfeInbox) pela chave de acesso
+            (SELECT ni.id FROM public."nfeInbox" ni
+              WHERE ni.chave_nfe = ii.access_key
+              ORDER BY ni.id DESC LIMIT 1) AS nfe_inbox_id
        FROM public."inboundInvoices" ii
       WHERE ${DIGITS('ii.issuer')} = $1
       ORDER BY ii.issue_date DESC NULLS LAST, ii.inbound_id DESC
