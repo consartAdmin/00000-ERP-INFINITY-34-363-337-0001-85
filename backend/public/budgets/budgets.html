@@ -1347,6 +1347,21 @@
             </select>
           </label>
 
+          <label class="budget-setting-row" for="settingCommissionSource">
+            <span>
+              <strong>Origem da comissão</strong>
+              <small>
+                Qual cadastro define a comissão dos vendedores em Comissões por NF-e.
+              </small>
+            </span>
+
+            <select id="settingCommissionSource">
+              <option value="PRICE_COMMISSIONS">Cadastro de Comissões</option>
+              <option value="SELLER">Comissão do cadastro do vendedor</option>
+              <option value="PRICE_THEN_SELLER">Cadastro de Comissões; sem regra, usa a do vendedor</option>
+            </select>
+          </label>
+
           <label class="budget-setting-row budget-setting-row--number" for="settingMaxDiscountPercent">
             <span>
               <strong>Desconto máximo (%)</strong>

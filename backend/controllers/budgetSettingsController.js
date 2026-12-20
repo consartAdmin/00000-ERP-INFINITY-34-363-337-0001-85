@@ -161,6 +161,8 @@ export function createBudgetSettingsController(db) {
                         budget_pdf_orientation: req.body?.budget_pdf_orientation,
                         // Tabela de preços do cliente (ausente mantém).
                         price_table_mode: req.body?.price_table_mode,
+                        // Origem da comissão dos vendedores (ausente mantém).
+                        commission_source: req.body?.commission_source,
                         // Financeiro por operação (ausente mantém).
                         receivable_by_operation: req.body?.receivable_by_operation,
                     },

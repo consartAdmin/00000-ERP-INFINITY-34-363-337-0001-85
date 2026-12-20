@@ -42,7 +42,8 @@ export function ensureSalesCommissionsSourceColumns() {
                 ALTER TABLE ${TB_SCI}
                     ADD COLUMN IF NOT EXISTS source_type varchar(10),
                     ADD COLUMN IF NOT EXISTS source_item_id bigint,
-                    ADD COLUMN IF NOT EXISTS budget_id bigint
+                    ADD COLUMN IF NOT EXISTS budget_id bigint,
+                    ADD COLUMN IF NOT EXISTS commission_source varchar(20)
             `);
 
             // Itens de orçamento não têm pedido

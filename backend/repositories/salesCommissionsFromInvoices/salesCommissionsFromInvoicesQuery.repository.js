@@ -19,7 +19,7 @@ export async function diagnosticsSalesCommissionsFromInvoices({
             SUM((seller_id IS NULL)::int)::int AS sem_seller_id,
             SUM((price_id IS NULL)::int)::int AS sem_price_id,
             SUM((issue_date IS NULL)::int)::int AS sem_issue_date,
-            SUM((commission_id IS NULL)::int)::int AS sem_commission_id,
+            SUM((commission_id IS NULL AND COALESCE(commission_source, '') <> 'SELLER')::int)::int AS sem_commission_id,
             COALESCE(SUM(item_total), 0)::numeric(14,2) AS total_faturado,
             COALESCE(SUM(item_commission), 0)::numeric(14,2) AS total_comissao
         FROM ${TB_SCI}

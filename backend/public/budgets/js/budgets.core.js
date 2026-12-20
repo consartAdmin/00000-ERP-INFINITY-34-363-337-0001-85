@@ -216,6 +216,7 @@ export const budgetSettings = {
   separation_pdf_format: 'A4',
   budget_pdf_orientation: 'portrait',
   price_table_mode: 'LINK_ONLY',
+  commission_source: 'PRICE_COMMISSIONS',
   // Padrões do novo orçamento (null = regra automática antiga).
   default_operation_type_id: null,
   default_payment_method_id: null,

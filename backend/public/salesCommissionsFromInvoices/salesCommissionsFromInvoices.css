@@ -100,5 +100,7 @@
 .sci-table .sci-main,
 .sci-table .sci-sub { display: block; overflow: hidden; text-overflow: ellipsis; }
 .sci-table .sci-sub { font-size: 10.5px; color: #64748b; }
+/* Origem da comissão (Cadastro de Comissões / Vendedor) sob a Regra */
+.sci-table .sci-sub.sci-source { color: #3B8BFF; font-weight: 600; }
 .sci-rule { font-size: 12px; color: #334155; }
 .sci-filter-actions img { width: 20px; height: 20px; }
