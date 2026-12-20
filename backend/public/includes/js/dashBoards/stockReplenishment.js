@@ -39,60 +39,60 @@ export const stockReplenishmentDashboard = {
     key: DASHBOARD_KEY,
 
     render() {
+        // Layout "números primeiro": 4 números grandes, depois
+        // Comprar agora (largo) + Pedido por fornecedor, Vai faltar + Cobertura.
         return `
-          <article class="dash-card dash-card--analytics dash-card--replenishment dash-card--block" data-dashboard-key="${DASHBOARD_KEY}">
-            <div class="sales-analytics stock-lots-dash">
+          <article class="dash-card dash-card--analytics dash-card--replenishment dash-card--block dash-card--fin2" data-dashboard-key="${DASHBOARD_KEY}">
+            <div class="sales-analytics stock-lots-dash fin2">
 
-              <section class="sales-analytics__period stock-lots-dash__top">
-                <span class="stock-lots-dash__caption" data-rep-caption>Carregando reposição…</span>
+              <section class="sales-analytics__period stock-lots-dash__top dash-block__top">
+                <span class="stock-lots-dash__caption dash-block__caption" data-rep-caption>Carregando reposição…</span>
                 <a class="stock-lots-dash__link" href="${MODULE_URL}" title="Abrir Estoque Mín./Máx.">Abrir Estoque Mín./Máx. →</a>
               </section>
 
-              <section class="sales-analytics__abc-row">
-
-                <section class="analytics-chart analytics-chart--abc analytics-chart--ranking">
-                  <header class="analytics-chart__header"><h3>COMPRAR AGORA</h3></header>
-                  <div class="analytics-chart__body tax-panel__scroll" data-rep-list="buy"></div>
-                </section>
-
-                <section class="analytics-chart analytics-chart--abc analytics-chart--ranking">
-                  <header class="analytics-chart__header"><h3>PEDIDO MÍNIMO POR FORNECEDOR</h3></header>
-                  <div class="analytics-chart__body tax-panel__scroll" data-rep-list="orders"></div>
-                </section>
-
-                <section class="analytics-chart analytics-chart--abc analytics-chart--ranking">
-                  <header class="analytics-chart__header"><h3>VAI FALTAR NOS PRÓXIMOS 30 DIAS</h3></header>
-                  <div class="analytics-chart__body tax-panel__scroll" data-rep-list="soon"></div>
-                </section>
-
-                <section class="analytics-chart analytics-chart--abc">
-                  <header class="analytics-chart__header"><h3>COBERTURA DO ESTOQUE (DIAS)</h3></header>
-                  <div class="analytics-chart__body tax-columns" data-rep-chart="coverage"></div>
-                </section>
-
+              <section class="fin2__kpis">
+                <a class="fin2-kpi" style="--k:#dc2626" href="${MODULE_URL}">
+                  <span class="fin2-kpi__label">Itens para comprar agora</span>
+                  <strong class="fin2-kpi__value" data-rep-field="buyItems">0</strong>
+                  <small class="fin2-kpi__hint" data-rep-field="buyHint">no ponto de pedido ou abaixo</small>
+                </a>
+                <a class="fin2-kpi" style="--k:#1d4ed8" href="${MODULE_URL}">
+                  <span class="fin2-kpi__label">Compra estimada</span>
+                  <strong class="fin2-kpi__value" data-rep-field="buyValue">R$ 0,00</strong>
+                  <small class="fin2-kpi__hint">comprar × custo do produto</small>
+                </a>
+                <a class="fin2-kpi" style="--k:#7c3aed" href="${MODULE_URL}">
+                  <span class="fin2-kpi__label">Fornecedores prontos p/ pedir</span>
+                  <strong class="fin2-kpi__value" data-rep-field="readyValue">0 de 0</strong>
+                  <small class="fin2-kpi__hint" data-rep-field="readyHint"></small>
+                </a>
+                <a class="fin2-kpi" style="--k:#0891b2" href="${MODULE_URL}">
+                  <span class="fin2-kpi__label">Acima do máximo</span>
+                  <strong class="fin2-kpi__value" data-rep-field="overValue">R$ 0,00</strong>
+                  <small class="fin2-kpi__hint" data-rep-field="overHint"></small>
+                </a>
               </section>
 
-              <section class="sales-analytics__kpi-row">
-                <a class="analytics-kpi stock-lots-kpi kpi-w-20 kpi-h-2 kpi-p-1 kpi-radius-6" style="--lk:#dc2626" href="${MODULE_URL}">
-                  <span class="analytics-kpi__label">ITENS PARA COMPRAR AGORA</span>
-                  <strong class="analytics-kpi__value" data-rep-field="buyItems">0</strong>
-                  <small class="stock-lots-kpi__hint" data-rep-field="buyHint">no ponto de pedido ou abaixo</small>
-                </a>
-                <a class="analytics-kpi stock-lots-kpi kpi-w-20 kpi-h-2 kpi-p-1 kpi-radius-6" style="--lk:#1d4ed8" href="${MODULE_URL}">
-                  <span class="analytics-kpi__label">COMPRA ESTIMADA</span>
-                  <strong class="analytics-kpi__value" data-rep-field="buyValue">R$ 0,00</strong>
-                  <small class="stock-lots-kpi__hint">comprar × custo do produto</small>
-                </a>
-                <a class="analytics-kpi stock-lots-kpi kpi-w-20 kpi-h-2 kpi-p-1 kpi-radius-6" style="--lk:#7c3aed" href="${MODULE_URL}">
-                  <span class="analytics-kpi__label">FORNECEDORS PRONTOS P/ PEDIR</span>
-                  <strong class="analytics-kpi__value" data-rep-field="readyValue">0 de 0</strong>
-                  <small class="stock-lots-kpi__hint" data-rep-field="readyHint"></small>
-                </a>
-                <a class="analytics-kpi stock-lots-kpi kpi-w-20 kpi-h-2 kpi-p-1 kpi-radius-6" style="--lk:#0891b2" href="${MODULE_URL}">
-                  <span class="analytics-kpi__label">ACIMA DO MÁXIMO</span>
-                  <strong class="analytics-kpi__value" data-rep-field="overValue">R$ 0,00</strong>
-                  <small class="stock-lots-kpi__hint" data-rep-field="overHint"></small>
-                </a>
+              <section class="fin2__main fin2__main--even">
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Comprar agora</h3></header>
+                  <div class="fin2-panel__body tax-panel__scroll" data-rep-list="buy"></div>
+                </section>
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Pedido mínimo por fornecedor</h3></header>
+                  <div class="fin2-panel__body tax-panel__scroll" data-rep-list="orders"></div>
+                </section>
+              </section>
+
+              <section class="fin2__main">
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Vai faltar nos próximos 30 dias</h3></header>
+                  <div class="fin2-panel__body tax-panel__scroll" data-rep-list="soon"></div>
+                </section>
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Cobertura do estoque (dias)</h3></header>
+                  <div class="fin2-panel__body tax-columns" data-rep-chart="coverage"></div>
+                </section>
               </section>
 
             </div>
@@ -104,7 +104,7 @@ export const stockReplenishmentDashboard = {
         const card = getCard(root);
         if (!card) return;
         try {
-            const data = await fetchDashboard(`${ENDPOINT}?limit=6`);
+            const data = await fetchDashboard(`${ENDPOINT}?limit=8`);
             renderAll(card, data || {});
         } catch (error) {
             console.error('[dashboard][stock-replenishment] Failed to load:', error);
@@ -160,7 +160,7 @@ function renderBuy(card, rows, total) {
     }
     container.innerHTML = `
       <table class="tax-table tax-table--products">
-        <thead><tr><th>Produto</th><th>Atual</th><th>Ponto</th><th>Comprar</th><th>Chega</th></tr></thead>
+        <thead><tr><th>Produto</th><th>Atual</th><th>Ponto</th><th>Comprar</th><th class="fin2-col--wide">Fornecedor</th><th>Chega</th></tr></thead>
         <tbody>
           ${rows.map((r) => `
             <tr title="${escapeHtml(`${r.product_code || ''} ${r.product_description || ''} · ${r.supplier_name || 'sem fornecedor'} · prazo ${r.lead_days} d`)}">
@@ -168,6 +168,7 @@ function renderBuy(card, rows, total) {
               <td${r.stock_qty <= 0 ? ' style="color:#7c3aed;font-weight:800"' : ''}>${qty(r.stock_qty)}</td>
               <td>${qty(Math.round(r.reorder_point))}</td>
               <td><strong>${qty(r.suggestion)}</strong></td>
+              <td class="fin2-col--wide tax-table__product">${escapeHtml(r.supplier_name || 'sem fornecedor')}</td>
               <td>${dayMonth(r.arrives_at)}</td>
             </tr>`).join('')}
         </tbody>

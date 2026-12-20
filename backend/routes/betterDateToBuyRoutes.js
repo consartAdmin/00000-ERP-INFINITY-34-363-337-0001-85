@@ -11,6 +11,7 @@ const router = express.Router();
 // Rotas fixas antes de "/:id"
 router.get('/', controller.list);
 router.get('/today-alerts', controller.todayAlerts);
+router.get('/late-summary', controller.lateSummary);
 router.get('/suggestions', controller.suggestions);
 router.get('/purchase-profile/:customerId', controller.purchaseProfile);
 router.post('/bulk', controller.createBulk);

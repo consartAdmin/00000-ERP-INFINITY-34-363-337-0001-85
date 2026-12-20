@@ -72,11 +72,11 @@ export const taxAssessmentDashboard = {
 
         return `
           <article
-            class="dash-card dash-card--analytics dash-card--taxes dash-card--block"
+            class="dash-card dash-card--analytics dash-card--taxes dash-card--block dash-card--fin2"
             data-dashboard-key="${DASHBOARD_KEY}"
           >
 
-            <div class="sales-analytics sales-taxes tax-assessment">
+            <div class="sales-analytics sales-taxes tax-assessment fin2">
 
               <section class="sales-analytics__period stock-lots-dash__top dash-block__top" aria-label="Filtro por período">
                 <span class="stock-lots-dash__caption dash-block__caption">Débito × crédito dos impostos, saldo a recolher e resultado estimado</span>
@@ -123,81 +123,56 @@ export const taxAssessmentDashboard = {
 
 
               <!-- ==================================================== -->
-              <!-- PANELS                                               -->
+              <!-- NÚMEROS PRIMEIRO                                     -->
               <!-- ==================================================== -->
 
-              <section class="sales-analytics__abc-row">
-
-                <section class="analytics-chart analytics-chart--abc analytics-chart--ranking">
-                  <header class="analytics-chart__header">
-                    <h3>APURAÇÃO POR IMPOSTO</h3>
-                  </header>
-                  <div class="analytics-chart__body tax-panel__scroll" data-ta-list="byTax" aria-label="Apuração por imposto"></div>
-                </section>
-
-                <section class="analytics-chart analytics-chart--abc">
-                  <header class="analytics-chart__header">
-                    <h3>GRÁFICO: DÉBITO × CRÉDITO</h3>
-                  </header>
-                  <div
-                    class="analytics-chart__body tax-dc"
-                    data-ta-chart="bars"
-                    role="img"
-                    aria-label="Gráfico de débito e crédito por imposto"
-                  ></div>
-                </section>
-
-                <section class="analytics-chart analytics-chart--abc analytics-chart--ranking">
-                  <header class="analytics-chart__header">
-                    <h3>CRÉDITOS POR ORIGEM</h3>
-                  </header>
-                  <div class="analytics-chart__body tax-stack" aria-label="Créditos por origem">
-                    <div class="tax-donut tax-donut--compact" data-ta-list="credits"></div>
-                    <div class="tax-subsection-title">A RECOLHER × CRÉDITOS (${HISTORY_MONTHS} MESES)</div>
-                    <div class="tax-columns" data-ta-chart="history"></div>
-                  </div>
-                </section>
-
-                <section class="analytics-chart analytics-chart--abc analytics-chart--ranking">
-                  <header class="analytics-chart__header">
-                    <h3>RESULTADO ESTIMADO</h3>
-                  </header>
-                  <div class="analytics-chart__body tax-panel__scroll" data-ta-list="result" aria-label="Resultado estimado"></div>
-                </section>
-
+              <section class="fin2__kpis">
+                <div class="fin2-kpi" style="--k:#dc2626">
+                  <span class="fin2-kpi__label">Débitos (vendas)</span>
+                  <strong class="fin2-kpi__value" data-ta-field="debits">R$ 0,00</strong>
+                  <small class="fin2-kpi__hint tax-kpi-hint" data-ta-compare="debits" hidden></small>
+                </div>
+                <div class="fin2-kpi" style="--k:#16a34a">
+                  <span class="fin2-kpi__label">Créditos (compras e despesas)</span>
+                  <strong class="fin2-kpi__value" data-ta-field="credits">R$ 0,00</strong>
+                  <small class="fin2-kpi__hint tax-kpi-hint" data-ta-compare="credits" hidden></small>
+                </div>
+                <div class="fin2-kpi" style="--k:#1d4ed8">
+                  <span class="fin2-kpi__label">A recolher</span>
+                  <strong class="fin2-kpi__value" data-ta-field="toPay">R$ 0,00</strong>
+                  <small class="fin2-kpi__hint tax-kpi-hint" data-ta-compare="toPay" hidden></small>
+                </div>
+                <div class="fin2-kpi" style="--k:#0891b2">
+                  <span class="fin2-kpi__label">Saldo credor (próximo período)</span>
+                  <strong class="fin2-kpi__value" data-ta-field="creditBalance">R$ 0,00</strong>
+                  <small class="fin2-kpi__hint tax-kpi-hint" data-ta-compare="creditBalance" hidden></small>
+                </div>
               </section>
 
+              <section class="fin2__main">
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Apuração por imposto</h3></header>
+                  <div class="fin2-panel__body tax-panel__scroll" data-ta-list="byTax" aria-label="Apuração por imposto"></div>
+                </section>
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Débito × crédito</h3></header>
+                  <div class="fin2-panel__body tax-dc" data-ta-chart="bars" role="img" aria-label="Gráfico de débito e crédito por imposto"></div>
+                </section>
+              </section>
 
-              <!-- ==================================================== -->
-              <!-- KPI ROW                                              -->
-              <!-- ==================================================== -->
-
-              <section class="sales-analytics__kpi-row">
-
-                <div class="analytics-kpi analytics-kpi--taxes kpi-w-20 kpi-h-2 kpi-p-1 kpi-radius-6">
-                  <span class="analytics-kpi__label">DÉBITOS (VENDAS)</span>
-                  <strong class="analytics-kpi__value" data-ta-field="debits">R$ 0,00</strong>
-                  <small class="tax-kpi-hint" data-ta-compare="debits" hidden></small>
-                </div>
-
-                <div class="analytics-kpi analytics-kpi--credits kpi-w-20 kpi-h-2 kpi-p-1 kpi-radius-6">
-                  <span class="analytics-kpi__label">CRÉDITOS (COMPRAS E DESPESAS)</span>
-                  <strong class="analytics-kpi__value" data-ta-field="credits">R$ 0,00</strong>
-                  <small class="tax-kpi-hint" data-ta-compare="credits" hidden></small>
-                </div>
-
-                <div class="analytics-kpi analytics-kpi--revenue kpi-w-20 kpi-h-2 kpi-p-1 kpi-radius-6">
-                  <span class="analytics-kpi__label">A RECOLHER</span>
-                  <strong class="analytics-kpi__value" data-ta-field="toPay">R$ 0,00</strong>
-                  <small class="tax-kpi-hint" data-ta-compare="toPay" hidden></small>
-                </div>
-
-                <div class="analytics-kpi analytics-kpi--ticket kpi-w-20 kpi-h-2 kpi-p-1 kpi-radius-6">
-                  <span class="analytics-kpi__label">SALDO CREDOR (PRÓXIMO PERÍODO)</span>
-                  <strong class="analytics-kpi__value" data-ta-field="creditBalance">R$ 0,00</strong>
-                  <small class="tax-kpi-hint" data-ta-compare="creditBalance" hidden></small>
-                </div>
-
+              <section class="fin2__row3">
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>A recolher × créditos (${HISTORY_MONTHS} meses)</h3></header>
+                  <div class="fin2-panel__body tax-columns" data-ta-chart="history"></div>
+                </section>
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Créditos por origem</h3></header>
+                  <div class="fin2-panel__body tax-donut tax-donut--compact" data-ta-list="credits"></div>
+                </section>
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Resultado estimado</h3></header>
+                  <div class="fin2-panel__body tax-panel__scroll" data-ta-list="result" aria-label="Resultado estimado"></div>
+                </section>
               </section>
 
             </div>

@@ -289,6 +289,48 @@ export async function remove(req, res) {
 // ──────────────────────────────────────────────────────────────────────
 // PENDENTES DE CONTATO (painel da Home)
 // ──────────────────────────────────────────────────────────────────────
+// ──────────────────────────────────────────────────────────────────────
+// CLIENTES SEM COMPRAR (Home): passaram do intervalo médio de compra.
+// Mesma regra da pílula amarela "Dias sem comprar" da tela.
+// ──────────────────────────────────────────────────────────────────────
+function daysBetweenYmd(a, b) {
+  if (!a || !b) return null;
+  const [ya, ma, da] = String(a).slice(0, 10).split('-').map(Number);
+  const [yb, mb, db] = String(b).slice(0, 10).split('-').map(Number);
+  return Math.round((Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / 86400000);
+}
+
+export async function lateSummary(req, res) {
+  try {
+    const rows = await api.getAllBetterDates();
+    const late = rows
+      .filter((row) => row.status === 'active')
+      .map((row) => {
+        const days = daysBetweenYmd(row.last_purchase_date, row.today);
+        const interval = Number(row.avg_interval_days);
+        return {
+          customer_id: row.customer_id,
+          name: row.trade_name || row.legal_name || `Cliente ${row.customer_id}`,
+          days_without_purchase: days,
+          avg_interval_days: interval || null,
+          days_late: days != null && interval > 0 ? days - interval : null,
+        };
+      })
+      .filter((row) => row.days_late != null && row.days_late > 0)
+      .sort((a, b) => b.days_late - a.days_late);
+
+    const top = late[0];
+    res.json({
+      ok: true,
+      count: late.length,
+      worst: top ? `${top.name} há ${top.days_without_purchase} dias` : '',
+      data: late.slice(0, 10),
+    });
+  } catch (err) {
+    fail(res, 'LATE SUMMARY', err);
+  }
+}
+
 export async function todayAlerts(req, res) {
   try {
     const data = await api.getTodayAlerts();
