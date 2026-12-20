@@ -22,7 +22,7 @@ import { stockReplenishmentDashboard }
 import { financialOverviewDashboard, FINANCIAL_ACCESS_KEYS }
   from './financialOverview.js?v=20261220-6';
 import { homeTodayPanel, watchGrid }
-  from './homeToday.js?v=20261220-6';
+  from './homeToday.js?v=20261220-7';
 import { setNeoTheme }
   from './neoCharts.js?v=20261220-6';
 import { readCachedPrefs, loadPrefs, orderPages, openPrefsModal }
