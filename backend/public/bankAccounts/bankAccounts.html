@@ -17,21 +17,21 @@
 
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="table-layout-integrated">
+    <section class="table-layout-integrated table-max-height-viewport">
 
 
       <!-- ================================================================
            FILTERS
       ================================================================= -->
 
-      <div class="table-layout-integrated-filter">
+      <div class="table-layout-integrated__filter">
 
-        <form id="bankAccountsFilterForm" class="header fields-inline fields-gap-3">
+        <form id="bankAccountsFilterForm" class="fields-inline fields-inline-wrap fields-gap-3" autocomplete="off">
 
 
           <!-- SEARCH -->
 
-          <div class="fields fields-w-20 fields-h-6">
+          <div class="fields fields-w-25 fields-h-6 fields-font-3">
 
             <label for="bankAccountsSearch">
               Buscar
@@ -44,7 +44,7 @@
 
           <!-- PROVIDER -->
 
-          <div class="fields fields-w-10 fields-h-6">
+          <div class="fields fields-w-10 fields-h-6 fields-font-3">
 
             <label for="bankAccountsProvider">
               Provedor
@@ -75,10 +75,10 @@
 
           <!-- STATUS -->
 
-          <div class="fields fields-w-8 fields-h-6">
+          <div class="fields fields-w-8 fields-h-6 fields-font-3">
 
             <label for="bankAccountsActive">
-              Status
+              Situação
             </label>
 
             <select id="bankAccountsActive">
@@ -102,26 +102,14 @@
 
           <!-- FILTER BUTTONS -->
 
-          <div class="btn-inline">
-
-            <button class="btn btn-search btn-sm" type="submit">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar</span>
-            </button>
-
-            <button class="btn btn-clean btn-sm" id="bankAccountsClear" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span>
-            </button>
-
-          </div>
+          <button class="btn btn-clean btn-tool-icon btn-tool-icon--field" id="bankAccountsClear" type="button" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
 
 
           <!-- NEW -->
 
-          <div class="btn-inline btn-position-right">
+          <div class="btn-inline btn-gap-2 btn-position-right">
 
-            <button class="btn btn-new btn-sm" id="bankAccountsNew" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova Conta Bancária</span>
-            </button>
+            <button class="btn btn-new btn-tool-icon" id="bankAccountsNew" type="button" title="Nova conta bancária" aria-label="Nova conta bancária"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova conta bancária</span></button>
 
           </div>
 
@@ -134,25 +122,22 @@
            TABLE
       ================================================================= -->
 
-      <div class="table-scroll table-height-flex" data-table-settings="bankaccounts.bankaccountstablebody">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="bankaccounts.lista2">
 
-        <table class="table table-zebra table-zebra-hover table-sticky-head">
+        <table id="bankAccountsTable" class="table table-zebra table-zebra-hover table-sticky-head">
 
           <thead>
-
             <tr>
-              <th>ID</th>
-              <th>Conta</th>
-              <th>Banco</th>
-              <th>Agência</th>
-              <th>Nº Conta</th>
-              <th>Provedor</th>
-              <th>Boleto</th>
-              <th>Padrão</th>
-              <th>Status</th>
-              <th>Ações</th>
+              <th class="table-col-w-2 table-sortable" data-sort-column="id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Conta <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="bank_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Banco <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-3 table-sortable" data-sort-column="agency" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Agência <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="account_number" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Nº Conta <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="integration_provider" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Provedor <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="boleto_mode" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Boleto <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-3 table-sortable" data-sort-column="is_default" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Padrão <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-3 table-sortable" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
-
           </thead>
 
           <tbody id="bankAccountsTableBody"></tbody>
@@ -255,7 +240,7 @@
 
       <!-- ACTUAL MODAL -->
 
-      <section class="modal__panel modal-width-6 modal-height-5" role="dialog" aria-modal="true"
+      <section class="modal__panel modal-width-6" role="dialog" aria-modal="true"
         aria-labelledby="bankAccountsModalTitle">
 
 
@@ -263,7 +248,7 @@
              HEADER
         ============================================================= -->
 
-        <header class="modal__header modal-header-color-3">
+        <header class="modal__header modal-header-color-7">
 
           <h3 id="bankAccountsModalTitle" class="modal__title">
             Nova Conta Bancária
@@ -297,7 +282,7 @@
 
               <!-- BANK -->
 
-              <div class="fields fields-h-6">
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
 
                 <label for="bankAccountBankId">
                   Banco
@@ -316,7 +301,7 @@
 
               <!-- ACCOUNT NAME -->
 
-              <div class="fields fields-h-6">
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
 
                 <label for="bankAccountName">
                   Nome da conta
@@ -338,7 +323,7 @@
 
               <!-- AGENCY -->
 
-              <div class="fields fields-h-6">
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
 
                 <label for="bankAccountAgency">
                   Agência
@@ -351,7 +336,7 @@
 
               <!-- ACCOUNT NUMBER -->
 
-              <div class="fields fields-h-6">
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
 
                 <label for="bankAccountNumber">
                   Número da conta
@@ -364,7 +349,7 @@
 
               <!-- DIGIT -->
 
-              <div class="fields fields-h-6">
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
 
                 <label for="bankAccountDigit">
                   Dígito
@@ -386,7 +371,7 @@
 
               <!-- PROVIDER -->
 
-              <div class="fields fields-h-6">
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
 
                 <label for="bankAccountProvider">
                   Provedor
@@ -413,7 +398,7 @@
 
               <!-- BOLETO MODE -->
 
-              <div class="fields fields-h-6">
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
 
                 <label for="bankAccountBoletoMode">
                   Modo do boleto
@@ -478,7 +463,7 @@
              FOOTER
         ============================================================= -->
 
-        <footer class="modal__footer modal-footer-color-3">
+        <footer class="modal__footer modal-footer-color-2">
 
           <button class="btn btn-cancel btn-sm" type="button" data-modal-close>
             Cancelar
@@ -505,7 +490,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="./js/bankAccounts.init.js"></script>
+  <script type="module" src="./js/bankAccounts.init.js?v=2"></script>
 
 </body>
 
