@@ -14,6 +14,10 @@ import {
 } from './inventorySchemaInfo.repository.js';
 import { insertLog } from './inventoryAudit.repository.js';
 import {
+  applyReopenByLocation,
+  wasFinalizedByLocation,
+} from './inventoryByLocation.repository.js';
+import {
   getLotSumsByStockIds,
   updateProductsStockQty,
 } from './inventoryStock.repository.js';
@@ -41,6 +45,10 @@ export async function reopenInventory(inventory_id, { userCtx = {} } = {}) {
     if (status !== 'FINALIZED') {
       throw new Error(`Inventory must be FINALIZED to reopen (current=${status}).`);
     }
+
+    // Finalizado por local (Fase 3): volta só os locais contados.
+    const byLocation = await wasFinalizedByLocation(client, inventory_id);
+    if (byLocation) await applyReopenByLocation(client, inventory_id);
 
     const hasLot = await inventoryItemsHasLot(client);
     const puHasFator = await hasCol('public', 'productsUnits', 'fator', client);
@@ -75,7 +83,7 @@ export async function reopenInventory(inventory_id, { userCtx = {} } = {}) {
     const lotAffectedStockIds = new Set();
     const allTouchedStockIds = new Set();
 
-    for (const it of itemRows) {
+    for (const it of (byLocation ? [] : itemRows)) {
       const stockId = Number(it.product_stock_id ?? 0);
       if (!Number.isInteger(stockId) || stockId <= 0) continue;
 

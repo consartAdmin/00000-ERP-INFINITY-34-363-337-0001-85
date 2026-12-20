@@ -15,6 +15,10 @@ import path from 'node:path';
 import XLSX from 'xlsx';
 
 import * as svc from '../repositories/inventory/inventory.index.js';
+import {
+  isInventoryByLocationOn,
+  previewFinalizeByLocation,
+} from '../repositories/inventory/inventoryByLocation.repository.js';
 
 import generateInventoryImportReportPdf from '../generationPdf/generationInventoryReportsPdf.js';
 
@@ -764,6 +768,22 @@ export async function finalizeInventory(req, res, next) {
     const inv = await svc.finalizeInventory(id, { applyAdjust, userCtx });
     return res.json(inv);
   } catch (err) {
+    if (err?.statusCode) return res.status(err.statusCode).json({ ok: false, error: err.message });
+    return next(err);
+  }
+}
+
+/** Prévia do Finalizar por local (STOCK_BY_LOCATION ligada). */
+export async function previewFinalize(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ ok: false, error: 'Invalid inventory id' });
+    }
+    if (!(await isInventoryByLocationOn())) return res.json({ ok: true, by_location: false });
+    return res.json({ ok: true, ...(await previewFinalizeByLocation(id)) });
+  } catch (err) {
+    if (err?.statusCode) return res.status(err.statusCode).json({ ok: false, error: err.message });
     return next(err);
   }
 }

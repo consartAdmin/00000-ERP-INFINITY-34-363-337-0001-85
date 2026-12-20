@@ -45,6 +45,7 @@ import { loadLogs, renderLogsTable, clearLogFilters } from './inventory.logs.js'
 import { focusProductField } from './inventory.utils.js';
 import { bindQuickCreate } from './inventory.quickCreate.js';
 import { bindBatchFinalize } from './inventory.batchFinalize.js';
+import { initInventoryByLocation } from './inventory.byLocation.js';
 
 /* ──────────────────────────────────────────────────────────────
    Helpers
@@ -549,6 +550,7 @@ async function init() {
     });
 
     applySaveHotkeyHint(els);
+    initInventoryByLocation(); // STOCK_BY_LOCATION: rótulos por local (Fase 3)
 
     clearLotSelect(els);
     resetInventoryForm(els);

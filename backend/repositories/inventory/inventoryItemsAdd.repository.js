@@ -19,8 +19,16 @@ import {
   inventoryItemsHasLot,
 } from './inventorySchemaInfo.repository.js';
 import { insertLog } from './inventoryAudit.repository.js';
+import {
+  isInventoryByLocationOn,
+  locationQty,
+  resolveCountLocation,
+} from './inventoryByLocation.repository.js';
 
 export async function addItem(inventory_id, payload = {}, userCtx = {}) {
+  // STOCK_BY_LOCATION ligada: local da contagem pela etiqueta LOC- e
+  // "Sistema" = saldo naquele local (Fase 3).
+  const byLocation = await isInventoryByLocationOn();
   const client = await pool.connect();
   try {
     await q(client, 'tx.BEGIN', 'BEGIN', []);
@@ -110,6 +118,10 @@ export async function addItem(inventory_id, payload = {}, userCtx = {}) {
     });
     let productUnitId = toIntOrNull(payload.product_unit_id);
     let productLocationId = toIntOrNull(payload.product_location_id);
+    if (byLocation) {
+      const fromLabel = await resolveCountLocation(client, prod.product_code, payload);
+      if (fromLabel) productLocationId = fromLabel;
+    }
 
     if (productLocationId) {
       const plIdCol = await getProductsLocationsIdCol(client);
@@ -336,6 +348,10 @@ export async function addItem(inventory_id, payload = {}, userCtx = {}) {
         throw new Error(`Lot (lot_id=${lotId}) does not belong to product_stock_id (${prod.product_stock_id}).`);
       }
       stockQty = lot.qty_on_hand ?? 0;
+    }
+
+    if (byLocation && productLocationId && prod.product_stock_id) {
+      stockQty = await locationQty(client, prod.product_stock_id, productLocationId, hasLot ? lotId : null);
     }
 
     const notes = payload.notes ?? null;

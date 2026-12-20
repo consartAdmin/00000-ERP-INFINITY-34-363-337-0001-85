@@ -45,6 +45,7 @@ const dom = {
   locationBarcodeInput: $('#locationBarcodeInput'),
   btnReadLocationBarcode: $('#btnReadLocationBarcode'),
   locationSelect: $('#locationSelect'),
+  locationBalance: $('#locationBalance'),
 
   unitSelect: $('#unitSelect'),
   lotSelect: $('#lotSelect'),
@@ -317,6 +318,7 @@ async function loadLocationOptions(selectedLocationId = '') {
     if (selectedLocationId) {
       dom.locationSelect.value = String(selectedLocationId);
     }
+    refreshLocationBalance();
   } catch (err) {
     console.error('[inventoryMobile][loadLocationOptions] ERROR:', err);
     dom.locationSelect.innerHTML = `<option value="">Erro ao carregar localizações</option>`;
@@ -345,11 +347,9 @@ function renderProduct(product) {
   renderUnits(product);
   renderLots(product);
 
-  const currentLocationId =
-    product.location?.location_barcode_id ||
-    product.location?.location_id ||
-    product.product_location_id ||
-    '';
+  // O select lista etiquetas (locationsBarCode). location_id do produto é
+  // de outra tabela (productsLocations): não serve para pré-selecionar.
+  const currentLocationId = product.location?.location_barcode_id || '';
 
   loadLocationOptions(currentLocationId);
 
@@ -365,6 +365,46 @@ function renderProduct(product) {
   setTimeout(() => {
     dom.locationBarcodeInput?.focus();
   }, 150);
+}
+
+// ── Estoque por localização (Fase 3): saldo no local escolhido ──────────
+// Com STOCK_BY_LOCATION ligada, o local do select é o local da contagem e o
+// backend grava o item naquele local (pela etiqueta LOC-).
+let stockByLocationOn = null;
+
+async function isStockByLocationOn() {
+  if (stockByLocationOn !== null) return stockByLocationOn;
+  try {
+    const json = await fetchJson(`${API_BASE}/api/products-stock-locations/status?_=${Date.now()}`);
+    stockByLocationOn = Boolean(json?.on);
+  } catch {
+    stockByLocationOn = false;
+  }
+  return stockByLocationOn;
+}
+
+async function refreshLocationBalance() {
+  const el = dom.locationBalance;
+  if (!el) return;
+  el.classList.add('hidden');
+  el.textContent = '';
+  if (!currentProduct?.product_code || !(await isStockByLocationOn())) return;
+  const opt = dom.locationSelect?.options?.[dom.locationSelect.selectedIndex];
+  const barcode = opt?.dataset?.barcode || '';
+  if (!barcode) return;
+  try {
+    const data = await fetchJson(
+      `${API_BASE}/api/products-stock-locations/product/${encodeURIComponent(currentProduct.product_code)}/at-location?barcode=${encodeURIComponent(barcode)}`
+    );
+    const rows = Array.isArray(data?.rows) ? data.rows : [];
+    const lotId = normalizeText(dom.lotSelect?.value || '');
+    const picked = lotId ? rows.filter((r) => String(r.lot_id) === lotId) : rows;
+    const qty = picked.reduce((acc, r) => acc + Number(r.qty_on_hand || 0), 0);
+    el.textContent = `Saldo neste local${lotId ? ' (lote)' : ''}: ${qty.toLocaleString('pt-BR')} · a contagem fica neste local`;
+    el.classList.remove('hidden');
+  } catch (err) {
+    console.warn('[inventoryMobile][locationBalance]', err?.message);
+  }
 }
 
 function isLocationBarcode(value) {
@@ -407,6 +447,7 @@ async function applyLocationToCurrentProduct(location) {
   }
 
   dom.locationSelect.value = String(locationId);
+  refreshLocationBalance();
 
   if (dom.productLocation) {
     dom.productLocation.textContent = label;
@@ -531,10 +572,10 @@ async function saveCount() {
     unit: selectedUnit?.dataset?.unit || null,
     fator: Number(selectedUnit?.dataset?.factor || 1) || 1,
 
-    product_location_id:
-      selectedLocationId ||
-      currentProduct.location?.location_id ||
-      null,
+    // Sem etiqueta escolhida, conta na localização atual do produto.
+    product_location_id: selectedLocationOption?.dataset?.barcode
+      ? null
+      : currentProduct.location?.location_id || null,
 
     location_barcode_id:
       selectedLocationId ||
@@ -762,6 +803,9 @@ function bindEvents() {
   dom.btnReadLocationBarcode?.addEventListener('click', () => {
     handleSearchValue(dom.locationBarcodeInput?.value);
   });
+
+  dom.locationSelect?.addEventListener('change', () => refreshLocationBalance());
+  dom.lotSelect?.addEventListener('change', () => refreshLocationBalance());
 
   dom.locationBarcodeInput?.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
