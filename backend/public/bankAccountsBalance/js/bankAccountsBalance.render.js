@@ -100,20 +100,26 @@ export function renderCards(summary, { onCheck }) {
   box.append(total);
 }
 
-export function renderTable(rows, { onEdit, onDelete }) {
+export function renderTable(rows) {
   const tbody = $('#babTableBody');
   tbody.replaceChildren();
 
   if (!rows.length) {
     const cell = tbody.insertRow().insertCell();
-    cell.colSpan = 8;
+    cell.colSpan = 7;
+    cell.className = 'text-center text-muted';
     cell.textContent = 'Nenhuma conferência registrada.';
   }
 
+  // Sem coluna Ações: duplo clique edita, botão direito = Editar / Excluir
   for (const row of rows) {
     const tr = tbody.insertRow();
+    tr.dataset.id = row.id;
+    tr.title = 'Duplo clique para editar · botão direito para mais ações';
     tr.insertCell().textContent = fmtDate(row.balance_date);
-    tr.insertCell().textContent = row.bank_account_name;
+    const name = tr.insertCell();
+    name.className = 'td-left';
+    name.textContent = row.bank_account_name;
     tr.insertCell().append(el('span', 'bab-money', fmtBRL(row.balance)));
     tr.insertCell().append(el(
       'span',
@@ -122,18 +128,10 @@ export function renderTable(rows, { onEdit, onDelete }) {
     ));
     tr.insertCell().append(diffElement(row.difference));
     const notes = tr.insertCell();
+    notes.className = 'td-left bab-notes';
     notes.textContent = row.notes || '—';
     if (row.notes) notes.title = row.notes;
     tr.insertCell().textContent = row.created_by || '—';
-
-    const actions = tr.insertCell();
-    const edit = el('button', 'btn btn-toolbar btn-sm', '✏️ Editar');
-    edit.type = 'button';
-    edit.addEventListener('click', () => onEdit(row));
-    const remove = el('button', 'btn btn-toolbar btn-sm', '🗑 Excluir');
-    remove.type = 'button';
-    remove.addEventListener('click', () => onDelete(row));
-    actions.append(edit, remove);
   }
 
   $('#babTableInfo').textContent = `${rows.length} ${rows.length === 1 ? 'registro' : 'registros'}`;
