@@ -133,6 +133,13 @@ export const COLUMNS = Object.freeze({
         default: 'LINK_ONLY',
         enum: PRICE_TABLE_MODES,
     }),
+    // Financeiro por operação: plano de contas, tipo de documento e banco dos
+    // títulos do Contas a Receber (Venda Direta, NF-e padrão e por operação).
+    receivable_by_operation: Object.freeze({
+        type: 'jsonb',
+        nullable: false,
+        default: '{}',
+    }),
 });
 
 // Ordem física das colunas na tabela.
@@ -156,6 +163,7 @@ export const DEFAULTS = Object.freeze({
     direct_sale_print_settings: {},
     budget_pdf_orientation: 'portrait',
     price_table_mode: 'LINK_ONLY',
+    receivable_by_operation: {},
 });
 
 export const CONSTRAINTS = Object.freeze({
@@ -202,6 +210,7 @@ CREATE TABLE IF NOT EXISTS public."budgetSettings" (
   direct_sale_print_settings jsonb NOT NULL DEFAULT '{}'::jsonb,
   budget_pdf_orientation character varying(20) NOT NULL DEFAULT 'portrait'::character varying,
   price_table_mode character varying(20) NOT NULL DEFAULT 'LINK_ONLY'::character varying,
+  receivable_by_operation jsonb NOT NULL DEFAULT '{}'::jsonb,
   CONSTRAINT "budgetSettings_pkey" PRIMARY KEY (setting_id),
   CONSTRAINT "budgetSettings_max_discount_percent_check"
     CHECK (max_discount_percent >= 0::numeric AND max_discount_percent <= 100::numeric),
@@ -232,6 +241,8 @@ export const MIGRATIONS = Object.freeze([
        ADD COLUMN IF NOT EXISTS budget_pdf_orientation character varying(20) NOT NULL DEFAULT 'portrait'`,
     `ALTER TABLE public."budgetSettings"
        ADD COLUMN IF NOT EXISTS price_table_mode character varying(20) NOT NULL DEFAULT 'LINK_ONLY'`,
+    `ALTER TABLE public."budgetSettings"
+       ADD COLUMN IF NOT EXISTS receivable_by_operation jsonb NOT NULL DEFAULT '{}'::jsonb`,
 ]);
 
 export default {

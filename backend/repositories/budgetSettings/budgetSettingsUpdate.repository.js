@@ -21,6 +21,7 @@ import {
   normalizeDirectSaleTicketFormat,
   normalizeDirectSalePrintSettings,
 } from '../../services/directSaleTicketSettings.js';
+import { normalizeReceivableByOperation } from '../../services/receivableOperationDefaults.js';
 import { normalizeRow } from './budgetSettings.mappers.js';
 import { getBudgetSettings } from './budgetSettingsGet.repository.js';
 
@@ -50,10 +51,11 @@ export async function updateBudgetSettings(db, settings = {}, updatedBy = null) 
       direct_sale_print_settings,
       budget_pdf_orientation,
       price_table_mode,
+      receivable_by_operation,
       updated_at,
       updated_by
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $9, $10, $11, $12::jsonb, $13, $14::jsonb, $15, $16, NOW(), $8)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $9, $10, $11, $12::jsonb, $13, $14::jsonb, $15, $16, $17::jsonb, NOW(), $8)
     ON CONFLICT (setting_id) DO UPDATE SET
       out_of_stock_mode = EXCLUDED.out_of_stock_mode,
       allow_out_of_stock = EXCLUDED.allow_out_of_stock,
@@ -69,6 +71,7 @@ export async function updateBudgetSettings(db, settings = {}, updatedBy = null) 
       direct_sale_print_settings = EXCLUDED.direct_sale_print_settings,
       budget_pdf_orientation = EXCLUDED.budget_pdf_orientation,
       price_table_mode = EXCLUDED.price_table_mode,
+      receivable_by_operation = EXCLUDED.receivable_by_operation,
       updated_at = NOW(),
       updated_by = EXCLUDED.updated_by
     RETURNING
@@ -101,6 +104,12 @@ export async function updateBudgetSettings(db, settings = {}, updatedBy = null) 
     )),
     resolveBudgetPdfOrientation(settings, current),
     resolvePriceTableMode(settings, current),
+    // Financeiro por operação (ausente mantém o atual).
+    JSON.stringify(normalizeReceivableByOperation(
+      settings.receivable_by_operation === undefined
+        ? current.receivable_by_operation
+        : settings.receivable_by_operation,
+    )),
   ]);
 
   return normalizeRow(rows[0]);
