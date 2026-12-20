@@ -100,6 +100,13 @@ export async function ensureTable() {
       ADD COLUMN IF NOT EXISTS group_override varchar(20)
   `);
 
+  // Linha digitável / código de barras do boleto (só dígitos): baixa automática
+  // quando o boleto é pago pelo Asaas (Pague Contas / DDA)
+  await q(`
+    ALTER TABLE ${TB_FULL}
+      ADD COLUMN IF NOT EXISTS digitable_line varchar(48)
+  `);
+
   // Grupo de contas a pagar por categoria (filtro "Grupo" na tela Contas a Pagar)
   await q(`
     ALTER TABLE ${SCHEMA}."cashCategories"

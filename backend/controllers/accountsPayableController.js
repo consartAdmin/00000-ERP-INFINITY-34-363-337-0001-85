@@ -10,6 +10,7 @@ import {
   create,
   update,
   remove,
+  setDigitableLine,
   pay,
   listAttachments,
   getAttachmentById,
@@ -240,6 +241,7 @@ const DEBT_LOCKED_MESSAGE =
 
 // Campos que Contas a Pagar ainda pode mudar num título de Compromisso
 const DEBT_EDITABLE_FIELDS = [
+  'digitable_line',
   'category_id',
   'subcategory_id',
   'chart_account_id',
@@ -278,6 +280,31 @@ export async function updateAccountsPayable(req, res) {
   } catch (err) {
     console.error('[accountsPayableController] updateAccountsPayable erro:', err);
     res.status(500).json({ ok: false, error: 'Failed to update accounts payable' });
+  }
+}
+
+/**
+ * PUT /api/accounts-payable/:id/digitable-line
+ * Body: { digitable_line } — linha digitável (47/48) ou código de barras (44).
+ * Usado pelo app Financeiro (leitura pela câmera) e vale também p/ Compromissos.
+ */
+export async function updateAccountsPayableDigitableLine(req, res) {
+  try {
+    const id = toInt(req.params.id);
+    if (!id) return res.status(400).json({ ok: false, error: 'Invalid id' });
+
+    const digits = String(req.body?.digitable_line ?? '').replace(/\D+/g, '');
+    if (digits && ![44, 47, 48].includes(digits.length)) {
+      const message = 'Linha digitável inválida: use 44, 47 ou 48 dígitos.';
+      return res.status(400).json({ ok: false, error: message, message });
+    }
+
+    const updated = await setDigitableLine(id, digits);
+    if (!updated) return res.status(404).json({ ok: false, error: 'Accounts payable not found' });
+    res.json({ ok: true, data: updated });
+  } catch (err) {
+    console.error('[accountsPayableController] updateAccountsPayableDigitableLine erro:', err);
+    res.status(500).json({ ok: false, error: 'Failed to update digitable line' });
   }
 }
 

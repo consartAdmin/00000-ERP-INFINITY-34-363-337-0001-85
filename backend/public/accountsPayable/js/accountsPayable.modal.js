@@ -9,6 +9,7 @@ import { state } from './accountsPayable.state.js';
 import { PAYABLE_GROUPS } from './accountsPayable.groups.js';
 import { renderAttachments } from './accountsPayable.render.js';
 import { localDateTimeValue, qs, toInputDate, toInt } from './accountsPayable.utils.js';
+import { formatDigitableLine, isValidBoletoCode, onlyDigits } from '/public/includes/js/boletoCode.js';
 
 function bankAccountLabel(account = {}) {
   const name = String(account.name || '').trim();
@@ -168,6 +169,7 @@ const editAccountsPayableModalModule = (() => {
       amount_paid: toFloat(form.amount_paid.value) ?? 0,
       status: form.status.value || 'PENDING',
       description: form.description.value.trim() || null,
+      digitable_line: onlyDigits(form.digitable_line?.value) || null,
       notes: form.notes.value.trim() || null,
       attachment_url: null,
     };
@@ -191,6 +193,9 @@ const editAccountsPayableModalModule = (() => {
     }
     if (payload.amount_paid != null && payload.amount_paid < 0) {
       return 'O valor pago não pode ser negativo.';
+    }
+    if (payload.digitable_line && !isValidBoletoCode(payload.digitable_line)) {
+      return 'Linha digitável inválida: confira os 47 ou 48 números (ou os 44 do código de barras).';
     }
     return null;
   }
@@ -295,6 +300,14 @@ const editAccountsPayableModalModule = (() => {
                     <label for="apmDescription">Descrição</label>
                     <input type="text" id="apmDescription" name="description"
                       value="${escapeHtml(data.description ?? '')}" placeholder="Descrição da conta a pagar" />
+                  </div>
+
+                  <div class="fields fields-h-6 fields-font-3 apm-span-full">
+                    <label for="apmDigitableLine">Linha digitável do boleto</label>
+                    <input type="text" id="apmDigitableLine" name="digitable_line" inputmode="numeric"
+                      value="${escapeHtml(data.digitable_line ? formatDigitableLine(data.digitable_line) : '')}"
+                      placeholder="Cole a linha digitável ou o código de barras"
+                      title="Com a linha preenchida, o título é baixado sozinho quando o boleto for pago pelo Asaas" />
                   </div>
                 </div>
               </div>
@@ -500,6 +513,13 @@ const editAccountsPayableModalModule = (() => {
     const backdrop = qs('.modal__backdrop', root);
     const form = qs('#apmForm', root);
     const paymentDateInput = qs('[name="payment_date"]', root);
+
+    // Linha digitável: mostra com a pontuação do boleto ao sair do campo
+    const digitableInput = qs('#apmDigitableLine', root);
+    digitableInput?.addEventListener('blur', () => {
+      const digits = onlyDigits(digitableInput.value);
+      if (isValidBoletoCode(digits)) digitableInput.value = formatDigitableLine(digits);
+    });
 
     if (paymentDateInput && !paymentDateInput.value) {
       paymentDateInput.value = todayISO();

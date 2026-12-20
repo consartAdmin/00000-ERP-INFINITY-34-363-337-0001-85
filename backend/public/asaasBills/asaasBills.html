@@ -1,0 +1,243 @@
+<!-- ╔════════════════════════════════════════════════════════════════════╗
+     ║ asaasBills.html — Pagamentos Asaas a conciliar (Financeiro)        ║
+     ║ Boletos pagos no Asaas (Pague Contas / DDA) que o ERP não baixou   ║
+     ║ sozinho no Contas a Pagar. API /api/asaas-bills.                   ║
+     ║ Padrão Consart: filtros + ações numa barra, colunas ordenáveis,    ║
+     ║ situação em summary-pill, duplo clique/botão direito, modais em    ║
+     ║ modals.css. Só classes do design system (style.css).               ║
+     ╚════════════════════════════════════════════════════════════════════╝ -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>PAGAMENTOS ASAAS A CONCILIAR | CONSART ERP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png">
+  <link rel="stylesheet" href="/public/includes/css/style.css" />
+</head>
+
+<body class="page consart-theme p-page pw-page--full ph-page--xr">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
+
+    <section class="table-layout-integrated table-max-height-viewport">
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+            <label for="abSearch">Buscar</label>
+            <input id="abSearch" type="search" autocomplete="off" placeholder="Beneficiário, linha digitável, valor..." />
+          </div>
+
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="abStatus">Situação</label>
+            <select id="abStatus">
+              <option value="OPEN" selected>A conciliar</option>
+              <option value="DONE">Conciliados</option>
+              <option value="IGNORED">Ignorados</option>
+              <option value="ALL">Todos</option>
+            </select>
+          </div>
+
+          <div class="fields fields-h-6 fields-w-16 fields-font-3">
+            <date-range-field id="abDateRange" class="drf-width-3 drf-height-3" label="Pago em" locale="pt-BR"></date-range-field>
+          </div>
+
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnAbSync" type="button" class="btn btn-toolbar btn-tool-icon" title="Buscar pagamentos no Asaas agora" aria-label="Buscar pagamentos no Asaas agora"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span class="btn-tool-label">Buscar no Asaas</span></button>
+            <button id="btnAbSettings" type="button" class="btn btn-toolbar btn-tool-icon" title="Configurar (conta bancária e aviso do Asaas)" aria-label="Configurar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span class="btn-tool-label">Configurar</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="asaasbills.lista">
+        <table id="abTable" class="table table-zebra table-zebra-hover table-sticky-head">
+          <thead>
+            <tr>
+              <th class="table-col-w-5 table-sortable" data-sort-column="payment_date" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Pago em <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="company_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Beneficiário (Asaas) <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-10 table-sortable" data-sort-column="identification_field" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Linha digitável <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-5 table-sortable" data-sort-column="due_date" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Vencimento <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-5 table-sortable" data-sort-column="value" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Valor <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-5 table-sortable" data-sort-column="fees" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Juros/Multa <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-10 table-sortable" data-sort-column="title" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Título / Sugestão <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-5 table-sortable" data-sort-column="match_status" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-5"></th>
+            </tr>
+          </thead>
+          <tbody id="abTableBody">
+            <tr><td colspan="9" class="text-center text-muted">Carregando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="table-footer">
+        <div class="table-footer__info">
+          <div class="summary-pill summary-pill--success summary-width-5 summary-left-space-3">
+            <span id="abTableInfo">0 registros</span>
+          </div>
+          <div class="summary summary--center summary-gap-8">
+            <div class="summary-pill summary-pill--warning" id="abOpenTotal">A conciliar R$ 0,00</div>
+            <div class="summary-pill summary-pill--success" id="abAutoMonth">Baixados sozinhos no mês: 0</div>
+            <div class="summary-pill" id="abWebhookInfo">Aviso do Asaas: —</div>
+          </div>
+        </div>
+        <div class="table-footer__pagination">
+          <button id="btnAbPrev" type="button" class="btn btn-toolbar btn-sm">Anterior</button>
+          <span id="abPageInfo">Página 1 de 1</span>
+          <button id="btnAbNext" type="button" class="btn btn-toolbar btn-sm">Próxima</button>
+        </div>
+        <div class="table-footer__page-size">
+          <label for="abRowsPerPage">Mostrar</label>
+          <select id="abRowsPerPage" class="table-footer__page-size-select">
+            <option value="20">20 linhas</option>
+            <option value="50" selected>50 linhas</option>
+            <option value="100">100 linhas</option>
+          </select>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ============================================================= -->
+  <!-- MODAL — VINCULAR PAGAMENTO                                    -->
+  <!-- ============================================================= -->
+  <div id="abLinkModal" class="modal" aria-hidden="true">
+    <div class="modal__backdrop"></div>
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-8" role="dialog" aria-modal="true" aria-labelledby="abLinkTitle">
+        <header class="modal__header modal-header-color-7">
+          <div>
+            <h3 id="abLinkTitle" class="modal__title">🔗 Vincular pagamento do Asaas</h3>
+            <div class="muted" style="font-size:.8rem;">Escolha o título do Contas a Pagar. Ele é baixado e a saída entra no Caixa.</div>
+          </div>
+          <button type="button" class="modal__close" data-ab-close aria-label="Fechar">&times;</button>
+        </header>
+
+        <div class="modal__body">
+          <div class="modal-section">
+            <div class="modal-form-grid modal-form-grid--5">
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                <label for="abLinkCompany">Beneficiário</label>
+                <input id="abLinkCompany" type="text" readonly />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
+                <label for="abLinkPaid">Pago em</label>
+                <input id="abLinkPaid" type="text" readonly />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
+                <label for="abLinkValue">Valor</label>
+                <input id="abLinkValue" type="text" readonly />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
+                <label for="abLinkFees">Juros/Multa</label>
+                <input id="abLinkFees" type="text" readonly />
+              </div>
+            </div>
+            <div id="abLinkLine" class="muted" style="font-size:.8rem; margin-top:6px;"></div>
+          </div>
+
+          <div class="modal-section">
+            <div class="modal-form-grid modal-form-grid--4">
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                <label for="abLinkSearch">Buscar outro título</label>
+                <input id="abLinkSearch" type="search" autocomplete="off" placeholder="Fornecedor, fatura, valor ou ID" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
+                <label for="abLinkBank">Conta bancária</label>
+                <select id="abLinkBank"></select>
+              </div>
+            </div>
+
+            <div class="table-scroll" style="max-height:280px; margin-top:8px;">
+              <table class="table table-zebra table-zebra-hover table-sticky-head">
+                <thead>
+                  <tr>
+                    <th class="table-col-w-1"></th>
+                    <th class="table-col-w-2">ID</th>
+                    <th class="th-left">Fornecedor</th>
+                    <th class="table-col-w-5">Nº Fatura</th>
+                    <th class="table-col-w-5">Vencimento</th>
+                    <th class="table-col-w-5">Saldo</th>
+                  </tr>
+                </thead>
+                <tbody id="abLinkTitles"></tbody>
+              </table>
+            </div>
+            <div id="abLinkHint" class="muted" style="font-size:.85rem; margin-top:8px;"></div>
+          </div>
+        </div>
+
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" id="btnAbIgnore" class="btn btn-cancel btn-sm">Ignorar pagamento</button>
+          <button type="button" class="btn btn-clean btn-sm" data-ab-close>Cancelar</button>
+          <button type="button" id="btnAbLinkSave" class="btn btn-save btn-sm">Vincular e baixar</button>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================= -->
+  <!-- MODAL — CONFIGURAR                                            -->
+  <!-- ============================================================= -->
+  <div id="abSettingsModal" class="modal" aria-hidden="true">
+    <div class="modal__backdrop"></div>
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-6" role="dialog" aria-modal="true" aria-labelledby="abSettingsTitle">
+        <header class="modal__header modal-header-color-7">
+          <div>
+            <h3 id="abSettingsTitle" class="modal__title">⚙ Configurar baixa pelo Asaas</h3>
+            <div class="muted" style="font-size:.8rem;">Conta do Caixa usada nas baixas e o aviso que o Asaas manda quando um boleto é pago.</div>
+          </div>
+          <button type="button" class="modal__close" data-ab-close aria-label="Fechar">&times;</button>
+        </header>
+
+        <div class="modal__body">
+          <div class="modal-section">
+            <div class="modal-form-grid modal-form-grid--2">
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
+                <label for="abSetBank">Conta bancária do Asaas *</label>
+                <select id="abSetBank"></select>
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
+                <label for="abSetCategory">Categoria padrão (título sem categoria)</label>
+                <select id="abSetCategory"><option value="">(do título)</option></select>
+              </div>
+            </div>
+            <label class="row center" style="gap:6px; justify-content:flex-start; margin-top:8px;">
+              <input id="abSetAuto" type="checkbox" checked />
+              Baixar sozinho quando o título for encontrado com certeza
+            </label>
+          </div>
+
+          <div class="modal-section">
+            <div class="modal-form-grid modal-form-grid--2">
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                <label for="abSetUrl">Endereço do aviso (webhook)</label>
+                <input id="abSetUrl" type="text" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
+                <label for="abSetEmail">E-mail para falhas do aviso</label>
+                <input id="abSetEmail" type="email" placeholder="financeiro@empresa.com.br" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
+                <label>&nbsp;</label>
+                <button type="button" id="btnAbRegister" class="btn btn-new btn-sm">Ativar aviso no Asaas</button>
+              </div>
+            </div>
+            <div id="abSetWebhookStatus" class="muted" style="font-size:.85rem; margin-top:6px;"></div>
+          </div>
+        </div>
+
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" class="btn btn-cancel btn-sm" data-ab-close>Cancelar</button>
+          <button type="button" id="btnAbSettingsSave" class="btn btn-save btn-sm">Salvar</button>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/public/includes/js/core.js"></script>
+  <script type="module" src="/public/asaasBills/asaasBills.js?v=ab-01"></script>
+</body>
+
+</html>
