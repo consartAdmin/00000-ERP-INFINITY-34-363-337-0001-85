@@ -152,3 +152,52 @@ th.cost-col {
   max-height: calc(calc(100vh / var(--ui-zoom, 1)) - 230px);
   overflow-y: auto;
 }
+
+/* ── DIFAL (compra de outro estado) ─────────────────────────────── */
+#difalBox[hidden] { display: none !important; }
+
+.difal-box {
+  border-color: #e9c46a;
+  background: #fffaf0;
+}
+
+.difal-box .cte-box__title { color: #7a4b00; }
+
+.difal-box__info,
+.difal-box__info.is-warning {
+  border-color: #f3d28b;
+  background: #fffbeb;
+  color: #7a4b00;
+}
+
+#difal_calculated { background: #f1f5f9; }
+#difal_guide_value { text-align: right; }
+
+.cost-summary .difal {
+  border-color: #e5c66a;
+  background: #fff3d6;
+  color: #7a4b00;
+}
+
+.cost-difal-cell { color: #7a4b00; font-size: .75rem; }
+
+.cost-pop tr.difal td { background: #fff7e0; }
+.cost-pop small { color: #64748b; }
+
+.setting-group {
+  margin: 12px 0 6px;
+  padding-top: 10px;
+  border-top: 1px dashed #e5c66a;
+  color: #7a4b00;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.cost-settings-body .setting-row--difal {
+  border-color: #e5c66a;
+  background: #fff7e0;
+}
+
+.cost-settings-body .setting-row--sub { margin-left: 22px; }
+.cost-settings-body .setting-num { width: 80px; }
+.cost-settings-body .setting-inline { display: flex !important; gap: 8px; align-items: center; }

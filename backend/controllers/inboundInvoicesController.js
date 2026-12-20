@@ -64,10 +64,14 @@ import {
   saveCostSettings,
   parseCteXml,
   findInvoiceTotalsByKeys,
+  resolveCompanyUf,
+  loadInternalIcmsRates,
 } from '../repositories/inboundInvoices/inboundCost.repository.js';
 import {
   computeInboundCosts,
   normalizeApportion,
+  normalizeDifalMode,
+  ufFromAccessKey,
 } from '../public/inboundInvoices/js/inboundInvoices.cost.js';
 import {
   applyInboundInvoiceToPurchaseOrders,
@@ -1584,7 +1588,10 @@ async function postInvoiceInternal(
     `SELECT inbound_id, status, stock_applied, access_key, invoice_number, series,
             (to_jsonb(inv)->>'cte_freight_value')::numeric AS cte_freight_value,
             to_jsonb(inv)->>'cte_apportion' AS cte_apportion,
-            (to_jsonb(inv)->>'manual_other_expenses')::numeric AS manual_other_expenses
+            (to_jsonb(inv)->>'manual_other_expenses')::numeric AS manual_other_expenses,
+            to_jsonb(inv)->>'recipient' AS recipient,
+            to_jsonb(inv)->>'difal_mode' AS difal_mode,
+            (to_jsonb(inv)->>'difal_guide_value')::numeric AS difal_guide_value
        FROM public."inboundInvoices" inv
       WHERE inbound_id = $1
       FOR UPDATE`,
@@ -1626,13 +1633,25 @@ async function postInvoiceInternal(
     logInbound('WARN', '[INBOUND][POST_INTERNAL][COST_SETTINGS_DEFAULT]', { traceId, message: err?.message });
     return undefined;
   });
+  // DIFAL: UF do fornecedor pela chave, UF da empresa e alíquota interna do cadastro fiscal
+  const companyUf = await resolveCompanyUf(costSettings, invoice.recipient, client);
+  const internalRates = await loadInternalIcmsRates(items.map((it) => it.product_code), client);
   const costCalc = computeInboundCosts(
-    items.map((it) => it.cost_source || it),
+    items.map((it) => ({
+      ...(it.cost_source || it),
+      internal_icms_rate: internalRates.get(String(it.product_code || '').trim()) ?? null,
+    })),
     {
       settings: costSettings,
       cteFreight: Number(invoice.cte_freight_value || 0),
       apportion: invoice.cte_apportion ? normalizeApportion(invoice.cte_apportion) : undefined,
       manualOther: Number(invoice.manual_other_expenses || 0),
+      difal: {
+        mode: normalizeDifalMode(invoice.difal_mode),
+        guideValue: Number(invoice.difal_guide_value || 0),
+        issuerUf: ufFromAccessKey(invoice.access_key),
+        companyUf,
+      },
     }
   );
   const costByItemId = new Map(
@@ -1645,6 +1664,7 @@ async function postInvoiceInternal(
     settings: costCalc.settings,
     apportion: costCalc.apportion,
     totals: costCalc.totals,
+    difal: costCalc.difal,
   });
 
   try {
@@ -1664,7 +1684,7 @@ async function postInvoiceInternal(
           c.cte_freight,
           c.total,
           c.unit_cost,
-          JSON.stringify({ ...c, settings: costCalc.settings, apportion: costCalc.apportion }),
+          JSON.stringify({ ...c, settings: costCalc.settings, apportion: costCalc.apportion, difal_note: costCalc.difal }),
         ]
       );
     }
@@ -2992,15 +3012,23 @@ function normalizeCteHeaderPayload(body = {}) {
   if (body.manual_other_expenses !== undefined) {
     out.manual_other_expenses = Math.max(0, toNumOrZero(body.manual_other_expenses));
   }
+  if (body.difal_mode !== undefined) out.difal_mode = normalizeDifalMode(body.difal_mode);
+  if (body.difal_guide_value !== undefined) {
+    const v = Math.max(0, toNumOrZero(body.difal_guide_value));
+    out.difal_guide_value = v > 0 ? v : null;
+  }
   return out;
 }
 
 // ====================================================================
 // COMPOSIÇÃO DO CUSTO — parâmetros e CT-e
 // ====================================================================
-export async function getCostSettingsCtrl(_req, res) {
+export async function getCostSettingsCtrl(req, res) {
   try {
-    return ok(res, { ok: true, settings: await getCostSettings() });
+    const settings = await getCostSettings();
+    // UF da empresa (DIFAL) quando o parâmetro está em "automática"
+    const companyUfAuto = await resolveCompanyUf(null, req?.query?.recipient || '');
+    return ok(res, { ok: true, settings, company_uf_auto: companyUfAuto });
   } catch (err) {
     reportInboundError('[INBOUND][COST_SETTINGS][GET]', err);
     return boom(res, err);

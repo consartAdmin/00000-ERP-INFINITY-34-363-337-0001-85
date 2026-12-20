@@ -97,7 +97,7 @@ export function memoryLines(entry = {}, { productUnit = 'UN' } = {}) {
     }
     lines.push({ label: '= Preço Custo gravado', value: `${fmtMoney(entry.new_cost)} / ${productUnit}`, kind: 'final' });
     const full = n(p.unit_cost) / (n(d.factor) || 1);
-    const extras = [['frete', p.freight], ['IPI', p.ipi], ['ICMS-ST', p.icms_st], ['FCP-ST', p.fcp_st], ['CT-e', p.cte_freight], ['seguro', p.insurance], ['outras', p.other]]
+    const extras = [['frete', p.freight], ['IPI', p.ipi], ['ICMS-ST', p.icms_st], ['FCP-ST', p.fcp_st], ['CT-e', p.cte_freight], ['DIFAL', p.difal], ['seguro', p.insurance], ['outras', p.other]]
       .filter(([, v]) => n(v) > 0).map(([l, v]) => `${l} ${fmtMoney(v)}`);
     if (extras.length) {
       lines.push({ label: `Com a composição completa de hoje (${extras.join(', ')}) seria`, value: `${fmtMoney(full, 4)} / ${productUnit}`, kind: 'info' });
@@ -123,6 +123,13 @@ export function memoryLines(entry = {}, { productUnit = 'UN' } = {}) {
     add('FCP-ST', p.fcp_st, '+');
     const ctePct = n(p.cte_freight) > 0 ? ` (${fmtMoney(p.cte_weight_percent)}% do rateio)` : '';
     add(`Frete CT-e${ctePct}`, p.cte_freight, '+');
+    if (n(p.difal) > 0) {
+      const di = p.difal_info || {};
+      const how = di.guide
+        ? 'valor da guia rateado'
+        : `${fmtMoney(di.internal_rate)}% − ${fmtMoney(di.inter_rate)}%, ${di.method === 'SINGLE' ? 'base única' : 'base dupla'}`;
+      add(`DIFAL${di.from_uf ? ` ${di.from_uf}→${di.to_uf}` : ''} (${how})`, p.difal, '+');
+    }
     if (n(d.st_value_not_added) > 0) {
       lines.push({ label: `ST retido antes (CST ${d.icms_cst || ''}) — não soma (R$ ${fmtMoney(d.st_value_not_added)})`, value: '0,00', kind: 'zero' });
     }
@@ -160,8 +167,8 @@ export function settingsText(entry = {}) {
   const names = [
     ['subtract_discount', 'desconto'], ['add_item_freight', 'frete'], ['add_insurance', 'seguro'],
     ['add_other_expenses', 'outras'], ['add_ipi', 'IPI'], ['add_icms_st', 'ICMS-ST'],
-    ['add_fcp_st', 'FCP-ST'], ['add_cte_freight', 'CT-e'],
-  ];
+    ['add_fcp_st', 'FCP-ST'], ['add_cte_freight', 'CT-e'], ['add_difal', 'DIFAL'],
+  ].filter(([k]) => k !== 'add_difal' || s[k] !== undefined);
   const on = names.filter(([k]) => s[k] !== false).map(([, l]) => l);
   const off = names.filter(([k]) => s[k] === false).map(([, l]) => l);
   if (!off.length) return `Parâmetros da Composição do custo no dia: todos ligados (${on.join(', ')}).`;

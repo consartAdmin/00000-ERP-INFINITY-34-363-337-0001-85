@@ -25,7 +25,46 @@ export const CTE_HEADER_COLUMNS = Object.freeze([
   'cte_apportion',
   // Outras despesas digitadas na nota (rateadas como o CT-e)
   'manual_other_expenses',
+  // DIFAL da compra de outro estado: CALC | GUIDE (valor da guia) | NONE
+  'difal_mode',
+  'difal_guide_value',
 ]);
+
+/**
+ * Alíquota interna de ICMS de cada produto (perfil fiscal do cadastro fiscal atual).
+ * Falha aqui não pode travar a nota: devolve mapa vazio e o DIFAL usa a alíquota padrão.
+ * @returns {Promise<Map<string, number>>} product_code → icms_rate
+ */
+export async function loadInternalIcmsRates(productCodes = [], client = null) {
+  const codes = [...new Set((productCodes || []).map((c) => String(c || '').trim()).filter(Boolean))];
+  const out = new Map();
+  if (!codes.length) return out;
+  const runner = client || { query: q };
+  try {
+    if (client) await client.query('SAVEPOINT sp_internal_icms');
+    const r = await runner.query(
+      `SELECT DISTINCT ON (pf.product_code) pf.product_code, fp.icms_rate
+         FROM public."productsFiscalV2" pf
+         JOIN public."fiscalClassificationV2" fc ON fc.fiscal_classification_id = pf.fiscal_classification_id
+         LEFT JOIN public."fiscalProfileV2" fp ON fp.fiscal_profile_id = fc.fiscal_profile_id
+        WHERE pf.product_code = ANY($1::text[])
+          AND pf.is_current IS NOT FALSE
+          AND pf.is_active IS NOT FALSE
+        ORDER BY pf.product_code, pf.products_fiscal_id DESC`,
+      [codes]
+    );
+    if (client) await client.query('RELEASE SAVEPOINT sp_internal_icms');
+    for (const row of r.rows) {
+      const n = Number(row.icms_rate);
+      if (Number.isFinite(n) && n > 0) out.set(String(row.product_code).trim(), n);
+    }
+  } catch (err) {
+    if (client) await client.query('ROLLBACK TO SAVEPOINT sp_internal_icms').catch(() => {});
+    console.warn('[INBOUND][DIFAL] Alíquota interna do cadastro fiscal indisponível:', err?.message);
+  }
+  return out;
+}
+
 
 let ensurePromise = null;
 
@@ -40,7 +79,9 @@ export function ensureCostColumns() {
       ADD COLUMN IF NOT EXISTS cte_total_value NUMERIC(15,2),
       ADD COLUMN IF NOT EXISTS cte_freight_value NUMERIC(15,2) DEFAULT 0,
       ADD COLUMN IF NOT EXISTS cte_apportion VARCHAR(10),
-      ADD COLUMN IF NOT EXISTS manual_other_expenses NUMERIC(15,2) DEFAULT 0`);
+      ADD COLUMN IF NOT EXISTS manual_other_expenses NUMERIC(15,2) DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS difal_mode VARCHAR(10),
+      ADD COLUMN IF NOT EXISTS difal_guide_value NUMERIC(15,2)`);
 
     await q(`ALTER TABLE ${TB_III}
       ADD COLUMN IF NOT EXISTS cte_freight_share NUMERIC(15,4),
@@ -66,6 +107,34 @@ export async function getCostSettings(client = null) {
   const runner = client || { query: q };
   const r = await runner.query(`SELECT settings FROM ${TB_COST_SETTINGS} WHERE id = 1`);
   return normalizeCostSettings(r.rows[0]?.settings || DEFAULT_COST_SETTINGS);
+}
+
+/**
+ * UF da empresa para o DIFAL: a do parâmetro; senão a da empresa (enterprises)
+ * com o CNPJ do destinatário; senão a da primeira empresa ativa.
+ */
+export async function resolveCompanyUf(settings = null, recipient = '', client = null) {
+  const fixed = String(settings?.company_uf || '').trim().toUpperCase();
+  if (fixed) return fixed;
+  const runner = client || { query: q };
+  try {
+    if (client) await client.query('SAVEPOINT sp_company_uf');
+    const r = await runner.query(
+      `SELECT UPPER(TRIM(state)) AS uf
+         FROM enterprises
+        WHERE COALESCE(is_active, true) = true
+          AND NULLIF(TRIM(state), '') IS NOT NULL
+        ORDER BY (regexp_replace(COALESCE(cnpj, ''), '\\D', '', 'g') = $1) DESC, id ASC
+        LIMIT 1`,
+      [String(recipient || '').replace(/\D/g, '')]
+    );
+    if (client) await client.query('RELEASE SAVEPOINT sp_company_uf');
+    return r.rows[0]?.uf || '';
+  } catch (err) {
+    if (client) await client.query('ROLLBACK TO SAVEPOINT sp_company_uf').catch(() => {});
+    console.warn('[INBOUND][DIFAL] UF da empresa indisponível:', err?.message);
+    return '';
+  }
 }
 
 export async function saveCostSettings(raw, userName = null) {

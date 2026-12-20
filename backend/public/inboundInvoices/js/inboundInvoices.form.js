@@ -501,6 +501,7 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
         <td>
           <div title="IPI">${item.ipi != null ? Number(item.ipi).toFixed(2) : ''}</div>
           <div style="color:#5b6b80; font-size:.75rem; margin-top:2px;" title="ICMS-ST" data-cost="icms_st"></div>
+          <div class="cost-difal-cell" title="DIFAL (compra de outro estado)" data-cost="difal"></div>
         </td>
         <td>
           <div title="Frete da NF-e" data-cost="freight"></div>
