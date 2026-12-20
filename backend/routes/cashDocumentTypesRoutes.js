@@ -9,6 +9,7 @@ import { Router } from 'express';
 
 import {
     create,
+    exportDocTypes,
     getById,
     list,
     remove,
@@ -21,6 +22,7 @@ import {
 const router = Router();
 
 router.get('/', list);
+router.get('/export', exportDocTypes);
 router.get('/:id', getById);
 router.post('/', create);
 router.put('/:id', update);

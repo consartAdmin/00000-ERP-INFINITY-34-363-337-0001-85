@@ -21,6 +21,7 @@ import { runMenuRelatorios20261112 } from './services/oneTime/menuRelatorios2026
 import { runMenuPromocoes20261209 } from './services/oneTime/menuPromocoes20261209.js';
 import { runMenuProdutosIndustrializados20261216 } from './services/oneTime/menuProdutosIndustrializados20261216.js';
 import { runMenuCompras20261218 } from './services/oneTime/menuCompras20261218.js';
+import { runMenuTiposDocumento20261220 } from './services/oneTime/menuTiposDocumento20261220.js';
 import { ensurePurchasingBoot } from './controllers/purchasingController.js';
 import { ensureProductsCompositionTable, recalculateCompositeCosts } from './services/productComposition.js';
 import { ensureCostHistory } from './repositories/products/productsCostHistory.repository.js';
@@ -1777,6 +1778,8 @@ async function runStartupJobs() {
       // Compras: tabelas de cotações/ordens + menu Gestão ERP > Compras / Parceiros
       { name: "purchasingSchema", fn: () => ensurePurchasingBoot() },
       { name: "menuCompras20261218", fn: async () => console.log("[boot] menuCompras20261218:", JSON.stringify(await runMenuCompras20261218())) },
+      // Menu: Financeiro > Tipos de Documento (tela public/cashDocumentTypes)
+      { name: "menuTiposDocumento20261220", fn: async () => console.log("[boot] menuTiposDocumento20261220:", JSON.stringify(await runMenuTiposDocumento20261220())) },
    ];
 
    for (const job of jobs) {
