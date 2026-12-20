@@ -25,7 +25,7 @@ export const SELECT_JOIN = `
 
   FROM ${TB} sbu
   LEFT JOIN ${TB_USERS} u
-    ON u.id = sbu.user_id
+    ON u.user_id = sbu.user_id
   LEFT JOIN ${TB_SELLERS} s
     ON s.id = sbu.seller_id
 `;
