@@ -30,6 +30,7 @@ import {
   upsertInventoryItem,
   deleteInventoryItem,
   finalizeInventory,
+  previewFinalize,
   listLogs,
   reopenInventory,
   importInventoryXls,
@@ -145,6 +146,9 @@ router.post('/:id/reopen', reopenInventory);
 
 // Finaliza inventário
 router.post('/:id/finalize', finalizeInventory);
+
+// Prévia do Finalizar por local (STOCK_BY_LOCATION)
+router.get('/:id/finalize-preview', previewFinalize);
 
 // Lista logs/auditoria do inventário
 router.get('/:id/logs', listLogs);

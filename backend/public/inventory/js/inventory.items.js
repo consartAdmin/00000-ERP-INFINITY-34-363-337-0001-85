@@ -38,6 +38,11 @@ import {
   itemStatusPill,
 } from './inventory.utils.js';
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import {
+  decorateLocationOptions,
+  handleLocationRead,
+  selectedLocationBarcode,
+} from './inventory.byLocation.js';
 
 /* ──────────────────────────────────────────────────────────────
    Helpers gerais
@@ -576,6 +581,8 @@ export async function loadAndPopulateLocationsForProduct(els, productCode) {
 
     el.value = preferredId != null ? String(preferredId) : '';
     setLocationIdHidden(els, preferredId != null ? preferredId : '');
+    // STOCK_BY_LOCATION: saldo por local + "Ler etiqueta LOC-" (Fase 3)
+    await decorateLocationOptions(el, sku);
 
     console.log('[INVENTORY][LOCATIONS][SELECTED]', {
       preferredId,
@@ -846,14 +853,16 @@ export async function saveItem(els) {
       product_unit_id = isNumericId(v) ? parseInt(v, 10) : null;
     }
 
-    let product_location_id = getLocationIdFromUI(els);
+    // STOCK_BY_LOCATION: local lido pela etiqueta LOC- (criado no produto ao salvar)
+    const location_barcode = selectedLocationBarcode(els.itemLocation);
+    let product_location_id = location_barcode ? null : getLocationIdFromUI(els);
 
     if (!product_location_id && els.itemLocation && els.itemLocation.tagName !== 'SELECT') {
       product_location_id = await tryResolveLocationTextToIdBySku(els, productCode);
       if (product_location_id) setLocationIdHidden(els, product_location_id);
     }
 
-    if (!product_location_id) {
+    if (!product_location_id && !location_barcode) {
       const def = await getDefaultLocationForProduct(productCode);
       const defId = def?.id ?? def?.product_location_id ?? def?.location_id ?? null;
 
@@ -906,6 +915,7 @@ export async function saveItem(els) {
       counted_qty,
       product_unit_id,
       product_location_id,
+      ...(location_barcode ? { location_barcode } : {}),
       lot_id, // pode ser null
       notes,
     };
@@ -1110,9 +1120,10 @@ export async function importProductFromBarcode(els, barcode) {
 ────────────────────────────────────────────────────────────── */
 export function bindItemsFieldEvents(els) {
   // ✅ FIX: change no SELECT de localização -> espelha no hidden
-  els.itemLocation?.addEventListener?.('change', () => {
+  els.itemLocation?.addEventListener?.('change', async () => {
     if (!els.itemLocation) return;
     if (els.itemLocation.tagName === 'SELECT') {
+      await handleLocationRead(els.itemLocation);
       const v = String(els.itemLocation.value || '').trim();
       setLocationIdHidden(els, isNumericId(v) ? v : '');
     }

@@ -16,11 +16,17 @@ import {
   inventoryItemsHasLot,
 } from './inventorySchemaInfo.repository.js';
 import { insertLog } from './inventoryAudit.repository.js';
+import {
+  applyFinalizeByLocation,
+  isInventoryByLocationOn,
+} from './inventoryByLocation.repository.js';
 
 // ──────────────────────────────────────────────────────────────
 // FINALIZE (robusta por unidade/fator/lote)
 // ──────────────────────────────────────────────────────────────
 export async function finalizeInventory(inventory_id, { applyAdjust = true, userCtx = {} } = {}) {
+  // STOCK_BY_LOCATION ligada: só os locais contados mudam (Fase 3)
+  const byLocation = await isInventoryByLocationOn();
   const client = await pool.connect();
 
   try {
@@ -80,7 +86,25 @@ export async function finalizeInventory(inventory_id, { applyAdjust = true, user
       [inventory_id],
     );
 
-    if (applyAdjust && itemRows.length) {
+    if (byLocation) {
+      await applyFinalizeByLocation(client, { inventory: inv, itemRows, applyAdjust, userCtx });
+      for (const it of itemRows) {
+        await insertLog(client, {
+          inventory_id,
+          inventory_item_id: it.inventory_item_id,
+          action: 'FINALIZE_ADJUST',
+          product_code: it.product_code,
+          product_name: it.product_name_resolved || it.product_name,
+          unit: it.unit,
+          system_qty_before: Number(it.system_stock_qty ?? 0),
+          counted_qty: it.counted_qty != null ? Number(it.counted_qty) * (Number(it.unit_factor ?? 1) || 1) : null,
+          system_qty_after: null,
+          userCtx,
+        });
+      }
+    }
+
+    if (!byLocation && applyAdjust && itemRows.length) {
       const lotTotals = new Map();
       const stockTotals = new Map();
 
@@ -151,7 +175,7 @@ export async function finalizeInventory(inventory_id, { applyAdjust = true, user
       }
     }
 
-    for (const it of itemRows) {
+    for (const it of (byLocation ? [] : itemRows)) {
       const factor = Number(it.unit_factor ?? 1) || 1;
       const before = Number(it.system_stock_qty ?? 0);
 

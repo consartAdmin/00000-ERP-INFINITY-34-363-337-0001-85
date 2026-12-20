@@ -17,6 +17,7 @@ import { fmtDatePt, escapeHtml, inventoryStatusPill, inventoryTypeLabel } from '
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 import { logError } from './inventory.config.js';
 import { selectCellHtml, refreshSelectionUi } from './inventory.batchFinalize.js';
+import { confirmFinalizeByLocation } from './inventory.byLocation.js';
 
 function getInventoryNotes(inv) {
   return inv?.notes ?? inv?.observacoes ?? inv?.observacao ?? inv?.observation ?? '';
@@ -381,6 +382,9 @@ export async function finalizeInventory(els, { afterReloadInventories, afterRelo
       showCenterModal({ variant: 'warning', title: 'Selecione um inventário', message: 'Selecione um inventário antes de finalizar.' });
       return;
     }
+
+    // STOCK_BY_LOCATION: prévia por local antes da senha (Fase 3)
+    if (!(await confirmFinalizeByLocation(state.currentInventory.inventory_id))) return;
 
     const senha = await askPasswordModal({
       title: 'Finalizar e aplicar estoque',
