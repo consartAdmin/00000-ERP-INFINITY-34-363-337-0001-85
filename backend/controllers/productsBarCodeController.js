@@ -448,10 +448,6 @@ export const productsBarCodeController = {
         return httpError(res, 404, 'Barcode não encontrado');
       }
 
-      if (!rowCount) {
-        return httpError(res, 404, 'Barcode não encontrado');
-      }
-
       return res.json({
         success: true,
         deleted: true,
