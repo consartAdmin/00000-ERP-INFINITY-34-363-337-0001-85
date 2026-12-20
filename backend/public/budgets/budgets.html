@@ -974,6 +974,33 @@
       </div>
     </div>
 
+    <!-- Modal Editar cliente (lápis ao lado do Cliente): Edição de Clientes embutida -->
+    <div id="customerEditModal" class="modal customer-edit-modal" aria-hidden="true">
+      <div class="modal__backdrop" data-modal-close></div>
+
+      <div class="modal__dialog">
+        <section class="modal__panel modal-width-13" role="dialog" aria-modal="true"
+          aria-labelledby="customerEditModalTitle" tabindex="-1">
+          <header class="modal__header modal-header-color-3">
+            <div>
+              <h2 id="customerEditModalTitle" class="modal__title">Editar cliente</h2>
+              <p id="customerEditModalSubtitle" class="modal__subtitle">Cliente</p>
+            </div>
+            <button type="button" class="modal__close" data-modal-close title="Fechar" aria-label="Fechar">&times;</button>
+          </header>
+
+          <div class="modal__body customer-edit-modal__body">
+            <iframe id="customerEditFrame" class="customer-edit-modal__frame" title="Edição do cliente" src="about:blank"></iframe>
+          </div>
+
+          <footer class="modal__footer modal-footer-color-3">
+            <button type="button" class="btn btn-cancel btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
+            <button type="button" class="btn btn-save btn-sm" id="btnCustomerEditSave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar e voltar ao orçamento</span></button>
+          </footer>
+        </section>
+      </div>
+    </div>
+
     <!-- Modal Vincular tabela de preço ao cliente -->
     <div id="customerPriceTableModal" class="modal" aria-hidden="true">
       <div class="modal__backdrop" data-modal-close></div>
