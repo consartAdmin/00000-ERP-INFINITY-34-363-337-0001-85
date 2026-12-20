@@ -6,6 +6,7 @@ import { openCashDocumentTypesModal } from '/public/cashDocumentTypes/cashDocume
 import { openChartAccountsModalSearch } from '/public/modalsSearch/chartAccountsModalSearch.js';
 import * as api from './accountsPayable.api.js';
 import { state } from './accountsPayable.state.js';
+import { PAYABLE_GROUPS } from './accountsPayable.groups.js';
 import { renderAttachments } from './accountsPayable.render.js';
 import { localDateTimeValue, qs, toInputDate, toInt } from './accountsPayable.utils.js';
 
@@ -137,6 +138,18 @@ const editAccountsPayableModalModule = (() => {
     return `${(n / (1024 * 1024)).toFixed(1)} MB`;
   }
 
+  // Opções do Grupo: "Automático (grupo atual)" + os grupos do filtro
+  function groupOverrideOptions(data = {}) {
+    const chosen = String(data.group_override || '').toUpperCase();
+    const autoKey = chosen ? '' : String(data.payable_group || '').toUpperCase();
+    const autoLabel = PAYABLE_GROUPS.find((g) => g.key === autoKey)?.label;
+    const auto = autoLabel ? `Automático (${autoLabel})` : 'Automático';
+    return [`<option value="">${escapeHtml(auto)}</option>`]
+      .concat(PAYABLE_GROUPS.map((g) =>
+        `<option value="${g.key}"${g.key === chosen ? ' selected' : ''}>${escapeHtml(g.label)}</option>`))
+      .join('');
+  }
+
   function buildPayloadFromForm(form) {
     return {
       supplier_id: toInt(form.supplier_id.value),
@@ -149,6 +162,7 @@ const editAccountsPayableModalModule = (() => {
       category_id: toInt(form.category_id.value),
       subcategory_id: toInt(form.subcategory_id.value),
       document_type_id: toInt(form.document_type_id.value),
+      group_override: form.group_override?.value || '',
       document_number: form.document_number.value.trim() || null,
       total_value: toFloat(form.total_value.value),
       amount_paid: toFloat(form.amount_paid.value) ?? 0,
@@ -205,10 +219,13 @@ const editAccountsPayableModalModule = (() => {
       <div class="modal__backdrop" data-modal-close="backdrop"></div>
   
       <div class="modal__dialog">
-        <section class="modal__panel modal__panel--lg" role="document">
-          
-          <header class="modal__header">
-            <h2 id="apmTitle" class="modal__title">${title}</h2>
+        <section class="modal__panel modal-width-10 apm-panel" role="document">
+
+          <header class="modal__header modal-header-color-3">
+            <div>
+              <h2 id="apmTitle" class="modal__title">${title}</h2>
+              <p class="apm-subtitle">Cadastre ou edite uma conta a pagar.</p>
+            </div>
             <button
               type="button"
               class="modal__close"
@@ -219,7 +236,7 @@ const editAccountsPayableModalModule = (() => {
               &times;
             </button>
           </header>
-  
+
           <form
             id="apmForm"
             class="apm-form"
@@ -229,332 +246,212 @@ const editAccountsPayableModalModule = (() => {
           >
             <input type="hidden" name="id" value="${safeStr(data.id)}" />
             <input type="hidden" name="issue_date" value="${issueDate}" />
-  
-            <div class="modal__body modal-section">
 
-            <div class="ap-modal-section-title">Informações da Conta</div>
+            <div class="modal__body">
+            <div class="apm-grid">
 
-            <div class="fields-inline fields-gap-3">
-                <div class="fields fields-h-6 fields-w-20 fields-font-3">
-                <label for="apmSupplierDisplay">Fornecedor *</label>
-                <div
-                  class="apm-supplier-picker"
-                  style="display:flex; flex-wrap:nowrap; align-items:stretch; gap:4px; width:100%; min-width:0;"
-                >
-                  <input
-                    type="hidden"
-                    name="supplier_id"
-                    value="${safeStr(data.supplier_id)}"
-                    required
-                  />
-  
-                  <input
-                    type="text"
-                    id="apmSupplierDisplay"
-                    name="supplier_display"
-                    value="${safeStr(data.supplier_name || '')}"
-                    placeholder="Clique para pesquisar o fornecedor"
-                    readonly
-                    class="apm-supplier-display"
-                    style="box-sizing:border-box; flex:1 1 auto; width:auto; min-width:0;"
-                  />
-  
-                  <button
-                    type="button"
-                    class="apm-supplier-btn"
-                    data-action="pick-supplier"
-                    aria-label="Pesquisar fornecedor"
-                    title="Pesquisar fornecedor"
-                    style="box-sizing:border-box; display:inline-flex; flex:0 0 30px; align-items:center; justify-content:center; width:30px; min-width:30px; max-width:30px; height:100%; min-height:30px; padding:0; margin:0;"
-                  >
-                    🔎
-                  </button>
-                </div>
-              </div>
-  
-                <div class="fields fields-h-6 fields-w-15 fields-font-3">
-                <label for="apmDocumentTypeId">Tipo de Doc.</label>
-                <div style="display:flex; align-items:center; gap:4px;">
-                  <select
-                    id="apmDocumentTypeId"
-                    name="document_type_id"
-                    style="flex:1 1 auto; min-width:0;"
-                  >
-                    <option value="">Selecione...</option>
-                  </select>
-  
-                  <button
-                    type="button"
-                    id="apmCashDocumentTypesButton"
-                    class="btn btn-icon"
-                    title="Cadastrar tipos de documento"
-                    aria-label="Cadastrar tipos de documento"
-                    style="flex:0 0 auto; width:auto; min-width:0; height:auto; padding:0 4px; border:0; background:transparent; box-shadow:none; color:#2c609f; font-size:22px; font-weight:700; line-height:1;"
-                  >
-                    ＋
-                  </button>
-                </div>
-              </div>
-  
-                <div class="fields fields-h-6 fields-w-15 fields-font-3">
-                <label for="apmInvoiceNumber">Nº Fatura</label>
-                <input
-                  type="text"
-                  id="apmInvoiceNumber"
-                  name="invoice_number"
-                  value="${safeStr(data.invoice_number)}"
-                  placeholder="Número da fatura/conta"
-                />
-              </div>
-  
-                <div class="fields fields-h-6 fields-w-15 fields-font-3">
-                <label for="apmDueDate">Data Vencimento *</label>
-                <input
-                  type="date"
-                  id="apmDueDate"
-                  name="due_date"
-                  value="${dueDate}"
-                  required
-                />
-              </div>
-
-            </div>
-
-            <div class="ap-modal-section-title">Pagamento</div>
-
-            <div class="fields-inline fields-gap-3">
-
-                <div class="fields fields-h-6 fields-w-15 fields-font-3">
-                <label for="apmPaymentDate">Data Pagamento</label>
-                <input
-                  type="date"
-                  id="apmPaymentDate"
-                  name="payment_date"
-                  value="${paymentDate}"
-                />
-              </div>
-  
-                <div class="fields fields-h-6 fields-w-15 fields-font-3">
-<label for="apmBankAccountId">Conta de Caixa</label>
-<select
-  id="apmBankAccountId"
-  name="bank_account_id"
->
-                  <option value="">Selecione...</option>
-                </select>
-              </div>
-
-              <div class="fields fields-h-6 fields-w-15 fields-font-3">
-                <label for="apmTotalValue">Valor Total *</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  id="apmTotalValue"
-                  name="total_value"
-                  value="${safeStr(data.total_value)}"
-                  placeholder="0,00"
-                  inputmode="decimal"
-                  required
-                />
-              </div>
-
-              <div class="fields fields-h-6 fields-w-15 fields-font-3">
-                <label for="apmAmountPaid">Valor Pago</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  id="apmAmountPaid"
-                  name="amount_paid"
-                  value="${safeStr(data.amount_paid)}"
-                  placeholder="0,00"
-                  inputmode="decimal"
-                />
-              </div>
-
-              <div class="fields fields-h-6 fields-w-15 fields-font-3">
-                <label for="apmStatus">Status *</label>
-                <select id="apmStatus" name="status" required>
-                  <option value="PENDING" ${status === 'PENDING' ? 'selected' : ''}>Pendente</option>
-                  <option value="PAID" ${status === 'PAID' ? 'selected' : ''}>Pago</option>
-                  <option value="OVERDUE" ${status === 'OVERDUE' ? 'selected' : ''}>Vencido</option>
-                  <option value="CANCELLED" ${status === 'CANCELLED' ? 'selected' : ''}>Cancelado</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="ap-modal-section-title">Classificação Financeira</div>
-
-            <div class="fields-inline fields-gap-3">
-              <div class="fields fields-h-6 fields-w-20 fields-font-3 ap-chart-account-field">
-                <label for="apmChartAccountDisplay">Conta Contábil</label>
-                <input
-                  type="hidden"
-                  id="apmChartAccountId"
-                  name="chart_account_id"
-                  value="${safeStr(data.chart_account_id)}"
-                />
-                <div class="ap-chart-account-picker">
-                  <input
-                    type="text"
-                    id="apmChartAccountDisplay"
-                    name="chart_account_display"
-                    readonly
-                    placeholder="Selecione..."
-                    title="Clique para buscar uma conta contábil"
-                  />
-                  <button type="button" id="apmSearchChartAccount" class="btn btn-toolbar btn-sm"
-                    aria-label="Buscar conta contábil" title="Buscar conta contábil">🔍</button>
-                  <button type="button" id="apmClearChartAccount" class="btn btn-toolbar btn-sm"
-                    aria-label="Limpar conta contábil" title="Limpar conta contábil">✕</button>
-                </div>
-              </div>
-
-                <div class="fields fields-h-6 fields-w-15 fields-font-3">
-                <label for="apmCategoryId">Categoria</label>
-                <select
-                  id="apmCategoryId"
-                  name="category_id"
-                >
-                  <option value="">(opcional)</option>
-                </select>
-              </div>
-  
-                <div class="fields fields-h-6 fields-w-15 fields-font-3">
-                <label for="apmSubcategoryId">Subcategoria</label>
-                <select
-                  id="apmSubcategoryId"
-                  name="subcategory_id"
-                >
-                  <option value="">(opcional)</option>
-                </select>
-              </div>
-  
-                <div class="fields fields-h-6 fields-w-20 fields-font-3">
-                <label for="apmDocumentNumber">Nº Documento</label>
-                <input
-                  type="text"
-                  id="apmDocumentNumber"
-                  name="document_number"
-                  value="${safeStr(data.document_number)}"
-                  placeholder="Ex: boleto, NF, duplicata..."
-                />
-              </div>
-            </div>
-  
-  
-            <div class="apm-mini-summary">
-              <div class="apm-mini-summary__item">
-                <span class="apm-mini-summary__label">Status atual</span>
-                <strong id="apmStatusPreview">${statusLabel(status)}</strong>
-              </div>
-              <div class="apm-mini-summary__item">
-                <span class="apm-mini-summary__label">Saldo previsto</span>
-                <strong id="apmBalancePreview">R$ 0,00</strong>
-              </div>
-            </div>
-  
-            <div class="fields">
-                <label for="apmDescription">Descrição</label>
-                <textarea
-                  id="apmDescription"
-                  name="description"
-                  rows="2"
-                  placeholder="Descrição da conta a pagar..."
-                >${safeStr(data.description)}</textarea>
-            </div>
-  
-              <div class="modal-divider"></div>
-
-            <div class="ap-modal-section-title">Anexos e Observações</div>
-  
-            <div
-              class="modal-payment-files-layout"
-              style="display:grid; grid-template-columns:210px max-content; gap:12px; align-items:start; width:100%; min-width:0;"
-            >
-              <div class="modal-box-column" style="width:210px; min-width:210px;">
-                <label for="apmAttachmentFile" class="modal-box-title">
-                  Anexo da conta (opcional)
-                </label>
-  
-                <div class="apm-upload">
-                  <input
-                    type="file"
-                    id="apmAttachmentFile"
-                    name="attachment_file"
-                    class="apm-upload__input"
-                    accept=".pdf,.xml,.png,.jpg,.jpeg,.webp"
-                    hidden
-                  />
-  
-                  <div
-                    class="modal-dropzone apm-dropzone"
-                    data-role="dropzone"
-                    tabindex="0"
-                    role="button"
-                    aria-label="Selecionar ou arrastar um arquivo"
-                    style="box-sizing:border-box; width:210px; min-width:210px; max-width:210px; height:100px; min-height:100px; max-height:100px; padding:12px; overflow:hidden;"
-                  >
-                    <div class="apm-dropzone__content modal-dropzone-font-10" data-role="dropzone-content">
-                      <strong>📎 Arraste o arquivo aqui</strong>
-                      <span>ou clique para selecionar</span>
+              <!-- Conta -->
+              <div class="apm-section">
+                <div class="apm-section__title">📄 Conta</div>
+                <div class="apm-section__grid">
+                  <div class="fields fields-h-6 fields-font-3 apm-span-full">
+                    <label for="apmSupplierDisplay">Fornecedor *</label>
+                    <div class="apm-supplier-picker" style="display:flex; flex-wrap:nowrap; align-items:stretch; gap:4px; width:100%; min-width:0;">
+                      <input type="hidden" name="supplier_id" value="${safeStr(data.supplier_id)}" required />
+                      <input
+                        type="text"
+                        id="apmSupplierDisplay"
+                        name="supplier_display"
+                        value="${safeStr(data.supplier_name || '')}"
+                        placeholder="Clique para pesquisar o fornecedor"
+                        readonly
+                        class="apm-supplier-display"
+                        style="box-sizing:border-box; flex:1 1 auto; width:auto; min-width:0;"
+                      />
+                      <button
+                        type="button"
+                        class="apm-supplier-btn"
+                        data-action="pick-supplier"
+                        aria-label="Pesquisar fornecedor"
+                        title="Pesquisar fornecedor"
+                        style="box-sizing:border-box; display:inline-flex; flex:0 0 30px; align-items:center; justify-content:center; width:30px; min-width:30px; max-width:30px; height:100%; min-height:30px; padding:0; margin:0;"
+                      >🔎</button>
                     </div>
                   </div>
-  
-                  <div class="apm-upload__meta" data-role="file-meta">
-                    <span>Nenhum arquivo selecionado.</span>
+
+                  <div class="fields fields-h-6 fields-font-3">
+                    <label for="apmInvoiceNumber">Nº Fatura</label>
+                    <input type="text" id="apmInvoiceNumber" name="invoice_number"
+                      value="${safeStr(data.invoice_number)}" placeholder="Número da fatura/conta" />
                   </div>
-  
-                </div>
-              </div>
-  
-              <div class="modal-box-column" style="min-width:0;">
-                <div
-                  class="modal-box-titles-grid"
-                  style="display:grid; grid-template-columns:repeat(3, 210px); gap:12px; align-items:end;"
-                >
-                  <span class="modal-box-title modal-box-title--attachments">
-                    Anexos da Conta
-                  </span>
-  
-                  <label for="apmNotes" class="modal-box-title modal-box-title--observation">
-                    Observações Internas
-                  </label>
-                </div>
-  
-                <div
-                  class="pay-attachments-observation-grid"
-                  style="display:grid; grid-template-columns:repeat(3, 210px); gap:12px; align-items:stretch;"
-                >
-                  <div
-                    class="pay-attachments-inline apm-upload__saved"
-                    data-role="saved-attachments"
-                    role="list"
-                    aria-live="polite"
-                    style="display:contents;"
-                  ></div>
-  
-                  <div
-                    class="pay-observation-card pay-observation-card--clean"
-                    style="box-sizing:border-box; grid-column:3; width:210px; min-width:210px; max-width:210px; height:100px; min-height:100px; max-height:100px; padding:0; overflow:hidden;"
-                  >
-                    <textarea
-                      id="apmNotes"
-                      name="notes"
-                      rows="5"
-                      maxlength="1000"
-                      aria-label="Observações Internas"
-                      placeholder="Digite uma observação..."
-                      style="box-sizing:border-box; width:100%; height:100%; min-height:100%; max-height:100%; margin:0; padding:10px; resize:none;"
-                    >${safeStr(data.notes)}</textarea>
+
+                  <div class="fields fields-h-6 fields-font-3">
+                    <label for="apmDocumentNumber">Nº Documento</label>
+                    <input type="text" id="apmDocumentNumber" name="document_number"
+                      value="${safeStr(data.document_number)}" placeholder="Ex: boleto, NF, duplicata..." />
+                  </div>
+
+                  <div class="fields fields-h-6 fields-font-3 apm-span-full">
+                    <label for="apmDescription">Descrição</label>
+                    <input type="text" id="apmDescription" name="description"
+                      value="${escapeHtml(data.description ?? '')}" placeholder="Descrição da conta a pagar" />
                   </div>
                 </div>
               </div>
+
+              <!-- Datas e status -->
+              <div class="apm-section">
+                <div class="apm-section__title">📅 Datas e status</div>
+                <div class="apm-section__grid">
+                  <div class="fields fields-h-6 fields-font-3">
+                    <label for="apmDueDate">Vencimento *</label>
+                    <input type="date" id="apmDueDate" name="due_date" value="${dueDate}" required />
+                  </div>
+
+                  <div class="fields fields-h-6 fields-font-3">
+                    <label for="apmPaymentDate">Pagamento</label>
+                    <input type="date" id="apmPaymentDate" name="payment_date" value="${paymentDate}" />
+                  </div>
+
+                  <div class="fields fields-h-6 fields-font-3">
+                    <label for="apmStatus">Status *</label>
+                    <select id="apmStatus" name="status" required>
+                      <option value="PENDING" ${status === 'PENDING' ? 'selected' : ''}>Pendente</option>
+                      <option value="PAID" ${status === 'PAID' ? 'selected' : ''}>Pago</option>
+                      <option value="OVERDUE" ${status === 'OVERDUE' ? 'selected' : ''}>Vencido</option>
+                      <option value="CANCELLED" ${status === 'CANCELLED' ? 'selected' : ''}>Cancelado</option>
+                    </select>
+                  </div>
+
+                  <div class="fields fields-h-6 fields-font-3">
+                    <label for="apmBankAccountId">Conta de Caixa</label>
+                    <select id="apmBankAccountId" name="bank_account_id">
+                      <option value="">Selecione...</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Valores -->
+              <div class="apm-section">
+                <div class="apm-section__title">💰 Valores</div>
+                <div class="apm-section__grid">
+                  <div class="fields fields-h-6 fields-font-3">
+                    <label for="apmTotalValue">Valor Total *</label>
+                    <input type="number" step="0.01" min="0" id="apmTotalValue" name="total_value"
+                      value="${safeStr(data.total_value)}" placeholder="0,00" inputmode="decimal" required />
+                  </div>
+
+                  <div class="fields fields-h-6 fields-font-3">
+                    <label for="apmAmountPaid">Valor Pago</label>
+                    <input type="number" step="0.01" min="0" id="apmAmountPaid" name="amount_paid"
+                      value="${safeStr(data.amount_paid)}" placeholder="0,00" inputmode="decimal" />
+                  </div>
+
+                  <div class="apm-mini-summary apm-span-full">
+                    <div class="apm-mini-summary__item">
+                      <span class="apm-mini-summary__label">Status atual</span>
+                      <strong id="apmStatusPreview">${statusLabel(status)}</strong>
+                    </div>
+                    <div class="apm-mini-summary__item">
+                      <span class="apm-mini-summary__label">Saldo previsto</span>
+                      <strong id="apmBalancePreview">R$ 0,00</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Classificação -->
+              <div class="apm-section">
+                <div class="apm-section__title">🏷️ Classificação</div>
+                <div class="apm-section__grid">
+                  <div class="fields fields-h-6 fields-font-3 apm-span-full">
+                    <label for="apmDocumentTypeId">Tipo de Documento</label>
+                    <div style="display:flex; align-items:center; gap:4px;">
+                      <select id="apmDocumentTypeId" name="document_type_id" style="flex:1 1 auto; min-width:0;">
+                        <option value="">Selecione...</option>
+                      </select>
+                      <button
+                        type="button"
+                        id="apmCashDocumentTypesButton"
+                        class="btn btn-icon"
+                        title="Cadastrar tipos de documento"
+                        aria-label="Cadastrar tipos de documento"
+                        style="flex:0 0 auto; width:auto; min-width:0; height:auto; padding:0 4px; border:0; background:transparent; box-shadow:none; color:#2c609f; font-size:22px; font-weight:700; line-height:1;"
+                      >＋</button>
+                    </div>
+                  </div>
+
+                  <div class="fields fields-h-6 fields-font-3">
+                    <label for="apmCategoryId">Categoria</label>
+                    <select id="apmCategoryId" name="category_id">
+                      <option value="">(opcional)</option>
+                    </select>
+                  </div>
+
+                  <div class="fields fields-h-6 fields-font-3">
+                    <label for="apmSubcategoryId">Subcategoria</label>
+                    <select id="apmSubcategoryId" name="subcategory_id">
+                      <option value="">(opcional)</option>
+                    </select>
+                  </div>
+
+                  <div class="fields fields-h-6 fields-font-3 apm-span-full">
+                    <label for="apmGroupOverride">Grupo</label>
+                    <select id="apmGroupOverride" name="group_override"
+                      title="Automático = pela categoria, fornecedor e regras do sistema">
+                      ${groupOverrideOptions(data)}
+                    </select>
+                  </div>
+
+                  <div class="fields fields-h-6 fields-font-3 apm-span-full ap-chart-account-field">
+                    <label for="apmChartAccountDisplay">Plano de Contas</label>
+                    <input type="hidden" id="apmChartAccountId" name="chart_account_id" value="${safeStr(data.chart_account_id)}" />
+                    <div class="ap-chart-account-picker">
+                      <input type="text" id="apmChartAccountDisplay" name="chart_account_display" readonly
+                        placeholder="Selecione..." title="Clique para buscar uma conta contábil" />
+                      <button type="button" id="apmSearchChartAccount" class="btn btn-toolbar btn-sm"
+                        aria-label="Buscar conta contábil" title="Buscar conta contábil">🔍</button>
+                      <button type="button" id="apmClearChartAccount" class="btn btn-toolbar btn-sm"
+                        aria-label="Limpar conta contábil" title="Limpar conta contábil">✕</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Observações e anexos -->
+              <div class="apm-section apm-section--wide">
+                <div class="apm-section__title">📝 Observações e anexos</div>
+                <div class="apm-notes-row">
+                  <div class="fields fields-font-3 apm-section__fill">
+                    <label for="apmNotes">Observações internas</label>
+                    <textarea id="apmNotes" name="notes" rows="4" maxlength="1000"
+                      placeholder="Digite uma observação...">${safeStr(data.notes)}</textarea>
+                  </div>
+
+                  <div class="fields fields-font-3 apm-files">
+                    <label for="apmAttachmentFile">Anexos da conta</label>
+                    <input type="file" id="apmAttachmentFile" name="attachment_file" class="apm-upload__input"
+                      accept=".pdf,.xml,.png,.jpg,.jpeg,.webp" hidden />
+                    <div class="modal-dropzone apm-dropzone apm-files__drop" data-role="dropzone" tabindex="0"
+                      role="button" aria-label="Selecionar ou arrastar um arquivo">
+                      <div class="apm-dropzone__content modal-dropzone-font-10" data-role="dropzone-content">
+                        <strong>📎 Anexar</strong>
+                        <span>ou arraste aqui</span>
+                      </div>
+                    </div>
+                    <div class="apm-upload__meta" data-role="file-meta">
+                      <span>Nenhum arquivo selecionado.</span>
+                    </div>
+                    <div class="apm-files__saved apm-upload__saved" data-role="saved-attachments"
+                      role="list" aria-live="polite"></div>
+                  </div>
+                </div>
+              </div>
+
             </div>
-  
             </div>
-  
+
             <footer class="modal__footer apm-footer-actions">
               <button
                 type="button"
@@ -807,7 +704,7 @@ const editAccountsPayableModalModule = (() => {
         savedAttachmentsBox.innerHTML = `
           <div
             class="apm-upload__saved-empty"
-            style="box-sizing:border-box; grid-column:1 / 3; display:flex; align-items:center; justify-content:center; width:432px; height:100px; padding:12px; color:#64748b; font-size:12px; text-align:center; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px;"
+            style="box-sizing:border-box; display:flex; align-items:center; justify-content:center; width:100%; height:44px; padding:12px; color:#64748b; font-size:12px; text-align:center; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px;"
           >Nenhum anexo salvo.</div>
         `;
         return;

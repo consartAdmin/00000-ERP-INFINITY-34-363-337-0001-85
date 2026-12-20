@@ -5,6 +5,7 @@
 
 import { TB_FULL } from './accountsPayable.constants.js';
 import { q, toNumber } from './accountsPayable.utils.js';
+import { normalizeGroupKey } from './accountsPayable.groups.js';
 
 export async function create(payload) {
   const {
@@ -50,6 +51,7 @@ export async function create(payload) {
       source_id,
       chart_account_id,
       document_type_id,
+      group_override,
       created_at,
       updated_at
     ) VALUES (
@@ -59,6 +61,7 @@ export async function create(payload) {
       $16, $17, $18,
       -- sem tipo informado, usa o padrão do fornecedor
       COALESCE($19::integer, (SELECT s.document_type_id FROM public.suppliers s WHERE s.supplier_id = $1::integer)),
+      $20,
       NOW(), NOW()
     )
     RETURNING *
@@ -83,7 +86,8 @@ export async function create(payload) {
     source_type || null,
     source_id ?? null,
     chart_account_id || null,
-    Number(document_type_id) > 0 ? Number(document_type_id) : null
+    Number(document_type_id) > 0 ? Number(document_type_id) : null,
+    normalizeGroupKey(payload?.group_override)
   ];
 
   const res = await q(sql, params);
@@ -131,6 +135,7 @@ export async function update(id, payload) {
       attachment_url    = $15,
       chart_account_id  = CASE WHEN $17::boolean THEN $18::integer ELSE chart_account_id END,
       document_type_id  = CASE WHEN $19::boolean THEN $20::integer ELSE document_type_id END,
+      group_override    = CASE WHEN $21::boolean THEN $22::varchar ELSE group_override END,
       updated_at        = NOW()
     WHERE id = $16
     RETURNING *
@@ -157,7 +162,10 @@ export async function update(id, payload) {
     Object.prototype.hasOwnProperty.call(payload || {}, 'chart_account_id'),
     chart_account_id || null,
     Object.prototype.hasOwnProperty.call(payload || {}, 'document_type_id'),
-    Number(document_type_id) > 0 ? Number(document_type_id) : null
+    Number(document_type_id) > 0 ? Number(document_type_id) : null,
+    // grupo só muda quando o payload traz o campo ('' = volta ao automático)
+    Object.prototype.hasOwnProperty.call(payload || {}, 'group_override'),
+    normalizeGroupKey(payload?.group_override)
   ];
 
   const res = await q(sql, params);

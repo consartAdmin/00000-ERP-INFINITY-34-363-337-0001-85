@@ -94,6 +94,12 @@ export async function ensureTable() {
   // suppliers.document_type_id (padrão do fornecedor) precisa existir para os INSERTs
   await ensureSupplierExtraColumns();
 
+  // Grupo escolhido à mão no título (modal Editar Conta a Pagar); vazio = automático
+  await q(`
+    ALTER TABLE ${TB_FULL}
+      ADD COLUMN IF NOT EXISTS group_override varchar(20)
+  `);
+
   // Grupo de contas a pagar por categoria (filtro "Grupo" na tela Contas a Pagar)
   await q(`
     ALTER TABLE ${SCHEMA}."cashCategories"

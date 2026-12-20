@@ -1,6 +1,7 @@
 // ╔════════════════════════════════════════════════════════════════════╗
 // ║ accountsPayable.groups.js — Grupos de contas a pagar               ║
-// ║ Classificação: grupo da categoria do título > folha > parcelamento ║
+// ║ Classificação: grupo escolhido no título (group_override) >        ║
+// ║ grupo da categoria do título > folha > parcelamento ║
 // ║ > grupo da categoria padrão do fornecedor > origem > palavras-chave║
 // ╚════════════════════════════════════════════════════════════════════╝
 
@@ -64,6 +65,7 @@ const RX_OPERACIONAIS =
 export function payableGroupSql() {
   const text = `UPPER(CONCAT_WS(' ', s.name, ap.description, ap.invoice_number, ap.document_number, ec.name, esc.name))`;
   return `(CASE
+    WHEN ap.group_override IS NOT NULL THEN ap.group_override
     WHEN ec.payable_group IS NOT NULL THEN ec.payable_group
     WHEN ap.source_type = 'PAYROLL' THEN 'RH'
     WHEN COALESCE(ap.source_type, '') NOT IN ${NFE_SOURCES}
