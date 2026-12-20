@@ -65,11 +65,13 @@ export async function listSellerByUser(req, res) {
     const user_id = asInt(q.user_id);
     const seller_id = asInt(q.seller_id);
     const active = asBool(q.active);
+    // Situação "Todos" na tela: include_inactive=true traz ativos e inativos
+    const include_inactive = asBool(q.include_inactive) === true;
 
     const limit = asInt(q.limit) ?? 200;
     const offset = asInt(q.offset) ?? 0;
 
-    const rows = await list({ user_id, seller_id, active, limit, offset });
+    const rows = await list({ user_id, seller_id, active, include_inactive, limit, offset });
     return ok(res, { rows });
   } catch (e) {
     return bad(res, e.message || 'Falha ao listar vínculos', 500);
