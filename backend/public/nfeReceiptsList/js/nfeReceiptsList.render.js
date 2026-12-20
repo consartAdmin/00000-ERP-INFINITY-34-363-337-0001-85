@@ -51,18 +51,18 @@ function renderRow(row) {
   const isSigned = String(row.status || '').toUpperCase() === 'SIGNED';
 
   return `
-    <tr>
+    <tr data-id="${escapeHtml(id)}" style="white-space:nowrap">
       <td>${escapeHtml(row.numero ?? '-')}</td>
-      <td class="nrl-cell-text">${escapeHtml(row.customer_name || '-')}</td>
-      <td class="nrl-cell-text">${escapeHtml(row.receiver_name || '-')}</td>
+      <td class="td-left" title="${escapeHtml(row.customer_name || '')}"><span style="display:block;max-width:clamp(200px,calc(30vw - 150px),640px);overflow:hidden;text-overflow:ellipsis">${escapeHtml(row.customer_name || '-')}</span></td>
+      <td class="td-left" title="${escapeHtml(row.receiver_name || '')}"><span style="display:block;max-width:clamp(160px,calc(20vw - 100px),480px);overflow:hidden;text-overflow:ellipsis">${escapeHtml(row.receiver_name || '-')}</span></td>
       <td>${escapeHtml(formatDocument(row.receiver_document))}</td>
       <td>${escapeHtml(formatPhone(row.receiver_phone))}</td>
       <td>${escapeHtml(formatDateTime(row.received_at))}</td>
       <td>${renderBadge(row.status)}</td>
-      <td>${renderActionButton({ action: 'map', id, icon: '📍', title: hasCoordinates(row) ? 'Ver localização' : 'Localização não disponível', enabled: hasCoordinates(row) })}</td>
-      <td>${renderActionButton({ action: 'signature', id, icon: '🖊', title: isSigned ? 'Ver assinatura' : 'Assinatura não disponível', enabled: isSigned && Boolean(row.access_key) })}</td>
-      <td>${renderActionButton({ action: 'danfe', id, icon: '📄', title: row.danfe_url ? 'Abrir DANFE' : 'DANFE não disponível', enabled: Boolean(row.danfe_url) })}</td>
-      <td>${renderActionButton({ action: 'xml', id, icon: '🧾', title: row.xml_url ? 'Abrir XML' : 'XML não disponível', enabled: Boolean(row.xml_url) })}</td>
+      <td class="row-actions-cell" style="display:none">${renderActionButton({ action: 'map', id, icon: '📍', title: hasCoordinates(row) ? 'Ver localização' : 'Localização não disponível', enabled: hasCoordinates(row) })}
+      ${renderActionButton({ action: 'signature', id, icon: '🖊', title: isSigned ? 'Ver assinatura' : 'Assinatura não disponível', enabled: isSigned && Boolean(row.access_key) })}
+      ${renderActionButton({ action: 'danfe', id, icon: '📄', title: row.danfe_url ? 'Abrir DANFE' : 'DANFE não disponível', enabled: Boolean(row.danfe_url) })}
+      ${renderActionButton({ action: 'xml', id, icon: '🧾', title: row.xml_url ? 'Abrir XML' : 'XML não disponível', enabled: Boolean(row.xml_url) })}</td>
     </tr>
   `;
 }
@@ -107,7 +107,7 @@ export function renderFooter() {
 export function renderLoading(isLoading) {
   const els = getPageElements();
 
-  [els.btnSearch, els.btnReload, els.btnExcel, els.btnPdf].forEach((btn) => {
+  [els.btnExcel, els.btnPdf].forEach((btn) => {
     if (btn) btn.disabled = isLoading;
   });
 

@@ -5,6 +5,7 @@
 
 'use strict';
 
+import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { API_SIGNATURE_PNG, MAX_API_PAGE_SIZE, STATUS_LABELS } from './nfeReceiptsList.config.js';
 import { listReceipts } from './nfeReceiptsList.api.js';
 import { state, getTotalPages, findRowById } from './nfeReceiptsList.state.js';
@@ -20,6 +21,7 @@ import {
 import { openSignatureModal } from './nfeReceiptsList.modal.js';
 import {
   buildMapsUrl,
+  escapeHtml,
   formatDateTime,
   formatDocument,
   formatPhone,
@@ -32,7 +34,11 @@ function notify(message, type = 'info') {
     window.showToast(message, type);
     return;
   }
-  alert(message);
+  void showCenterModal({
+    variant: type === 'error' ? 'error' : type === 'success' ? 'success' : type === 'warning' ? 'warning' : 'info',
+    title: type === 'error' ? 'Erro' : type === 'success' ? 'Sucesso' : 'Atenção',
+    message: escapeHtml(message),
+  });
 }
 
 // ──────────────────────────────────────────────────────────────────────

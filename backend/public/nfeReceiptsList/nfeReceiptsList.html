@@ -27,35 +27,22 @@
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
     <!-- =========================================================
-         HEADER
-    ========================================================== -->
-    <header class="header">
-      <div class="fields-inline fields-h-6 fields-w-full fields-font-3">
-        <h2>Canhotos Digitais</h2>
-      </div>
-
-      <div class="fields-inline fields-h-6 fields-w-full fields-font-3">
-        <p>Consulta de comprovantes eletrônicos de recebimento da NF-e.</p>
-      </div>
-    </header>
-
-    <!-- =========================================================
          TABLE LAYOUT
     ========================================================== -->
-    <section class="table-layout-integrated table-max-height-700">
+    <section class="table-layout-integrated table-max-height-viewport">
 
       <!-- FILTER -->
       <div class="table-layout-integrated__filter">
         <div class="fields-inline fields-gap-3">
 
           <div class="fields fields-h-6 fields-w-25 fields-font-3">
-            <label for="searchInput">Pesquisar</label>
+            <label for="searchInput">Buscar</label>
             <input id="searchInput" type="search" placeholder="NF-e, cliente, recebedor, documento ou chave..."
               autocomplete="off" />
           </div>
 
           <div class="fields fields-h-6 fields-w-12 fields-font-3">
-            <label for="statusFilter">Status</label>
+            <label for="statusFilter">Situação</label>
             <select id="statusFilter">
               <option value="">Todos</option>
               <option value="PENDING">Pendente</option>
@@ -75,15 +62,7 @@
             <input id="dateTo" type="date" />
           </div>
 
-          <div class="fields fields-h-6 fields-font-3">
-            <label aria-hidden="true">&nbsp;</label>
-            <div class="btn-inline">
-              <button id="btnSearch" class="btn btn-filter btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Buscar</span></button>
-              <button id="btnReload" class="btn btn-load btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Atualizar</span></button>
-            </div>
-          </div>
-
-          <div class="fields fields-h-6 fields-font-3 nrl-export-actions">
+          <div class="fields fields-h-6 fields-font-3 nrl-export-actions btn-position-right">
             <label aria-hidden="true">&nbsp;</label>
             <div class="btn-inline">
               <button id="btnExcel" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar Excel" aria-label="Exportar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
@@ -96,21 +75,17 @@
       </div>
 
       <!-- TABLE SCROLL -->
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="nfereceiptslist.tablebody">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="nfereceiptslist.lista2">
         <table class="table table-zebra table-zebra-hover table-sticky-head nrl-table">
           <thead>
             <tr>
               <th style="width: 90px;">NF-e</th>
-              <th style="min-width: 220px;">Cliente</th>
-              <th style="min-width: 180px;">Recebedor</th>
+              <th class="th-left">Cliente</th>
+              <th class="th-left">Recebedor</th>
               <th style="width: 150px;">Documento</th>
               <th style="width: 140px;">Telefone</th>
               <th style="width: 150px;">Recebido em</th>
-              <th style="width: 110px;">Status</th>
-              <th style="width: 60px;">GPS</th>
-              <th style="width: 80px;">Assinatura</th>
-              <th style="width: 60px;">DANFE</th>
-              <th style="width: 60px;">XML</th>
+              <th style="width: 110px;">Situação</th>
             </tr>
           </thead>
 
@@ -156,7 +131,7 @@
   <script type="module" src="/public/includes/js/core.js"></script>
 
   <!-- JS do módulo: entry point único -->
-  <script type="module" src="./js/nfeReceiptsList.init.js"></script>
+  <script type="module" src="./js/nfeReceiptsList.init.js?v=2"></script>
 </body>
 
 </html>
