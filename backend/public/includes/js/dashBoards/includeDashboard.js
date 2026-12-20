@@ -117,6 +117,15 @@ function getDashboardPageByKey(key) {
   return DASHBOARD_PAGES.find((page) => page.keys.has(key))?.id || 'analytics';
 }
 
+// Ícones do trilho (traço, cor do texto; o ativo fica azul).
+const RAIL_ICONS = Object.freeze({
+  finance: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M16 14.5h2"/><path d="M6 6l9-3 1.5 3"/></svg>',
+  analytics: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
+  taxes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
+  assessment: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 21h10"/><path d="M4 7h16"/><path d="M6 7l-3 7a3 3 0 0 0 6 0z"/><path d="M18 7l-3 7a3 3 0 0 0 6 0z"/></svg>',
+  stock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>',
+});
+
 function initDashboardPagination(root, userId, dashboards = [], prefs = readCachedPrefs(userId)) {
   const grid = root.querySelector('.dash-grid');
   if (!grid) return;
@@ -143,7 +152,8 @@ function initDashboardPagination(root, userId, dashboards = [], prefs = readCach
   root.querySelector('.dashboard-pages-nav')?.remove();
 
   const navigation = document.createElement('nav');
-  navigation.className = 'dashboard-pages-nav';
+  // Trilho de ícones à esquerda dos dashboards (sem linha de cabeçalho).
+  navigation.className = 'dashboard-pages-nav is-rail';
   navigation.setAttribute('aria-label', 'Páginas do dashboard');
   navigation.innerHTML = `
     <button class="dashboard-page-arrow" type="button" data-dashboard-previous aria-label="Página anterior">‹</button>
@@ -154,7 +164,7 @@ function initDashboardPagination(root, userId, dashboards = [], prefs = readCach
     <div class="dashboard-page-dots" role="tablist" aria-label="Selecionar página">
       ${pages.map((page, index) => `
         <button type="button" class="dashboard-page-dot" role="tab"
-          data-dashboard-page-index="${index}" aria-label="${page.title}" title="${page.title}"></button>
+          data-dashboard-page-index="${index}" aria-label="${page.title}" title="${page.title}">${RAIL_ICONS[page.id] || ''}</button>
       `).join('')}
     </div>
     <span class="dashboard-page-counter" data-dashboard-page-counter></span>
@@ -163,7 +173,14 @@ function initDashboardPagination(root, userId, dashboards = [], prefs = readCach
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
   `;
-  root.insertBefore(navigation, grid);
+  let railLayout = root.querySelector('.dash-rail-layout');
+  if (!railLayout) {
+    railLayout = document.createElement('div');
+    railLayout.className = 'dash-rail-layout';
+    grid.parentNode.insertBefore(railLayout, grid);
+    railLayout.append(grid);
+  }
+  railLayout.insertBefore(navigation, grid);
 
   navigation.querySelector('[data-dashboard-prefs]').addEventListener('click', () => {
     openPrefsModal({
@@ -178,13 +195,8 @@ function initDashboardPagination(root, userId, dashboards = [], prefs = readCach
   const todaySection = root.querySelector('.home-today');
   if (betterDateCard && todaySection && homeTodayPanel.adoptBetterDateCard(todaySection)) {
     // cartão já está no painel de hoje
-  } else if (betterDateCard) {
-    const alertsRow = betterDateCard.closest('.dashboard-alerts-row');
-    betterDateCard.classList.add('is-compact');
-    navigation.classList.add('has-alert');
-    navigation.insertBefore(betterDateCard, navigation.querySelector('.dashboard-page-dots'));
-    if (alertsRow && !alertsRow.querySelector('.dashboard-alert-card')) alertsRow.hidden = true;
   }
+  // Sem o painel de hoje o cartão fica onde está (o trilho não tem espaço para ele).
 
   const storageKey = `consart.dashboard.activePage.${userId}`;
   const storedPage = localStorage.getItem(`${storageKey}.id`);
