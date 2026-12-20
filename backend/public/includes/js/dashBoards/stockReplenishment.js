@@ -73,7 +73,7 @@ export const stockReplenishmentDashboard = {
                 </a>
               </section>
 
-              <section class="fin2__main fin2__main--even">
+              <section class="fin2__quad">
                 <section class="fin2-panel">
                   <header class="fin2-panel__header"><h3>Comprar agora</h3></header>
                   <div class="fin2-panel__body tax-panel__scroll" data-rep-list="buy"></div>
@@ -82,9 +82,6 @@ export const stockReplenishmentDashboard = {
                   <header class="fin2-panel__header"><h3>Pedido mínimo por fornecedor</h3></header>
                   <div class="fin2-panel__body tax-panel__scroll" data-rep-list="orders"></div>
                 </section>
-              </section>
-
-              <section class="fin2__main">
                 <section class="fin2-panel">
                   <header class="fin2-panel__header"><h3>Vai faltar nos próximos 30 dias</h3></header>
                   <div class="fin2-panel__body tax-panel__scroll" data-rep-list="soon"></div>

@@ -89,30 +89,24 @@ export const stockLotsExpiryDashboard = {
                 </a>
               </section>
 
-              <div class="fin2__panels" data-lots-panels>
-                <section class="fin2__main">
-                  <section class="fin2-panel">
-                    <header class="fin2-panel__header"><h3>Próximos a vencer</h3></header>
-                    <div class="fin2-panel__body tax-panel__scroll" data-lots-list="upcoming"></div>
-                  </section>
-                  <section class="fin2-panel">
-                    <header class="fin2-panel__header"><h3>Lotes por situação</h3></header>
-                    <div class="fin2-panel__body tax-panel__scroll" data-lots-list="situations"></div>
-                  </section>
+              <section class="fin2__quad" data-lots-panels>
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Lotes por situação</h3></header>
+                  <div class="fin2-panel__body tax-panel__scroll" data-lots-list="situations"></div>
                 </section>
-
-                <section class="fin2__main">
-                  <section class="fin2-panel">
-                    <header class="fin2-panel__header"><h3>Vencimentos por mês (${MONTHS} meses)</h3></header>
-                    <div class="fin2-panel__body tax-columns" data-lots-chart="months"></div>
-                  </section>
-                  <section class="fin2-panel">
-                    <header class="fin2-panel__header"><h3>Valor em estoque por situação</h3></header>
-                    <div class="fin2-panel__body tax-donut" data-lots-chart="donut"></div>
-                  </section>
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Valor em estoque por situação</h3></header>
+                  <div class="fin2-panel__body tax-donut" data-lots-chart="donut"></div>
                 </section>
-              </div>
-
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Próximos a vencer</h3></header>
+                  <div class="fin2-panel__body tax-panel__scroll" data-lots-list="upcoming"></div>
+                </section>
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Vencimentos por mês (${MONTHS} meses)</h3></header>
+                  <div class="fin2-panel__body tax-columns" data-lots-chart="months"></div>
+                </section>
+              </section>
             </div>
           </article>
         `;

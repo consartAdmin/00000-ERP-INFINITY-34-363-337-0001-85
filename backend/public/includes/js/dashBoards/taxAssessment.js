@@ -149,7 +149,7 @@ export const taxAssessmentDashboard = {
                 </div>
               </section>
 
-              <section class="fin2__main">
+              <section class="fin2__quad">
                 <section class="fin2-panel">
                   <header class="fin2-panel__header"><h3>Apuração por imposto</h3></header>
                   <div class="fin2-panel__body tax-panel__scroll" data-ta-list="byTax" aria-label="Apuração por imposto"></div>
@@ -158,16 +158,11 @@ export const taxAssessmentDashboard = {
                   <header class="fin2-panel__header"><h3>Débito × crédito</h3></header>
                   <div class="fin2-panel__body tax-dc" data-ta-chart="bars" role="img" aria-label="Gráfico de débito e crédito por imposto"></div>
                 </section>
-              </section>
-
-              <section class="fin2__row3">
-                <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>A recolher × créditos (${HISTORY_MONTHS} meses)</h3></header>
-                  <div class="fin2-panel__body tax-columns" data-ta-chart="history"></div>
-                </section>
                 <section class="fin2-panel">
                   <header class="fin2-panel__header"><h3>Créditos por origem</h3></header>
                   <div class="fin2-panel__body tax-donut tax-donut--compact" data-ta-list="credits"></div>
+                  <div class="fin2-panel__sub">A recolher × créditos (${HISTORY_MONTHS} meses)</div>
+                  <div class="fin2-panel__body tax-columns" data-ta-chart="history"></div>
                 </section>
                 <section class="fin2-panel">
                   <header class="fin2-panel__header"><h3>Resultado estimado</h3></header>

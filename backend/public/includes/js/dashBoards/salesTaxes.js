@@ -153,25 +153,22 @@ export const salesTaxesDashboard = {
                 </div>
               </section>
 
-              <section class="fin2__main">
-                <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Evolução mensal (${HISTORY_MONTHS} meses)</h3></header>
-                  <div class="fin2-panel__body tax-columns" data-tax-chart="history"></div>
-                </section>
+              <section class="fin2__quad">
                 <section class="fin2-panel">
                   <header class="fin2-panel__header"><h3>Impostos por tipo</h3></header>
                   <div class="fin2-panel__body tax-panel__scroll" data-tax-list="byTax" aria-label="Impostos por tipo"></div>
                 </section>
-              </section>
-
-              <section class="fin2__main">
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Composição dos impostos</h3></header>
+                  <div class="fin2-panel__body tax-donut" data-tax-chart="byTaxDonut"></div>
+                </section>
                 <section class="fin2-panel">
                   <header class="fin2-panel__header"><h3>Impostos por produto</h3></header>
                   <div class="fin2-panel__body tax-panel__scroll" data-tax-list="byProduct" aria-label="Impostos por produto"></div>
                 </section>
                 <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Composição dos impostos</h3></header>
-                  <div class="fin2-panel__body tax-donut" data-tax-chart="byTaxDonut"></div>
+                  <header class="fin2-panel__header"><h3>Evolução mensal (${HISTORY_MONTHS} meses)</h3></header>
+                  <div class="fin2-panel__body tax-columns" data-tax-chart="history"></div>
                 </section>
               </section>
 

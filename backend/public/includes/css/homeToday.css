@@ -465,6 +465,93 @@
   display: none;
 }
 
+/* Os 4 painéis do slide na mesma linha (2+2 só em tela estreita) */
+#includeDashBoard .fin2__quad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+#includeDashBoard .fin2__quad[hidden] {
+  display: none;
+}
+
+#includeDashBoard .fin2__quad > .fin2-panel {
+  height: clamp(320px, calc(100vh - 520px), 440px);
+  padding: 10px 12px;
+}
+
+#includeDashBoard .fin2__quad > .fin2-panel > .fin2-panel__body {
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+}
+
+#includeDashBoard .fin2 .fin2-panel__sub {
+  margin: 10px 0 4px;
+  padding-top: 8px;
+  border-top: 1px solid #edf1f6;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+#includeDashBoard .fin2__quad .tax-table {
+  font-size: 12px;
+}
+
+#includeDashBoard .fin2__quad .fin2-panel__body.tax-columns,
+#includeDashBoard .fin2__quad .fin2-panel__body.tax-donut,
+#includeDashBoard .fin2__quad .fin2-panel__body.tax-dc {
+  min-height: 0;
+}
+
+#includeDashBoard .fin2__quad .fin2-panel__body .tax-columns__svg,
+#includeDashBoard .fin2__quad .fin2-panel__body.tax-columns > svg {
+  height: 220px;
+  max-height: 220px;
+}
+
+#includeDashBoard .fin2__quad > .fin2-panel {
+  overflow: hidden;
+}
+
+/* Painel com dois blocos (Créditos por origem + A recolher × créditos) */
+#includeDashBoard .fin2__quad .fin2-panel__sub + .fin2-panel__body {
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+
+#includeDashBoard .fin2__quad .fin2-panel__sub + .fin2-panel__body .tax-columns__svg {
+  height: 110px;
+  max-height: 110px;
+}
+
+/* Tabelas estreitas: números cabem sem cortar */
+#includeDashBoard .fin2__quad .tax-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: auto;
+}
+
+#includeDashBoard .fin2__quad .tax-table th,
+#includeDashBoard .fin2__quad .tax-table td {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+#includeDashBoard .fin2__quad .tax-col--status {
+  display: none;
+}
+
+@media (max-width: 1000px) {
+  #includeDashBoard .fin2__quad {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 #includeDashBoard .fin2__row3 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -557,4 +644,18 @@ body:has(#includeDashBoard) #menuConsartMount {
   #includeDashBoard .fin2-bars {
     height: 220px;
   }
+}
+
+/* Painel estreito (zoom 150%): nome do imposto/produto quebra linha */
+#includeDashBoard .fin2__quad .tax-table td:first-child,
+#includeDashBoard .fin2__quad .tax-table th:first-child {
+  white-space: normal;
+  min-width: 0;
+}
+
+#includeDashBoard .fin2 .fin2__quad .tax-table,
+#includeDashBoard .fin2 .fin2__quad .tax-table td,
+#includeDashBoard .fin2 .fin2__quad .tax-table th,
+#includeDashBoard .fin2 .fin2__quad .tax-table strong {
+  font-size: 11px;
 }
