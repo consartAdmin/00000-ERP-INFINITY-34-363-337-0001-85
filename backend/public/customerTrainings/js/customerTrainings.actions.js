@@ -5,6 +5,7 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import { openCustomersModalSearch } from '/public/modalsSearch/customersModalSearch.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import {
     completeTraining,
     createTraining,
@@ -59,7 +60,7 @@ async function withBusy(button, fn) {
         await fn();
     } catch (error) {
         console.error('[customerTrainings]', error);
-        showMessage(error.message || 'Erro inesperado.');
+        showMessage(error.message || 'Erro inesperado.', 'error');
     } finally {
         button.disabled = false;
     }
@@ -132,8 +133,7 @@ function registerViewEvents() {
         reloadCurrentView();
     });
 
-    els.btnReload.addEventListener('click', reloadCurrentView);
-    els.btnNewTraining.addEventListener('click', () => openTrainingModal(null));
+    els.newTrainingButtons.forEach((btn) => btn.addEventListener('click', () => openTrainingModal(null)));
 
     // Calendário
     const shiftCalendar = (step) => {
@@ -188,9 +188,19 @@ function registerViewEvents() {
         reloadFirstPage();
     });
 
-    els.listBody.addEventListener('click', (event) => {
-        const row = event.target.closest('tr[data-id]');
-        if (row) openTrainingById(row.dataset.id);
+    // Sem coluna Ações: duplo clique abre; botão direito com as ações
+    bindRowContextMenu(els.listBody, {
+        rowSelector: 'tr[data-id]',
+        onDoubleClick: (tr) => openTrainingById(tr.dataset.id),
+        getItems: (tr) => {
+            const id = tr.dataset.id;
+            const row = state.listRows.find((r) => String(r.training_id) === String(id));
+            return [
+                { label: 'Abrir / editar', icon: 'edit', onSelect: () => openTrainingById(id) },
+                { label: 'PDF do treinamento', icon: 'download', onSelect: () => openTrainingPdf(id).catch((e) => showMessage(e.message)) },
+                { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => removeTrainingRow(row) },
+            ];
+        },
     });
 
     els.btnPrev.addEventListener('click', () => {
@@ -269,11 +279,22 @@ async function saveTraining() {
 async function removeTraining() {
     const training = state.editing;
     if (!training?.training_id) return;
-    if (!confirmAction(`Excluir o treinamento "${training.title}"?`)) return;
+    if (!(await confirmAction(`Excluir o treinamento "${training.title}"?`, 'Excluir treinamento', 'Excluir'))) return;
 
     await deleteTraining(training.training_id);
     closeTrainingModal();
     reloadCurrentView();
+}
+
+async function removeTrainingRow(row) {
+    if (!row) return;
+    if (!(await confirmAction(`Excluir o treinamento "${row.title}"?`, 'Excluir treinamento', 'Excluir'))) return;
+    try {
+        await deleteTraining(row.training_id);
+        reloadCurrentView();
+    } catch (error) {
+        showMessage(error.message || 'Erro ao excluir.', 'error');
+    }
 }
 
 function registerTrainingModalEvents() {
@@ -318,7 +339,7 @@ async function confirmComplete() {
     openTrainingModal(updated);
     reloadCurrentView();
 
-    if (confirmAction('Treinamento concluído! Deseja enviar o relatório por e-mail aos participantes?')) {
+    if (await confirmAction('Treinamento concluído! Deseja enviar o relatório por e-mail aos participantes?', 'Treinamento concluído', 'Enviar e-mail')) {
         openEmailModal();
     }
 }
@@ -333,7 +354,7 @@ async function sendEmail() {
 
     const result = await sendTrainingEmail(state.editing.training_id, payload);
     closeEmailModal();
-    showMessage(`E-mail enviado para: ${(result.to || payload.to).join(', ')}`);
+    showMessage(`E-mail enviado para: ${(result.to || payload.to).join(', ')}`, 'success');
 }
 
 function registerSecondaryModalEvents() {

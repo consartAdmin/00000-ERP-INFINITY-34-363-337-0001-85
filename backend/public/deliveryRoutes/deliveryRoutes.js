@@ -10,6 +10,9 @@
 
 import { openCustomersModalSearch } from '/public/modalsSearch/customersModalSearch.js';
 import { openSuppliersModalSearch } from '/public/modalsSearch/suppliersModalSearch.js';
+import { notify, askConfirm, bindModal } from '/public/includes/js/listPage.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { displayCpfCnpj, attachCpfCnpjMask } from '/public/includes/js/documentMask.js';
 
 // ==========================================================
 // API BASE
@@ -50,7 +53,6 @@ const els = {
   searchInput: document.getElementById('searchInput'),
   statusFilter: document.getElementById('statusFilter'),
   typeFilter: document.getElementById('typeFilter'),
-  btnSearch: document.getElementById('btnSearch'),
   btnClear: document.getElementById('btnClear'),
   btnGoNew: document.getElementById('btnGoNew'),
 
@@ -224,14 +226,27 @@ function badgeStatusClass(v) {
   return 'badge-status-pending';
 }
 
+// Lista = tela; Nova/Editar e Paradas = modais (antes eram abas)
+const routeModal = bindModal(document.getElementById('modalRoute'), {
+  closeButtons: [document.getElementById('btnCloseRouteModal')],
+});
+const stopsModal = bindModal(document.getElementById('modalStops'), {
+  closeButtons: [document.getElementById('btnCloseStopsModal'), document.getElementById('btnCloseStops')],
+});
+
 function goTab(key) {
-  if (window.__routesTabs?.go) window.__routesTabs.go(key);
+  if (key === 'cadastro') { stopsModal.close(); routeModal.open(document.getElementById('name')); return; }
+  if (key === 'paradas') { routeModal.close(); stopsModal.open(); return; }
+  routeModal.close();
+  stopsModal.close();
 }
 
 function notifyError(err, fallback = 'Falha na operação.') {
   console.error(err);
-  alert(err?.message || fallback);
+  void notify(escapeHtml(err?.message || fallback), 'error');
 }
+
+const warn = (message) => notify(message, 'warning');
 
 // ==========================================================
 // FETCH JSON
@@ -298,7 +313,7 @@ function clearLinked() {
 function setLinkedDisplay() {
   const type = toText(els.route_type?.value || 'customers');
   const name = toText(els.linked_name.value);
-  const tax = toText(els.linked_tax_id.value);
+  const tax = displayCpfCnpj(toText(els.linked_tax_id.value)) || toText(els.linked_tax_id.value);
   const id = type === 'suppliers'
     ? toText(els.supplier_id.value)
     : toText(els.customer_id.value);
@@ -359,7 +374,7 @@ function clearStopLinked() {
 function setStopLinkedDisplay() {
   const type = toText(els.linked_type?.value || 'other');
   const name = toText(els.stop_name.value);
-  const tax = toText(els.stop_tax_id.value);
+  const tax = displayCpfCnpj(toText(els.stop_tax_id.value)) || toText(els.stop_tax_id.value);
 
   let id = '';
   let prefix = 'Avulso';
@@ -389,7 +404,7 @@ async function pickStopLinkedByType() {
   const type = toText(els.linked_type.value || 'other');
 
   if (type === 'other') {
-    alert('Para vínculo avulso, preencha manualmente o nome e os demais campos.');
+    warn('Para vínculo avulso, preencha manualmente o nome e os demais campos.');
     return;
   }
 
@@ -456,7 +471,7 @@ function resetForm() {
   els.notes.value = '';
   setWeekdaysChecked([]);
   clearLinked();
-  els.formTitle.textContent = '➕ Nova Rota';
+  els.formTitle.textContent = 'Nova rota';
   els.btnGoStops.hidden = true;
   state.currentRouteId = null;
   state.currentRoute = null;
@@ -490,27 +505,29 @@ function renderRows(rows) {
 
   if (!rows?.length) {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td colspan="8" style="text-align:center; opacity:.75; padding:18px;">Nenhuma rota encontrada.</td>`;
+    tr.innerHTML = `<td colspan="7" class="text-center text-muted">Nenhuma rota encontrada.</td>`;
     els.tableBody.appendChild(tr);
     return;
   }
 
   for (const r of rows) {
     const tr = document.createElement('tr');
+    tr.dataset.id = String(r.route_id ?? '');
+    tr.style.whiteSpace = 'nowrap';
     tr.innerHTML = `
       <td>${r.route_id ?? ''}</td>
-      <td title="${escapeHtml(r.name)}">${escapeHtml(r.name)}</td>
-      <td title="${escapeHtml(r.route_type)}">${labelRouteType(r.route_type)}</td>
-      <td title="${escapeHtml(r.city)}">${escapeHtml(r.city)}</td>
-      <td title="${escapeHtml(r.driver_name)}">${escapeHtml(r.driver_name)}</td>
+      <td class="td-left" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}${r.route_code ? ` <small class="text-muted">${escapeHtml(r.route_code)}</small>` : ''}</td>
+      <td>${labelRouteType(r.route_type)}</td>
+      <td class="td-left">${escapeHtml(r.city)}</td>
+      <td class="td-left">${escapeHtml(r.driver_name)}</td>
       <td>${escapeHtml(r.vehicle_plate)}</td>
-      <td>${r.is_active ? 'Sim' : 'Não'}</td>
-      <td>
+      <td>${r.is_active ? '<span class="summary-pill summary-pill--success summary-pill--sm">Ativa</span>' : '<span class="summary-pill summary-pill--danger summary-pill--sm">Inativa</span>'}</td>
+      <td class="row-actions-cell" style="display:none">
         <div class="routes-actions">
           <button class="btn btn-flat btn-sm" data-act="edit" data-id="${r.route_id}">Editar</button>
           <button class="btn btn-flat btn-sm" data-act="stops" data-id="${r.route_id}">Paradas</button>
           <button class="btn btn-secondary btn-sm" data-act="toggle" data-id="${r.route_id}" data-active="${r.is_active ? 'true' : 'false'}">
-            ${r.is_active ? 'Desativar' : 'Ativar'}
+            ${r.is_active ? 'Inativar' : 'Ativar'}
           </button>
           <button class="btn btn-secondary btn-sm" data-act="del" data-id="${r.route_id}">Excluir</button>
         </div>
@@ -547,7 +564,7 @@ async function loadRoutes() {
 function fillRouteForm(r) {
   resetForm();
 
-  els.formTitle.textContent = `✏️ Editar Rota #${r.route_id}`;
+  els.formTitle.textContent = `Editar rota #${r.route_id}`;
   els.route_id.value = r.route_id ?? '';
   els.name.value = r.name ?? '';
   els.route_type.value = r.route_type || 'customers';
@@ -615,7 +632,7 @@ async function saveRoute(ev) {
   };
 
   if (!body.name) {
-    alert('Informe o nome da rota.');
+    warn('Informe o nome da rota.');
     els.name.focus();
     return null;
   }
@@ -648,7 +665,7 @@ async function saveRoute(ev) {
 }
 
 async function deleteRoute(id) {
-  if (!confirm('Excluir rota?')) return;
+  if (!(await askConfirm('Excluir esta rota?', 'Excluir rota', 'Excluir'))) return;
 
   await fetchJSON(`${state.routeApi}/${id}`, { method: 'DELETE' });
 
@@ -666,8 +683,8 @@ async function deleteRoute(id) {
 
 async function toggleRoute(id, currentActive) {
   const next = !currentActive;
-  const msg = next ? 'Ativar rota?' : 'Desativar rota?';
-  if (!confirm(msg)) return;
+  const msg = next ? 'Ativar esta rota?' : 'Inativar esta rota?';
+  if (!(await askConfirm(msg, next ? 'Ativar rota' : 'Inativar rota', next ? 'Ativar' : 'Inativar'))) return;
 
   await fetchJSON(`${state.routeApi}/${id}/active`, {
     method: 'PATCH',
@@ -780,21 +797,23 @@ function renderStops(rows) {
 
   if (!state.stops.length) {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td colspan="7" style="text-align:center; opacity:.75; padding:18px;">Nenhuma parada cadastrada para esta rota.</td>`;
+    tr.innerHTML = `<td colspan="6" class="text-center text-muted">Nenhuma parada cadastrada para esta rota.</td>`;
     els.stopsTableBody.appendChild(tr);
     return;
   }
 
   for (const s of state.stops) {
     const tr = document.createElement('tr');
+    tr.dataset.id = String(s.stop_id ?? '');
+    tr.style.whiteSpace = 'nowrap';
     tr.innerHTML = `
       <td>${s.stop_order ?? ''}</td>
       <td><span class="badge-inline ${badgeMovementClass(s.movement_type)}">${labelMovementType(s.movement_type)}</span></td>
       <td><span class="badge-inline badge-linked">${labelLinkedType(s.linked_type)}</span></td>
-      <td title="${escapeHtml(s.name)}">${escapeHtml(s.name || '')}</td>
+      <td class="td-left" title="${escapeHtml(s.name)}">${escapeHtml(s.name || '')}${s.tax_id ? `<br><small class="text-muted">${escapeHtml(displayCpfCnpj(s.tax_id))}</small>` : ''}</td>
       <td title="${escapeHtml(s.city)}">${escapeHtml(s.city || '')}</td>
       <td><span class="badge-inline ${badgeStatusClass(s.status)}">${labelStopStatus(s.status)}</span></td>
-      <td>
+      <td class="row-actions-cell" style="display:none">
         <div class="routes-actions">
           <button type="button" class="btn btn-flat btn-sm" data-stop-act="edit" data-id="${s.stop_id}">Editar</button>
           <button type="button" class="btn btn-flat btn-sm" data-stop-act="up" data-id="${s.stop_id}">↑</button>
@@ -838,7 +857,7 @@ async function saveStop(ev) {
   ev?.preventDefault?.();
 
   if (!state.currentRouteId) {
-    alert('Salve ou selecione uma rota antes de cadastrar paradas.');
+    warn('Salve ou selecione uma rota antes de cadastrar paradas.');
     return;
   }
 
@@ -846,33 +865,33 @@ async function saveStop(ev) {
   const stopId = toText(els.stop_id.value);
 
   if (!body.route_id) {
-    alert('Rota inválida.');
+    warn('Rota inválida.');
     return;
   }
 
   if (!body.movement_type) {
-    alert('Selecione o movimento.');
+    warn('Selecione o movimento.');
     return;
   }
 
   if (!body.linked_type) {
-    alert('Selecione o vínculo.');
+    warn('Selecione o vínculo.');
     return;
   }
 
   if (!body.name && body.linked_type === 'other') {
-    alert('Informe o nome da parada avulsa.');
+    warn('Informe o nome da parada avulsa.');
     els.stop_name.focus();
     return;
   }
 
   if (body.linked_type === 'customer' && !body.customer_id) {
-    alert('Selecione um cliente para esta parada.');
+    warn('Selecione um cliente para esta parada.');
     return;
   }
 
   if (body.linked_type === 'supplier' && !body.supplier_id) {
-    alert('Selecione um fornecedor para esta parada.');
+    warn('Selecione um fornecedor para esta parada.');
     return;
   }
 
@@ -900,7 +919,7 @@ async function editStop(stopId) {
 }
 
 async function deleteStop(stopId) {
-  if (!confirm('Excluir parada?')) return;
+  if (!(await askConfirm('Excluir esta parada?', 'Excluir parada', 'Excluir'))) return;
   await fetchJSON(`${state.stopApi}/${stopId}`, { method: 'DELETE' });
   if (Number(els.stop_id.value) === Number(stopId)) {
     resetStopForm();
@@ -965,14 +984,53 @@ async function reorderStop(stopId, direction) {
 // ==========================================================
 
 // routes list
-els.btnSearch.addEventListener('click', async () => {
+async function reloadFromStart() {
   try {
     state.offset = 0;
     await loadRoutes();
   } catch (e) {
     notifyError(e, 'Falha ao listar rotas.');
   }
+}
+
+let searchTimer = null;
+els.searchInput.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(reloadFromStart, 350);
 });
+els.typeFilter.addEventListener('change', reloadFromStart);
+els.statusFilter.addEventListener('change', reloadFromStart);
+
+// Sem coluna Ações: botão direito; duplo clique = editar
+const ROUTE_MENU = { edit: ['Editar rota', 'edit'], stops: ['Paradas da rota', 'view'], toggle: [null, 'pause'], del: ['Excluir rota', 'delete'] };
+bindRowContextMenu(els.tableBody, {
+  rowSelector: 'tr[data-id]',
+  onDoubleClick: (tr) => tr.querySelector('[data-act="edit"]')?.click(),
+  getItems: (tr) => [...tr.querySelectorAll('.row-actions-cell [data-act]')].map((btn) => {
+    const [label, icon] = ROUTE_MENU[btn.dataset.act] || [btn.textContent.trim(), 'view'];
+    const isActive = btn.dataset.active === 'true';
+    return {
+      label: label || (isActive ? 'Inativar rota' : 'Ativar rota'),
+      icon: btn.dataset.act === 'toggle' ? (isActive ? 'pause' : 'play') : icon,
+      danger: btn.dataset.act === 'del',
+      onSelect: () => btn.click(),
+    };
+  }),
+});
+
+const STOP_MENU = { edit: ['Editar parada', 'edit'], up: ['Subir na ordem', 'undo'], down: ['Descer na ordem', 'download'], del: ['Excluir parada', 'delete'] };
+const STOP_STATUS_MENU = { pending: ['Marcar como pendente', 'undo'], done: ['Concluir parada', 'confirm'], canceled: ['Cancelar parada', 'cancel'] };
+bindRowContextMenu(els.stopsTableBody, {
+  rowSelector: 'tr[data-id]',
+  onDoubleClick: (tr) => tr.querySelector('[data-stop-act="edit"]')?.click(),
+  getItems: (tr) => [...tr.querySelectorAll('.row-actions-cell [data-stop-act]')].map((btn) => {
+    const act = btn.dataset.stopAct;
+    const [label, icon] = act === 'status' ? STOP_STATUS_MENU[btn.dataset.status] || [btn.textContent.trim(), 'view'] : STOP_MENU[act] || [btn.textContent.trim(), 'view'];
+    return { label, icon, danger: act === 'del', onSelect: () => btn.click() };
+  }),
+});
+
+attachCpfCnpjMask(els.stop_tax_id);
 
 els.btnClear.addEventListener('click', async () => {
   try {
@@ -1008,6 +1066,7 @@ els.btnNext.addEventListener('click', async () => {
 
 els.searchInput.addEventListener('keydown', async (ev) => {
   if (ev.key === 'Enter') {
+    clearTimeout(searchTimer);
     try {
       state.offset = 0;
       await loadRoutes();
@@ -1078,7 +1137,7 @@ els.btnGoStops.addEventListener('click', async () => {
   try {
     const routeId = Number(els.route_id.value || state.currentRouteId);
     if (!routeId) {
-      alert('Salve a rota antes de acessar as paradas.');
+      warn('Salve a rota antes de acessar as paradas.');
       return;
     }
     await openStopsByRouteId(routeId);
@@ -1168,8 +1227,5 @@ refreshStopsPanelState();
 
 loadRoutes().catch((e) => {
   console.error('[deliveryRoutes] init failed:', e);
-  alert(
-    (e?.message || 'Falha ao carregar rotas.') +
-    `\n\nAPI_BASE usado: ${API_BASE}\nEndpoint de rotas: ${state.routeApi}\nEndpoint de paradas: ${state.stopApi}`
-  );
+  void notify(escapeHtml(e?.message || 'Falha ao carregar rotas.'), 'error');
 });

@@ -4,13 +4,14 @@
 // ╚══════════════════════════════════════════════════════════════╝
 
 import { initializeDeliveryLabels } from './deliveryLabels.actions.js';
+import { notify } from '/public/includes/js/listPage.js';
 
 async function bootstrap() {
   try {
     await initializeDeliveryLabels();
   } catch (error) {
     console.error('[deliveryLabels] Falha ao inicializar:', error);
-    window.alert(`Erro ao inicializar etiquetas de entrega: ${error.message}`);
+    void notify(`Erro ao inicializar etiquetas de entrega: ${error.message}`, 'error');
   }
 }
 

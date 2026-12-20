@@ -14,7 +14,7 @@ export const DEFAULT_PAGE_SIZE = 50;
 // Limite máximo aceito pelo backend por página (usado na exportação).
 export const MAX_API_PAGE_SIZE = 100;
 
-export const TABLE_COLSPAN = 11;
+export const TABLE_COLSPAN = 7;
 
 export const MODAL_ID = 'nfeReceiptsSignatureModal';
 

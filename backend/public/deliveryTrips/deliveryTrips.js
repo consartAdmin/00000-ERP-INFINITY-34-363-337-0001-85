@@ -13,6 +13,9 @@ import { getAuthToken } from '/public/includes/js/apiFetch.js';
 import { openSuppliersModalSearch } from '/public/modalsSearch/suppliersModalSearch.js';
 import { Modal } from '/public/includes/js/modal.js';
 import { openTripRentabilityModal } from './deliveryTripsRentabilityModal.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { notify, askConfirm, askText } from '/public/includes/js/listPage.js';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
 const API = '/api/delivery-trips';
 
@@ -119,7 +122,7 @@ function notifyError(err) {
   if (code === 'ALREADY_SCHEDULED' && det) {
     msg = `${det.document} já está agendado na rota nº ${det.trip_id} (${fmtDate(det.trip_date)}).`;
   }
-  alert(msg);
+  notify(msg, 'error');
 }
 
 /**
@@ -246,7 +249,7 @@ async function loadTrips() {
 function renderTrips(rows) {
   const tbody = $('tripsTableBody');
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="9" class="dt-empty">Nenhuma rota encontrada.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="dt-empty">Nenhuma rota encontrada.</td></tr>';
   } else {
     tbody.innerHTML = rows.map((t) => {
       const finished = t.stops_done + t.stops_failed;
@@ -256,14 +259,14 @@ function renderTrips(rows) {
         <tr data-id="${t.trip_id}">
           <td><strong>${t.trip_id}</strong></td>
           <td>${fmtDate(t.trip_date)}</td>
-          <td>${esc(t.name || '')}</td>
+          <td><span class="dt-clamp">${esc(t.name || '')}</span></td>
           <td>${esc(t.driver_name || '—')}</td>
           <td>${esc(t.vehicle_plate || '—')}<span class="dt-sub">${esc(t.vehicle_description || '')}</span></td>
           <td>🚚 ${t.deliveries_count} &nbsp; 📦 ${t.pickups_count}</td>
           <td>${finished}/${t.stops_total}${t.stops_failed ? ` <span class="dt-sub">${t.stops_failed} não realizada(s)</span>` : ''}
               <div class="dt-progress"><span style="width:${pct}%"></span></div></td>
           <td>${badge(t.status, TRIP_STATUS_LABEL[t.status])}</td>
-          <td><div class="dt-actions">
+          <td class="row-actions-cell" style="display:none"><div class="dt-actions">
             <button class="btn btn-edit btn-sm" type="button" data-act="open">✏️ Abrir</button>
             <button class="btn btn-toolbar btn-sm" type="button" data-act="print">🖨️ Romaneio</button>
             ${canDelete ? '<button class="btn btn-delete btn-sm" type="button" data-act="delete">🗑️ Excluir</button>' : ''}
@@ -290,7 +293,7 @@ $('tripsTableBody').addEventListener('click', async (ev) => {
     } else if (btn.dataset.act === 'print') {
       printTrip(await api(`/${id}`));
     } else if (btn.dataset.act === 'delete') {
-      if (!confirm(`Excluir a rota nº ${id}? As paradas também serão excluídas.`)) return;
+      if (!(await askConfirm(`Excluir a rota nº ${id}? As paradas também serão excluídas.`, 'Excluir rota', 'Excluir'))) return;
       await api(`/${id}`, { method: 'DELETE' });
       if (String(state.currentTrip?.trip_id) === String(id)) resetTripForm();
       await loadTrips();
@@ -300,12 +303,14 @@ $('tripsTableBody').addEventListener('click', async (ev) => {
   }
 });
 
-$('btnTripSearch').addEventListener('click', () => { state.tripsPage = 1; loadTrips().catch(notifyError); });
-$('tripSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnTripSearch').click(); });
+let tripSearchTimer = null;
+function reloadTripsFromFirst() { state.tripsPage = 1; loadTrips().catch(notifyError); }
+$('tripSearch').addEventListener('input', () => { clearTimeout(tripSearchTimer); tripSearchTimer = setTimeout(reloadTripsFromFirst, 350); });
+$('tripSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(tripSearchTimer); reloadTripsFromFirst(); } });
+['tripStatusFilter', 'tripDateFrom', 'tripDateTo'].forEach((id) => $(id).addEventListener('change', reloadTripsFromFirst));
 $('btnTripClear').addEventListener('click', () => {
   ['tripSearch', 'tripStatusFilter', 'tripDateFrom', 'tripDateTo'].forEach((id) => { $(id).value = ''; });
-  state.tripsPage = 1;
-  loadTrips().catch(notifyError);
+  reloadTripsFromFirst();
 });
 $('btnTripPrev').addEventListener('click', () => { state.tripsPage--; loadTrips().catch(notifyError); });
 $('btnTripNext').addEventListener('click', () => { state.tripsPage++; loadTrips().catch(notifyError); });
@@ -315,9 +320,7 @@ $('tripPageSize').addEventListener('change', () => {
   loadTrips().catch(notifyError);
 });
 $('btnNewTrip').addEventListener('click', () => { resetTripForm(); goTab('montar'); });
-$('btnReload').addEventListener('click', () => {
-  Promise.all([loadDrivers(), loadVehicles(), loadTrips()]).catch(notifyError);
-});
+
 
 // ==========================================================
 // Montar rota — cabeçalho
@@ -431,16 +434,16 @@ $('tripActions').addEventListener('click', async (ev) => {
   const next = btn.dataset.status;
   const body = { status: next };
   if (next === 'EM_ROTA' && t.status === 'PLANEJADA') {
-    const km = prompt('KM de saída do veículo (opcional):', t.start_km ?? '');
+    const km = await askText({ title: 'Iniciar rota', label: 'KM de saída do veículo (opcional)', value: t.start_km ?? '', okLabel: 'Iniciar', optional: true });
     if (km === null) return;
     if (km !== '') body.start_km = km;
   }
   if (next === 'CONCLUIDA') {
-    const km = prompt('KM de chegada do veículo (opcional):', t.end_km ?? '');
+    const km = await askText({ title: 'Concluir rota', label: 'KM de chegada do veículo (opcional)', value: t.end_km ?? '', okLabel: 'Concluir', optional: true });
     if (km === null) return;
     if (km !== '') body.end_km = km;
   }
-  if (next === 'CANCELADA' && !confirm('Cancelar esta rota? Os documentos voltam a ficar disponíveis para outras rotas.')) return;
+  if (next === 'CANCELADA' && !(await askConfirm('Cancelar esta rota? Os documentos voltam a ficar disponíveis para outras rotas.', 'Cancelar rota', 'Cancelar rota'))) return;
 
   try {
     // Salva o cabeçalho antes de iniciar, para não perder motorista/veículo recém-selecionados
@@ -491,7 +494,7 @@ function renderStops() {
   const t = state.currentTrip;
   const stops = t?.stops || [];
   if (!stops.length) {
-    tbody.innerHTML = `<tr><td colspan="9" class="dt-empty">${t ? 'Nenhuma parada. Adicione abaixo.' : 'Salve a rota ou adicione documentos abaixo para criar a rota.'}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" class="dt-empty">${t ? 'Nenhuma parada. Adicione abaixo.' : 'Salve a rota ou adicione documentos abaixo para criar a rota.'}</td></tr>`;
     return;
   }
   const locked = ['CONCLUIDA', 'CANCELADA'].includes(t.status);
@@ -527,7 +530,7 @@ function renderStops() {
         <td>${s.volumes != null ? `${fmtNum(s.volumes)} vol` : '—'}<span class="dt-sub">${s.gross_weight ? `${fmtNum(s.gross_weight, 2)} kg` : ''}</span></td>
         <td class="dt-num">${s.document_amount != null ? fmtMoney(s.document_amount) : '—'}</td>
         <td>${badge(s.status, STOP_STATUS_LABEL[s.status])}<span class="dt-sub">${statusInfo}</span></td>
-        <td><div class="dt-actions">${actions.join('')}</div></td>
+        <td class="row-actions-cell" style="display:none"><div class="dt-actions">${actions.join('')}</div></td>
       </tr>`;
   }).join('');
 }
@@ -550,20 +553,20 @@ $('stopsTableBody').addEventListener('click', async (ev) => {
       openEditStop(t.stops.find((s) => String(s.stop_id) === stopId));
       return;
     } else if (act === 'done') {
-      const who = prompt('Recebido por / responsável (opcional):', '');
+      const who = await askText({ title: 'Dar baixa na parada', label: 'Recebido por / responsável (opcional)', okLabel: 'Confirmar', optional: true });
       if (who === null) return;
       setTrip(await api(`/stops/${stopId}/status`, { method: 'PATCH', body: { status: 'CONCLUIDA', received_by: who } }));
     } else if (act === 'fail') {
-      const reason = prompt('Motivo (ex: cliente ausente, endereço não encontrado):', '');
+      const reason = await askText({ title: 'Parada não realizada', label: 'Motivo', placeholder: 'Ex.: cliente ausente, endereço não encontrado', okLabel: 'Confirmar' });
       if (reason === null) return;
       setTrip(await api(`/stops/${stopId}/status`, { method: 'PATCH', body: { status: 'FALHOU', failure_reason: reason } }));
     } else if (act === 'reopen') {
       setTrip(await api(`/stops/${stopId}/status`, { method: 'PATCH', body: { status: 'PENDENTE' } }));
     } else if (act === 'cancel') {
-      if (!confirm('Cancelar esta parada? O documento fica livre para outra rota.')) return;
+      if (!(await askConfirm('Cancelar esta parada? O documento fica livre para outra rota.', 'Cancelar parada', 'Cancelar parada'))) return;
       setTrip(await api(`/stops/${stopId}/status`, { method: 'PATCH', body: { status: 'CANCELADA' } }));
     } else if (act === 'remove') {
-      if (!confirm('Remover esta parada da rota?')) return;
+      if (!(await askConfirm('Remover esta parada da rota?', 'Remover parada', 'Remover'))) return;
       setTrip(await api(`/stops/${stopId}`, { method: 'DELETE' }));
     }
     if (['cancel', 'remove', 'reopen', 'fail'].includes(act) && state.sources.length) await searchSources();
@@ -697,7 +700,7 @@ async function addStopsToTrip(stops) {
     return await run(false);
   } catch (e) {
     if (e.message === 'ALREADY_SCHEDULED' && e.details) {
-      const ok = confirm(`${e.details.document} já está agendado na rota nº ${e.details.trip_id} (${fmtDate(e.details.trip_date)}).\n\nAdicionar mesmo assim?`);
+      const ok = await askConfirm(`${e.details.document} já está agendado na rota nº ${e.details.trip_id} (${fmtDate(e.details.trip_date)}). Adicionar mesmo assim?`, 'Documento já agendado', 'Adicionar mesmo assim');
       if (ok) return run(true);
       return null;
     }
@@ -706,8 +709,8 @@ async function addStopsToTrip(stops) {
 }
 
 $('btnAddSelected').addEventListener('click', async () => {
-  if (!state.selectedSources.size) { alert('Selecione ao menos um documento.'); return; }
-  if (!$('trip_date').value) { alert(ERROR_MESSAGES.TRIP_DATE_REQUIRED); return; }
+  if (!state.selectedSources.size) { notify('Selecione ao menos um documento.', 'warning'); return; }
+  if (!$('trip_date').value) { notify(ERROR_MESSAGES.TRIP_DATE_REQUIRED, 'warning'); return; }
   const source_type = $('srcType').value;
   const movement_type = $('srcMovement').value;
   const stops = state.sources
@@ -803,7 +806,7 @@ $('btnMsPickCustomer').addEventListener('click', async () => {
 
 $('formManualStop').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  if (!$('trip_date').value) { alert(ERROR_MESSAGES.TRIP_DATE_REQUIRED); return; }
+  if (!$('trip_date').value) { notify(ERROR_MESSAGES.TRIP_DATE_REQUIRED, 'warning'); return; }
   const stop = {
     source_type: 'AVULSO',
     movement_type: $('ms_movement').value,
@@ -845,7 +848,7 @@ function printTrip(t) {
     </tr>`).join('');
 
   const w = window.open('', '_blank');
-  if (!w) { alert('Permita pop-ups para imprimir o romaneio.'); return; }
+  if (!w) { notify('Permita pop-ups para imprimir o romaneio.', 'warning'); return; }
   w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
     <title>Romaneio Rota ${t.trip_id}</title>
     <style>
@@ -903,19 +906,19 @@ function renderDrivers() {
   const tbody = $('driversTableBody');
   $('lblDriverCount').textContent = `${state.drivers.length} motorista(s)`;
   if (!state.drivers.length) {
-    tbody.innerHTML = '<tr><td colspan="8" class="dt-empty">Nenhum motorista cadastrado.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" class="dt-empty">Nenhum motorista cadastrado.</td></tr>';
     return;
   }
   tbody.innerHTML = state.drivers.map((d) => `
     <tr data-id="${d.driver_id}">
       <td>${esc(d.full_name)}<span class="dt-sub">${esc(d.position || '')}</span></td>
-      <td>${esc(d.cpf || '')}</td>
+      <td>${esc(displayCpfCnpj(d.cpf || ''))}</td>
       <td>${esc(d.cnh_number || '')}</td>
       <td>${esc(d.cnh_category || '')}</td>
       <td>${fmtDate(d.cnh_expiration)} ${d.cnh_expired ? '<span class="dt-badge dt-badge--warn">vencida</span>' : ''}</td>
       <td>${esc(d.phone || '')}</td>
       <td>${d.is_active ? badge('CONCLUIDA', 'Ativo') : badge('CANCELADA', 'Inativo')}</td>
-      <td><div class="dt-actions">
+      <td class="row-actions-cell" style="display:none"><div class="dt-actions">
         <button class="btn btn-edit btn-sm" type="button" data-act="edit">✏️ Editar</button>
         <button class="btn btn-delete btn-sm" type="button" data-act="delete">🗑️</button>
       </div></td>
@@ -959,7 +962,7 @@ $('driversTableBody').addEventListener('click', async (ev) => {
       $('driverFormTitle').textContent = `👤 Editando: ${d.full_name}`;
       Modal.open('driverModal', { focusSelector: '#driver_cnh_number' });
     } else if (btn.dataset.act === 'delete') {
-      if (!confirm(`Excluir o motorista ${d.full_name}? (o funcionário não é excluído)`)) return;
+      if (!(await askConfirm(`Excluir o motorista ${d.full_name}? O funcionário não é excluído.`, 'Excluir motorista', 'Excluir'))) return;
       await api(`/drivers/${id}`, { method: 'DELETE' });
       await Promise.all([loadDrivers(), resetDriverForm()]);
     }
@@ -1000,7 +1003,7 @@ function renderVehicles() {
   const tbody = $('vehiclesTableBody');
   $('lblVehicleCount').textContent = `${state.vehicles.length} veículo(s)`;
   if (!state.vehicles.length) {
-    tbody.innerHTML = '<tr><td colspan="8" class="dt-empty">Nenhum veículo cadastrado.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" class="dt-empty">Nenhum veículo cadastrado.</td></tr>';
     return;
   }
   tbody.innerHTML = state.vehicles.map((v) => `
@@ -1012,7 +1015,7 @@ function renderVehicles() {
       <td>${esc(v.model_year ?? '')}</td>
       <td>${v.capacity_kg ? `${fmtNum(v.capacity_kg, 2)} kg` : ''}${v.capacity_m3 ? `<span class="dt-sub">${fmtNum(v.capacity_m3, 3)} m³</span>` : ''}</td>
       <td>${v.is_active ? badge('CONCLUIDA', 'Ativo') : badge('CANCELADA', 'Inativo')}</td>
-      <td><div class="dt-actions">
+      <td class="row-actions-cell" style="display:none"><div class="dt-actions">
         <button class="btn btn-edit btn-sm" type="button" data-act="edit">✏️ Editar</button>
         <button class="btn btn-delete btn-sm" type="button" data-act="delete">🗑️</button>
       </div></td>
@@ -1043,7 +1046,7 @@ $('vehiclesTableBody').addEventListener('click', async (ev) => {
       $('vehicleFormTitle').textContent = `🚐 Editando: ${v.plate}`;
       Modal.open('vehicleModal', { focusSelector: '#vehicle_description' });
     } else if (btn.dataset.act === 'delete') {
-      if (!confirm(`Excluir o veículo ${v.plate}?`)) return;
+      if (!(await askConfirm(`Excluir o veículo ${v.plate}?`, 'Excluir veículo', 'Excluir'))) return;
       await api(`/vehicles/${id}`, { method: 'DELETE' });
       resetVehicleForm();
       await loadVehicles();
@@ -1069,6 +1072,47 @@ $('formVehicle').addEventListener('submit', async (ev) => {
 });
 
 $('btnVehicleCancel').addEventListener('click', () => Modal.close('vehicleModal'));
+
+
+// ==========================================================
+// Botão direito / duplo clique (ações escondidas em .row-actions-cell)
+// ==========================================================
+const ROW_MENU = {
+  open: ['Abrir rota', 'edit'],
+  print: ['Imprimir romaneio', 'document'],
+  up: ['Subir na ordem', 'undo'],
+  down: ['Descer na ordem', 'download'],
+  done: [null, 'confirm'],
+  fail: ['Não realizada', 'cancel'],
+  reopen: ['Reabrir parada', 'undo'],
+  edit: ['Editar', 'edit'],
+  cancel: ['Cancelar parada', 'pause'],
+  remove: ['Remover da rota', 'delete'],
+  delete: ['Excluir', 'delete'],
+};
+
+function rowMenuItems(tr) {
+  return [...tr.querySelectorAll('.row-actions-cell [data-act]')]
+    .filter((b) => !b.disabled)
+    .map((b) => {
+      const [label, icon] = ROW_MENU[b.dataset.act] || [null, 'edit'];
+      const text = label || b.textContent.replace(/[^\p{L}\p{N} ]/gu, '').trim();
+      return { label: text, icon, danger: ['delete', 'remove'].includes(b.dataset.act), onSelect: () => b.click() };
+    });
+}
+
+[
+  ['tripsTableBody', 'open'],
+  ['stopsTableBody', 'edit'],
+  ['driversTableBody', 'edit'],
+  ['vehiclesTableBody', 'edit'],
+].forEach(([tbodyId, dblAct]) => {
+  bindRowContextMenu($(tbodyId), {
+    rowSelector: 'tr[data-id]',
+    getItems: (tr) => rowMenuItems(tr),
+    onDoubleClick: (tr) => tr.querySelector(`.row-actions-cell [data-act="${dblAct}"]`)?.click(),
+  });
+});
 
 // ==========================================================
 // Init

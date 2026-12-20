@@ -125,7 +125,10 @@ async function handleCostModeChange(event) {
 
 export function bindActions() {
   dom.btnBack?.addEventListener('click', () => window.history.back());
-  dom.btnApply?.addEventListener('click', () => loadAndRenderSalesReport());
+  // Sem botão Aplicar: o relatório recarrega ao trocar qualquer filtro
+  [dom.seller, dom.customer, dom.product, dom.saleKind]
+    .forEach((el) => el?.addEventListener('change', () => loadAndRenderSalesReport()));
+  dom.dateRange?.addEventListener('range-change', () => loadAndRenderSalesReport());
   dom.btnReset?.addEventListener('click', async () => {
     resetFilters();
     await loadAndRenderSalesReport({ initial: true });

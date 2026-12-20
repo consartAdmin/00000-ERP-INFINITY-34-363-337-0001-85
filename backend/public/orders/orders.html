@@ -215,7 +215,7 @@
     <!-- INTEGRATED TABLE                                      -->
     <!-- ===================================================== -->
 
-    <section class="table-layout-integrated table-max-height-700">
+    <section class="table-layout-integrated table-max-height-viewport">
       <div class="table-layout-integrated__filter">
 
 
@@ -223,8 +223,8 @@
         <div class="fields-inline">
 
           <div class="fields fields-h-6 fields-w-20 fields-font-3">
-            <span>Buscar</span>
-            <input id="qPedidos" type="text" placeholder="por número, cliente, CNPJ/CPF" autocomplete="off" />
+            <label for="qPedidos">Buscar</label>
+            <input id="qPedidos" type="search" placeholder="por número, cliente, CNPJ/CPF" autocomplete="off" />
           </div>
 
           <div class="fields fields-h-6 fields-w-17 fields-font-3">
@@ -237,7 +237,7 @@
             <input type="hidden" id="dtAtePedidos" name="dtAtePedidos">
           </div>
 
-          <div class="fields fields-h-6 fields-w-12 fields-font-3"> <span>Status</span>
+          <div class="fields fields-h-6 fields-w-12 fields-font-3"> <label for="statusFiltroPedidos">Status</label>
             <select id="statusFiltroPedidos">
               <option value="TODOS">Todos</option>
               <option value="ABERTO">Aberto</option>
@@ -249,35 +249,22 @@
 
 
           <div class="btn-inline btn-position-right">
-            <button id="btnBuscarPedidos" class="btn btn-search btn-h-5 btn-w-4" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Buscar</span>
-            </button>
-
-            <button id="btnReloadPedidos" class="btn btn-load btn-h-5 btn-w-6" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Atualizar</span>
-            </button>
-
-            <button id="btnRelatorioPedidos" class="btn btn-new btn-h-5 btn-w-9" type="button">
-              📄 Relatório PDF
-            </button>
+            <button id="btnRelatorioPedidos" class="btn btn-toolbar btn-tool-icon" type="button" title="Relatório PDF (filtros atuais)" aria-label="Relatório PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5"/><path d="M8.5 13h7M8.5 16.5h5"/></svg><span class="btn-tool-label">Relatório PDF</span></button>
           </div>
         </div>
       </div>
 
       <!-- ✅ Área de rolagem da tabela -->
-      <div class="table-scroll table-height-flex table-row-h-28" data-table-settings="orders.corpotabelamovimentacoes">
+      <div class="table-scroll table-height-flex table-row-h-28" data-table-settings="orders.lista2">
         <table class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
-              <th class="col-expand"></th>
               <th class="col-id">#</th>
               <th class="col-data">Data</th>
-              <th class="col-cliente">Cliente</th>
-              <th class="col-cnpj">CNPJ/CPF</th>
+              <th class="col-cliente th-left">Cliente / CNPJ-CPF</th>
               <th class="col-total">Total (R$)</th>
               <th class="col-status">Status</th>
               <th class="col-data-nfe">NF-e Emitida em</th>
-              <th class="col-acoes">Ações</th>
             </tr>
           </thead>
           <tbody id="corpoTabelaMovimentacoes"></tbody>
@@ -560,7 +547,7 @@
   </script>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/orders/js/orders.init.js"></script>
+  <script type="module" src="/public/orders/js/orders.init.js?v=2"></script>
 
   <script>
     (() => {

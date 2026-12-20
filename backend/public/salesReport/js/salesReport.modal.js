@@ -41,6 +41,7 @@ export function setupSearchModals() {
             if (!id) return;
             dom.seller.value = `${id} - ${name}${documentNumber ? ` (${documentNumber})` : ''}`.trim();
             dom.seller.dataset.sellerId = String(id);
+            dom.seller.dispatchEvent(new Event('change', { bubbles: true }));
           },
         });
       } catch (error) {
@@ -60,6 +61,7 @@ export function setupSearchModals() {
             if (!id) return;
             dom.customer.value = `${id} - ${customer.name || customer.customer_name || ''}`.trim();
             dom.customer.dataset.customerId = String(id);
+            dom.customer.dispatchEvent(new Event('change', { bubbles: true }));
           },
         });
       } catch (error) {
@@ -80,6 +82,7 @@ export function setupSearchModals() {
             const name = product.name || product.description || product.product_description || '';
             dom.product.value = `${code} - ${name}`.trim();
             dom.product.dataset.productCode = String(code);
+            dom.product.dispatchEvent(new Event('change', { bubbles: true }));
           },
         });
       } catch (error) {

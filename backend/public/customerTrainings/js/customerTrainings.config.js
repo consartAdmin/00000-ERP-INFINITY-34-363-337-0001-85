@@ -29,8 +29,7 @@ export const WEEKDAYS = Object.freeze(['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex',
 const $ = (sel) => document.querySelector(sel);
 
 export const els = Object.freeze({
-    btnReload: $('#btnReload'),
-    btnNewTraining: $('#btnNewTraining'),
+    newTrainingButtons: document.querySelectorAll('[data-new-training]'),
 
     // Abas
     tabList: $('#ctTabs'),
