@@ -908,3 +908,175 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* ====================================================================
+   PAINEL DE HOJE: olho no canto no lugar de "Ver contas →" etc.
+==================================================================== */
+
+#includeDashBoard .home-today__card {
+  grid-template-rows: auto auto auto;
+  padding-right: 54px;
+}
+
+#includeDashBoard .home-today__card > .home-today__action,
+#includeDashBoard .home-today__duo .home-today__action,
+#includeDashBoard .home-today__duo > .dashboard-alert-card.is-duo-row::after {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  border-radius: 10px;
+  background-color: var(--tone-soft);
+  color: var(--tone);
+  font-size: 0;
+  transition: background-color .16s ease, color .16s ease, transform .16s ease;
+}
+
+#includeDashBoard .home-today__card > .home-today__action {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  /* Sem área do grid: senão o absoluto fica preso à última linha. */
+  grid-column: auto;
+  grid-row: auto;
+}
+
+#includeDashBoard .home-today__action svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#includeDashBoard .home-today__card:hover > .home-today__action,
+#includeDashBoard .home-today__card:focus-visible > .home-today__action,
+#includeDashBoard .home-today__duo > .home-today__card:hover .home-today__action {
+  background-color: var(--tone);
+  color: #fff;
+}
+
+#includeDashBoard .home-today__duo > .home-today__card {
+  padding-right: 8px;
+}
+
+#includeDashBoard .home-today__duo .home-today__action,
+#includeDashBoard .home-today__duo > .dashboard-alert-card.is-duo-row::after {
+  position: static;
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+#includeDashBoard .home-today__duo .home-today__label,
+#includeDashBoard .home-today__duo .dashboard-alert-label {
+  grid-column: 2;
+}
+
+#includeDashBoard .home-today__duo > .dashboard-alert-card.is-duo-row::after {
+  content: '';
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316a34a' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 18px 18px;
+}
+
+#includeDashBoard .home-today__duo > .dashboard-alert-card.is-duo-row:hover::after {
+  background-color: #dcfce7;
+}
+
+
+/* ====================================================================
+   PAINEL DE HOJE COMPACTO: título, número e dica em uma linha cada
+==================================================================== */
+
+#includeDashBoard .home-today__header {
+  margin-bottom: 8px;
+}
+
+#includeDashBoard .home-today__grid {
+  gap: 10px;
+}
+
+#includeDashBoard .home-today__card {
+  grid-template-columns: 32px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 1px;
+  align-content: center;
+  padding: 9px 46px 9px 14px;
+}
+
+#includeDashBoard .home-today__card .home-today__icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  align-self: center;
+}
+
+#includeDashBoard .home-today__card .home-today__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+#includeDashBoard .home-today__label,
+#includeDashBoard .home-today__duo .dashboard-alert-label {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#includeDashBoard .home-today__value {
+  font-size: 22px;
+  line-height: 1.05;
+}
+
+#includeDashBoard .home-today__hint {
+  display: block;
+  overflow: hidden;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#includeDashBoard .home-today__card > .home-today__action {
+  top: 50%;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  margin-top: -14px;
+  border-radius: 8px;
+}
+
+/* Cartão duplo: sem cabeçalho, duas linhas finas */
+#includeDashBoard .home-today__duo {
+  justify-content: center;
+  gap: 0;
+  padding: 4px 8px 4px 12px;
+}
+
+#includeDashBoard .home-today__duo-head {
+  display: none;
+}
+
+#includeDashBoard .home-today__duo > .home-today__card,
+#includeDashBoard .home-today__duo > .dashboard-alert-card.is-duo-row {
+  padding: 3px 4px;
+}
+
+#includeDashBoard .home-today__duo .home-today__value,
+#includeDashBoard .home-today__duo .dashboard-alert-badge {
+  min-width: 44px;
+  font-size: 22px;
+}
+
+#includeDashBoard .home-today__duo .home-today__action,
+#includeDashBoard .home-today__duo > .dashboard-alert-card.is-duo-row::after {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}

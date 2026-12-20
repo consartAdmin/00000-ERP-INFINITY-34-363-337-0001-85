@@ -71,6 +71,9 @@ function isoDaysAgo(days) {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+// Olho no canto do cartão no lugar do texto "Ver …": cartão mais baixo.
+const EYE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+
 function cardHtml({ key, tone, icon, title, href, action }) {
     return `
       <a class="home-today__card" data-today-card="${key}" data-tone="${tone}" href="${href}" hidden>
@@ -80,7 +83,7 @@ function cardHtml({ key, tone, icon, title, href, action }) {
           <strong class="home-today__value" data-today-value>—</strong>
           <span class="home-today__hint" data-today-hint>Carregando…</span>
         </span>
-        <span class="home-today__action">${escapeHtml(action)} →</span>
+        <span class="home-today__action" title="${escapeHtml(action)}" aria-label="${escapeHtml(action)}">${EYE_ICON}</span>
       </a>`;
 }
 
@@ -149,7 +152,7 @@ export const homeTodayPanel = {
         card.classList.remove('is-compact', 'is-today');
         card.classList.add('is-duo-row');
         const label = card.querySelector('.dashboard-alert-label');
-        if (label) label.textContent = 'Para contatar';
+        if (label) label.textContent = 'Clientes p/ contatar';
         slot.replaceWith(card);
         if (alertsRow && !alertsRow.querySelector('.dashboard-alert-card')) alertsRow.hidden = true;
         syncDuo(section);
@@ -262,7 +265,7 @@ function duoHtml() {
           <span class="home-today__label">Clientes</span>
         </div>
         <div class="home-today__slot" data-today-slot="better-date" hidden></div>
-        ${cardHtml({ key: 'late', tone: 'teal', icon: 'late', title: 'Sem comprar', href: URLS.lateCustomers, action: 'Ver clientes' })}
+        ${cardHtml({ key: 'late', tone: 'teal', icon: 'late', title: 'Clientes s/ comprar', href: URLS.lateCustomers, action: 'Ver clientes' })}
       </div>`;
 }
 
