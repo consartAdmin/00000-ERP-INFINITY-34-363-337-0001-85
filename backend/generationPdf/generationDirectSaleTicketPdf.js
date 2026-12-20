@@ -256,6 +256,18 @@ function renderTicket(doc, pageHeight, { company, budget, settings }) {
     });
   }
 
+  // Valor recebido e troco (informados ao finalizar / na prévia)
+  const received = Number(budget.direct_sale_received || 0);
+  if (received > 0 && received >= total && S('payments').show) {
+    if (!payments.length) {
+      w.dashed();
+      w.text('PAGAMENTO', { font: FONT.bold, size: S('payments').size });
+    }
+    w.dashed(3);
+    w.pair('Valor recebido', `R$ ${money(received)}`, st('payments'));
+    w.pair('TROCO', `R$ ${money(received - total)}`, st('total'));
+  }
+
   const notes = textOr(budget.notes);
   if (notes && S('notes').show) {
     w.dashed();

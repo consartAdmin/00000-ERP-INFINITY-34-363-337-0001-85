@@ -2289,8 +2289,10 @@ export async function finishDirectSale(req, res) {
       });
     }
 
+    const receivedRaw = Number(req.body?.received);
     const out = await finishBudgetAsDirectSale(id, {
       userId: getUserIdFromReq(req),
+      received: Number.isFinite(receivedRaw) && receivedRaw > 0 ? receivedRaw : null,
     });
 
     return res.json(out);
@@ -2354,6 +2356,7 @@ export async function getDirectSaleTicketPdf(req, res) {
     const printSettings = normalizeDirectSalePrintSettings(settings?.direct_sale_print_settings);
 
     let directSaleAt = null;
+    let directSaleReceived = null;
     try {
       const { rows } = await pool.query(
         'SELECT direct_sale_at FROM public."budgets" WHERE budget_id = $1',
@@ -2362,6 +2365,21 @@ export async function getDirectSaleTicketPdf(req, res) {
       directSaleAt = rows[0]?.direct_sale_at || null;
     } catch {
       // coluna criada na primeira Venda Direta; sem ela usa a data do orçamento
+    }
+    if (preview) {
+      // Prévia: valor recebido digitado no modal (?received=200.00)
+      const r = Number(String(req.query?.received || '').replace(',', '.'));
+      directSaleReceived = Number.isFinite(r) && r > 0 ? r : null;
+    } else {
+      try {
+        const { rows } = await pool.query(
+          'SELECT direct_sale_received FROM public."budgets" WHERE budget_id = $1',
+          [id],
+        );
+        directSaleReceived = rows[0]?.direct_sale_received ?? null;
+      } catch {
+        // coluna criada na próxima Venda Direta; vendas antigas saem sem troco
+      }
     }
 
     // Endereço e celular do cadastro do cliente (fallback: dados gravados no orçamento).
@@ -2391,6 +2409,7 @@ export async function getDirectSaleTicketPdf(req, res) {
       direct_sale_preview: preview,
       direct_sale_number: directSaleNumber(id),
       direct_sale_at: preview ? null : directSaleAt,
+      direct_sale_received: directSaleReceived == null ? null : Number(directSaleReceived),
       seller_name: budget.seller_name || await resolveSellerName(budget.seller_id),
     };
 

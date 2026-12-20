@@ -555,6 +555,12 @@
 .direct-sale-confirm__label { font-weight: 700; }
 .direct-sale-confirm__hint { color: #6b7280; font-size: 12px; }
 .direct-sale-warn { color: #b91c1c; }
+.direct-sale-change { display: flex; gap: 12px; align-items: flex-end; margin: 8px 0 10px; padding: 10px 12px; border: 1px solid #dbeafe; border-radius: 10px; background: #f8fbff; }
+.direct-sale-change .fields { flex: 0 0 190px; }
+.direct-sale-change__troco { flex: 1; text-align: right; }
+.direct-sale-change__troco small { display: block; color: #6b7280; font-size: 12px; }
+.direct-sale-change__troco b { font-size: 22px; color: #166534; }
+.direct-sale-change__troco b.is-short { font-size: 15px; color: #b91c1c; }
 
 /* ╔══════════════════════════════════════════════════════════════════════╗
    ║ STATUS DA LISTA — caixa única para todos os status                   ║

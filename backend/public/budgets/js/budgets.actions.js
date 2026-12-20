@@ -1165,9 +1165,10 @@ export async function openDirectSaleTicket(id) {
 }
 
 // Prévia do ticket antes de finalizar a Venda Direta (orçamento salvo, marcado PRÉVIA)
-export async function openDirectSaleTicketPreview(id) {
+export async function openDirectSaleTicketPreview(id, { received = 0 } = {}) {
+  const extra = Number(received) > 0 ? `&received=${encodeURIComponent(Number(received).toFixed(2))}` : '';
   return downloadBudgetPdf(id, {
-    url: (budgetId) => `${ROUTES.directSaleTicket(budgetId)}?preview=1`,
+    url: (budgetId) => `${ROUTES.directSaleTicket(budgetId)}?preview=1${extra}`,
     fallbackName: (budgetId) => `previa-venda-direta-VD-${budgetId}-ticket.pdf`,
     errorTitle: 'Erro ao gerar a prévia do ticket',
     errorText: (budgetId) => `Não foi possível gerar a prévia do ticket do orçamento #${budgetId}.`,

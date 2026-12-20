@@ -42,7 +42,8 @@ export function ensureDirectSaleColumns() {
     schemaReady = pool.query(`
       ALTER TABLE public."budgets"
         ADD COLUMN IF NOT EXISTS direct_sale_at TIMESTAMPTZ,
-        ADD COLUMN IF NOT EXISTS direct_sale_by TEXT
+        ADD COLUMN IF NOT EXISTS direct_sale_by TEXT,
+        ADD COLUMN IF NOT EXISTS direct_sale_received NUMERIC(14,2)
     `).catch((error) => {
       schemaReady = null;
       throw error;
@@ -117,7 +118,7 @@ async function recordDirectSaleMovement(client, {
   return rows[0] || null;
 }
 
-export async function finishBudgetAsDirectSale(budgetId, { userId = null } = {}) {
+export async function finishBudgetAsDirectSale(budgetId, { userId = null, received = null } = {}) {
   const id = Number(budgetId);
   if (!Number.isSafeInteger(id) || id <= 0) {
     throw directSaleError('ID de orçamento inválido.', 'BAD_REQUEST', 400);
@@ -212,9 +213,18 @@ export async function finishBudgetAsDirectSale(budgetId, { userId = null } = {})
           SET status = $2,
               direct_sale_at = NOW(),
               direct_sale_by = $3,
+              direct_sale_received = $4,
               updated_at = NOW()
         WHERE budget_id = $1`,
-      [id, DIRECT_SALE_STATUS, userId == null ? null : String(userId)],
+      [
+        id,
+        DIRECT_SALE_STATUS,
+        userId == null ? null : String(userId),
+        // Valor recebido (troco no ticket): só vale se cobrir o total.
+        Number(received) > 0 && Number(received) >= Number(budget.total_amount || 0)
+          ? Math.round(Number(received) * 100) / 100
+          : null,
+      ],
     );
 
     await client.query('COMMIT');
