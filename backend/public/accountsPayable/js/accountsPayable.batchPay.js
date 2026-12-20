@@ -4,6 +4,7 @@
 // Cada título em aberto é pago pelo saldo: título de Compromisso vai para a
 // parcela (/pay-debt); os demais geram a SAÍDA no caixa + baixa (/pay).
 
+import { askConfirm, notify } from '/public/includes/js/listPage.js';
 import * as api from './accountsPayable.api.js';
 import { populateBankAccountSelect } from './accountsPayable.modal.js';
 import { state } from './accountsPayable.state.js';
@@ -198,14 +199,14 @@ export async function openBatchPayModal(ids, onDone) {
     records = await loadRecords(ids);
   } catch (error) {
     console.error('[accountsPayable] batch pay load:', error);
-    alert('Erro ao carregar os títulos selecionados.');
+    notify('Erro ao carregar os títulos selecionados.');
     return;
   }
 
   const open = records.filter((record) =>
     !CLOSED_STATUS.has(String(record.status || 'PENDING').toUpperCase()) && balanceOf(record) > 0);
   if (!open.length) {
-    alert('Os títulos selecionados já estão pagos ou cancelados.');
+    notify('Os títulos selecionados já estão pagos ou cancelados.');
     return;
   }
 
@@ -237,8 +238,8 @@ export async function openBatchPayModal(ids, onDone) {
     const bank = qs('#apBatchPayBank', root);
     const docType = qs('#apBatchPayDocType', root);
     const date = qs('#apBatchPayDate', root).value;
-    if (!date) return alert('Informe a data do pagamento.');
-    if (!bank.value) return alert('Informe a Conta Bancária (obrigatória).');
+    if (!date) return notify('Informe a data do pagamento.');
+    if (!bank.value) return notify('Informe a Conta Bancária (obrigatória).');
 
     const option = bank.options[bank.selectedIndex];
     const choice = {
@@ -253,7 +254,7 @@ export async function openBatchPayModal(ids, onDone) {
     };
 
     const total = open.reduce((sum, record) => sum + balanceOf(record), 0);
-    if (!confirm(`Confirmar a baixa de ${open.length} título(s), total ${formatMoney(total)}?`)) return;
+    if (!await askConfirm(`Confirmar a baixa de ${open.length} título(s), total ${formatMoney(total)}?`)) return;
 
     busy = true;
     const submit = qs('#apBatchPaySubmit', root);
@@ -276,7 +277,7 @@ export async function openBatchPayModal(ids, onDone) {
     busy = false;
     close();
     await onDone(done);
-    alert(
+    notify(
       `${done} título(s) baixado(s).` +
       (failures.length ? `\n\nNão foi possível baixar ${failures.length}:\n${failures.slice(0, 10).join('\n')}` : '')
     );

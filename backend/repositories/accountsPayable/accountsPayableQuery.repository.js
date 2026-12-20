@@ -47,15 +47,25 @@ export async function list({
   let idx = 1;
 
   if (search) {
+    // CNPJ/CPF do fornecedor digitado com ou sem máscara
+    const searchDigits = String(search).replace(/\D/g, '');
+    const digitsSql = searchDigits.length >= 3
+      ? `OR REGEXP_REPLACE(COALESCE(s.tax_id, ''), '\\D', '', 'g') LIKE $${idx + 1}`
+      : '';
     where.push(`(
       ap.invoice_number     ILIKE $${idx}
       OR ap.description     ILIKE $${idx}
       OR s.name             ILIKE $${idx}
       OR ap.document_number ILIKE $${idx}
       OR ap.notes           ILIKE $${idx}
+      ${digitsSql}
     )`);
     params.push(`%${String(search).trim()}%`);
     idx++;
+    if (digitsSql) {
+      params.push(`%${searchDigits}%`);
+      idx++;
+    }
   }
 
   if (status) {
@@ -102,6 +112,7 @@ export async function list({
     FROM (
       SELECT ap.*, ${GROUP_SQL} AS payable_group,
              s.name   AS supplier_name,
+             s.tax_id AS supplier_tax_id,
              pm.name  AS payment_method_name,
              ec.name  AS category_name,
              esc.name AS subcategory_name,

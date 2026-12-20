@@ -311,3 +311,12 @@
 .ap-group-dot.ap-group--operacionais { background: #0d9488; }
 .ap-group-dot.ap-group--financeiro { background: #475569; }
 .ap-group-dot.ap-group--outros { background: #9ca3af; }
+
+/* Lista: fornecedor com ID + CNPJ/CPF embaixo; colunas quebram o título para caber de 1440 a 2560 */
+#accountsPayableTable th,
+#accountsPayableTable th .table-sort-button { white-space: normal; }
+#accountsPayableTable td.ap-col-supplier { min-width: clamp(180px, 15vw, 460px); }
+#accountsPayableTable .ap-supplier-doc { color: #64748b; font-size: 11px; }
+
+/* barra numa linha só: os ícones ficam à direita dos filtros */
+.ap-filter-actions { width: auto; flex: 1 1 auto; gap: 8px; }

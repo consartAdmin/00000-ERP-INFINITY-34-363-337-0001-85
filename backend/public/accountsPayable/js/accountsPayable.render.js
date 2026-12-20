@@ -6,6 +6,16 @@ import { getAttachmentDownloadUrl } from './accountsPayable.api.js';
 import { renderGroupTag } from './accountsPayable.groups.js';
 import { refreshSelectionUi } from './accountsPayable.selection.js';
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
+import { notify } from '/public/includes/js/listPage.js';
+
+const escAttr = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
+
+// 2ª linha do fornecedor: ID (antes tinha coluna própria) + CNPJ/CPF com máscara
+function supplierDocLine(item) {
+  const parts = [item.supplier_id ? `#${item.supplier_id}` : '', item.supplier_tax_id ? displayCpfCnpj(item.supplier_tax_id) : ''].filter(Boolean);
+  return parts.length ? `<br><small class="ap-supplier-doc">${escAttr(parts.join(' · '))}</small>` : '';
+}
 
 export function renderStatusTag(status) {
   const map = {
@@ -37,7 +47,7 @@ export function renderTable(rows) {
   if (!rows.length) {
     const row = body.insertRow();
     const cell = row.insertCell();
-    cell.colSpan = 13;
+    cell.colSpan = 12;
     cell.className = 'table-empty';
     cell.textContent = 'Nenhum registro encontrado.';
   }
@@ -51,6 +61,7 @@ export function renderTable(rows) {
     balance += open;
     const row = body.insertRow();
     row.dataset.id = item.id;
+    row.title = 'Duplo clique edita · botão direito: mais ações';
     const canPay = !['PAID', 'CANCELLED']
       .includes(String(item.status || 'PENDING').toUpperCase());
     row.innerHTML = `
@@ -58,8 +69,7 @@ export function renderTable(rows) {
         data-id="${Number(item.id)}" aria-label="Selecionar título ${Number(item.id)}"
         title="Selecionar este título" /></td>
       <td>${item.id}</td>
-      <td>${item.supplier_id ?? ''}</td>
-      <td>${item.supplier_name ?? ''}</td>
+      <td class="td-left ap-col-supplier" title="${escAttr(item.supplier_name)}">${escAttr(item.supplier_name)}${supplierDocLine(item)}</td>
       <td>${renderGroupTag(item.payable_group)}</td>
       <td>${renderInvoiceCell(item)}</td>
       <td>${formatDate(item.issue_date)}</td>
@@ -68,7 +78,7 @@ export function renderTable(rows) {
       <td>${formatMoney(total)}</td>
       <td>${formatMoney(amountPaid)}</td>
       <td>${formatMoney(open)}</td>
-      <td class="ap-col-actions">${actionIconsHtml([
+      <td class="row-actions-cell" style="display:none">${actionIconsHtml([
         canPay && { action: 'payment', title: 'Pagar', attrs: { 'data-action': 'pay' } },
         { action: 'edit', title: 'Editar', attrs: { 'data-action': 'edit' } },
         item.debt_id
@@ -158,7 +168,7 @@ export function renderAttachments(attachments) {
         } catch (error) {
           if (previewWindow) previewWindow.close();
           console.error('[accountsPayable] open attachment:', error);
-          alert(error?.message || 'Erro ao abrir anexo.');
+          notify(error?.message || 'Erro ao abrir anexo.');
         }
       });
       card.appendChild(button);

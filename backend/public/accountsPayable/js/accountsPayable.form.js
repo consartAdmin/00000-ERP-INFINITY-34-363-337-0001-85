@@ -1,5 +1,6 @@
 'use strict';
 
+import { notify } from '/public/includes/js/listPage.js';
 import { PAGE_SIZE_OPTIONS } from './accountsPayable.config.js';
 import { state, patchState } from './accountsPayable.state.js';
 import { formatFileSize, qs } from './accountsPayable.utils.js';
@@ -58,7 +59,7 @@ export function initPayAttachmentDropzone() {
   };
   const assign = (file) => {
     const error = validateAttachment(file);
-    if (error) { alert(error); return; }
+    if (error) { notify(error); return; }
     state.payDroppedFile = file;
     try {
       const transfer = new DataTransfer();

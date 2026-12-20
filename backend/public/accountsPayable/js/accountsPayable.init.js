@@ -14,6 +14,8 @@
 // ======================================================================
 
 // Registers the <date-range-field> custom element
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { notify } from '/public/includes/js/listPage.js';
 import '/public/includes/js/date-range-field.js';
 
 // ======================================================================
@@ -228,13 +230,29 @@ function bindEvents(pageSize) {
       }
     );
 
-  qs('#btnApplyFilters')
-    ?.addEventListener(
-      'click',
-      () => {
-        void applyFilters();
-      }
-    );
+  // filtros aplicam sozinhos: digitação (350 ms) e troca de situação/período
+  let typingTimer = null;
+  qs('#filterSearch')?.addEventListener('input', () => {
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => void applyFilters(), 350);
+  });
+  qs('#filterStatus')?.addEventListener('change', () => void applyFilters());
+  qs('#filterDateRange')?.addEventListener('range-change', () => void applyFilters());
+
+  // botão direito / duplo clique na linha (as ações ficam nos botões escondidos da linha)
+  const clickHidden = (tr, action) => tr.querySelector(`.row-actions-cell button[data-action="${action}"]`)?.click();
+  const has = (tr, action) => !!tr.querySelector(`.row-actions-cell button[data-action="${action}"]`);
+  bindRowContextMenu(qs('#apTableBody'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => clickHidden(tr, 'edit'),
+    getItems: (tr) => [
+      has(tr, 'pay') ? { label: 'Pagar', icon: 'payment', onSelect: () => clickHidden(tr, 'pay') } : null,
+      { label: 'Editar', icon: 'edit', onSelect: () => clickHidden(tr, 'edit') },
+      has(tr, 'delete')
+        ? { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => clickHidden(tr, 'delete') }
+        : { label: 'Excluir (pelo Compromisso Financeiro)', icon: 'delete', onSelect: () => notify('Esta conta veio de um Compromisso Financeiro: exclua por lá.', 'warning') },
+    ],
+  });
 
   qs('#btnClearFilters')
     ?.addEventListener(

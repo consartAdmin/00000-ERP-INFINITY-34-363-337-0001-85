@@ -1,5 +1,6 @@
 'use strict';
 
+import { askConfirm, notify } from '/public/includes/js/listPage.js';
 import { openSuppliersModalSearch } from '/public/modalsSearch/suppliersModalSearch.js';
 import { openCashDocumentTypesModal } from '/public/cashDocumentTypes/cashDocumentTypesModal.js';
 import { openChartAccountsModalSearch } from '/public/modalsSearch/chartAccountsModalSearch.js';
@@ -702,7 +703,7 @@ const editAccountsPayableModalModule = (() => {
         if (selected) setChartAccount(selected);
       } catch (err) {
         console.error('[newAccountsPayableModal] searchChartAccount error:', err);
-        alert('Erro ao pesquisar conta contábil.');
+        notify('Erro ao pesquisar conta contábil.');
       }
     }
 
@@ -875,7 +876,7 @@ const editAccountsPayableModalModule = (() => {
     async function openSavedAttachment(attachmentId) {
       const recordId = toInt(data?.id);
       if (!recordId || !attachmentId) {
-        alert('Não foi possível identificar o anexo.');
+        notify('Não foi possível identificar o anexo.');
         return;
       }
 
@@ -889,7 +890,7 @@ const editAccountsPayableModalModule = (() => {
       } catch (err) {
         if (previewWindow) previewWindow.close();
         console.error('[newAccountsPayableModal] openSavedAttachment error:', err);
-        alert(err?.message || 'Erro ao abrir anexo.');
+        notify(err?.message || 'Erro ao abrir anexo.');
       }
     }
 
@@ -897,16 +898,16 @@ const editAccountsPayableModalModule = (() => {
       const recordId = toInt(data?.id);
 
       if (!recordId) {
-        alert('Não foi possível identificar a conta a pagar.');
+        notify('Não foi possível identificar a conta a pagar.');
         return;
       }
 
       if (!attachmentId) {
-        alert('Não foi possível identificar o anexo a remover.');
+        notify('Não foi possível identificar o anexo a remover.');
         return;
       }
 
-      const confirmed = window.confirm(`Deseja remover o anexo "${fileName}"?`);
+      const confirmed = await askConfirm(`Deseja remover o anexo "${fileName}"?`);
       if (!confirmed) return;
 
       try {
@@ -921,7 +922,7 @@ const editAccountsPayableModalModule = (() => {
         await loadSavedAttachments();
       } catch (err) {
         console.error('[newAccountsPayableModal] removeSavedAttachment error:', err);
-        alert(err?.message || 'Erro ao remover anexo.');
+        notify(err?.message || 'Erro ao remover anexo.');
         await loadSavedAttachments();
       }
     }
@@ -1009,7 +1010,7 @@ const editAccountsPayableModalModule = (() => {
         await initializeFinancialClassification({ ...selected, supplier_id: supplierId });
       } catch (err) {
         console.error('[newAccountsPayableModal] handlePickSupplier error:', err);
-        alert('Erro ao pesquisar fornecedor.');
+        notify('Erro ao pesquisar fornecedor.');
       }
     }
 
@@ -1042,7 +1043,7 @@ const editAccountsPayableModalModule = (() => {
       const error = validatePayload(payload);
 
       if (error) {
-        alert(error);
+        notify(error);
         return;
       }
 
@@ -1069,7 +1070,7 @@ const editAccountsPayableModalModule = (() => {
         }
       } catch (err) {
         console.error('[newAccountsPayableModal] handleSubmit error:', err);
-        alert(err?.message || 'Erro ao salvar conta a pagar.');
+        notify(err?.message || 'Erro ao salvar conta a pagar.');
       } finally {
         const submitBtn = form.querySelector('button[type="submit"]');
         if (submitBtn) {
@@ -1602,11 +1603,11 @@ const batchAccountsPayableModalModule = (() => {
       const total = toFloat(form.total_batch_value.value);
       const installments = toInt(form.installments.value);
 
-      if (!supplierId) return alert('Informe o fornecedor.');
-      if (!issueDate) return alert('Informe a data de emissão.');
-      if (!firstDueDate) return alert('Informe o primeiro vencimento.');
-      if (!total || total <= 0) return alert('Informe o valor total do lote.');
-      if (!installments || installments <= 0) return alert('Informe a quantidade de parcelas.');
+      if (!supplierId) return notify('Informe o fornecedor.');
+      if (!issueDate) return notify('Informe a data de emissão.');
+      if (!firstDueDate) return notify('Informe o primeiro vencimento.');
+      if (!total || total <= 0) return notify('Informe o valor total do lote.');
+      if (!installments || installments <= 0) return notify('Informe a quantidade de parcelas.');
 
       const rows = buildRows();
 
@@ -1788,12 +1789,12 @@ export function openAccountForm(record, onSaved) {
 export function openBatchForm(onSaved) {
   openBatchAccountsPayableModal({
     onSubmit: async ({ payloads, close }) => {
-      if (!payloads.length) return alert('Nenhuma parcela gerada.');
-      if (!confirm(`Deseja gerar ${payloads.length} contas a pagar?`)) return;
+      if (!payloads.length) return notify('Nenhuma parcela gerada.');
+      if (!await askConfirm(`Deseja gerar ${payloads.length} contas a pagar?`)) return;
       for (const payload of payloads) await api.createAccount(payload);
       close('submit');
       await onSaved();
-      alert('Lote gerado com sucesso.');
+      notify('Lote gerado com sucesso.');
     },
   });
 }
