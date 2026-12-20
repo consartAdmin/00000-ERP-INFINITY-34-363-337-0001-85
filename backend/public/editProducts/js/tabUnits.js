@@ -478,6 +478,28 @@ export async function initUnitsTab(ctx, { productId, productCode }) {
     ]);
     renderUnitsTable(rows, imagesByBarcode);
     notifyStandardBarcode(rows);
+    renderHeadMarks(rows);
+  }
+
+  // Cabeçalho "📏 Unidades": mostra qual unidade é a de Saída e a de Entrada NF-e.
+  function renderHeadMarks(rows = []) {
+    const box = document.getElementById('unitsHeadMarks');
+    if (!box) return;
+    const pick = (key) => rows.find((r) => r[key] && r.is_active) || rows.find((r) => r[key]) || null;
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const label = (r) => {
+      const unit = String(r?.unit ?? '').trim();
+      const f = Number(r?.fator);
+      return Number.isFinite(f) && f > 0 && f !== 1 ? `${unit} (${String(f).replace('.', ',')})` : unit;
+    };
+    const out = pick('standard');
+    const inb = pick('inbound_standard');
+    const pills = [];
+    pills.push(out
+      ? `<span class="summary-pill summary-pill--success" title="Unidade de saída (venda)">Saída: <b>${esc(label(out))}</b></span>`
+      : '<span class="summary-pill summary-pill--danger" title="Marque uma unidade como Saída">Sem unidade de saída</span>');
+    if (inb) pills.push(`<span class="summary-pill summary-pill--warning" title="Unidade usada na Nota de Entrada">Entrada NF-e: <b>${esc(label(inb))}</b></span>`);
+    box.innerHTML = pills.join('');
   }
 
   // Avisa a aba Dados Gerais qual é o código de barras da unidade padrão

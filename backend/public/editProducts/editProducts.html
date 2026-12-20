@@ -162,6 +162,14 @@
       gap: 12px;
     }
 
+    .product-units-head-marks {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-right: auto;
+    }
+
     .price-fiscal-row > form,
     .price-fiscal-row > .entity-header,
     .stock-grade-row > form,
@@ -815,6 +823,7 @@
                   <form id="formUnitProduct" class="product-units-form" novalidate>
                     <div class="section__header product-units-head">
                       <h3 class="section__title">📏 Unidades</h3>
+                      <div id="unitsHeadMarks" class="product-units-head-marks" aria-live="polite"></div>
                       <button type="submit" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Adicionar Unidade</span></button>
                     </div>
 
