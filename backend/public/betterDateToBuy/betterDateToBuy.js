@@ -10,13 +10,13 @@
 'use strict';
 
 import { Modal } from '/public/includes/js/modal.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { openCustomersModalSearch } from '/public/modalsSearch/customersModalSearch.js';
 
 const API = '/api/betterDateToBuy';
-const COLSPAN = 12;
+const COLSPAN = 9;
 const SITUATION_RANK = { due: 0, upcoming: 1, contacted: 2, paused: 3 };
 
 const $ = (id) => document.getElementById(id);
@@ -253,28 +253,16 @@ function renderTable() {
     const paused = row.situation === 'paused';
 
     return `
-    <tr data-id="${escapeHtml(id)}">
+    <tr data-id="${escapeHtml(id)}" data-situation="${escapeHtml(row.situation)}">
       <td class="td-left">${escapeHtml(customerName(row))}</td>
       <td>${contactHtml(row)}</td>
       <td>${escapeHtml(row.alert_day)}</td>
       <td>${situationPill(row)}</td>
-      <td>${escapeHtml(lastPurchaseText(row)) || '<span class="td-muted">Sem NF-e</span>'}</td>
+      <td>${escapeHtml(lastPurchaseText(row)) || '<span class="td-muted">Sem NF-e</span>'}${row.last_purchase_total ? `<span class="bdb-sub" style="display:block;font-size:10.5px;color:#64748b">${escapeHtml(formatMoney(row.last_purchase_total))}</span>` : ''}</td>
       <td>${daysWithoutHtml(row)}</td>
-      <td class="td-right">${escapeHtml(formatMoney(row.last_purchase_total))}</td>
-      <td>${row.purchases_12m ? escapeHtml(row.purchases_12m) : ''}</td>
-      <td>${escapeHtml(usualDayText(row))}</td>
+      <td>${row.purchases_12m ? escapeHtml(row.purchases_12m) : ''}${usualDayText(row) ? `<span class="bdb-sub" style="display:block;font-size:10.5px;color:#64748b">${escapeHtml(usualDayText(row))}</span>` : ''}</td>
       <td>${escapeHtml(formatDateBR(row.next_expected_date))}</td>
       <td class="td-left">${escapeHtml(row.notes || '')}</td>
-      <td>${actionIconsHtml([
-        contacted
-          ? { action: 'undo', title: 'Desfazer contato (volta para pendente)', attrs: { 'data-action': 'unmark', 'data-id': id } }
-          : { action: 'confirm', title: 'Marcar como contatado neste mês', attrs: { 'data-action': 'mark', 'data-id': id }, disabled: paused },
-        { action: 'edit', title: 'Editar', attrs: { 'data-action': 'edit', 'data-id': id } },
-        paused
-          ? { action: 'play', title: 'Reativar alerta', attrs: { 'data-action': 'activate', 'data-id': id } }
-          : { action: 'pause', title: 'Pausar alerta', attrs: { 'data-action': 'pause', 'data-id': id } },
-        { action: 'delete', title: 'Excluir', attrs: { 'data-action': 'delete', 'data-id': id } }
-      ])}</td>
     </tr>`;
   }).join('');
 }
@@ -302,11 +290,29 @@ const findRow = (id) => state.rows.find((row) => String(row.better_date_to_buy_i
 // ──────────────────────────────────────────────────────────────────────
 // AÇÕES DA LINHA
 // ──────────────────────────────────────────────────────────────────────
-async function onTableClick(event) {
-  const button = event.target.closest('[data-action]');
-  if (!button || button.disabled) return;
+// Sem coluna Ações: duplo clique edita; botão direito = Marcar contatado / Desfazer, Editar, Pausar / Reativar, Excluir
+function bindAlertsMenu() {
+  bindRowContextMenu($('tbody'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => rowAction('edit', tr.dataset.id),
+    getItems: (tr) => {
+      const { id, situation } = tr.dataset;
+      const paused = situation === 'paused';
+      return [
+        situation === 'contacted'
+          ? { label: 'Desfazer contato', icon: 'undo', onSelect: () => rowAction('unmark', id) }
+          : (paused ? null : { label: 'Marcar como contatado', icon: 'confirm', onSelect: () => rowAction('mark', id) }),
+        { label: 'Editar', icon: 'edit', onSelect: () => rowAction('edit', id) },
+        paused
+          ? { label: 'Reativar alerta', icon: 'play', onSelect: () => rowAction('activate', id) }
+          : { label: 'Pausar alerta', icon: 'pause', onSelect: () => rowAction('pause', id) },
+        { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => rowAction('delete', id) },
+      ];
+    },
+  });
+}
 
-  const { action, id } = button.dataset;
+async function rowAction(action, id) {
   const row = findRow(id);
   if (!row) return;
 
@@ -720,7 +726,7 @@ function bindEvents() {
 
   $('btnNew').addEventListener('click', () => openAlertModal(null));
   $('btnSuggest').addEventListener('click', openSuggestions);
-  $('tbody').addEventListener('click', onTableClick);
+  bindAlertsMenu();
   $('tbody').addEventListener('dblclick', (event) => {
     if (event.target.closest('a, button')) return;
     const tr = event.target.closest('tr[data-id]');
