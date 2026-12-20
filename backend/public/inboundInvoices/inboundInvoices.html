@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="/public/includes/css/dateRangeField.css" />
   <link rel="stylesheet" href="/public/includes/css/modals.css" />
   <link rel="stylesheet" href="./inboundInvoicesDfeModal.css" />
-  <link rel="stylesheet" href="./inboundInvoicesCost.css?v=20261217-cost-1" />
+  <link rel="stylesheet" href="./inboundInvoicesCost.css?v=20261220-difal-1" />
   <link rel="stylesheet" href="./inboundInvoicesFiscal.css?v=20261219-fiscal-1" />
 
   <style>
@@ -377,6 +377,37 @@
                     <div id="cteInfo" class="cte-box__info" hidden></div>
                   </div>
 
+                  <!-- DIFAL da compra de outro estado: somado ao custo -->
+                  <div class="cte-box difal-box" id="difalBox" hidden>
+                    <div class="cte-box__title">
+                      🧾 DIFAL — compra de outro estado
+                      <span class="cte-box__hint" id="difalUfHint"></span>
+                    </div>
+
+                    <div class="fields-inline fields-inline-wrap fields-gap-3">
+                      <div class="fields fields-h-5 fields-w-16 fields-font-3">
+                        <label for="difal_mode">Somar no custo</label>
+                        <select id="difal_mode">
+                          <option value="CALC">Calcular pelo item</option>
+                          <option value="GUIDE">Usar valor da guia paga</option>
+                          <option value="NONE">Não somar nesta nota</option>
+                        </select>
+                      </div>
+
+                      <div class="fields fields-h-5 fields-w-7 fields-font-3">
+                        <label for="difal_calculated">DIFAL calculado (R$)</label>
+                        <input id="difal_calculated" class="text-right" readonly tabindex="-1" />
+                      </div>
+
+                      <div class="fields fields-h-5 fields-w-7 fields-font-3" title="Valor pago na guia (GNRE/DAE); rateado entre os itens pelo DIFAL calculado de cada um">
+                        <label for="difal_guide_value">Valor da guia (R$)</label>
+                        <input id="difal_guide_value" type="number" min="0" step="0.01" class="text-right" placeholder="opcional" />
+                      </div>
+                    </div>
+
+                    <div id="difalInfo" class="cte-box__info difal-box__info" hidden></div>
+                  </div>
+
                   <div class="linha" style="margin-top: 12px;">
                     <h3>Itens da Nota</h3>
                   </div>
@@ -424,7 +455,7 @@
                           <th title="NCM / CEST / CFOP do item na NF-e">NCM / CEST / CFOP</th>
                           <th title="Classificação fiscal do produto (obrigatória para salvar)">Classif. fiscal</th>
                           <th title="Valor unitário / valor total do item na NF-e">Unit. / Total</th>
-                          <th title="IPI / ICMS-ST do item">IPI / ICMS-ST</th>
+                          <th title="IPI / ICMS-ST / DIFAL do item">IPI / ICMS-ST / DIFAL</th>
                           <th title="Frete da NF-e / frete do CT-e rateado / desconto">Frete NF-e / CT-e / Desc.</th>
                           <th class="cost-col" title="Custo total do item ÷ quantidade, na unidade da nota">Custo Unit. Final</th>
                         </tr>
@@ -509,6 +540,23 @@
               <option value="QUANTITY">Por quantidade</option>
             </select>
           </label>
+          <div class="setting-group">🧾 DIFAL — compras de outro estado</div>
+          <label class="setting-row setting-row--difal"><span><strong>Somar DIFAL no custo</strong><small>Quando o fornecedor é de outro estado (UF lida da chave da NF-e) e o item não tem ST cobrado nem ST retido (CST 60/CSOSN 500).</small></span><input type="checkbox" data-cost-setting="add_difal" /></label>
+          <label class="setting-row setting-row--difal setting-row--sub"><span><strong>UF da empresa</strong><small id="costCompanyUfHint">Automática = UF da empresa no cadastro de Empresas.</small></span>
+            <select data-cost-setting="company_uf"><option value="">Automática</option><option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option><option value="AM">AM</option><option value="BA">BA</option><option value="CE">CE</option><option value="DF">DF</option><option value="ES">ES</option><option value="GO">GO</option><option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option><option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option><option value="PR">PR</option><option value="PE">PE</option><option value="PI">PI</option><option value="RJ">RJ</option><option value="RN">RN</option><option value="RS">RS</option><option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option><option value="SP">SP</option><option value="SE">SE</option><option value="TO">TO</option></select>
+          </label>
+          <label class="setting-row setting-row--difal setting-row--sub"><span><strong>Alíquota interna padrão (%)</strong><small>Usada quando o produto não tem alíquota de ICMS no cadastro fiscal (perfil fiscal).</small></span><input type="number" min="1" max="99" step="0.01" class="text-right setting-num" data-cost-setting="difal_internal_rate" /></label>
+          <label class="setting-row setting-row--difal setting-row--sub"><span><strong>Forma de cálculo</strong><small>Base dupla = "por dentro" (padrão de MG). Base única = valor × (interna − interestadual).</small></span>
+            <select data-cost-setting="difal_method">
+              <option value="DOUBLE">Base dupla (por dentro)</option>
+              <option value="SINGLE">Base única</option>
+            </select>
+          </label>
+          <label class="setting-row setting-row--difal setting-row--sub"><span><strong>Somar IPI e frete na base</strong><small>Base = produtos − desconto + frete + seguro + outras + IPI.</small></span><input type="checkbox" data-cost-setting="difal_base_extras" /></label>
+          <label class="setting-row setting-row--difal setting-row--sub"><span><strong>Somar FCP do destino (%)</strong><small>Só se a sua contabilidade cobrar FCP nesses produtos.</small></span>
+            <span class="setting-inline"><input type="number" min="0" max="10" step="0.01" class="text-right setting-num" data-cost-setting="difal_fcp_rate" /><input type="checkbox" data-cost-setting="add_difal_fcp" /></span>
+          </label>
+          <div class="setting-note">DIFAL: alíquota interestadual do item no XML (4%, 7% ou 12%). Se o XML não traz (fornecedor do Simples), usa 4% para origem importada e 12% ou 7% conforme as UFs. Em cada nota dá para trocar pelo valor da guia paga ou não somar.</div>
           <div class="setting-note">ICMS, PIS e COFINS próprios não são abatidos do custo (Simples Nacional, sem crédito). Custo unitário = custo total do item ÷ quantidade ÷ fator da unidade.</div>
         </div>
 
@@ -1174,7 +1222,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="./js/inboundInvoices.init.js?v=20261219-nova-2"></script>
+  <script type="module" src="./js/inboundInvoices.init.js?v=20261220-difal-1"></script>
 </body>
 
 </html>

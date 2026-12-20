@@ -10,6 +10,7 @@ import {
   q,
   itemResponse,
 } from './_shared.js';
+import { loadInternalIcmsRates } from './inboundCost.repository.js';
 
 export async function listItemsByInvoice(inboundId) {
   const res = await q(
@@ -136,7 +137,12 @@ export async function listItemsByInvoice(inboundId) {
     [inboundId]
   );
 
-  return res.rows.map(itemResponse);
+  // Alíquota interna do cadastro fiscal (DIFAL da compra de outro estado)
+  const rates = await loadInternalIcmsRates(res.rows.map((r) => r.product_code));
+  return res.rows.map((row) => itemResponse({
+    ...row,
+    internal_icms_rate: rates.get(String(row.product_code || '').trim()) ?? null,
+  }));
 }
 
 export default listItemsByInvoice;

@@ -4,6 +4,7 @@
    ║ • engrenagem "Composição do custo" (parâmetros globais)          ║
    ║ • faixa do CT-e (importar XML, valor manual, rateio)             ║
    ║ • colunas de custo da grade, resumo e detalhe (ⓘ) por item       ║
+   ║ • faixa do DIFAL (compra de outro estado: calcular/guia/não)     ║
    ╚══════════════════════════════════════════════════════════════════╝ */
 
 'use strict';
@@ -14,7 +15,10 @@ import {
   cteShareForInvoice,
   normalizeApportion,
   normalizeCostSettings,
-} from './inboundInvoices.cost.js?v=20261218-outras-1';
+  normalizeDifalMode,
+  normalizeUf,
+  ufFromAccessKey,
+} from './inboundInvoices.cost.js?v=20261220-difal-1';
 
 const BRL = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -89,12 +93,20 @@ export function initCostUi({ core, ROUTES, state, refs }) {
     settingsModal: $('#costSettingsModal'),
     btnSettings: $('#btnCostSettings'),
     btnSaveSettings: $('#btnSaveCostSettings'),
+    difalBox: $('#difalBox'),
+    difalMode: $('#difal_mode'),
+    difalGuide: $('#difal_guide_value'),
+    difalCalculated: $('#difal_calculated'),
+    difalInfo: $('#difalInfo'),
+    difalUfHint: $('#difalUfHint'),
+    companyUfHint: $('#costCompanyUfHint'),
   };
 
   // fora do modal: evita que transform/overflow do painel prendam o position:fixed
   if (f.popover && f.popover.parentElement !== document.body) document.body.appendChild(f.popover);
 
   state.costSettings = normalizeCostSettings(DEFAULT_COST_SETTINGS);
+  state.companyUfAuto = '';
   let lastCalc = null;
 
   // ---------------------------------------------------------------
@@ -105,6 +117,7 @@ export function initCostUi({ core, ROUTES, state, refs }) {
       const r = await fetch(`${API}/cost-settings`);
       const j = await r.json().catch(() => null);
       if (r.ok && j?.settings) state.costSettings = normalizeCostSettings(j.settings);
+      if (r.ok) state.companyUfAuto = normalizeUf(j?.company_uf_auto);
     } catch (err) {
       console.warn('[INBOUND][COST_SETTINGS][LOAD]', err);
     }
@@ -122,6 +135,11 @@ export function initCostUi({ core, ROUTES, state, refs }) {
 
   function openSettings() {
     fillSettingsForm();
+    if (f.companyUfHint) {
+      f.companyUfHint.textContent = state.companyUfAuto
+        ? `Automática = ${state.companyUfAuto} (UF da empresa no cadastro de Empresas).`
+        : 'Automática = UF da empresa no cadastro de Empresas (não encontrada: escolha a UF).';
+    }
     f.settingsModal.hidden = false;
   }
 
@@ -184,6 +202,8 @@ export function initCostUi({ core, ROUTES, state, refs }) {
       f.apportion.value = state.costSettings.cte_apportion;
       delete f.apportion.dataset.touched;
     }
+    if (f.difalMode) f.difalMode.value = 'CALC';
+    if (f.difalGuide) f.difalGuide.value = '';
     showInfo('');
     hidePopover();
   }
@@ -207,6 +227,11 @@ export function initCostUi({ core, ROUTES, state, refs }) {
         ? normalizeApportion(row.cte_apportion)
         : state.costSettings.cte_apportion;
     }
+    if (f.difalMode) f.difalMode.value = normalizeDifalMode(row.difal_mode);
+    if (f.difalGuide) {
+      const v = Number(row.difal_guide_value || 0);
+      f.difalGuide.value = v > 0 ? v.toFixed(2) : '';
+    }
     showInfo('');
     refreshCosts();
   }
@@ -221,6 +246,16 @@ export function initCostUi({ core, ROUTES, state, refs }) {
       cte_freight_value: Math.max(0, Number(String(f.freight?.value || '0').replace(',', '.')) || 0),
       cte_apportion: normalizeApportion(f.apportion?.value),
       manual_other_expenses: Math.max(0, Number(String(f.other?.value || '0').replace(',', '.')) || 0),
+      difal_mode: normalizeDifalMode(f.difalMode?.value),
+      difal_guide_value: Math.max(0, Number(String(f.difalGuide?.value || '0').replace(',', '.')) || 0),
+    };
+  }
+
+  // UF do fornecedor (chave da NF-e) e UF da empresa (parâmetro ou cadastro)
+  function difalUfs() {
+    return {
+      issuerUf: ufFromAccessKey(refs.fldKey?.value),
+      companyUf: normalizeUf(state.costSettings.company_uf) || state.companyUfAuto || '',
     };
   }
 
@@ -299,6 +334,9 @@ export function initCostUi({ core, ROUTES, state, refs }) {
     f.apportion.dataset.touched = '1';
     refreshCosts();
   });
+  f.difalMode?.addEventListener('change', () => refreshCosts());
+  f.difalGuide?.addEventListener('input', () => refreshCosts());
+  refs.fldKey?.addEventListener('change', () => refreshCosts());
 
   // ---------------------------------------------------------------
   // Cálculo e grade
@@ -310,7 +348,7 @@ export function initCostUi({ core, ROUTES, state, refs }) {
     }
     const rows = items.map((it) => it.cost_breakdown);
     const totals = {};
-    ['product', 'discount', 'freight', 'insurance', 'other', 'ipi', 'icms_st', 'fcp_st', 'cte_freight', 'total']
+    ['product', 'discount', 'freight', 'insurance', 'other', 'ipi', 'icms_st', 'fcp_st', 'cte_freight', 'difal', 'total']
       .forEach((k) => {
         totals[k] = Math.round(rows.reduce((a, r) => a + Number(r?.[k] || 0), 0) * 100) / 100;
       });
@@ -329,7 +367,74 @@ export function initCostUi({ core, ROUTES, state, refs }) {
       cteFreight: cte.cte_freight_value,
       apportion: cte.cte_apportion,
       manualOther: cte.manual_other_expenses,
+      difal: {
+        mode: cte.difal_mode,
+        guideValue: cte.difal_guide_value,
+        ...difalUfs(),
+      },
     });
+  }
+
+  const DIFAL_REASON = {
+    ST_CHARGED: 'ICMS-ST cobrado na nota',
+    ST_RETAINED: 'ST retido antes (CST 60/CSOSN 500)',
+    RATE_NOT_HIGHER: 'alíquota interna não é maior que a interestadual',
+    NO_BASE: 'sem valor',
+  };
+
+  function renderDifalBox(calc) {
+    if (!f.difalBox) return;
+    const items = state.currentItems || [];
+    const { issuerUf, companyUf } = difalUfs();
+    const otherState = Boolean(issuerUf && companyUf && issuerUf !== companyUf);
+    const show = items.length > 0
+      && (Number(calc?.totals?.difal || 0) > 0 || (state.costSettings.add_difal && otherState));
+    f.difalBox.hidden = !show;
+    if (!show) return;
+
+    if (f.difalUfHint) {
+      f.difalUfHint.innerHTML = otherState
+        ? `fornecedor de <b>${esc(issuerUf)}</b> → empresa em <b>${esc(companyUf)}</b> (lido da chave da NF-e)`
+        : 'valor gravado no lançamento';
+    }
+
+    const rows = calc?.rows || [];
+    const calculated = calc?.difal
+      ? calc.difal.calculated
+      : rows.reduce((a, r) => a + Number(r?.difal_info?.value || 0), 0);
+    if (f.difalCalculated) f.difalCalculated.value = fmt(calculated);
+
+    const mode = normalizeDifalMode(f.difalMode?.value);
+    const eligible = rows.filter((r) => r?.difal_info?.eligible).length;
+    const skipped = rows
+      .map((r, i) => ({ i, reason: r?.difal_info?.reason }))
+      .filter((x) => DIFAL_REASON[x.reason]);
+    const first = rows.find((r) => r?.difal_info?.eligible)?.difal_info;
+    const methodTxt = first
+      ? `${first.method === 'SINGLE' ? 'base única' : 'base dupla'}, interna ${fmt(first.internal_rate)}%`
+      : '';
+
+    let msg;
+    if (mode === 'NONE') {
+      msg = 'DIFAL não soma no custo desta nota.';
+    } else if (!state.costSettings.add_difal && !calc?.stored) {
+      msg = 'DIFAL desligado na engrenagem "Composição do custo".';
+    } else {
+      msg = `${eligible} de ${rows.length} ite${rows.length === 1 ? 'm' : 'ns'} com DIFAL${methodTxt ? ` (${methodTxt})` : ''}.`;
+      if (skipped.length) {
+        msg += ' Sem DIFAL: ' + skipped.slice(0, 4).map((x) => `item ${x.i + 1} (${DIFAL_REASON[x.reason]})`).join(', ')
+          + (skipped.length > 4 ? '…' : '') + '.';
+      }
+      if (mode === 'GUIDE') {
+        msg += Number(f.difalGuide?.value || 0) > 0
+          ? ` Valor da guia R$ ${fmt(calc?.totals?.difal)} rateado pelo DIFAL calculado de cada item.`
+          : ' Informe o valor da guia; enquanto isso vale o calculado.';
+      }
+    }
+    if (f.difalInfo) {
+      f.difalInfo.textContent = msg;
+      f.difalInfo.hidden = false;
+    }
   }
 
   function renderSummary(calc) {
@@ -351,6 +456,7 @@ export function initCostUi({ core, ROUTES, state, refs }) {
       <span class="plus">+ ICMS-ST R$ ${fmt(t.icms_st)}</span>
       <span class="plus">+ FCP-ST R$ ${fmt(t.fcp_st)}</span>
       <span class="plus">+ Frete CT-e R$ ${fmt(t.cte_freight)}</span>
+      ${Number(t.difal || 0) > 0 || (f.difalBox && !f.difalBox.hidden) ? `<span class="difal">+ DIFAL R$ ${fmt(t.difal)}</span>` : ''}
       <span class="total">= Custo total R$ ${fmt(t.total)}</span>`;
     f.summary.hidden = false;
   }
@@ -370,10 +476,12 @@ export function initCostUi({ core, ROUTES, state, refs }) {
       set('freight', fmt(c.freight));
       set('icms_st', fmt(c.icms_st));
       set('cte_freight', fmt(c.cte_freight));
+      set('difal', Number(c.difal || 0) > 0 ? `DIFAL ${fmt(c.difal)}` : '');
       const btn = tr.querySelector('[data-cost="unit"]');
       const base = baseUnitCost(c, state.currentItems?.[idx]);
       if (btn) btn.textContent = base == null ? '—' : `${fmtCost(base)} ⓘ`;
     });
+    renderDifalBox(calc);
     renderSummary(calc);
     hidePopover();
     return calc;
@@ -407,13 +515,31 @@ export function initCostUi({ core, ROUTES, state, refs }) {
     if (c.cte_freight) {
       lines.push([`+ Frete CT-e (${fmt(c.cte_weight_percent)}% do rateio)`, fmt(c.cte_freight)]);
     }
+    if (Number(c.difal || 0) > 0) {
+      const di = c.difal_info || {};
+      const route = di.from_uf ? ` ${esc(di.from_uf)}→${esc(di.to_uf)}` : '';
+      let label;
+      if (di.guide) {
+        label = `+ DIFAL${route} (valor da guia rateado; calculado ${fmt(di.value)})`;
+      } else if (di.method === 'SINGLE') {
+        label = `+ DIFAL${route} (${fmt(di.internal_rate)}% − ${fmt(di.inter_rate)}%, base única)`
+          + `<br><small>${fmt(di.base)} × ${fmt(di.internal_rate - di.inter_rate)}%</small>`;
+      } else {
+        label = `+ DIFAL${route} (${fmt(di.internal_rate)}% − ${fmt(di.inter_rate)}%, base dupla)`
+          + `<br><small>base (${fmt(di.base)} − ${fmt(di.icms_origin)}) ÷ ${fmt(1 - di.internal_rate / 100)} = ${fmt(di.dest_base)}`
+          + `<br>ICMS ${esc(di.to_uf || '')} ${fmt(di.icms_dest)} − ICMS ${esc(di.from_uf || '')} ${fmt(di.icms_origin)}`
+          + `${Number(di.fcp || 0) > 0 ? ` + FCP ${fmt(di.fcp)}` : ''}</small>`;
+      }
+      if (!di.guide && !di.internal_from_product) label += '<br><small>alíquota interna padrão (produto sem alíquota no cadastro fiscal)</small>';
+      lines.push([label, fmt(c.difal), 'difal']);
+    }
     if (!c.st_charged && Number(it.icms_st_value || 0) > 0) {
       lines.push([`ST retido antes (CST ${esc(it.icms_cst || '')}) — não soma`, fmt(0)]);
     }
 
     f.popover.innerHTML = `<b>Custo do item ${idx + 1} — ${esc(it.description || '')}</b>
       <table>
-        ${lines.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}
+        ${lines.map(([a, b, cls]) => `<tr${cls ? ` class="${cls}"` : ''}><td>${a}</td><td>${b}</td></tr>`).join('')}
         <tr class="t"><td>Custo total do item</td><td>${fmt(c.total)}</td></tr>
         <tr><td>÷ ${fmtQty(it.quantity)} ${esc(it.unit || '')}</td><td>${c.unit_cost == null ? '—' : fmt(c.unit_cost)} / ${esc(it.unit || 'UN')}</td></tr>
         <tr><td>÷ fator ${fmtQty(itemFactor(it))} (${esc(it.unit || 'UN')} c/ ${fmtQty(itemFactor(it))} ${esc(baseUnitName(it))})</td><td><b>${c.unit_cost == null ? '—' : fmtCost(baseUnitCost(c, it))} / ${esc(baseUnitName(it))}</b></td></tr>
