@@ -29,7 +29,7 @@ import {
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import {
     neoPalette, neoLines, neoPairBars, neoRings, neoValueList, neoLegend, neoEmpty, neoShortMoney,
-} from './neoCharts.js?v=20261220-5';
+} from './neoCharts.js?v=20261220-6';
 
 const DASHBOARD_KEY = 'financial-overview';
 const RECEIVABLE_URL = '/public/accountsReceivable/accountsReceivable.html';

@@ -44,7 +44,7 @@ import {
     neoPairBars,
     neoLegend,
     neoEmpty,
-} from './neoCharts.js?v=20261220-5';
+} from './neoCharts.js?v=20261220-6';
 
 
 // ======================================================================

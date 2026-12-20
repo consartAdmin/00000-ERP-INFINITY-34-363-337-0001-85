@@ -14,7 +14,7 @@
 
 import { moneyBR, fetchDashboard } from './dashboardUtils.js';
 import { escapeHtml, formatInteger } from './taxDashboardShared.js';
-import { neoPalette, neoRings, neoValueList, neoLedColumns, neoShortMoney, neoMoney, neoEmpty } from './neoCharts.js?v=20261220-5';
+import { neoPalette, neoRings, neoValueList, neoLedColumns, neoShortMoney, neoMoney, neoEmpty } from './neoCharts.js?v=20261220-6';
 
 const DASHBOARD_KEY = 'stock-lots-expiry';
 const ENDPOINT = '/api/productsStockLots/dashboard';

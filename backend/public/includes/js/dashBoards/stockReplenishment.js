@@ -14,7 +14,7 @@
 
 import { moneyBR, fetchDashboard } from './dashboardUtils.js';
 import { escapeHtml, formatInteger } from './taxDashboardShared.js';
-import { neoPalette, neoLedColumns, neoHBars, neoShortMoney, neoEmpty } from './neoCharts.js?v=20261220-5';
+import { neoPalette, neoLedColumns, neoHBars, neoShortMoney, neoEmpty } from './neoCharts.js?v=20261220-6';
 
 const DASHBOARD_KEY = 'stock-replenishment';
 const ENDPOINT = '/api/productsStock/replenishment/dashboard';

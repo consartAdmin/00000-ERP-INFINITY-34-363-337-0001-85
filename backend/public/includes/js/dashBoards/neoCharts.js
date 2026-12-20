@@ -187,7 +187,8 @@ export function neoLines({ labels = [], series = [], format = neoShortMoney, min
     const right = 18;
     const ph = h - top - bot;
     const x = (i) => left + (i * (w - left - right)) / (count - 1);
-    const y = (v) => top + ph - ((n(v) - lo) / (hi - lo)) * ph;
+    // Valor fora da escala fica na borda: o gráfico nunca sai do cartão.
+    const y = (v) => top + ph - ((Math.min(hi, Math.max(lo, n(v))) - lo) / (hi - lo)) * ph;
     const d = defs(series.map((s, i) => grad(`neoA${uid + 1}_${i}`, s.color, currentTheme === 'dark' ? .42 : .26, 0)).join(''));
     const gid = uid;
     let out = d.html;
