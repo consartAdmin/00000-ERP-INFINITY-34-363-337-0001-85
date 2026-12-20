@@ -836,3 +836,21 @@ main.consart-container:has(> [data-panel="list"][hidden]) ~ #editor {
   border: 1px solid #2563eb; border-radius: 6px; background: #fff;
   box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); outline: none;
 }
+
+/* =========================================================
+   LISTA — Cliente / CNPJ-CPF usa toda a largura da coluna.
+   max-width:0 faz o nome não esticar a tabela; a coluna fica
+   com a sua parte da largura e o nome só corta (…) se não couber.
+========================================================= */
+.budget-list-customer {
+   width: 32%;
+   max-width: 0;
+}
+
+.budget-list-customer__name {
+   display: block;
+   max-width: 100%;
+   overflow: hidden;
+   white-space: nowrap;
+   text-overflow: ellipsis;
+}

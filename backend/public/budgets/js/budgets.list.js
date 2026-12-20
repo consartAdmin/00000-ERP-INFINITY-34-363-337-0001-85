@@ -662,8 +662,8 @@ export function renderList() {
     tr.innerHTML = `
       <td class="num ta-right">${escapeHtml(number)}</td>
       <td>${escapeHtml(data)}</td>
-      <td title="${escapeHtml(cli)}">
-        <span style="display:block;max-width:clamp(200px,calc(30vw - 160px),620px);overflow:hidden;text-overflow:ellipsis">${escapeHtml(cli || '—')}</span>
+      <td class="budget-list-customer" title="${escapeHtml(cli)}">
+        <span class="budget-list-customer__name">${escapeHtml(cli || '—')}</span>
         <small class="text-muted">${escapeHtml(displayCpfCnpj(doc) || '—')}</small>
       </td>
       <td class="cell-obs" title="${obsTitle}"><span style="display:block;max-width:clamp(140px,calc(22vw - 140px),520px);overflow:hidden;text-overflow:ellipsis">${escapeHtml(obsRaw || '')}</span></td>
