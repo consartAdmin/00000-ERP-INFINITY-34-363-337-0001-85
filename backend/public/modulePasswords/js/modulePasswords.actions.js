@@ -13,7 +13,8 @@ import {
   fetchModulePasswords,
   updateModulePassword,
 } from './modulePasswords.api.js';
-import { HOME_URL } from './modulePasswords.config.js';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { readForm } from './modulePasswords.form.js';
 import {
   closeModal,
@@ -24,7 +25,7 @@ import {
   showSuccess,
   showValidation,
 } from './modulePasswords.modal.js';
-import { renderTable } from './modulePasswords.render.js';
+import { renderTable, sortState } from './modulePasswords.render.js';
 import { state } from './modulePasswords.state.js';
 import { $ } from './modulePasswords.utils.js';
 import { validateForm } from './modulePasswords.validation.js';
@@ -46,11 +47,6 @@ function findRow(id) {
 
 export function bindActions() {
   $('#btnNew')?.addEventListener('click', openNewModal);
-  $('#btnReload')?.addEventListener('click', () => void loadAndRender());
-  $('#btnBack')?.addEventListener('click', () => {
-    location.href = HOME_URL;
-  });
-
   $('#q')?.addEventListener('input', (event) => {
     state.search = event.target.value;
     renderTable();
@@ -61,19 +57,30 @@ export function bindActions() {
   $('#passwordModalBackdrop')?.addEventListener('click', closeModal);
   $('#passwordForm')?.addEventListener('submit', onSave);
 
-  $('#tbody')?.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-edit], button[data-clear], button[data-delete]');
-    if (!button) return;
+  createSortableTable({
+    table: $('#modulePasswordsTable'),
+    defaultColumn: sortState.column,
+    defaultDirection: sortState.direction,
+    onSort: ({ column, direction }) => {
+      sortState.column = column;
+      sortState.direction = direction;
+      renderTable();
+    },
+  });
 
-    const { edit, clear, delete: remove } = button.dataset;
-    if (edit) {
-      const row = findRow(edit);
-      if (row) openEditModal(row);
-    } else if (clear) {
-      void onClearPassword(clear);
-    } else if (remove) {
-      void onDelete(remove);
-    }
+  // sem coluna Ações: botão direito + duplo clique
+  bindRowContextMenu($('#tbody'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => { const row = findRow(tr.dataset.id); if (row) openEditModal(row); },
+    getItems: (tr) => {
+      const row = findRow(tr.dataset.id);
+      if (!row) return [];
+      return [
+        { label: 'Editar / alterar senha', icon: 'edit', onSelect: () => openEditModal(row) },
+        row.has_password ? { label: 'Remover senha', icon: 'undo', onSelect: () => void onClearPassword(tr.dataset.id) } : null,
+        { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => void onDelete(tr.dataset.id) },
+      ];
+    },
   });
 }
 
