@@ -278,3 +278,32 @@ html.ce-embed #status-usuario-bar,
 html.ce-embed .customer-actions-row {
   display: none !important;
 }
+
+/* Embutido em tela estreita (tablet/celular): as linhas quebram em
+   2 colunas e, no celular, em 1 coluna, em vez de espremer os campos. */
+@media (max-width: 900px) {
+  html.ce-embed .ce-fluid .section__body > .fields-inline,
+  html.ce-embed .ce-fluid .fields-inline > .fields-inline {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    row-gap: 8px;
+  }
+
+  html.ce-embed .ce-fluid .fields-inline > .fields,
+  html.ce-embed .ce-fluid .fields-inline > .fields-inline {
+    flex: 1 1 calc(50% - 12px);
+    min-width: 0;
+  }
+
+  html.ce-embed .ce-fluid .tab-list {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+}
+
+@media (max-width: 560px) {
+  html.ce-embed .ce-fluid .fields-inline > .fields,
+  html.ce-embed .ce-fluid .fields-inline > .fields-inline {
+    flex-basis: 100%;
+  }
+}
