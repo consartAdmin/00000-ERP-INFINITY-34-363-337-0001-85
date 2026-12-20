@@ -352,3 +352,142 @@
 
 /* barra numa linha só: os ícones ficam à direita dos filtros */
 .ap-filter-actions { width: auto; flex: 1 1 auto; gap: 8px; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   Modal Nova/Editar Conta a Pagar em cartões (mesmo layout do Contas a Receber)
+   ══════════════════════════════════════════════════════════════════════ */
+.apm-root {
+    --apm-soft-line: #dbe1e8;
+    --apm-title-bg: #f8fafc;
+    --apm-radius: var(--table-radius-top, 10px);
+    --fields-border-color: #c7d0db;
+}
+
+.apm-root .apm-panel {
+    max-height: calc(calc(100vh / var(--ui-zoom, 1)) - (var(--modal-space, 16px) * 2));
+}
+
+.apm-subtitle {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.apm-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    align-items: stretch;
+}
+
+.apm-section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 10px 12px 12px;
+    background: #fff;
+    border: 1px solid var(--apm-soft-line);
+    border-radius: var(--apm-radius);
+}
+
+.apm-section--wide {
+    grid-column: span 2;
+}
+
+.apm-section__title {
+    margin: -10px -12px 10px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #334155;
+    background: var(--apm-title-bg);
+    border-bottom: 1px solid var(--apm-soft-line);
+    border-radius: var(--apm-radius) var(--apm-radius) 0 0;
+}
+
+.apm-section__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    align-items: end;
+}
+
+.apm-section__grid > .fields,
+.apm-notes-row > .fields {
+    width: auto;
+}
+
+.apm-span-full {
+    grid-column: 1 / -1;
+}
+
+.apm-notes-row {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+}
+
+.apm-section__fill {
+    display: flex;
+    flex-direction: column;
+}
+
+.apm-section__fill textarea {
+    flex: 1 1 auto;
+    min-height: 92px;
+    resize: vertical;
+}
+
+.apm-files input[type="file"] {
+    display: none !important;
+}
+
+.apm-files {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.apm-root .apm-files__drop {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px;
+}
+
+.apm-files__saved {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.apm-root .apm-files__saved .modal-attachment-card {
+    width: 150px !important;
+    min-width: 150px !important;
+    max-width: 150px !important;
+    height: 84px !important;
+    min-height: 84px !important;
+    max-height: 84px !important;
+}
+
+.apm-root .apm-mini-summary {
+    margin: 4px 0 0;
+}
+
+@media (max-width: 1100px) {
+    .apm-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    .apm-grid,
+    .apm-notes-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .apm-section--wide {
+        grid-column: auto;
+    }
+}
