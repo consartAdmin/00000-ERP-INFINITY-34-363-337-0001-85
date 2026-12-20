@@ -36,6 +36,7 @@ import {
     escapeHtml,
     formatPercentage,
     formatInteger,
+    formatNumber,
 } from './taxDashboardShared.js';
 
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
@@ -159,11 +160,11 @@ export const salesTaxesDashboard = {
                   <div class="fin2-panel__body tax-panel__scroll" data-tax-list="byTax" aria-label="Impostos por tipo"></div>
                 </section>
                 <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Composição dos impostos</h3></header>
+                  <header class="fin2-panel__header"><h3>Para cada R$ 100 vendidos</h3></header>
                   <div class="fin2-panel__body tax-donut" data-tax-chart="byTaxDonut"></div>
                 </section>
                 <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Impostos por produto</h3></header>
+                  <header class="fin2-panel__header"><h3>Produtos que mais pagam imposto</h3></header>
                   <div class="fin2-panel__body tax-panel__scroll" data-tax-list="byProduct" aria-label="Impostos por produto"></div>
                 </section>
                 <section class="fin2-panel">
@@ -327,11 +328,29 @@ function cleanInformativeLabel(label) {
     return String(label || '').replace(/\s*\(INFORMATIVO[^)]*\)\s*/i, '').trim();
 }
 
+// Barras horizontais (HTML): cabem em painel estreito e no zoom de 150%.
+function hbarsHtml(rows, { max } = {}) {
+    const top = max || Math.max(...rows.map((r) => Number(r.value || 0)), 1);
+    return `
+      <ul class="tax-hbars">
+        ${rows.map((r) => `
+          <li class="tax-hbars__row${r.muted ? ' is-muted' : ''}" title="${escapeHtml(r.title || r.label)}">
+            <div class="tax-hbars__head">
+              <span class="tax-hbars__label">${escapeHtml(r.label)}</span>
+              <span class="tax-hbars__value">${r.valueHtml}</span>
+            </div>
+            <div class="tax-hbars__track">
+              <span class="tax-hbars__bar" style="width:${Math.max(1.5, (Number(r.value || 0) / top) * 100).toFixed(1)}%;background:${r.color}"></span>
+            </div>
+          </li>`).join('')}
+      </ul>`;
+}
+
 function renderTaxTable(card, items, summary, colors) {
     const container = card.querySelector('[data-tax-list="byTax"]');
     if (!container) return;
 
-    const counted = items.filter((tax) => !tax.informative);
+    const counted = items.filter((tax) => !tax.informative).sort((a, b) => Number(b.value) - Number(a.value));
     const informative = items.filter((tax) => tax.informative);
 
     if (!items.length) {
@@ -339,49 +358,32 @@ function renderTaxTable(card, items, summary, colors) {
         return;
     }
 
-    const rows = counted.map((tax) => {
-        const title = `${tax.label} — ${moneyBR(tax.value)} — ${formatPercentage(tax.rateOverRevenue)} do faturamento — ` +
+    const max = Math.max(...items.map((tax) => Number(tax.value || 0)), 1);
+
+    const bars = hbarsHtml(counted.map((tax) => ({
+        label: tax.label,
+        value: tax.value,
+        color: colorFor(colors, tax.key),
+        valueHtml: `<strong>${moneyBR(tax.value)}</strong> <small>${formatPercentage(tax.rateOverRevenue)} do fat.</small>`,
+        title: `${tax.label} — ${moneyBR(tax.value)} — ${formatPercentage(tax.rateOverRevenue)} do faturamento — ` +
             `${formatPercentage(tax.percentage, 1)} dos impostos` +
-            (tax.estimated ? ' — estimado pelo Regime Tributário cadastrado' : '');
+            (tax.estimated ? ' — estimado pelo Regime Tributário cadastrado' : ''),
+    })), { max });
 
-        return `
-          <tr title="${escapeHtml(title)}"${tax.estimated ? ' class="is-estimated"' : ''}>
-            <td><i class="tax-dot" style="background:${colorFor(colors, tax.key)}"></i>${escapeHtml(tax.label)}</td>
-            <td>${moneyBR(tax.value)}</td>
-            <td>${formatPercentage(tax.rateOverRevenue)}</td>
-            <td><strong>${formatPercentage(tax.percentage, 1)}</strong></td>
-          </tr>`;
-    }).join('');
-
-    const informativeBlock = informative.length ? `
-      <div class="tax-informative" title="Valores informativos: não entram no total de impostos.">
-        <div class="tax-informative__title">Reforma tributária · informativo, fora do total</div>
-        ${informative.map((tax) => `
-          <div class="tax-informative__row">
-            <span>${escapeHtml(cleanInformativeLabel(tax.label))} (${formatPercentage(tax.rateOverRevenue)})</span>
-            <strong>${moneyBR(tax.value)}</strong>
-          </div>`).join('')}
-      </div>` : '';
+    const informativeBars = informative.length ? `
+      <div class="tax-hbars__sub" title="Valores informativos: não entram no total de impostos.">Reforma tributária · informativo, fora do total</div>
+      ${hbarsHtml(informative.map((tax) => ({
+        label: `${cleanInformativeLabel(tax.label)} (${formatPercentage(tax.rateOverRevenue)})`,
+        value: tax.value,
+        color: '#cbd5e1',
+        muted: true,
+        valueHtml: moneyBR(tax.value),
+    })), { max })}` : '';
 
     container.innerHTML = `
-      <table class="tax-table">
-        <thead>
-          <tr><th>Imposto</th><th>Valor</th><th>% fatur.</th><th>% impostos</th></tr>
-        </thead>
-        <tbody>
-          ${rows || '<tr><td colspan="4" class="tax-table__empty">Sem impostos somados no período.</td></tr>'}
-        </tbody>
-        ${counted.length ? `
-        <tfoot>
-          <tr>
-            <td>TOTAL</td>
-            <td>${moneyBR(summary?.totalTaxes)}</td>
-            <td>${formatPercentage(summary?.effectiveRate)}</td>
-            <td>100%</td>
-          </tr>
-        </tfoot>` : ''}
-      </table>
-      ${informativeBlock}
+      ${counted.length ? bars : '<div class="analytics-abc-ranking__empty">Sem impostos somados no período.</div>'}
+      ${counted.length ? `<div class="tax-hbars__total"><span>Total</span><strong>${moneyBR(summary?.totalTaxes)} · ${formatPercentage(summary?.effectiveRate)} do fat.</strong></div>` : ''}
+      ${informativeBars}
     `;
 }
 
@@ -394,22 +396,35 @@ function renderTaxDonut(card, counted, summary, colors) {
     const container = card.querySelector('[data-tax-chart="byTaxDonut"]');
     if (!container) return;
 
-    if (!counted.length) {
+    const revenue = Number(summary?.coveredRevenue || summary?.totalRevenue || 0);
+    if (!counted.length || revenue <= 0) {
         container.innerHTML = '<div class="analytics-product-pie__empty">Sem dados para exibir.</div>';
         return;
     }
 
-    const items = counted.map((tax) => ({
+    // Cada fatia = quanto de R$ 100 vendidos vai para o imposto; o resto fica com a empresa.
+    const per100 = (value) => (Number(value || 0) / revenue) * 100;
+    const taxes = counted.map((tax) => ({
         label: tax.label,
-        value: Number(tax.value || 0),
+        value: per100(tax.value),
         color: colorFor(colors, tax.key),
     }));
+    const net = Math.max(0, 100 - taxes.reduce((sum, t) => sum + t.value, 0));
+    const items = [{ label: 'Fica com a empresa', value: net, color: '#d1fae5' }, ...taxes];
+    const fmt = (v) => `R$ ${formatNumber(v, 2)}`;
 
     container.innerHTML = `
       <div class="tax-donut__chart">
-        ${donutSvg(items, { centerLabel: 'Total', centerValue: moneyBR(summary?.totalTaxes) })}
+        ${donutSvg(items, { centerLabel: 'Impostos', centerValue: fmt(100 - net) })}
       </div>
-      ${legendHtml(items)}
+      <ul class="tax-legend">
+        ${items.map((item) => `
+          <li title="${escapeHtml(item.label)}">
+            <i style="background:${item.color}${item.color === '#d1fae5' ? ';outline:1px solid #34d399' : ''}"></i>
+            <span class="tax-legend__name">${escapeHtml(item.label)}</span>
+            <strong>${fmt(item.value)}</strong>
+          </li>`).join('')}
+      </ul>
     `;
 }
 
@@ -435,24 +450,19 @@ function renderProductTable(card, items) {
     }
 
     const expanded = card.dataset.taxProductsExpanded === 'true';
-    const visible = expanded ? items : items.slice(0, PRODUCT_PREVIEW);
+    const sorted = [...items].sort((a, b) => Number(b.value) - Number(a.value));
+    const visible = expanded ? sorted : sorted.slice(0, PRODUCT_PREVIEW);
+    const toneColor = { low: '#16a34a', mid: '#d97706', high: '#dc2626' };
 
     container.classList.toggle('is-expanded', expanded);
     container.innerHTML = `
-      <table class="tax-table tax-table--products">
-        <thead>
-          <tr><th>Produto</th><th class="tax-col--sold">Vendido</th><th>Imposto</th><th>Carga</th></tr>
-        </thead>
-        <tbody>
-          ${visible.map((item) => `
-            <tr title="${escapeHtml(item.label)} — impostos ${moneyBR(item.value)} sobre ${moneyBR(item.netTotal)} vendidos — carga ${formatPercentage(item.effectiveRate)}">
-              <td class="tax-table__product">${escapeHtml(item.label)}</td>
-              <td class="tax-col--sold">${moneyBR(item.netTotal)}</td>
-              <td><strong>${moneyBR(item.value)}</strong></td>
-              <td><span class="tax-rate tax-rate--${rateTone(item.effectiveRate)}">${formatPercentage(item.effectiveRate)}</span></td>
-            </tr>`).join('')}
-        </tbody>
-      </table>
+      ${hbarsHtml(visible.map((item) => ({
+        label: item.label,
+        value: item.value,
+        color: toneColor[rateTone(item.effectiveRate)],
+        valueHtml: `<strong>${moneyBR(item.value)}</strong> <span class="tax-rate tax-rate--${rateTone(item.effectiveRate)}">${formatPercentage(item.effectiveRate)}</span>`,
+        title: `${item.label} — impostos ${moneyBR(item.value)} sobre ${moneyBR(item.netTotal)} vendidos — carga ${formatPercentage(item.effectiveRate)}`,
+    })))}
       <div class="tax-table__footer">
         <span class="tax-rate-legend">Carga:
           <span class="tax-rate tax-rate--low">até 10%</span>

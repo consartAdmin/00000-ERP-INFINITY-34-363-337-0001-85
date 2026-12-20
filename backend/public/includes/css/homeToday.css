@@ -659,3 +659,85 @@ body:has(#includeDashBoard) #menuConsartMount {
 #includeDashBoard .fin2 .fin2__quad .tax-table strong {
   font-size: 11px;
 }
+
+/* ====================================================================
+   BARRAS HORIZONTAIS (slide Impostos: por tipo e por produto)
+==================================================================== */
+
+#includeDashBoard .tax-hbars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#includeDashBoard .tax-hbars__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+  font-size: 12px;
+}
+
+#includeDashBoard .tax-hbars__label {
+  overflow: hidden;
+  color: #1e293b;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#includeDashBoard .tax-hbars__value {
+  flex: 0 0 auto;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+#includeDashBoard .tax-hbars__value small {
+  color: #64748b;
+  font-size: 11px;
+}
+
+#includeDashBoard .tax-hbars__track {
+  height: 12px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+
+#includeDashBoard .tax-hbars__bar {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+}
+
+#includeDashBoard .tax-hbars__row.is-muted .tax-hbars__label,
+#includeDashBoard .tax-hbars__row.is-muted .tax-hbars__value {
+  color: #64748b;
+  font-weight: 600;
+}
+
+#includeDashBoard .tax-hbars__row.is-muted .tax-hbars__bar {
+  background: repeating-linear-gradient(45deg, #cbd5e1 0 4px, #e2e8f0 4px 8px) !important;
+}
+
+#includeDashBoard .tax-hbars__total {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #edf1f6;
+  font-size: 12px;
+}
+
+#includeDashBoard .tax-hbars__sub {
+  margin: 14px 0 8px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
