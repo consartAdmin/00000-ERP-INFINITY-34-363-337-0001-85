@@ -59,6 +59,22 @@ export async function runZeroStockLots20261025() {
       return { skipped: true, reason: 'já executado' };
     }
 
+    // Backup já existe = zeragem já foi feita antes (ou banco copiado de outro).
+    // Não refaz: só registra o job como executado para não falhar a cada boot.
+    const bk = await client.query(`
+      SELECT to_regclass('public."productsStockLots_backup_20261025"') AS lots_bk,
+             to_regclass('public."productsStock_backup_20261025"') AS stock_bk
+    `);
+    if (bk.rows[0]?.lots_bk || bk.rows[0]?.stock_bk) {
+      const result = { skipped: true, reason: 'backup 20261025 já existe; zeragem não refeita' };
+      await client.query(
+        'INSERT INTO public."oneTimeJobs" (job_key, result) VALUES ($1, $2::jsonb) ON CONFLICT (job_key) DO NOTHING',
+        [JOB_KEY, JSON.stringify(result)]
+      );
+      await client.query('COMMIT');
+      return result;
+    }
+
     const reg = await client.query(`
       SELECT to_regclass('public."productsStockLots"') AS lots,
              to_regclass('public."productsStock"') AS stock,
