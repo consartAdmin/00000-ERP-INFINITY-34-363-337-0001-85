@@ -36,6 +36,16 @@ import {
 
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 
+import {
+    neoPalette,
+    neoRings,
+    neoValueList,
+    neoWaterfall,
+    neoPairBars,
+    neoLegend,
+    neoEmpty,
+} from './neoCharts.js?v=20261220-5';
+
 
 // ======================================================================
 // CONFIG
@@ -149,24 +159,18 @@ export const taxAssessmentDashboard = {
                 </div>
               </section>
 
-              <section class="fin2__quad">
-                <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Apuração por imposto</h3></header>
-                  <div class="fin2-panel__body tax-panel__scroll" data-ta-list="byTax" aria-label="Apuração por imposto"></div>
+              <section class="neo-row neo-row--assess">
+                <section class="fin2-panel neo-panel">
+                  <header class="fin2-panel__header"><h3>Débito × crédito por imposto</h3></header>
+                  <div class="fin2-panel__body" data-ta-chart="bars"></div>
                 </section>
-                <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Débito × crédito</h3></header>
-                  <div class="fin2-panel__body tax-dc" data-ta-chart="bars" role="img" aria-label="Gráfico de débito e crédito por imposto"></div>
-                </section>
-                <section class="fin2-panel">
+                <section class="fin2-panel neo-panel">
                   <header class="fin2-panel__header"><h3>Créditos por origem</h3></header>
-                  <div class="fin2-panel__body tax-donut tax-donut--compact" data-ta-list="credits"></div>
-                  <div class="fin2-panel__sub">A recolher × créditos (${HISTORY_MONTHS} meses)</div>
-                  <div class="fin2-panel__body tax-columns" data-ta-chart="history"></div>
+                  <div class="fin2-panel__body" data-ta-list="credits"></div>
                 </section>
-                <section class="fin2-panel">
+                <section class="fin2-panel neo-panel">
                   <header class="fin2-panel__header"><h3>Resultado estimado</h3></header>
-                  <div class="fin2-panel__body tax-panel__scroll" data-ta-list="result" aria-label="Resultado estimado"></div>
+                  <div class="fin2-panel__body" data-ta-list="result"></div>
                 </section>
               </section>
 
@@ -220,7 +224,6 @@ async function loadAssessment(card) {
 
     updateCoverage(card, summary, data?.sources || {});
     updateRegime(card, data?.regime);
-    renderTaxRows(card, byTax, summary);
     renderBars(
         card.querySelector('[data-ta-chart="bars"]'),
         byTax.filter((row) => row.debit > 0 || row.credit > 0)
@@ -471,58 +474,21 @@ function renderBars(container, rows) {
     if (!container) return;
 
     if (!rows.length) {
-        container.innerHTML = '<div class="analytics-product-pie__empty">Sem dados para exibir.</div>';
+        container.innerHTML = neoEmpty('Sem débitos nem créditos no período.');
         return;
     }
 
-    const visible = rows.slice(0, 8);
-    const width = 360;
-    const labelWidth = 62;
-    const valueRoom = 56;
-    const plotWidth = width - labelWidth - valueRoom;
-    const barHeight = 13;
-    const groupHeight = Math.max(36, Math.min(44, 230 / visible.length));
-    const height = visible.length * groupHeight + 6;
-    const maxValue = Math.max(...visible.map((row) => Math.max(row.debit, row.credit)), 1);
-    const scale = (value) => (Math.max(0, Number(value || 0)) / maxValue) * plotWidth;
-
-    const groups = visible.map((row, index) => {
-        const y = 6 + index * groupHeight;
-        const debitWidth = scale(row.debit);
-        const creditWidth = scale(row.credit);
-        const balance = Number(row.debit || 0) - Number(row.credit || 0);
-        const showMarker = row.credit > 0 && row.debit > 0 && balance > 0;
-        const creditLabelX = labelWidth + Math.max(creditWidth, 1, showMarker ? scale(balance) : 0) + 4;
-        const marker = showMarker
-            ? `<line x1="${(labelWidth + scale(balance)).toFixed(1)}" x2="${(labelWidth + scale(balance)).toFixed(1)}"
-                 y1="${y - 3}" y2="${y + barHeight * 2 + 5}" stroke="${COLORS.balance}" stroke-width="2" stroke-dasharray="3 2">
-                 <title>${escapeHtml(row.label)} — saldo a recolher ${moneyBR(balance)}</title></line>`
-            : '';
-
-        return `
-          <g>
-            <text class="tax-dc__label" x="${labelWidth - 8}" y="${y + barHeight + 1}" text-anchor="end" dominant-baseline="middle">${escapeHtml(shortLabel(row.label))}</text>
-            <rect x="${labelWidth}" y="${y}" width="${Math.max(debitWidth, 1).toFixed(1)}" height="${barHeight}" rx="3" fill="${COLORS.debit}">
-              <title>${escapeHtml(row.label)} — débito ${moneyBR(row.debit)}</title>
-            </rect>
-            <text class="tax-dc__value" x="${(labelWidth + debitWidth + 4).toFixed(1)}" y="${y + barHeight / 2 + 1}" dominant-baseline="middle" fill="${COLORS.debitText}">${formatNumber(row.debit)}</text>
-            <rect x="${labelWidth}" y="${y + barHeight + 3}" width="${Math.max(creditWidth, 1).toFixed(1)}" height="${barHeight}" rx="3" fill="${COLORS.credit}">
-              <title>${escapeHtml(row.label)} — crédito ${moneyBR(row.credit)}</title>
-            </rect>
-            <text class="tax-dc__value" x="${creditLabelX.toFixed(1)}" y="${y + barHeight * 1.5 + 4}" dominant-baseline="middle" fill="${COLORS.creditText}">${formatNumber(row.credit)}</text>
-            ${marker}
-          </g>`;
-    }).join('');
+    const palette = neoPalette();
+    const first = { label: 'Débito', color: palette.red };
+    const second = { label: 'Crédito', color: palette.green };
+    const groups = [...rows]
+        .sort((a, b) => Number(b.debit) - Number(a.debit))
+        .slice(0, 6)
+        .map((row) => ({ label: shortLabel(row.label), a: Number(row.debit || 0), b: Number(row.credit || 0) }));
 
     container.innerHTML = `
-      <ul class="tax-legend tax-legend--inline">
-        <li><i style="background:${COLORS.debit}"></i><span class="tax-legend__name">Débito</span></li>
-        <li><i style="background:${COLORS.credit}"></i><span class="tax-legend__name">Crédito</span></li>
-        <li><i class="is-line" style="background:${COLORS.balance}"></i><span class="tax-legend__name">Saldo a recolher</span></li>
-      </ul>
-      <svg class="tax-dc__svg" viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false">
-        ${groups}
-      </svg>
+      ${neoPairBars({ groups, first, second, w: Math.max(420, groups.length * 110), h: 300, label: 'Débito e crédito por imposto' })}
+      ${neoLegend([first, second])}
     `;
 }
 
@@ -535,32 +501,32 @@ function renderCredits(card, origins, summary = {}) {
     const container = card.querySelector('[data-ta-list="credits"]');
     if (!container) return;
 
-    const items = origins
+    const palette = neoPalette();
+    const colors = [palette.cyan, palette.violet, palette.amber, palette.pink];
+    const sorted = origins
         .filter((origin) => Number(origin.value || 0) > 0)
-        .sort((a, b) => Number(b.value) - Number(a.value))
-        .map((origin, index) => ({
-            label: tableLabel(origin.label) + (origin.estimated ? ' *' : ''),
-            value: Number(origin.value || 0),
-            color: COLORS.origins[index % COLORS.origins.length],
-        }));
+        .sort((a, b) => Number(b.value) - Number(a.value));
 
-    if (!items.length) {
-        container.innerHTML = '<div class="analytics-abc-ranking__empty">Sem créditos no período.</div>';
+    if (!sorted.length) {
+        container.innerHTML = neoEmpty('Sem créditos no período.');
         return;
     }
+
+    const items = sorted.slice(0, 4).map((origin, index) => ({
+        label: tableLabel(origin.label) + (origin.estimated ? ' *' : ''),
+        value: Number(origin.value || 0),
+        color: colors[index],
+    }));
+    const rest = sorted.slice(4).reduce((sum, origin) => sum + Number(origin.value || 0), 0);
+    if (rest > 0) items.push({ label: 'Outros', value: rest, color: palette.slate });
 
     const total = items.reduce((sum, item) => sum + item.value, 0);
     const estimated = origins.some((origin) => origin.estimated);
 
     container.innerHTML = `
-      <div class="tax-donut__chart">
-        ${donutSvg(items, { centerLabel: 'Créditos', centerValue: moneyBR(total), size: 170 })}
-      </div>
-      <div class="tax-donut__side">
-        ${legendHtml(items, { showShare: false })}
-        <p class="tax-panel__note">Aproveitamento: <strong>${formatNumber(creditShare(summary), 1)}%</strong> dos débitos</p>
-        ${estimated ? '<p class="tax-panel__note">* calculado pela alíquota do regime (crédito não cumulativo)</p>' : ''}
-      </div>
+      ${neoRings(items, { center: `${formatNumber(creditShare(summary), 0)}%`, caption: 'dos débitos', total, size: 200, label: 'Créditos por origem' })}
+      ${neoValueList(items, { total })}
+      ${estimated ? '<p class="neo-note">* calculado pela alíquota do regime (crédito não cumulativo)</p>' : ''}
     `;
 }
 
@@ -632,17 +598,36 @@ function renderResult(card, result, rows, regime) {
                 : 'Cadastre o Regime Tributário para estimar IRPJ e CSLL.'
     );
 
+    const palette = neoPalette();
+    const revenue = Number(result.revenue || 0);
+    const steps = [{ label: 'Receita', value: revenue, color: palette.blue, kind: 'total' }];
+
+    if (result.basis === 'caixa') {
+        steps.push({ label: 'Dedutíveis', value: Number(result.deductions || 0), color: palette.orange, kind: 'minus' });
+    } else {
+        steps.push({ label: 'Custo', value: Number(result.costOfGoods || 0), color: palette.red, kind: 'minus' });
+        steps.push({ label: 'Despesas', value: Number(result.expenses || 0), color: palette.orange, kind: 'minus' });
+    }
+
+    const incomeTaxes = Number(irpj?.debit || 0) + Number(csll?.debit || 0);
+    if (incomeTaxes > 0) steps.push({ label: 'IRPJ/CSLL', value: incomeTaxes, color: palette.violet, kind: 'minus' });
+    if (das && Number(das.debit) > 0) steps.push({ label: 'DAS', value: Number(das.debit), color: palette.violet, kind: 'minus' });
+
+    const finalProfit = steps.slice(1).reduce((value, step) => value - step.value, revenue);
+    steps.push({ label: 'Lucro', value: Math.max(0, finalProfit), color: finalProfit >= 0 ? palette.green : palette.red, kind: 'total' });
+
+    const detail = lines
+        .map((line) => `${line.label}: ${moneyBR(Number(line.value || 0))}`)
+        .join('\n');
+
     container.innerHTML = `
-      <div class="tax-assessment__result">
-        ${lines.map((line) => `
-          <div class="tax-assessment__result-line${line.strong ? ' is-strong' : ''}${line.tax ? ' is-tax' : ''}${line.sub ? ' is-sub' : ''}${line.final ? ' is-final' : ''}" ${line.hint ? `title="${escapeHtml(line.hint)}"` : ''}>
-            <span>${escapeHtml(line.label)}</span>
-            <strong>${moneyBR(Number(line.value || 0))}${line.share && Number(result.revenue) > 0
-                ? ` <small>(${formatNumber((Number(line.value || 0) / Number(result.revenue)) * 100, 1)}%)</small>` : ''}</strong>
-          </div>
-        `).join('')}
-        <p class="tax-assessment__result-note">${escapeHtml(note)}</p>
+      <div title="${escapeHtml(detail)}">
+        ${revenue > 0
+            ? neoWaterfall({ steps, w: Math.max(560, steps.length * 120), h: 320, label: 'Resultado estimado' })
+            : neoEmpty('Sem receita no período.')}
       </div>
+      ${finalProfit < 0 ? `<p class="neo-note">Prejuízo estimado: ${moneyBR(finalProfit)}</p>` : ''}
+      <p class="neo-note">${escapeHtml(note)}</p>
     `;
 }
 

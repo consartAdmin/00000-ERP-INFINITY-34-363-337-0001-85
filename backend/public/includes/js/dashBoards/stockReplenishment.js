@@ -13,7 +13,8 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import { moneyBR, fetchDashboard } from './dashboardUtils.js';
-import { monthlyColumnsSvg, escapeHtml, formatInteger } from './taxDashboardShared.js';
+import { escapeHtml, formatInteger } from './taxDashboardShared.js';
+import { neoPalette, neoLedColumns, neoHBars, neoShortMoney, neoEmpty } from './neoCharts.js?v=20261220-5';
 
 const DASHBOARD_KEY = 'stock-replenishment';
 const ENDPOINT = '/api/productsStock/replenishment/dashboard';
@@ -73,25 +74,16 @@ export const stockReplenishmentDashboard = {
                 </a>
               </section>
 
-              <section class="fin2__quad">
-                <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Comprar agora</h3></header>
-                  <div class="fin2-panel__body tax-panel__scroll" data-rep-list="buy"></div>
-                </section>
-                <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Pedido mínimo por fornecedor</h3></header>
-                  <div class="fin2-panel__body tax-panel__scroll" data-rep-list="orders"></div>
-                </section>
-                <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Vai faltar nos próximos 30 dias</h3></header>
-                  <div class="fin2-panel__body tax-panel__scroll" data-rep-list="soon"></div>
-                </section>
-                <section class="fin2-panel">
+              <section class="neo-row neo-row--stock">
+                <section class="fin2-panel neo-panel">
                   <header class="fin2-panel__header"><h3>Cobertura do estoque (dias)</h3></header>
-                  <div class="fin2-panel__body tax-columns" data-rep-chart="coverage"></div>
+                  <div class="fin2-panel__body" data-rep-chart="coverage"></div>
+                </section>
+                <section class="fin2-panel neo-panel">
+                  <header class="fin2-panel__header"><h3>Compra por fornecedor</h3><a class="fin2-panel__link" href="${MODULE_URL}">Ver reposição →</a></header>
+                  <div class="fin2-panel__body" data-rep-chart="orders"></div>
                 </section>
               </section>
-
             </div>
           </article>
         `;
@@ -126,9 +118,7 @@ function renderAll(card, data) {
     card.querySelector('[data-rep-caption]').textContent =
         `REPOSIÇÃO DE ESTOQUE · mínimo, máximo e prazo de entrega do fornecedor · consumo dos últimos ${s.consumption_days || 90} dias`;
 
-    renderBuy(card, data.buyNow || [], by('BUY').items + by('ZERO_SALES').items);
     renderOrders(card, data.orders || []);
-    renderSoon(card, data.willRunOut || [], data.willRunOutTotal || 0, situations);
     renderCoverage(card, data.coverage || []);
 
     const buy = by('BUY');
@@ -149,102 +139,56 @@ function renderAll(card, data) {
     setField(card, 'overHint', `${formatInteger(over.items)} itens · capital parado`);
 }
 
-function renderBuy(card, rows, total) {
-    const container = card.querySelector('[data-rep-list="buy"]');
-    if (!rows.length) {
-        container.innerHTML = '<div class="analytics-abc-ranking__empty">Nenhum produto no ponto de pedido.</div>';
-        return;
-    }
-    container.innerHTML = `
-      <table class="tax-table tax-table--products">
-        <thead><tr><th>Produto</th><th>Atual</th><th>Ponto</th><th>Comprar</th><th class="fin2-col--wide">Fornecedor</th><th>Chega</th></tr></thead>
-        <tbody>
-          ${rows.map((r) => `
-            <tr title="${escapeHtml(`${r.product_code || ''} ${r.product_description || ''} · ${r.supplier_name || 'sem fornecedor'} · prazo ${r.lead_days} d`)}">
-              <td class="tax-table__product">${escapeHtml(r.product_description || r.product_code || '—')}</td>
-              <td${r.stock_qty <= 0 ? ' style="color:#7c3aed;font-weight:800"' : ''}>${qty(r.stock_qty)}</td>
-              <td>${qty(Math.round(r.reorder_point))}</td>
-              <td><strong>${qty(r.suggestion)}</strong></td>
-              <td class="fin2-col--wide tax-table__product">${escapeHtml(r.supplier_name || 'sem fornecedor')}</td>
-              <td>${dayMonth(r.arrives_at)}</td>
-            </tr>`).join('')}
-        </tbody>
-      </table>
-      <div class="tax-table__footer">
-        <span class="tax-rate-legend">Ordenado pelo que acaba primeiro</span>
-        <a class="tax-link" href="${MODULE_URL}">Ver todos (${formatInteger(total)})</a>
-      </div>`;
-}
-
 function renderOrders(card, orders) {
-    const container = card.querySelector('[data-rep-list="orders"]');
+    const container = card.querySelector('[data-rep-chart="orders"]');
     if (!orders.length) {
-        container.innerHTML = '<div class="analytics-abc-ranking__empty">Nenhum fornecedor com itens para comprar.</div>';
+        container.innerHTML = neoEmpty('Nenhum fornecedor com itens para comprar.');
         return;
     }
-    const pill = (o) => {
-        if (!(o.min_order_value > 0)) return '<span class="stock-lots-dash__pill" style="--lc:#64748b">sem mínimo</span>';
-        return o.reached
-            ? '<span class="stock-lots-dash__pill" style="--lc:#16a34a">pode pedir</span>'
-            : `<span class="stock-lots-dash__pill" style="--lc:#d97706">faltam ${moneyBR(o.missing)}</span>`;
-    };
-    container.innerHTML = `
-      <table class="tax-table tax-table--products">
-        <thead><tr><th>Fornecedor</th><th>Sugerido</th><th>Mínimo</th><th>Situação</th></tr></thead>
-        <tbody>
-          ${orders.slice(0, 8).map((o) => `
-            <tr title="${escapeHtml(`${o.supplier_name} · ${o.items} item(ns) · prazo ${o.lead_days} d`)}">
-              <td class="tax-table__product">${escapeHtml(o.supplier_name)}</td>
-              <td><strong>${moneyBR(o.total)}</strong></td>
-              <td>${o.min_order_value > 0 ? moneyBR(o.min_order_value) : '—'}</td>
-              <td>${pill(o)}</td>
-            </tr>`).join('')}
-        </tbody>
-      </table>
-      <div class="tax-table__footer">
-        <span class="tax-rate-legend">Sugerido = comprar × custo (cost_price)</span>
-        <a class="tax-link" href="${MODULE_URL}">Pedidos por fornecedor</a>
-      </div>`;
-}
 
-function renderSoon(card, rows, total, situations) {
-    const container = card.querySelector('[data-rep-list="soon"]');
-    const colorOf = (key) => situations.find((s) => s.key === key)?.color || '#d97706';
-    if (!rows.length) {
-        container.innerHTML = '<div class="analytics-abc-ranking__empty">Nada vai faltar nos próximos 30 dias.</div>';
-        return;
+    const p = neoPalette();
+    const colors = [p.blue, p.cyan, p.violet, p.pink];
+    const sorted = [...orders].sort((a, b) => Number(b.total) - Number(a.total));
+    const items = sorted.slice(0, 4).map((o, index) => ({
+        label: o.min_order_value > 0
+            ? `${o.supplier_name} · ${o.reached ? 'pode pedir' : `faltam ${moneyBR(o.missing)}`}`
+            : o.supplier_name,
+        value: Number(o.total || 0),
+        color: colors[index],
+    }));
+    const rest = sorted.slice(4);
+    if (rest.length) {
+        items.push({
+            label: `Outros ${rest.length}`,
+            value: rest.reduce((sum, o) => sum + Number(o.total || 0), 0),
+            color: p.slate,
+        });
     }
+
     container.innerHTML = `
-      <table class="tax-table tax-table--products">
-        <thead><tr><th>Produto</th><th>Cobertura</th><th>Acaba em</th><th>Pedir até</th></tr></thead>
-        <tbody>
-          ${rows.map((r) => `
-            <tr title="${escapeHtml(`${r.product_code || ''} ${r.product_description || ''} · prazo ${r.lead_days} d`)}">
-              <td class="tax-table__product">${escapeHtml(r.product_description || r.product_code || '—')}</td>
-              <td><span class="stock-lots-dash__pill" style="--lc:${escapeHtml(colorOf(r.situation))}">${formatInteger(Math.floor(r.coverage_days))} d</span></td>
-              <td>${dayMonth(r.runs_out_at)}</td>
-              <td>${dayMonth(r.order_by)}</td>
-            </tr>`).join('')}
-        </tbody>
-      </table>
-      <div class="tax-table__footer">
-        <span class="tax-rate-legend">Pedir até = acaba em − prazo do fornecedor</span>
-        <a class="tax-link" href="${MODULE_URL}">Ver todos (${formatInteger(total)})</a>
-      </div>`;
+      ${neoHBars(items, { format: neoShortMoney, w: 460, label: 'Compra sugerida por fornecedor' })}
+      <p class="neo-note">Sugerido = quantidade a comprar × custo do cadastro</p>`;
 }
 
 function renderCoverage(card, buckets) {
     const container = card.querySelector('[data-rep-chart="coverage"]');
     if (!buckets.length || !buckets.some((b) => b.value > 0)) {
-        container.innerHTML = '<div class="analytics-product-pie__empty">Sem produtos com consumo no período.</div>';
+        container.innerHTML = neoEmpty('Sem produtos com consumo no período.');
         return;
     }
+
+    const p = neoPalette();
+    const tones = [p.red, p.amber, p.cyan, p.green, p.violet, p.blue];
     container.innerHTML = `
-      ${monthlyColumnsSvg({
-        months: buckets.map((b) => ({ label: b.label, title: `${b.label}: ${formatInteger(b.value)} produto(s)` })),
-        series: [{ label: 'Produtos', color: '#1d4ed8', values: buckets.map((b) => Number(b.value || 0)) }],
-        mode: 'stacked',
+      ${neoLedColumns({
+        labels: buckets.map((b) => b.label),
+        values: buckets.map((b) => Number(b.value || 0)),
+        colors: buckets.map((b, index) => tones[index % tones.length]),
         format: (v) => formatInteger(v),
+        titles: buckets.map((b) => `${b.label}: ${formatInteger(b.value)} produto(s)`),
+        w: Math.max(340, buckets.length * 64),
+        h: 300,
+        label: 'Produtos por dias de cobertura',
     })}
-      <div class="tax-columns__note">Quantos produtos duram cada faixa de dias, pelo consumo médio</div>`;
+      <p class="neo-note">Quantos produtos duram cada faixa de dias, pelo consumo médio</p>`;
 }

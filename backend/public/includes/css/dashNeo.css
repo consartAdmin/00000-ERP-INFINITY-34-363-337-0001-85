@@ -1,0 +1,910 @@
+/* ╔══════════════════════════════════════════════════════════════════════╗
+   ║ dashNeo.css — Slides da Home no visual Escuro / Claro                ║
+   ║ CONSART ERP                                                          ║
+   ║                                                                      ║
+   ║ #includeDashBoard.neo.neo-dark  → painel escuro neon (vidro, brilho) ║
+   ║ #includeDashBoard.neo.neo-clean → fundo branco, cores limpas         ║
+   ║ .neo-row--*  → linha de gráficos abaixo dos resumos (neoCharts.js)   ║
+   ║ .dash-prefs  → modal ⚙ Personalizar dashboards (dashPrefs.js)        ║
+   ╚══════════════════════════════════════════════════════════════════════╝ */
+
+/* ====================================================================
+   LINHAS DE GRÁFICOS
+==================================================================== */
+
+#includeDashBoard .neo-row {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+#includeDashBoard .neo-row[hidden] {
+  display: none;
+}
+
+#includeDashBoard .neo-row--fin    { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr); }
+#includeDashBoard .neo-row--sales  { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
+#includeDashBoard .neo-row--taxes  { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1.3fr); }
+#includeDashBoard .neo-row--assess { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.6fr); }
+#includeDashBoard .neo-row--stock  { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+
+#includeDashBoard .neo-panel {
+  padding: 14px 18px;
+  border-radius: 16px;
+}
+
+#includeDashBoard .neo-panel .fin2-panel__header {
+  margin-bottom: 10px;
+}
+
+#includeDashBoard .neo-panel .fin2-panel__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+#includeDashBoard .fin2-panel__link {
+  color: var(--neo-accent, #2563eb);
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+#includeDashBoard .fin2-panel__link:hover {
+  text-decoration: underline;
+}
+
+#includeDashBoard .neo-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+  overflow: visible;
+  font-family: inherit;
+}
+
+#includeDashBoard .neo-svg text {
+  font-family: inherit;
+}
+
+#includeDashBoard .neo-rings {
+  width: 100%;
+  max-width: 200px;
+  margin: 0 auto;
+}
+
+#includeDashBoard .neo-rings .neo-svg {
+  max-height: 200px;
+}
+
+#includeDashBoard .neo-vlist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+#includeDashBoard .neo-vlist__row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px;
+  border-bottom: 1px solid var(--neo-line);
+  font-size: 12.5px;
+}
+
+#includeDashBoard .neo-vlist__row:last-child {
+  border-bottom: 0;
+}
+
+#includeDashBoard .neo-vlist__row i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+#includeDashBoard .neo-vlist__name {
+  overflow: hidden;
+  color: var(--neo-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#includeDashBoard .neo-vlist__row b {
+  color: var(--neo-ink);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#includeDashBoard .neo-vlist__pct {
+  color: var(--neo-soft);
+  font-size: 11.5px;
+  text-align: right;
+}
+
+#includeDashBoard .neo-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  color: var(--neo-soft);
+  font-size: 12.5px;
+}
+
+#includeDashBoard .neo-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: 0;
+}
+
+#includeDashBoard .neo-empty {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  color: var(--neo-soft);
+  font-size: 13px;
+  text-align: center;
+}
+
+#includeDashBoard .neo-note {
+  margin: 0;
+  color: var(--neo-soft);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+/* Sem minigráfico nos resumos: os gráficos ficam na linha de baixo. */
+#includeDashBoard.neo .fin2-kpi__spark {
+  display: none;
+}
+
+/* ====================================================================
+   SLIDE ESTOQUE: Validade e Reposição lado a lado (telas largas)
+==================================================================== */
+
+@media (min-width: 1600px) {
+  #includeDashBoard.neo[data-dashboard-page="stock"] .dash-grid:has(.dash-card--lots:not(.is-not-lot-mode):not([hidden])):has(.dash-card--replenishment:not([hidden])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #includeDashBoard.neo[data-dashboard-page="stock"] .dash-grid:has(.dash-card--lots:not(.is-not-lot-mode):not([hidden])):has(.dash-card--replenishment:not([hidden])) :is(.dash-card--lots, .dash-card--replenishment) {
+    grid-column: auto !important;
+  }
+}
+
+#includeDashBoard .dash-card--lots.is-not-lot-mode {
+  display: none !important;
+}
+
+/* ====================================================================
+   TEMA CLARO
+==================================================================== */
+
+#includeDashBoard.neo-clean {
+  --neo-ink: #0f172a;
+  --neo-soft: #64748b;
+  --neo-line: #eef2f7;
+  --neo-accent: #2563eb;
+}
+
+#includeDashBoard.neo-clean .dash-card.dash-card--fin2[data-dashboard-key] {
+  border: 1px solid #e6ebf3 !important;
+  border-radius: 20px !important;
+  background: #f8fafc !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, .06) !important;
+}
+
+#includeDashBoard.neo-clean .fin2-kpi {
+  border: 1px solid #e6ebf3;
+  border-top: 1px solid #e6ebf3;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+}
+
+#includeDashBoard.neo-clean .fin2-kpi::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 16px;
+  right: 16px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--k);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--k) 45%, transparent);
+}
+
+#includeDashBoard.neo-clean .fin2-kpi__label {
+  color: #64748b;
+  font-size: 11px;
+  letter-spacing: .12em;
+}
+
+#includeDashBoard.neo-clean .fin2-kpi__value {
+  color: #0f172a;
+}
+
+#includeDashBoard.neo-clean .fin2-panel {
+  border: 1px solid #e6ebf3;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+}
+
+#includeDashBoard.neo-clean .fin2-panel__header h3 {
+  color: #64748b;
+  font-size: 11px;
+  letter-spacing: .12em;
+}
+
+/* ====================================================================
+   TEMA ESCURO
+==================================================================== */
+
+#includeDashBoard.neo-dark {
+  --neo-ink: #ffffff;
+  --neo-soft: #93a4c8;
+  --neo-line: rgba(148, 163, 209, .12);
+  --neo-accent: #a78bfa;
+}
+
+#includeDashBoard.neo-dark .dash-card.dash-card--fin2[data-dashboard-key] {
+  border: 1px solid rgba(148, 163, 209, .16) !important;
+  border-radius: 22px !important;
+  color: #e2e8f0;
+  background:
+    linear-gradient(rgba(148, 163, 209, .05) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(148, 163, 209, .05) 1px, transparent 1px) 0 0 / 28px 28px,
+    radial-gradient(900px 380px at 10% -10%, rgba(56, 189, 248, .18), transparent 60%),
+    radial-gradient(800px 400px at 100% 110%, rgba(167, 139, 250, .20), transparent 60%),
+    linear-gradient(160deg, #0b1224, #0a0f1f 55%, #120d26) !important;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, .35) !important;
+}
+
+#includeDashBoard.neo-dark .dash-card.dash-card--block.dash-card--fin2[data-dashboard-key] :is(.dash-block__caption, .stock-lots-dash__caption, .sales-analytics__period-caption, .sales-analytics__period-field > span, .stock-lots-dash__top, .tax-coverage, .tax-regime) {
+  color: #93a4c8;
+}
+
+#includeDashBoard.neo-dark .dash-card.dash-card--block.dash-card--fin2[data-dashboard-key] .dash-block__top {
+  border-color: rgba(148, 163, 209, .18) !important;
+  background: rgba(255, 255, 255, .05) !important;
+  box-shadow: none !important;
+  color: #c7d2ea;
+}
+
+#includeDashBoard.neo-dark .dash-card.dash-card--block.dash-card--fin2[data-dashboard-key] .dash-block__top :is(.dash-block__caption, .stock-lots-dash__caption, .sales-analytics__period-caption, label) {
+  color: #c7d2ea;
+}
+
+#includeDashBoard.neo-dark .dash-card.dash-card--block.dash-card--fin2[data-dashboard-key] .stock-lots-dash__link {
+  color: #c4b5fd;
+}
+
+#includeDashBoard.neo-dark .dash-card.dash-card--block.dash-card--fin2[data-dashboard-key] .dash-block__top :is(select, input, .dashboard-period__preset, .dashboard-period__date, .br-dt-text, .dashboard-period__apply, button) {
+  border-color: rgba(148, 163, 209, .3) !important;
+  background-color: rgba(255, 255, 255, .06) !important;
+  color: #e2e8f0 !important;
+}
+
+#includeDashBoard.neo-dark .dash-card.dash-card--block.dash-card--fin2[data-dashboard-key] .dash-block__top select option {
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+#includeDashBoard.neo-dark .dash-card.dash-card--block.dash-card--fin2[data-dashboard-key] .dash-block__top .dashboard-period {
+  border-color: rgba(148, 163, 209, .25) !important;
+  background: rgba(255, 255, 255, .04) !important;
+}
+
+#includeDashBoard.neo-dark .dash-card.dash-card--block.dash-card--fin2[data-dashboard-key] .dash-block__top :is(a, .tax-link) {
+  color: #c4b5fd;
+}
+
+#includeDashBoard.neo-dark .fin2-kpi {
+  border: 1px solid rgba(148, 163, 209, .18);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02));
+  color: #e2e8f0;
+  backdrop-filter: blur(6px);
+}
+
+#includeDashBoard.neo-dark .fin2-kpi::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--k);
+  box-shadow: 0 0 14px var(--k), 0 0 4px var(--k);
+}
+
+#includeDashBoard.neo-dark .fin2-kpi:hover {
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .35);
+}
+
+#includeDashBoard.neo-dark .fin2-kpi__label {
+  color: #93a4c8;
+  font-size: 11px;
+  letter-spacing: .14em;
+}
+
+#includeDashBoard.neo-dark .fin2-kpi__value {
+  color: #fff;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--k) 80%, transparent);
+}
+
+#includeDashBoard.neo-dark .fin2-kpi__hint,
+#includeDashBoard.neo-dark .fin2-kpi .tax-kpi-delta {
+  color: #8ea0c4;
+}
+
+#includeDashBoard.neo-dark .fin2-kpi .tax-kpi-delta.is-up   { color: #34d399; }
+#includeDashBoard.neo-dark .fin2-kpi .tax-kpi-delta.is-down { color: #fb7185; }
+
+#includeDashBoard.neo-dark .fin2-panel {
+  border: 1px solid rgba(148, 163, 209, .16);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
+  color: #e2e8f0;
+}
+
+#includeDashBoard.neo-dark .fin2-panel__header h3 {
+  color: #93a4c8;
+  font-size: 11px;
+  letter-spacing: .14em;
+}
+
+#includeDashBoard.neo-dark .fin2-panel__link {
+  color: #c4b5fd;
+}
+
+#includeDashBoard.neo-dark .dashboard-empty,
+#includeDashBoard.neo-dark .stock-lots-dash__off {
+  color: #93a4c8;
+}
+
+/* ====================================================================
+   ⚙ NO CABEÇALHO DO CARROSSEL
+==================================================================== */
+
+#includeDashBoard .dashboard-pages-nav {
+  grid-template-columns: 42px minmax(220px, 1fr) auto auto 42px 42px;
+}
+
+#includeDashBoard .dashboard-pages-nav.has-alert {
+  grid-template-columns: 42px minmax(180px, 1fr) auto auto auto 42px 42px;
+}
+
+#includeDashBoard .dashboard-page-gear {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid #ddd6fe;
+  border-radius: 12px;
+  background: #f5f3ff;
+  color: #7c3aed;
+  cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+#includeDashBoard .dashboard-page-gear:hover,
+#includeDashBoard .dashboard-page-gear:focus-visible {
+  transform: rotate(30deg);
+  box-shadow: 0 0 0 3px #ede9fe, 0 6px 16px rgba(124, 58, 237, .18);
+}
+
+#includeDashBoard .dashboard-page-gear svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 1100px) {
+  #includeDashBoard .dashboard-pages-nav.has-alert {
+    grid-template-columns: 42px minmax(0, 1fr) auto auto 42px 42px;
+  }
+}
+
+@media (max-width: 640px) {
+  #includeDashBoard .dashboard-pages-nav,
+  #includeDashBoard .dashboard-pages-nav.has-alert {
+    grid-template-columns: 38px 1fr auto 38px 38px;
+  }
+}
+
+/* ====================================================================
+   CARTÃO "CLIENTES" (para contatar + sem comprar) NO PAINEL DE HOJE
+==================================================================== */
+
+#includeDashBoard .home-today__duo {
+  --tone: #16a34a;
+  --tone-soft: #f0fdf4;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px 10px 18px;
+  border: 1px solid #e3e9f2;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  overflow: hidden;
+}
+
+#includeDashBoard .home-today__duo[hidden] {
+  display: none;
+}
+
+#includeDashBoard .home-today__duo::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(180deg, #16a34a 50%, #0d9488 50%);
+}
+
+#includeDashBoard .home-today__duo-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+
+#includeDashBoard .home-today__duo-head .home-today__icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+#includeDashBoard .home-today__duo-head .home-today__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Cada linha: número · título + dica · ação */
+#includeDashBoard .home-today__duo > .home-today__card,
+#includeDashBoard .home-today__duo > .dashboard-alert-card.is-duo-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: #0f172a;
+  text-decoration: none;
+  cursor: pointer;
+  animation: none;
+  transform: none;
+  flex: none;
+}
+
+#includeDashBoard .home-today__duo > .dashboard-alert-card.is-duo-row { --tone: #16a34a; --tone-soft: #f0fdf4; }
+#includeDashBoard .home-today__duo > .home-today__card { --tone: #0d9488; --tone-soft: #f0fdfa; }
+
+#includeDashBoard .home-today__duo > .home-today__card::before {
+  display: none;
+}
+
+#includeDashBoard .home-today__duo > .home-today__card + .home-today__card,
+#includeDashBoard .home-today__duo > .dashboard-alert-card + .home-today__card {
+  border-top: 1px solid #eef2f7;
+  border-radius: 0 0 10px 10px;
+}
+
+#includeDashBoard .home-today__duo > .home-today__card:hover,
+#includeDashBoard .home-today__duo > .home-today__card:focus-visible,
+#includeDashBoard .home-today__duo > .dashboard-alert-card.is-duo-row:hover,
+#includeDashBoard .home-today__duo > .dashboard-alert-card.is-duo-row:focus-visible {
+  background: var(--tone-soft);
+  transform: none;
+  box-shadow: none;
+}
+
+#includeDashBoard .home-today__duo > .home-today__card .home-today__icon,
+#includeDashBoard .home-today__duo > .dashboard-alert-card .dashboard-alert-icon {
+  display: none;
+}
+
+#includeDashBoard .home-today__duo > .dashboard-alert-card .dashboard-alert-content {
+  display: contents;
+}
+
+#includeDashBoard .home-today__duo .home-today__value,
+#includeDashBoard .home-today__duo .dashboard-alert-badge {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  min-width: 48px;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--tone);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  text-align: left;
+}
+
+#includeDashBoard .home-today__duo > .dashboard-alert-card:not(.is-active) .dashboard-alert-badge,
+#includeDashBoard .home-today__duo > .home-today__card.is-zero .home-today__value {
+  color: #94a3b8;
+}
+
+#includeDashBoard .home-today__duo .home-today__label,
+#includeDashBoard .home-today__duo .dashboard-alert-label {
+  grid-column: 2 / span 2;
+  grid-row: 1;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .03em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#includeDashBoard .home-today__duo-head .home-today__label {
+  color: #173b72;
+  font-size: 12px;
+}
+
+#includeDashBoard .home-today__duo .home-today__hint,
+#includeDashBoard .home-today__duo .dashboard-alert-status {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+  overflow: hidden;
+  color: #64748b;
+  font-size: 11.5px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: none;
+}
+
+#includeDashBoard .home-today__duo .home-today__action,
+#includeDashBoard .home-today__duo > .dashboard-alert-card.is-duo-row::after {
+  grid-column: 3;
+  grid-row: 2;
+  align-self: center;
+  margin: 0;
+  color: var(--tone);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#includeDashBoard .home-today__duo > .dashboard-alert-card.is-duo-row::after {
+  content: 'Abrir lista →';
+  position: static;
+  width: auto;
+  height: auto;
+  background: none;
+}
+
+/* ====================================================================
+   MODAL ⚙ PERSONALIZAR DASHBOARDS (fica no body, fora do #includeDashBoard)
+==================================================================== */
+
+.dash-prefs .modal__panel {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.dash-prefs__sec {
+  margin: 4px 0 10px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.dash-prefs__sec span {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.dash-prefs__themes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.dash-prefs__theme {
+  position: relative;
+  padding: 10px;
+  border: 2px solid #e3e9f2;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+.dash-prefs__theme input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dash-prefs__theme.is-on,
+.dash-prefs__theme:has(input:checked) {
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 4px #ede9fe;
+}
+
+.dash-prefs__theme:has(input:focus-visible) {
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
+}
+
+.dash-prefs__preview {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: 26px 1fr;
+  gap: 6px;
+  height: 92px;
+  padding: 10px;
+  border-radius: 10px;
+}
+
+.dash-prefs__preview i {
+  border-radius: 6px;
+}
+
+.dash-prefs__preview i.is-big {
+  grid-column: span 2;
+}
+
+.dash-prefs__preview.is-dark {
+  background: linear-gradient(160deg, #0b1224, #120d26);
+}
+
+.dash-prefs__preview.is-dark i {
+  border-top: 2px solid var(--c);
+  background: rgba(255, 255, 255, .07);
+  box-shadow: 0 -2px 8px var(--c);
+}
+
+.dash-prefs__preview.is-clean {
+  border: 1px solid #e8edf4;
+  background: #f8fafc;
+}
+
+.dash-prefs__preview.is-clean i {
+  border: 1px solid #e3e9f2;
+  border-top: 2px solid var(--c);
+  background: #fff;
+}
+
+.dash-prefs__theme-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 8px 2px 0;
+  font-size: 14px;
+}
+
+.dash-prefs__theme-name small {
+  color: #64748b;
+  font-weight: 400;
+}
+
+.dash-prefs__list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #e3e9f2;
+  border-radius: 12px;
+  list-style: none;
+}
+
+.dash-prefs__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid #eef2f7;
+  background: #fff;
+}
+
+.dash-prefs__row:last-child {
+  border-bottom: 0;
+}
+
+.dash-prefs__row.is-drop {
+  box-shadow: inset 0 3px 0 #7c3aed;
+}
+
+.dash-prefs__row.is-dragging {
+  opacity: .5;
+}
+
+.dash-prefs__drag {
+  color: #94a3b8;
+  font-size: 16px;
+  cursor: grab;
+}
+
+.dash-prefs__icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  font-size: 15px;
+}
+
+.dash-prefs__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.dash-prefs__name b {
+  font-size: 14px;
+}
+
+.dash-prefs__name small {
+  display: block;
+  overflow: hidden;
+  color: #64748b;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-prefs__row.is-off :is(.dash-prefs__name, .dash-prefs__icon) {
+  opacity: .5;
+}
+
+.dash-prefs__moves {
+  display: flex;
+  gap: 4px;
+}
+
+.dash-prefs__move {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid #e3e9f2;
+  border-radius: 7px;
+  background: #fff;
+  color: #64748b;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.dash-prefs__move:hover:not(:disabled) {
+  border-color: #7c3aed;
+  color: #7c3aed;
+}
+
+.dash-prefs__move:disabled {
+  opacity: .35;
+  cursor: default;
+}
+
+.dash-prefs__switch {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  cursor: pointer;
+}
+
+.dash-prefs__switch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dash-prefs__switch span {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: #cbd5e1;
+  transition: background .16s ease;
+  pointer-events: none;
+}
+
+.dash-prefs__switch span::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+  transition: left .16s ease;
+}
+
+.dash-prefs__switch input:checked + span {
+  background: #7c3aed;
+}
+
+.dash-prefs__switch input:checked + span::after {
+  left: 21px;
+}
+
+.dash-prefs__switch input:focus-visible + span {
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
+}
+
+.dash-prefs__opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.dash-prefs__reset {
+  border: 0;
+  background: none;
+  color: #2563eb;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .dash-prefs__themes,
+  .dash-prefs__opts {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ====================================================================
+   RESPONSIVO DAS LINHAS DE GRÁFICOS
+==================================================================== */
+
+@media (max-width: 1280px) {
+  #includeDashBoard :is(.neo-row--fin, .neo-row--sales, .neo-row--taxes, .neo-row--assess) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #includeDashBoard .neo-row--fin > :first-child,
+  #includeDashBoard .neo-row--sales > :last-child,
+  #includeDashBoard .neo-row--taxes > :nth-child(2),
+  #includeDashBoard .neo-row--assess > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  #includeDashBoard .neo-row--taxes > :nth-child(2) {
+    order: -1;
+  }
+}
+
+@media (max-width: 760px) {
+  #includeDashBoard :is(.neo-row--fin, .neo-row--sales, .neo-row--taxes, .neo-row--assess, .neo-row--stock) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

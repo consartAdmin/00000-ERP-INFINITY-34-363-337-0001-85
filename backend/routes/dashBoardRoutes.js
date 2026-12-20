@@ -772,11 +772,31 @@ router.get('/proximos-vencimentos', async (req, res) => {
       LIMIT $2
     `;
 
-    const { rows } = await pool.query(sql, [dias, limit]);
+    // Totais por dia (gráfico da Home): soma de TODOS os títulos, não só os do limite.
+    const sqlByDay = `
+      SELECT to_char(due_date, 'YYYY-MM-DD') AS due_date,
+             SUM(CASE WHEN tipo = 'RECEBER' THEN valor ELSE 0 END) AS receber,
+             SUM(CASE WHEN tipo = 'PAGAR' THEN valor ELSE 0 END) AS pagar,
+             COUNT(*)::int AS titulos
+      FROM (${parts.join(' UNION ALL ')}) t
+      GROUP BY due_date
+      ORDER BY due_date ASC
+    `;
+
+    const [{ rows }, { rows: dayRows }] = await Promise.all([
+      pool.query(sql, [dias, limit]),
+      pool.query(sqlByDay, [dias]),
+    ]);
     return res.json({
       ok: true,
       dias,
       total: Number(rows[0]?.total || 0),
+      porDia: dayRows.map((row) => ({
+        dueDate: row.due_date,
+        receber: Number(row.receber || 0),
+        pagar: Number(row.pagar || 0),
+        titulos: Number(row.titulos || 0),
+      })),
       items: rows.map((row) => ({
         tipo: row.tipo,
         dueDate: row.due_date,

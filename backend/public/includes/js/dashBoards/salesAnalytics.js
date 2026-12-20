@@ -17,6 +17,9 @@ import {
     moneyBR,
     fetchDashboard,
 } from './dashboardUtils.js';
+import {
+    neoPalette, neoRings, neoValueList, neoLines, neoHBars, neoEmpty, neoShortMoney,
+} from './neoCharts.js?v=20261220-5';
 
 
 // ======================================================================
@@ -89,7 +92,7 @@ export const salesAnalyticsDashboard = {
 
         return `
           <article
-            class="dash-card dash-card--analytics dash-card--block"
+            class="dash-card dash-card--analytics dash-card--block dash-card--fin2"
             data-dashboard-key="${DASHBOARD_KEY}"
           >
 
@@ -97,6 +100,7 @@ export const salesAnalyticsDashboard = {
               class="
                 sales-analytics
                 sales-analytics-w-20
+                fin2
               "
             >
 
@@ -130,258 +134,42 @@ export const salesAnalyticsDashboard = {
                 <a class="stock-lots-dash__link" href="/public/salesReport/salesReport.html" title="Abrir Relatório de Vendas">Abrir Relatório de Vendas →</a>
               </section>
 
-              <!-- ==================================================== -->
-              <!-- ABC CHARTS                                           -->
-              <!-- ==================================================== -->
-
-              <section class="sales-analytics__abc-row">
-
-
-                <!-- ================================================== -->
-                <!-- ABC PRODUCTS — RANKING                             -->
-                <!-- ================================================== -->
-
-                <section
-                  class="analytics-chart analytics-chart--abc analytics-chart--ranking"
-                  data-analytics-panel="abc-products-ranking"
-                >
-
-                  <header class="analytics-chart__header">
-                    <h3>CURVA ABC: PRODUTOS</h3>
-                  </header>
-
-                  <div
-                    class="analytics-chart__body"
-                    data-list="abcProducts"
-                    aria-label="Ranking da Curva ABC de produtos"
-                  ></div>
-
-                </section>
-
-
-                <!-- ================================================== -->
-                <!-- ABC PRODUCTS — PARETO                              -->
-                <!-- ================================================== -->
-
-                <section
-                  class="
-                    analytics-chart
-                    analytics-chart--abc
-                    analytics-w-20
-                    analytics-h-8
-                  "
-                  data-analytics-panel="abc-products"
-                >
-
-                  <header class="analytics-chart__header">
-
-                    <h3>
-                      GRÁFICO ABC: PRODUTOS
-                    </h3>
-
-                  </header>
-
-
-                  <div
-                    class="analytics-chart__body analytics-product-pie-host"
-                    data-chart="abcProductsPie"
-                    role="img"
-                    aria-label="Gráfico em pizza da Curva ABC de produtos"
-                  >
-                  </div>
-
-                </section>
-
-
-                <!-- ================================================== -->
-                <!-- ABC CUSTOMERS — RANKING                            -->
-                <!-- ================================================== -->
-
-                <section
-                  class="
-                    analytics-chart
-                    analytics-chart--abc
-                    analytics-chart--ranking
-                    analytics-w-20
-                    analytics-h-8
-                  "
-                  data-analytics-panel="abc-customers"
-                >
-
-                  <header class="analytics-chart__header">
-
-                    <h3>
-                      CURVA ABC: CLIENTES
-                    </h3>
-
-                  </header>
-
-
-                  <div
-                    class="analytics-chart__body"
-                    data-list="abcCustomers"
-                    aria-label="Ranking da Curva ABC de clientes"
-                  >
-                  </div>
-
-                </section>
-
-
-                <!-- ================================================== -->
-                <!-- ABC CUSTOMERS — PIE                                -->
-                <!-- ================================================== -->
-
-                <section
-                  class="analytics-chart analytics-chart--abc analytics-w-20 analytics-h-8"
-                  data-analytics-panel="abc-customers-chart"
-                >
-
-                  <header class="analytics-chart__header">
-                    <h3>GRÁFICO ABC: CLIENTES</h3>
-                  </header>
-
-                  <div
-                    class="analytics-chart__body analytics-product-pie-host"
-                    data-chart="abcCustomersPie"
-                    role="img"
-                    aria-label="Gráfico em pizza da Curva ABC de clientes"
-                  ></div>
-
-                </section>
-
+              <section class="fin2__kpis">
+                <div class="fin2-kpi" style="--k:#2563eb">
+                  <span class="fin2-kpi__label">Total faturamento</span>
+                  <strong class="fin2-kpi__value" data-field="salesAnalyticsRevenue">R$ 0,00</strong>
+                  <small class="fin2-kpi__hint">NF-e emitidas no período</small>
+                </div>
+                <div class="fin2-kpi" style="--k:#0ea5e9">
+                  <span class="fin2-kpi__label">Itens vendidos</span>
+                  <strong class="fin2-kpi__value" data-field="salesAnalyticsUnits">0</strong>
+                  <small class="fin2-kpi__hint">quantidade nas notas emitidas</small>
+                </div>
+                <div class="fin2-kpi" style="--k:#8b5cf6">
+                  <span class="fin2-kpi__label">NF-e emitidas</span>
+                  <strong class="fin2-kpi__value" data-field="salesAnalyticsInvoices">0</strong>
+                  <small class="fin2-kpi__hint">notas válidas no período</small>
+                </div>
+                <div class="fin2-kpi" style="--k:#10b981">
+                  <span class="fin2-kpi__label">Ticket médio</span>
+                  <strong class="fin2-kpi__value" data-field="salesAnalyticsAverageTicket">R$ 0,00</strong>
+                  <small class="fin2-kpi__hint">faturamento ÷ notas emitidas</small>
+                </div>
               </section>
 
-
-              <!-- ==================================================== -->
-              <!-- KPI ROW                                              -->
-              <!-- ==================================================== -->
-
-              <section class="sales-analytics__kpi-row">
-
-
-                <!-- ================================================== -->
-                <!-- TOTAL REVENUE                                      -->
-                <!-- ================================================== -->
-
-                <div
-                  class="
-                    analytics-kpi
-                    analytics-kpi--revenue
-                    kpi-w-20
-                    kpi-h-2
-                    kpi-p-1
-                    kpi-radius-6
-                  "
-                >
-
-                  <span class="analytics-kpi__label">
-                    TOTAL FATURAMENTO
-                  </span>
-
-
-                  <strong
-                    class="analytics-kpi__value"
-                    data-field="salesAnalyticsRevenue"
-                  >
-                    R$ 0,00
-                  </strong>
-                  <small class="stock-lots-kpi__hint">NF-e emitidas no período</small>
-
-                </div>
-
-
-                <!-- ================================================== -->
-                <!-- ITEMS SOLD                                         -->
-                <!-- ================================================== -->
-
-                <div
-                  class="
-                    analytics-kpi
-                    analytics-kpi--items
-                    kpi-w-20
-                    kpi-h-2
-                    kpi-p-1
-                    kpi-radius-6
-                  "
-                >
-
-                  <span class="analytics-kpi__label">
-                    QUANTIDADE ITENS VENDIDOS
-                  </span>
-
-
-                  <strong
-                    class="analytics-kpi__value"
-                    data-field="salesAnalyticsUnits"
-                  >
-                    0
-                  </strong>
-                  <small class="stock-lots-kpi__hint">soma das quantidades nas notas</small>
-
-                </div>
-
-
-                <!-- ================================================== -->
-                <!-- INVOICES ISSUED                                    -->
-                <!-- ================================================== -->
-
-                <div
-                  class="
-                    analytics-kpi
-                    analytics-kpi--invoices
-                    kpi-w-20
-                    kpi-h-2
-                    kpi-p-1
-                    kpi-radius-6
-                  "
-                >
-
-                  <span class="analytics-kpi__label">
-                    QUANTIDADE NOTAS FISCAIS EMITIDAS
-                  </span>
-
-
-                  <strong
-                    class="analytics-kpi__value"
-                    data-field="salesAnalyticsInvoices"
-                  >
-                    0
-                  </strong>
-                  <small class="stock-lots-kpi__hint">notas autorizadas no período</small>
-
-                </div>
-
-
-                <!-- ================================================== -->
-                <!-- AVERAGE TICKET                                     -->
-                <!-- ================================================== -->
-
-                <div
-                  class="
-                    analytics-kpi
-                    analytics-kpi--ticket
-                    kpi-w-20
-                    kpi-h-2
-                    kpi-p-1
-                    kpi-radius-6
-                  "
-                >
-
-                  <span class="analytics-kpi__label">
-                    TICKET MÉDIO
-                  </span>
-
-
-                  <strong
-                    class="analytics-kpi__value"
-                    data-field="salesAnalyticsAverageTicket"
-                  >
-                    R$ 0,00
-                  </strong>
-                  <small class="stock-lots-kpi__hint">faturamento ÷ notas emitidas</small>
-
-                </div>
-
+              <section class="neo-row neo-row--sales">
+                <section class="fin2-panel neo-panel">
+                  <header class="fin2-panel__header"><h3>Curva ABC · produtos</h3></header>
+                  <div class="fin2-panel__body" data-neo-abc="products"></div>
+                </section>
+                <section class="fin2-panel neo-panel">
+                  <header class="fin2-panel__header"><h3>Curva ABC · clientes</h3></header>
+                  <div class="fin2-panel__body" data-neo-abc="customers"></div>
+                </section>
+                <section class="fin2-panel neo-panel">
+                  <header class="fin2-panel__header"><h3 data-neo-trend-title>Faturamento por mês</h3></header>
+                  <div class="fin2-panel__body" data-neo-trend></div>
+                </section>
               </section>
 
             </div>
@@ -438,28 +226,16 @@ async function loadSalesAnalytics(root) {
         analyticsData?.summary || {}
     );
 
-    // ABC products continues using the analytics endpoint.
-    renderProductsAbcChart(
-        root,
-        normalizeAbcData(
-            analyticsData?.abcProducts ??
-            analyticsData?.productsABC ??
-            analyticsData?.curvaAbcProdutos ??
-            [],
-            { type: 'product' }
-        )
+    const products = normalizeAbcData(
+        analyticsData?.abcProducts ?? analyticsData?.productsABC ?? analyticsData?.curvaAbcProdutos ?? [],
+        { type: 'product' }
     );
-
-    // ABC customers continues using the analytics endpoint.
-    renderCustomersAbcChart(
-        root,
-        normalizeAbcData(
-            analyticsData?.abcCustomers ??
-            analyticsData?.customersABC ??
-            analyticsData?.curvaAbcClientes ??
-            []
-        )
+    const customers = normalizeAbcData(
+        analyticsData?.abcCustomers ?? analyticsData?.customersABC ?? analyticsData?.curvaAbcClientes ?? []
     );
+    renderAbcRings(root.querySelector('[data-neo-abc="products"]'), products, 'produto', 'produtos');
+    renderAbcRings(root.querySelector('[data-neo-abc="customers"]'), customers, 'cliente', 'clientes');
+    renderTrend(root, analyticsData?.salesByMonth || [], products);
 
     updatePeriodCaption(root, analyticsData?.filters);
 }
@@ -1949,3 +1725,75 @@ function renderCustomersAbcRanking(root, items) {
       </div>
     `;
 }
+
+
+// ======================================================================
+// NEO: CURVA ABC EM ANÉIS + FATURAMENTO POR MÊS
+// ======================================================================
+
+function abcClassOf(item) {
+    if (['A', 'B', 'C'].includes(item.class)) return item.class;
+    const acc = Number(item.accumulated || 0);
+    if (acc && acc <= 80) return 'A';
+    if (acc && acc <= 95) return 'B';
+    return 'C';
+}
+
+function renderAbcRings(host, items, singular, plural) {
+    if (!host) return;
+    if (!items.length || items.every((item) => !item.value)) {
+        host.innerHTML = neoEmpty('Sem vendas no período.');
+        return;
+    }
+    const p = neoPalette();
+    const groups = { A: { n: 0, v: 0 }, B: { n: 0, v: 0 }, C: { n: 0, v: 0 } };
+    items.forEach((item) => {
+        const g = groups[abcClassOf(item)];
+        g.n += 1;
+        g.v += Number(item.value || 0);
+    });
+    const total = groups.A.v + groups.B.v + groups.C.v;
+    const label = (k) => `${k} · ${groups[k].n} ${groups[k].n === 1 ? singular : plural}`;
+    const list = [
+        { label: label('A'), value: groups.A.v, color: p.green },
+        { label: label('B'), value: groups.B.v, color: p.amber },
+        { label: label('C'), value: groups.C.v, color: p.red },
+    ];
+    const pctA = total > 0 ? (groups.A.v / total) * 100 : 0;
+    host.innerHTML = neoRings(list, { center: `${Math.round(pctA)}%`, caption: 'classe A', total, label: `Curva ABC de ${plural}` }) +
+        neoValueList(list, { total });
+}
+
+const MONTH_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+function renderTrend(root, months, products) {
+    const host = root.querySelector('[data-neo-trend]');
+    const title = root.querySelector('[data-neo-trend-title]');
+    if (!host) return;
+    const p = neoPalette();
+    const rows = (Array.isArray(months) ? months : []).map((m, i) => ({
+        label: MONTH_SHORT[i] || String(m.month || '').slice(0, 3).toLowerCase(),
+        value: Number(m.value || 0),
+    }));
+    const firstIdx = rows.findIndex((r) => r.value > 0);
+    const lastIdx = rows.length - 1 - [...rows].reverse().findIndex((r) => r.value > 0);
+    // Período de 2 meses ou mais: linha do faturamento por mês.
+    if (firstIdx >= 0 && lastIdx - firstIdx >= 1) {
+        const slice = rows.slice(firstIdx, lastIdx + 1);
+        if (title) title.textContent = 'Faturamento por mês';
+        host.innerHTML = neoLines({
+            labels: slice.map((r) => r.label),
+            series: [{ label: 'Faturamento', color: p.blue, values: slice.map((r) => r.value) }],
+            w: 900, h: 300, label: 'Faturamento por mês',
+        });
+        return;
+    }
+    // Um mês só: os produtos que mais faturaram.
+    if (title) title.textContent = 'Produtos que mais faturaram';
+    const colors = [p.blue, p.cyan, p.violet, p.pink, p.amber, p.green];
+    const top = products.filter((item) => item.value > 0).slice(0, 6).map((item, i) => ({
+        label: item.label, value: item.value, color: colors[i % colors.length],
+    }));
+    host.innerHTML = top.length ? neoHBars(top, { w: 900, bar: 12, gap: 26, label: 'Produtos que mais faturaram' }) : neoEmpty('Sem vendas no período.');
+}
+
