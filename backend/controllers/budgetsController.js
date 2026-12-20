@@ -10,6 +10,7 @@
 // ║ ✅ DEBUG: snapshot completo de override_stock/override_token        ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { isDirectSaleOn } from '../services/directSaleSetting.js';
 import pool from '../config/db.js';
 import budgetsApi from '../repositories/budgets/budgets.index.js';
 import ordersApi from '../repositories/orders/orders.index.js';
@@ -2279,6 +2280,15 @@ export async function finishDirectSale(req, res) {
     const id = Number(req.params.id);
     if (!Number.isFinite(id) || id <= 0) {
       return res.status(400).json({ ok: false, error: 'ID inválido' });
+    }
+
+    // Funcionalidades: BUDGET_DIRECT_SALE precisa estar LIGADO
+    if (!(await isDirectSaleOn())) {
+      return res.status(403).json({
+        ok: false,
+        error: 'DIRECT_SALE_DISABLED',
+        message: 'Venda Direta desligada. Libere em Funcionalidades (BUDGET_DIRECT_SALE).',
+      });
     }
 
     if (req.body?.confirm !== true) {

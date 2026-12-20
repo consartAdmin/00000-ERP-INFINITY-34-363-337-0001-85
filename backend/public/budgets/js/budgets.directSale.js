@@ -54,12 +54,47 @@ function setVisible(element, visible) {
   else element.style.setProperty('display', 'none', 'important');
 }
 
+// Funcionalidades: BUDGET_DIRECT_SALE = ON libera o botão Venda Direta.
+// Sem resposta da API fica desligado (o backend também bloqueia).
+export function isDirectSaleEnabled() {
+  return state.directSaleEnabled === true;
+}
+
+export async function initDirectSaleFeature() {
+  let on = false;
+  try {
+    const out = await fetchSafe(ROUTES.directSaleFeature, {
+      method: 'GET',
+      headers: authHeaders(),
+      cache: 'no-store',
+    });
+    if (out.ok) {
+      const feature = out.json?.feature ?? out.json?.data?.feature ?? {};
+      on = feature.enabled !== false
+        && String(feature.optionCode ?? feature.option_code ?? 'OFF').toUpperCase() === 'ON';
+    }
+  } catch (error) {
+    console.warn('[budgets][direct-sale] Falha ao ler BUDGET_DIRECT_SALE:', error?.message || error);
+  }
+
+  state.directSaleEnabled = on;
+  document.body?.classList.toggle('budget-direct-sale-off', !on);
+
+  // Parâmetros: "Ticket da Venda Direta" só faz sentido com a função ligada
+  const ticketRow = document.getElementById('settingDirectSaleTicketFormat')
+    ?.closest('.budget-setting-row');
+  setVisible(ticketRow, on);
+
+  try { applyDirectSaleUI(); } catch { }
+  return on;
+}
+
 // Mostra/esconde o botão e trava o editor quando já é Venda Direta.
 export function applyDirectSaleUI() {
   const status = currentStatus();
   const directSale = status === DIRECT_SALE_STATUS;
 
-  setVisible($('#btnVendaDireta'), !FINISHED_STATUSES.has(status));
+  setVisible($('#btnVendaDireta'), isDirectSaleEnabled() && !FINISHED_STATUSES.has(status));
 
   // Separação e ticket só existem depois de finalizada
   setVisible($('#btnDirectSaleSeparation'), directSale);
@@ -158,6 +193,10 @@ async function postDirectSale(id, received = 0) {
 }
 
 export async function finishDirectSale() {
+  if (!isDirectSaleEnabled()) {
+    return toast.warn('Venda Direta', 'Venda Direta desligada. Libere em Funcionalidades (BUDGET_DIRECT_SALE).');
+  }
+
   const id = Number(state.selectedId);
   if (!Number.isFinite(id) || id <= 0) {
     return toast.warn('Atenção', 'Salve o orçamento antes de finalizar a Venda Direta.');

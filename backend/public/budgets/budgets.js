@@ -77,6 +77,10 @@ import {
   initBudgetNfeIssuanceMode,
 } from './js/budgets.nfeIssuanceMode.js';
 
+import {
+  initDirectSaleFeature,
+} from './js/budgets.directSale.js';
+
 /**
  * Inicializa o módulo de orçamentos.
  */
@@ -95,6 +99,9 @@ async function bootstrapBudgets() {
   await initBudgetItemCustomerOrderMode();
 
   await initBudgetNfeIssuanceMode();
+
+  // Botão Venda Direta (Funcionalidades: BUDGET_DIRECT_SALE)
+  await initDirectSaleFeature();
   /* =======================================================
      Base UI
   ======================================================= */

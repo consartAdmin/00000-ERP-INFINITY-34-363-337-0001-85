@@ -147,6 +147,9 @@ export const ROUTES = Object.freeze({
 
   nfeIssuanceSource:
     `${API_BASE}/api/app-features/NFE_ISSUANCE_SOURCE/resolve`,
+
+  directSaleFeature:
+    `${API_BASE}/api/app-features/BUDGET_DIRECT_SALE/resolve`,
 });
 
 
