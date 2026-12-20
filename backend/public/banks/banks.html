@@ -21,17 +21,17 @@
 
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="table-layout-integrated">
+    <section class="table-layout-integrated table-max-height-viewport">
 
       <!-- ================================================================
            FILTERS
       ================================================================= -->
 
-      <div class="table-layout-integrated-filter">
+      <div class="table-layout-integrated__filter">
 
-        <form id="banksFilterForm" class="header fields-inline fields-gap-3">
+        <form id="banksFilterForm" class="fields-inline fields-inline-wrap fields-gap-3" autocomplete="off">
 
-          <div class="fields fields-w-20 fields-h-6">
+          <div class="fields fields-w-25 fields-h-6 fields-font-3">
 
             <label for="banksSearch">
               Buscar
@@ -42,10 +42,10 @@
           </div>
 
 
-          <div class="fields fields-w-8 fields-h-6">
+          <div class="fields fields-w-8 fields-h-6 fields-font-3">
 
             <label for="banksActive">
-              Status
+              Situação
             </label>
 
             <select id="banksActive">
@@ -67,24 +67,12 @@
           </div>
 
 
-          <div class="btn-inline">
-
-            <button class="btn btn-search btn-sm" type="submit">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar</span>
-            </button>
-
-            <button class="btn btn-clean btn-sm" id="banksClear" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span>
-            </button>
-
-          </div>
+          <button class="btn btn-clean btn-tool-icon btn-tool-icon--field" id="banksClear" type="button" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
 
 
-          <div class="btn-inline btn-position-right">
+          <div class="btn-inline btn-gap-2 btn-position-right">
 
-            <button class="btn btn-new btn-sm" id="banksNew" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo Banco</span>
-            </button>
+            <button class="btn btn-new btn-tool-icon" id="banksNew" type="button" title="Novo banco" aria-label="Novo banco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo banco</span></button>
 
           </div>
 
@@ -97,20 +85,17 @@
            TABLE
       ================================================================= -->
 
-      <div class="table-scroll table-height-flex" data-table-settings="banks.bankstablebody">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="banks.lista2">
 
-        <table class="table table-zebra table-zebra-hover table-sticky-head">
+        <table id="banksTable" class="table table-zebra table-zebra-hover table-sticky-head">
 
           <thead>
-
             <tr>
-              <th>ID</th>
-              <th>Código</th>
-              <th>Banco</th>
-              <th>Status</th>
-              <th>Ações</th>
+              <th class="table-col-w-2 table-sortable" data-sort-column="id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-3 table-sortable" data-sort-column="code" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Código <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Banco <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-3 table-sortable" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
-
           </thead>
 
           <tbody id="banksTableBody"></tbody>
@@ -213,7 +198,7 @@
 
       <!-- ACTUAL MODAL PANEL -->
 
-      <section class="modal__panel modal-width-4 modal-height-3" role="dialog" aria-modal="true"
+      <section class="modal__panel modal-width-4" role="dialog" aria-modal="true"
         aria-labelledby="banksModalTitle">
 
 
@@ -221,7 +206,7 @@
              HEADER
         ============================================================= -->
 
-        <header class="modal__header modal-header-color-3">
+        <header class="modal__header modal-header-color-7">
 
           <h3 id="banksModalTitle" class="modal__title">
             Novo Banco
@@ -253,7 +238,7 @@
 
               <!-- CODE -->
 
-              <div class="fields fields-h-6">
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
 
                 <label for="bankCode">
                   Código
@@ -266,7 +251,7 @@
 
               <!-- NAME -->
 
-              <div class="fields fields-h-6">
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
 
                 <label for="bankName">
                   Nome
@@ -302,7 +287,7 @@
              FOOTER
         ============================================================= -->
 
-        <footer class="modal__footer modal-footer-color-3">
+        <footer class="modal__footer modal-footer-color-2">
 
           <button class="btn btn-cancel btn-sm" type="button" data-modal-close>
             Cancelar
@@ -329,7 +314,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="./js/banks.init.js"></script>
+  <script type="module" src="./js/banks.init.js?v=2"></script>
 
 </body>
 
