@@ -10,6 +10,7 @@ import { els } from './debts.config.js';
 import { API_BASE, fetchJSON } from './debts.api.js';
 import { toNumber, formatMoney, escapeHtml, showToast } from './debts.utils.js';
 import { refreshAll } from './debts.filters.js';
+import { askConfirm } from '/public/includes/js/listPage.js';
 import { validateDebtPayload } from './debts.validation.js';
 
 import {
@@ -323,7 +324,7 @@ export async function submitDebtForm(event) {
 }
 
 export async function deleteDebt(debtId) {
-  const ok = window.confirm('Deseja realmente excluir esta dívida?');
+  const ok = await askConfirm('Deseja realmente excluir esta dívida?', 'Excluir compromisso', 'Excluir');
   if (!ok) return;
 
   try {

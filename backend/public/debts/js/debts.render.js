@@ -16,6 +16,7 @@ import {
 import { getFilters } from './debts.filters.js';
 import { getDebtTypeName } from './debts.types.js';
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
 // "pagas/total", ex.: 1/3
 function formatInstallments(row) {
@@ -46,7 +47,7 @@ export function renderTable() {
   if (!rows.length) {
     els.tableBody.innerHTML = `
       <tr>
-        <td colspan="12" class="empty-row">
+        <td colspan="11" class="empty-row">
           Nenhuma dívida encontrada.
         </td>
       </tr>
@@ -59,17 +60,17 @@ export function renderTable() {
       const status = String(row.status || '').toUpperCase();
 
       return `
-        <tr data-id="${debtId}">
+        <tr data-id="${debtId}" data-description="${description}" title="Duplo clique edita · botão direito: mais ações">
           <td>
             ${escapeHtml(row.code || row.id || row.debt_id || '-')}
           </td>
 
-          <td>
+          <td class="td-left debt-col-desc">
             ${description || '-'}
           </td>
 
-          <td>
-            ${escapeHtml(row.creditor_name || '-')}
+          <td class="td-left debt-col-creditor">
+            ${escapeHtml(row.creditor_name || '-')}${row.creditor_document ? `<br><small>${escapeHtml(displayCpfCnpj(row.creditor_document))}</small>` : ''}
           </td>
 
           <td>
@@ -104,7 +105,7 @@ export function renderTable() {
             ${getStatusBadge(row.status)}
           </td>
 
-          <td class="td-actions">
+          <td class="row-actions-cell" style="display:none">
             ${actionIconsHtml([
               { action: 'edit', title: 'Editar dívida', attrs: { 'data-action': 'edit', 'data-id': row.id || row.debt_id || '' } },
               { action: 'payment', title: 'Pagamentos', attrs: { 'data-action': 'payments', 'data-id': row.id || row.debt_id || '', 'data-description': row.description || '' } },
@@ -157,7 +158,7 @@ export async function loadDebts() {
 
     els.tableBody.innerHTML = `
       <tr>
-        <td colspan="12" class="empty-row">
+        <td colspan="11" class="empty-row">
           Carregando dívidas...
         </td>
       </tr>
@@ -194,7 +195,7 @@ export async function loadDebts() {
 
     els.tableBody.innerHTML = `
       <tr>
-        <td colspan="12" class="empty-row">
+        <td colspan="11" class="empty-row">
           Erro ao carregar dívidas.
         </td>
       </tr>
