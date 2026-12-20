@@ -1,0 +1,15 @@
+/* cashMoviments.lista.css — lista do Caixa no padrão Consart (1440 a 2560 sem rolagem lateral) */
+#tabelaMovimentacoes th,
+#tabelaMovimentacoes th .table-sort-button { white-space: normal; }
+#tabelaMovimentacoes td[data-label="Nome"] { min-width: clamp(150px, 12vw, 380px); text-align: left; }
+#tabelaMovimentacoes td.cx-col-cat { min-width: clamp(140px, 10vw, 320px); }
+#tabelaMovimentacoes .cx-sub { color: #64748b; font-size: 11px; }
+.cx-filter-label { font-size: 12px; color: #475569; }
+.cx-filter-check { display: inline-flex; align-items: center; gap: 6px; height: 30px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+
+/* Modal Registrar (antes era a aba): campos quebram linha e dividem a largura */
+#modalRegistrar .cx-register-form .fields-inline { flex-wrap: wrap; }
+#modalRegistrar .cx-register-form .fields { flex: 1 1 190px; width: auto; min-width: 0; }
+#modalRegistrar .cx-register-form .fields input,
+#modalRegistrar .cx-register-form .fields select { width: 100%; }
+#modalRegistrar .cx-register-form .btn-inline { width: 100%; justify-content: flex-end; }

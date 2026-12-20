@@ -19,6 +19,8 @@ import {
 } from './cashMoviments.categories.js';
 
 import { recarregarLista } from './cashMoviments.list.js';
+import { Modal } from '/public/includes/js/modal.js';
+import { notify } from '/public/includes/js/listPage.js';
 
 import {
   showCenterModal,
@@ -290,7 +292,7 @@ export async function onCreateSubmit(dom, e) {
       !payload.tipo_movimentacao ||
       !payload.conta_caixa
     ) {
-      alert('Preencha Data/Hora, Tipo e Conta.');
+      notify('Preencha Data/Hora, Tipo e Conta.');
       return;
     }
 
@@ -375,6 +377,7 @@ export async function onCreateSubmit(dom, e) {
     ------------------------------------------------------------------ */
 
     limparFormularioCadastro(dom, form);
+    Modal.close('modalRegistrar');
 
     await recarregarLista(dom);
 
@@ -401,7 +404,7 @@ export async function onCreateSubmit(dom, e) {
      * somente o upload do anexo falhou.
      */
     if (movimentacaoCriada) {
-      alert(
+      notify(
         `A movimentação ${movId ? `nº ${movId} ` : ''}` +
         `foi registrada, mas ocorreu um erro no anexo.\n\n` +
         `${erro?.message || erro}`
@@ -412,7 +415,7 @@ export async function onCreateSubmit(dom, e) {
        */
       await recarregarLista(dom).catch(LE);
     } else {
-      alert(
+      notify(
         `Erro ao registrar movimentação.\n\n` +
         `${erro?.message || erro}`
       );

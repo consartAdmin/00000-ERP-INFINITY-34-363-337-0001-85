@@ -80,25 +80,35 @@ export function atualizarInterfaceSelecao(dom) {
     const totalSelecionados = selectedMovementIds.size;
 
     dom.elBtnExcluirSelecionados.disabled = totalSelecionados === 0;
-    dom.elBtnExcluirSelecionados.textContent =
-      `🗑️ selecionados (${totalSelecionados})`;
+    setToolLabel(dom.elBtnExcluirSelecionados, `Excluir selecionadas (${totalSelecionados})`);
   }
 
   if (dom.elBtnVincularNota) {
     const totalSelecionados = selectedMovementIds.size;
 
     dom.elBtnVincularNota.disabled = totalSelecionados === 0;
-    dom.elBtnVincularNota.textContent =
-      `🧾 Nota (${totalSelecionados})`;
+    setToolLabel(dom.elBtnVincularNota, `Vincular nota (${totalSelecionados})`);
   }
 
   if (dom.elBtnEditarSelecionados) {
     const totalSelecionados = selectedMovementIds.size;
 
     dom.elBtnEditarSelecionados.disabled = totalSelecionados === 0;
-    dom.elBtnEditarSelecionados.textContent =
-      `✏️ Editar (${totalSelecionados})`;
+    setToolLabel(dom.elBtnEditarSelecionados, `Editar selecionadas (${totalSelecionados})`);
   }
+}
+
+// botões em ícone: a quantidade selecionada vai no rótulo (hover) e no title
+function setToolLabel(button, text) {
+  const label = button?.querySelector('.btn-tool-label');
+  if (label) label.textContent = text; else if (button) button.textContent = text;
+  if (button) button.title = text;
+}
+
+// Multa/Juros/Encargos saíram das colunas: aparecem embaixo do Total só quando existem
+function acrescimosHtml(row) {
+  const extra = Number(row.multa || 0) + Number(row.juros || 0) + Number(row.encargos || 0);
+  return extra ? `<br><small class="cx-sub">+ ${fmtBRL(extra)} multa/juros</small>` : '';
 }
 
 export function toggleMovementSelection(dom, id, checked) {
@@ -232,7 +242,7 @@ export async function excluirMovimentacoesSelecionadas(dom) {
     atualizarInterfaceSelecao(dom);
   } finally {
     if (button && !selectedMovementIds.size) {
-      button.textContent = '🗑️ Excluir selecionados (0)';
+      setToolLabel(button, 'Excluir selecionadas (0)');
       button.disabled = true;
     } else if (button) {
       button.textContent = originalText;
@@ -438,6 +448,7 @@ export function renderTabela(dom, items) {
 
     const tr = document.createElement('tr');
     tr.dataset.id = row.id;
+    tr.title = 'Duplo clique edita · botão direito: mais ações';
 
     tr.innerHTML = `
   <td data-label="Selecionar" class="table-cell-select">
@@ -457,7 +468,7 @@ export function renderTabela(dom, items) {
   data-label="Nome"
   title="${String(row.nome || '').replace(/"/g, '&quot;')}"
 >
-  ${String(row.nome || '').slice(0, 30)}${String(row.nome || '').length > 30 ? '…' : ''}
+  ${String(row.nome || '').slice(0, 40)}${String(row.nome || '').length > 40 ? '…' : ''}
 </td>
 
   <td
@@ -467,11 +478,7 @@ export function renderTabela(dom, items) {
   ${fmtDateTimeLocal(row.data_hora).split(',')[0]}
 </td>
 
-  <td data-label="Total"><strong>${fmtBRL(total)}</strong></td>
-  <td data-label="Multa">${fmtBRL(row.multa)}</td>
-  <td data-label="Juros">${fmtBRL(row.juros)}</td>
-  <td data-label="Encargos">${fmtBRL(row.encargos)}</td>
-  <td data-label="Valor">${fmtBRL(row.valor)}</td>
+  <td data-label="Total" title="Valor ${fmtBRL(row.valor)} · Multa ${fmtBRL(row.multa)} · Juros ${fmtBRL(row.juros)} · Encargos ${fmtBRL(row.encargos)}"><strong>${fmtBRL(total)}</strong>${acrescimosHtml(row)}</td>
 <td data-label="Conta">${contaLabel}</td>
 
 <td
@@ -481,12 +488,8 @@ export function renderTabela(dom, items) {
   ${raw.transfer_id ? '<span class="cx-trf-muted">— transferência —</span>' : (chartAccountLabel || '')}
 </td>
 
-<td data-label="Categoria">
-  ${catLabel || ''}
-</td>
-
-<td data-label="Subcategoria">
-  ${subLabel || ''}
+<td data-label="Categoria" class="cx-col-cat">
+  ${catLabel || ''}${subLabel ? `<br><small class="cx-sub">${subLabel}</small>` : ''}
 </td>
   <td data-label="Observação" class="observation-cell">
   ${row.observacao
@@ -506,7 +509,7 @@ export function renderTabela(dom, items) {
       }
 </td>
   <td data-label="Anexos" class="col-anexo">${badgeAnexo('loading')}</td>
-<td data-label="Ações" class="col-acoes">
+<td data-label="Ações" class="row-actions-cell" style="display:none">
   ${actionIconsHtml([
     { action: 'edit', title: raw.transfer_id ? 'Editar transferência' : 'Editar movimentação', attrs: { 'data-act': 'edit', 'data-id': row.id, ...transferAttrs(raw) } },
     { action: 'delete', title: raw.transfer_id ? 'Excluir transferência (as duas pontas)' : 'Excluir movimentação', attrs: { 'data-act': 'del', 'data-id': row.id, ...transferAttrs(raw) } },

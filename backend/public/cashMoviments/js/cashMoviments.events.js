@@ -12,6 +12,9 @@
 
 import { state } from './cashMoviments.state.js';
 import createSortableTable from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { notify } from '/public/includes/js/listPage.js';
+import { Modal } from '/public/includes/js/modal.js';
 
 import {
   recarregarLista,
@@ -145,8 +148,27 @@ export function bindEvents(dom) {
     openTransferModal(dom);
   });
 
+  // ＋ abre o modal Registrar (antes era a aba) com foco na Data/Hora
   dom.elBtnNova?.addEventListener('click', () => {
-    dom.elDataHora?.focus();
+    Modal.open('modalRegistrar', { focusSelector: '#dataHora' });
+  });
+
+  // filtros aplicam sozinhos ao trocar (sem botão Filtrar)
+  [dom.elFiltroConta, dom.elFiltroTipo, dom.elFiltroSubcat, document.getElementById('filtroSemAnexo')]
+    .forEach((field) => field?.addEventListener('change', async () => {
+      state.paginaAtual = 1;
+      await recarregarLista(dom);
+    }));
+
+  // botão direito / duplo clique na linha (as ações ficam nos botões escondidos da linha)
+  const clickHidden = (tr, act) => tr.querySelector(`.row-actions-cell button[data-act="${act}"]`)?.click();
+  if (dom.elTabelaBody) bindRowContextMenu(dom.elTabelaBody, {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => clickHidden(tr, 'edit'),
+    getItems: (tr) => [
+      { label: 'Editar', icon: 'edit', onSelect: () => clickHidden(tr, 'edit') },
+      { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => clickHidden(tr, 'del') },
+    ],
   });
 
   // ────────────────────────────────────────────────────────────────────
@@ -157,19 +179,6 @@ export function bindEvents(dom) {
 
     state.paginaAtual = 1;
     await recarregarLista(dom);
-  });
-
-  // ────────────────────────────────────────────────────────────────────
-  // PAGINAÇÃO
-  // ────────────────────────────────────────────────────────────────────
-  dom.elPagAnt?.addEventListener('click', async (event) => {
-    event.preventDefault();
-    await onPagAnterior(dom);
-  });
-
-  dom.elPagProx?.addEventListener('click', async (event) => {
-    event.preventDefault();
-    await onPagProxima(dom);
   });
 
   // ────────────────────────────────────────────────────────────────────
@@ -303,7 +312,7 @@ export function bindEvents(dom) {
         actionButton.dataset.id
       );
 
-      window.alert('Não foi possível identificar a movimentação.');
+      notify('Não foi possível identificar a movimentação.');
       return;
     }
 
@@ -315,7 +324,7 @@ export function bindEvents(dom) {
         error
       );
 
-      window.alert('Não foi possível executar a ação selecionada.');
+      notify('Não foi possível executar a ação selecionada.');
     }
   });
 
@@ -444,6 +453,8 @@ export function bindEvents(dom) {
   // ────────────────────────────────────────────────────────────────────
   dom.elFiltroCat?.addEventListener('change', async () => {
     await carregarSubcategoriasFiltro(dom);
+    state.paginaAtual = 1;
+    await recarregarLista(dom);
   });
 
   // ────────────────────────────────────────────────────────────────────
