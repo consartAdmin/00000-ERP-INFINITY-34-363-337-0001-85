@@ -17,7 +17,7 @@ export function renderEnterpriseLoading() {
   if (tbody) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="8" class="enterprise-loading">Carregando empresas...</td>
+        <td colspan="7" class="enterprise-loading">Carregando empresas...</td>
       </tr>
     `;
   }
@@ -32,7 +32,7 @@ export function renderEnterpriseError(message) {
   if (tbody) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="8" class="enterprise-error">${escapeHtml(message)}</td>
+        <td colspan="7" class="enterprise-error">${escapeHtml(message)}</td>
       </tr>
     `;
   }
@@ -49,7 +49,7 @@ export function renderEnterpriseTable(rows = []) {
   if (!rows.length) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="8" class="enterprise-empty">Nenhuma empresa encontrada.</td>
+        <td colspan="7" class="enterprise-empty">Nenhuma empresa encontrada.</td>
       </tr>
     `;
     if (info) info.textContent = '0 empresas encontradas';
@@ -61,7 +61,7 @@ export function renderEnterpriseTable(rows = []) {
     const active = row.is_active !== false;
 
     return `
-      <tr data-enterprise-id="${escapeHtml(id)}">
+      <tr data-enterprise-id="${escapeHtml(id)}" title="Duplo clique ou botão direito para editar">
         <td>${escapeHtml(id)}</td>
         <td>${escapeHtml(row.corporate_name || '-')}</td>
         <td>${escapeHtml(row.trade_name || '-')}</td>
@@ -70,19 +70,8 @@ export function renderEnterpriseTable(rows = []) {
         <td>${escapeHtml(row.state || '-')}</td>
         <td>
           <span class="enterprise-badge ${active ? 'on' : 'off'}">
-            ${active ? 'ATIVA' : 'INATIVA'}
+            ${active ? 'Ativa' : 'Inativa'}
           </span>
-        </td>
-        <td>
-          <div class="enterprise-actions">
-            <button
-              class="btn btn-toolbar btn-sm btn-edit-enterprise"
-              type="button"
-              data-enterprise-action="edit"
-              data-enterprise-id="${escapeHtml(id)}"
-              aria-label="Editar ${escapeHtml(row.trade_name || row.corporate_name || 'empresa')}"
-            >Editar</button>
-          </div>
         </td>
       </tr>
     `;

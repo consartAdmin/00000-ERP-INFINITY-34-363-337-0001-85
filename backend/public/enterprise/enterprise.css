@@ -395,3 +395,8 @@
 .enterprise-logo-field [hidden] {
   display: none !important;
 }
+
+/* barra única: Buscar + Situação + ícone Nova empresa à direita */
+.enterprise-toolbar { align-items: flex-end; width: 100%; }
+.enterprise-toolbar__actions { margin-left: auto; width: auto; }
+#enterpriseTableBody tr[data-enterprise-id] { cursor: default; }
