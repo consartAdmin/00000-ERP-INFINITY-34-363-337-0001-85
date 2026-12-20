@@ -9,24 +9,24 @@
 // ======================================================================
 
 import { salesAnalyticsDashboard }
-  from './salesAnalytics.js?v=20261220-5';
+  from './salesAnalytics.js?v=20261220-6';
 
 import { salesTaxesDashboard }
-  from './salesTaxes.js?v=20261220-5';
+  from './salesTaxes.js?v=20261220-6';
 import { taxAssessmentDashboard }
-  from './taxAssessment.js?v=20261220-5';
+  from './taxAssessment.js?v=20261220-6';
 import { stockLotsExpiryDashboard }
-  from './stockLotsExpiry.js?v=20261220-5';
+  from './stockLotsExpiry.js?v=20261220-6';
 import { stockReplenishmentDashboard }
-  from './stockReplenishment.js?v=20261220-5';
+  from './stockReplenishment.js?v=20261220-6';
 import { financialOverviewDashboard, FINANCIAL_ACCESS_KEYS }
-  from './financialOverview.js?v=20261220-5';
+  from './financialOverview.js?v=20261220-6';
 import { homeTodayPanel, watchGrid }
-  from './homeToday.js?v=20261220-5';
+  from './homeToday.js?v=20261220-6';
 import { setNeoTheme }
-  from './neoCharts.js?v=20261220-5';
+  from './neoCharts.js?v=20261220-6';
 import { readCachedPrefs, loadPrefs, orderPages, openPrefsModal }
-  from './dashPrefs.js?v=20261220-5';
+  from './dashPrefs.js?v=20261220-6';
 
 // ======================================================================
 // ACCESS / LAYOUT IMPORTS

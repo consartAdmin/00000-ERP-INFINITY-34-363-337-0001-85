@@ -49,7 +49,7 @@ import {
     neoLines,
     neoEmpty,
     neoPct,
-} from './neoCharts.js?v=20261220-5';
+} from './neoCharts.js?v=20261220-6';
 
 
 // ======================================================================
@@ -520,19 +520,30 @@ function renderHistory(container, months) {
         return;
     }
 
-    const rates = months.map((month) => Number(month.effectiveRate || 0));
+    // Começa no primeiro mês com imposto: antes disso não há o que comparar.
+    const first = months.findIndex((month) => Number(month.totalTaxes) > 0);
+    const shown = months.slice(Math.max(0, first));
+    const rates = shown.map((month) => Number(month.effectiveRate || 0));
     const used = rates.filter((rate) => rate > 0);
-    const min = Math.max(0, Math.floor(Math.min(...used)) - 1);
+    const hasZero = rates.some((rate) => rate <= 0);
+    const min = hasZero ? 0 : Math.max(0, Math.floor(Math.min(...used)) - 1);
     const max = Math.ceil(Math.max(...used)) + 1;
-    const partial = months.find((month) => month.partial);
+    const partial = shown.find((month) => month.partial);
+
+    if (shown.length < 2) {
+        container.innerHTML = `
+          <div class="neo-empty">Carga de ${neoPct(rates[0] || 0, 2)} em ${escapeHtml(shown[0]?.label || '')}.<br>A linha aparece a partir do 2º mês com impostos.</div>`;
+        return;
+    }
 
     container.innerHTML = `
       ${neoLines({
-        labels: months.map((month) => String(month.label || '').split('/')[0]),
+        labels: shown.map((month) => String(month.label || '').split('/')[0]),
         series: [{ label: 'Carga', color: neoPalette().violet, values: rates }],
         format: (value) => neoPct(value, 1),
         min,
         max,
+        ticks: Math.max(2, Math.min(5, max - min)),
         average: true,
         w: 520,
         h: 300,
@@ -584,7 +595,8 @@ function renderWaterfall(card, counted, summary, colors) {
     const container = card.querySelector('[data-tax-chart="waterfall"]');
     if (!container) return;
 
-    const revenue = Number(summary?.coveredRevenue || summary?.totalRevenue || 0);
+    // Mesma base dos resumos: Líquido = Faturamento − impostos.
+    const revenue = Number(summary?.totalRevenue || summary?.coveredRevenue || 0);
     const sorted = [...counted].sort((a, b) => Number(b.value) - Number(a.value));
     const top = sorted.slice(0, 5);
     const rest = sorted.slice(5).reduce((sum, tax) => sum + Number(tax.value || 0), 0);

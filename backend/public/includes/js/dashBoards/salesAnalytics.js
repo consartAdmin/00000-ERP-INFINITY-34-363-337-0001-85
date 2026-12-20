@@ -19,7 +19,7 @@ import {
 } from './dashboardUtils.js';
 import {
     neoPalette, neoRings, neoValueList, neoLines, neoHBars, neoEmpty, neoShortMoney,
-} from './neoCharts.js?v=20261220-5';
+} from './neoCharts.js?v=20261220-6';
 
 
 // ======================================================================
