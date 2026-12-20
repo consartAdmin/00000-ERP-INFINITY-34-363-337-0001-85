@@ -45,9 +45,10 @@ export async function askConfirm(message, title = 'Confirmar', okLabel = 'Confir
 /**
  * Pede um texto num modal modals.css (no lugar do prompt() nativo).
  * Resolve com o texto digitado (sem espaços nas pontas) ou null se cancelar.
- * askText({ title, label, placeholder, value, okLabel })
+ * askText({ title, label, placeholder, value, okLabel, optional })
+ * optional: true aceita texto vazio (resolve com '').
  */
-export function askText({ title = 'Informe', label = 'Nome', placeholder = '', value = '', okLabel = 'Salvar' } = {}) {
+export function askText({ title = 'Informe', label = 'Nome', placeholder = '', value = '', okLabel = 'Salvar', optional = false } = {}) {
   return new Promise((resolve) => {
     const wrap = document.createElement('div');
     wrap.className = 'modal is-open';
@@ -78,7 +79,7 @@ export function askText({ title = 'Informe', label = 'Nome', placeholder = '', v
       wrap.remove();
       resolve(result);
     };
-    const ok = () => { const v = input.value.trim(); if (v) done(v); else input.focus(); };
+    const ok = () => { const v = input.value.trim(); if (v || optional) done(v); else input.focus(); };
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
     document.addEventListener('keydown', onKey, true);
     wrap.querySelectorAll('[data-ask-cancel]').forEach((el) => el.addEventListener('click', () => done(null)));

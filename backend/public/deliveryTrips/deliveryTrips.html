@@ -24,30 +24,11 @@
 
   <link rel="stylesheet" href="/public/includes/css/style.css" />
   <link rel="stylesheet" href="/public/modalsSearch/suppliersModalSearch.css" />
-  <link rel="stylesheet" href="./deliveryTrips.css?v=6" />
+  <link rel="stylesheet" href="./deliveryTrips.css?v=7" />
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
-
-    <!-- ===================================================== -->
-    <!-- HEADER                                                -->
-    <!-- ===================================================== -->
-    <div class="header">
-      <div class="fields fields-inline fields-gap-3">
-        <div class="fields fields-h-6 fields-w-40 fields-font-3">
-          <div>
-            <h2 class="page-header__title">Entregas e Motoristas</h2>
-            <p class="page-header__subtitle">Rotas de entrega e coleta, com motorista, veículo e paradas.</p>
-          </div>
-        </div>
-
-        <div class="btn-position-right">
-          <button type="button" class="btn btn-load btn-sm" id="btnReload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Atualizar</span></button>
-          <button type="button" class="btn btn-new btn-sm" id="btnNewTrip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova Rota</span></button>
-        </div>
-      </div>
-    </div>
 
     <!-- ===================================================== -->
     <!-- TABS                                                  -->
@@ -68,13 +49,13 @@
     <!-- ═══════════════════════ TAB: ROTAS ═══════════════════════ -->
     <div id="tab-rotas" class="tab-panel is-active" role="tabpanel" tabindex="0">
 
-      <section class="table-layout-integrated table-max-height-400">
+      <section class="table-layout-integrated table-max-height-viewport">
         <div class="table-layout-integrated__filter">
 
           <div class="fields fields-inline fields-gap-3">
             <div class="fields fields-h-6 fields-w-25 fields-font-3">
-              <label for="tripSearch">🔎 Pesquisar</label>
-              <input id="tripSearch" type="text" placeholder="Nome, nº da rota, motorista, placa..."
+              <label for="tripSearch">Buscar</label>
+              <input id="tripSearch" type="search" placeholder="Nome, nº da rota, motorista, placa..."
                 autocomplete="off" />
             </div>
 
@@ -99,14 +80,15 @@
               <input id="tripDateTo" type="date" />
             </div>
 
-            <div class="btn-inline">
-              <button id="btnTripSearch" class="btn btn-filter btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Filtrar</span></button>
-              <button id="btnTripClear" class="btn btn-clean btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
+            <button id="btnTripClear" class="btn btn-clean btn-tool-icon btn-tool-icon--field" type="button" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
+
+            <div class="btn-inline btn-gap-2 btn-position-right">
+              <button type="button" class="btn btn-new btn-tool-icon" id="btnNewTrip" title="Nova rota" aria-label="Nova rota"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova rota</span></button>
             </div>
           </div>
         </div>
 
-        <div class="table-scroll table-height-flex table-row-h-28" data-table-settings="deliverytrips.tripstablebody">
+        <div class="table-scroll table-height-flex table-row-h-28" data-table-settings="deliverytrips.lista2">
           <table class="table table-zebra table-zebra-hover table-sticky-head">
             <thead>
               <tr>
@@ -118,7 +100,6 @@
                 <th style="width:150px;">Entregas / Coletas</th>
                 <th style="width:150px;">Progresso</th>
                 <th style="width:120px;">Status</th>
-                <th class="col-actions" style="width:260px;">Ações</th>
               </tr>
             </thead>
             <tbody id="tripsTableBody"></tbody>
@@ -222,7 +203,7 @@
         </div>
 
         <!-- Paradas da rota -->
-        <div class="table-scroll table-max-height-flex table-row-h-28" data-table-settings="deliverytrips.stopstablebody">
+        <div class="table-scroll table-max-height-flex table-row-h-28" data-table-settings="deliverytrips.paradas2">
           <table class="table table-zebra table-zebra-hover table-sticky-head" aria-label="Paradas da rota">
             <thead>
               <tr>
@@ -234,7 +215,6 @@
                 <th style="width:90px;">Vol / Peso</th>
                 <th style="width:80px;" class="dt-num">Valor</th>
                 <th style="width:120px;">Status</th>
-                <th class="col-actions" style="width:320px;">Ações</th>
               </tr>
             </thead>
             <tbody id="stopsTableBody"></tbody>
@@ -251,21 +231,19 @@
 
     <!-- ═══════════════════════ TAB: MOTORISTAS ═══════════════════════ -->
     <div id="tab-motoristas" class="tab-panel" role="tabpanel" tabindex="0" hidden>
-      <section class="table-layout-integrated table-max-height-600">
+      <section class="table-layout-integrated table-max-height-viewport">
         <div class="table-layout-integrated__filter">
           <div class="fields fields-inline fields-gap-3">
             <div>
-              <h3 class="dt-section-title">👤 Motoristas</h3>
-              <div class="dt-subtitle">O motorista é um funcionário (cadastro de Funcionários) com os dados da CNH.
-              </div>
+              <div class="dt-subtitle">O motorista é um funcionário (cadastro de Funcionários) com os dados da CNH.</div>
             </div>
-            <div class="btn-position-right">
-              <button type="button" class="btn btn-new btn-sm" id="btnNewDriver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo Motorista</span></button>
+            <div class="btn-inline btn-gap-2 btn-position-right">
+              <button type="button" class="btn btn-new btn-tool-icon" id="btnNewDriver" title="Novo motorista" aria-label="Novo motorista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo motorista</span></button>
             </div>
           </div>
         </div>
 
-        <div class="table-scroll table-height-flex table-row-h-28" data-table-settings="deliverytrips.driverstablebody">
+        <div class="table-scroll table-height-flex table-row-h-28" data-table-settings="deliverytrips.motoristas2">
           <table class="table table-zebra table-zebra-hover table-sticky-head" aria-label="Motoristas">
             <thead>
               <tr>
@@ -276,7 +254,6 @@
                 <th style="width:130px;">Validade</th>
                 <th style="width:150px;">Telefone</th>
                 <th style="width:100px;">Status</th>
-                <th class="col-actions" style="width:120px;">Ações</th>
               </tr>
             </thead>
             <tbody id="driversTableBody"></tbody>
@@ -295,20 +272,19 @@
 
     <!-- ═══════════════════════ TAB: VEÍCULOS ═══════════════════════ -->
     <div id="tab-veiculos" class="tab-panel" role="tabpanel" tabindex="0" hidden>
-      <section class="table-layout-integrated table-max-height-600">
+      <section class="table-layout-integrated table-max-height-viewport">
         <div class="table-layout-integrated__filter">
           <div class="fields fields-inline fields-gap-3">
             <div>
-              <h3 class="dt-section-title">🚐 Veículos</h3>
               <div class="dt-subtitle">Frota própria usada nas rotas.</div>
             </div>
-            <div class="btn-position-right">
-              <button type="button" class="btn btn-new btn-sm" id="btnNewVehicle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo Veículo</span></button>
+            <div class="btn-inline btn-gap-2 btn-position-right">
+              <button type="button" class="btn btn-new btn-tool-icon" id="btnNewVehicle" title="Novo veículo" aria-label="Novo veículo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo veículo</span></button>
             </div>
           </div>
         </div>
 
-        <div class="table-scroll table-height-flex table-row-h-28" data-table-settings="deliverytrips.vehiclestablebody">
+        <div class="table-scroll table-height-flex table-row-h-28" data-table-settings="deliverytrips.veiculos2">
           <table class="table table-zebra table-zebra-hover table-sticky-head" aria-label="Veículos">
             <thead>
               <tr>
@@ -319,7 +295,6 @@
                 <th style="width:80px;">Ano</th>
                 <th style="width:140px;">Capacidade</th>
                 <th style="width:100px;">Status</th>
-                <th class="col-actions" style="width:120px;">Ações</th>
               </tr>
             </thead>
             <tbody id="vehiclesTableBody"></tbody>
@@ -776,7 +751,7 @@
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="./deliveryTrips.js?v=10"></script>
+  <script type="module" src="./deliveryTrips.js?v=11"></script>
 </body>
 
 </html>
