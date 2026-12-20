@@ -5,7 +5,7 @@
 export const PAYMENT_METHODS_API = '/api/paymentMethods';
 export const MODAL_ID = 'paymentMethodsModal';
 export const MODAL_FOCUS_SELECTOR = '#cpm_name';
-export const TABLE_COLUMNS = 18;
+export const TABLE_COLUMNS = 8;
 
 export const GAP_FIELDS = Object.freeze([
   'gap_one', 'gap_two', 'gap_three', 'gap_four', 'gap_five',
@@ -28,4 +28,5 @@ export const SELECTORS = Object.freeze({
   pageSize: '#pageSize',
   tableInfo: '#apTableInfo',
   form: '#cpmForm',
+  table: '#paymentMethodsTable',
 });

@@ -8,8 +8,10 @@ import {
   getPaymentMethodsElements,
   handleFilterInput,
   handleStructuredFilter,
-  handleTableClick,
+  getRowMenuItems,
+  handleSort,
   loadPaymentMethods,
+  openRowForEdit,
   resetPaymentMethodsFilters,
   showNextPage,
   showPreviousPage,
@@ -17,6 +19,8 @@ import {
 } from './paymentMethods.actions.js';
 import { getPaymentMethodsForm } from './paymentMethods.form.js';
 import { setupPaymentMethodsModal } from './paymentMethods.modal.js';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 let initialized = false;
 
@@ -61,7 +65,14 @@ function initialize() {
     element.addEventListener('change', handleStructuredFilter);
   });
   elements.clearFiltersButton?.addEventListener('click', resetPaymentMethodsFilters);
-  elements.tbody.addEventListener('click', handleTableClick);
+  bindRowContextMenu(elements.tbody, {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: openRowForEdit,
+    getItems: getRowMenuItems,
+  });
+  if (elements.table) {
+    createSortableTable({ table: elements.table, defaultColumn: 'name', defaultDirection: 'asc', onSort: handleSort });
+  }
   elements.previousButton?.addEventListener('click', showPreviousPage);
   elements.nextButton?.addEventListener('click', showNextPage);
   elements.pageSize?.addEventListener('change', changePageSize);

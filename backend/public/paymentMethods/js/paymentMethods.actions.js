@@ -22,9 +22,11 @@ import {
   setPageSize,
   setQuery,
   setRows,
+  setSort,
 } from './paymentMethods.state.js';
 import { $, escapeHtml, normalizeListResponse, normalizePaymentMethod } from './paymentMethods.utils.js';
 import { validatePaymentMethod } from './paymentMethods.validation.js';
+import { askConfirm, notify } from '/public/includes/js/listPage.js';
 
 export async function loadPaymentMethods() {
   renderTableMessage('Carregando...');
@@ -45,39 +47,41 @@ export function createPaymentMethod() {
 }
 
 export async function editPaymentMethod(id) {
-  if (!id) return alert('ID inválido para edição.');
+  if (!id) return notify('ID inválido para edição.', 'warning');
 
   try {
     const json = await getPaymentMethod(id);
     openPaymentMethodsModal(normalizePaymentMethod(json?.data || json));
   } catch (error) {
     console.error('[paymentMethods][edit]', error);
-    alert(`Falha ao carregar: ${error.message}`);
+    notify(`Falha ao carregar: ${error.message}`, 'error');
   }
 }
 
 export async function removePaymentMethod(id) {
-  if (!id) return alert('ID inválido para exclusão.');
-  if (!confirm('Excluir esta forma de pagamento?')) return;
+  if (!id) return notify('ID inválido para exclusão.', 'warning');
+  const ok = await askConfirm('Excluir esta forma de pagamento? Esta ação não pode ser desfeita.', 'Excluir forma de pagamento', 'Excluir');
+  if (!ok) return;
 
   try {
     await deletePaymentMethod(id);
     await loadPaymentMethods();
+    notify('Forma de pagamento excluída.', 'success');
   } catch (error) {
     console.error('[paymentMethods][delete]', error);
-    alert(`Falha ao excluir: ${error.message}`);
+    notify(`Falha ao excluir: ${error.message}`, 'error');
   }
 }
 
 export async function togglePaymentMethod(id, currentActive) {
-  if (!id) return alert('ID inválido.');
+  if (!id) return notify('ID inválido.', 'warning');
 
   try {
     await setPaymentMethodActive(id, !currentActive);
     await loadPaymentMethods();
   } catch (error) {
     console.error('[paymentMethods][toggle]', error);
-    alert(`Falha ao alterar status: ${error.message}`);
+    notify(`Falha ao alterar a situação: ${error.message}`, 'error');
   }
 }
 
@@ -89,7 +93,7 @@ export async function submitPaymentMethod(event) {
 
   const validation = validatePaymentMethod(formData.payload);
   if (!validation.valid) {
-    alert(validation.errors.join('\n'));
+    notify(validation.errors.join('<br>'), 'warning');
     return;
   }
 
@@ -102,7 +106,7 @@ export async function submitPaymentMethod(event) {
     }));
   } catch (error) {
     console.error('[paymentMethods][save]', error);
-    alert(`Falha ao salvar: ${error.message}`);
+    notify(`Falha ao salvar: ${error.message}`, 'error');
   }
 }
 
@@ -123,7 +127,7 @@ export function applyPaymentMethodsFilter() {
       return matchesQuery && matchesType && matchesInstallments && matchesStatus && matchesTpag;
     });
 
-  setFilteredRows(rows);
+  setFilteredRows(sortRows(rows));
   setPage(1);
   renderPaymentMethods();
 }
@@ -162,23 +166,53 @@ export function resetPaymentMethodsFilters() {
   clearFilters();
   const elements = getPaymentMethodsElements();
   [elements.filter, elements.typeFilter, elements.installmentsFilter,
-    elements.statusFilter, elements.tpagFilter].forEach(element => {
+    elements.tpagFilter].forEach(element => {
     if (element) element.value = '';
   });
+  if (elements.statusFilter) elements.statusFilter.value = 'active';
   applyPaymentMethodsFilter();
 }
 
-export function handleTableClick(event) {
-  const editButton = event.target.closest?.('[data-edit]');
-  if (editButton) return editPaymentMethod(editButton.dataset.edit);
+// Botão direito na linha (padrão Consart): Editar / Ativar-Inativar / Excluir
+export function getRowMenuItems(tr) {
+  const id = tr?.dataset.id;
+  if (!id) return [];
+  const active = tr.dataset.active === 'true';
+  return [
+    { label: 'Editar', icon: 'edit', onSelect: () => editPaymentMethod(id) },
+    { label: active ? 'Inativar' : 'Ativar', icon: active ? 'pause' : 'play', onSelect: () => togglePaymentMethod(id, active) },
+    { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => removePaymentMethod(id) },
+  ];
+}
 
-  const deleteButton = event.target.closest?.('[data-del]');
-  if (deleteButton) return removePaymentMethod(deleteButton.dataset.del);
+export function openRowForEdit(tr) {
+  if (tr?.dataset.id) editPaymentMethod(tr.dataset.id);
+}
 
-  const toggleButton = event.target.closest?.('[data-toggle]');
-  if (toggleButton) {
-    return togglePaymentMethod(toggleButton.dataset.toggle, toggleButton.dataset.active === 'true');
-  }
+const SORT_VALUE = {
+  id: row => Number(row.id) || 0,
+  installments: row => Number(row.installments) || 0,
+  nfe_tpag: row => Number(row.nfe_tpag) || 0,
+  gaps: row => Number(row.gap_one) || 0,
+  active: row => (row.active ? 1 : 0),
+  updated_at: row => (row.updated_at ? new Date(row.updated_at).getTime() : 0),
+};
+
+function sortRows(rows) {
+  const { column, direction } = paymentMethodsState.sort;
+  const factor = direction === 'desc' ? -1 : 1;
+  const pick = SORT_VALUE[column] || (row => String(row[column] ?? ''));
+  return [...rows].sort((a, b) => {
+    const va = pick(normalizePaymentMethod(a));
+    const vb = pick(normalizePaymentMethod(b));
+    if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * factor;
+    return String(va).localeCompare(String(vb), 'pt-BR', { numeric: true }) * factor;
+  });
+}
+
+export function handleSort({ column, direction }) {
+  setSort(column, direction);
+  applyPaymentMethodsFilter();
 }
 
 export function showPreviousPage() {
@@ -210,5 +244,6 @@ export function getPaymentMethodsElements() {
     previousButton: $(SELECTORS.previousButton),
     nextButton: $(SELECTORS.nextButton),
     pageSize: $(SELECTORS.pageSize),
+    table: $(SELECTORS.table),
   };
 }
