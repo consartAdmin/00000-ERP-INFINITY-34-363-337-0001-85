@@ -266,3 +266,15 @@
   padding: 10px 0;
   background: linear-gradient(to top, var(--page-bg, #f6f8fb) 70%, transparent);
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Modo embutido (?embed=1) — dentro do modal "Editar cliente"
+   do Orçamento: sem menu, barra de título, rodapé e botões
+   (Salvar/Cancelar ficam no rodapé do modal).
+───────────────────────────────────────────────────────────── */
+html.ce-embed .menu-principal,
+html.ce-embed .c-page-bar,
+html.ce-embed #status-usuario-bar,
+html.ce-embed .customer-actions-row {
+  display: none !important;
+}

@@ -42,6 +42,7 @@ import { initFieldBadges } from './budgets.fieldBadges.js';
 import { initItemEdit } from './budgets.itemEdit.js';
 import { openCustomersModalSearch } from '/public/modalsSearch/customersModalSearch.js';
 import { openCustomerQuickCreate } from './budgets.customerQuickCreate.js';
+import { openCustomerEditModal, getBudgetCustomerId, initCustomerEditButton } from './budgets.customerEdit.js';
 import { openOrdersDeliveryModal } from '/public/modalsSearch/ordersDeliveryModal.js';
 
 import { openRentabilityBudgetsModal } from './modals/rentabilityBudgetsModal.js';
@@ -844,7 +845,16 @@ export function bindEditorUI() {
   });
 
   const btnCliNovo = $('#btnCliNovo');
-  bindOnce(btnCliNovo, 'customerNewBtn', 'click', () => openCustomerCreate($('#cliBusca')?.value || ''));
+  bindOnce(btnCliNovo, 'customerNewBtn', 'click', () => {
+    // Com cliente escolhido o botão vira lápis: abre a Edição de Clientes no modal.
+    const cid = getBudgetCustomerId();
+    if (cid) {
+      openCustomerEditModal({ customerId: cid, onSaved: refreshEditedCustomer });
+      return;
+    }
+    openCustomerCreate($('#cliBusca')?.value || '');
+  });
+  initCustomerEditButton();
 
   initFieldBadges();
 
@@ -1898,6 +1908,37 @@ function openCustomerCreate(term = '') {
     term,
     onCreated: (customer) => applyPickedCustomer(customer),
   });
+}
+
+/* Depois de "Editar cliente": recarrega nome, CNPJ, contatos, tabela e limite. */
+async function refreshEditedCustomer(customerId, saved) {
+  let c = saved && (saved.customer_id || saved.id) ? saved : null;
+  try {
+    const out = await fetchSafe(`${getApiBase()}/api/customers/${encodeURIComponent(customerId)}`, {
+      method: 'GET',
+      headers: authHeaders(),
+    });
+    if (out.ok) c = out.json?.data || out.json?.customer || out.json || c;
+  } catch (err) {
+    console.warn('[budgets][customer-edit] recarregar cliente:', err?.message || err);
+  }
+  if (!c) return;
+
+  const legalName = c.legal_name || c.trade_name || '';
+  fillCustomer({
+    id: customerId,
+    name: legalName,
+    legal_name: legalName,
+    trade_name: c.trade_name || legalName,
+    tax_id: c.tax_id || '',
+    email: c.email || '',
+    phone: c.phone_number || c.mobile_number || '',
+  });
+
+  await Promise.all([
+    loadCustomerPriceTable(customerId, { silent: true }),
+    loadCustomerCredit(customerId, { silent: true }),
+  ]);
 }
 
 function openCustomerPicker() {

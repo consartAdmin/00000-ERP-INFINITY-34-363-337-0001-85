@@ -894,10 +894,29 @@ async function syncCustomerWithAsaas() {
 }
 
 // ---------------------------------------------------------------------
+// Modo embutido (?embed=1): página aberta em iframe por outra tela
+// (ex.: modal "Editar cliente" do Orçamento). Conversa via postMessage.
+// ---------------------------------------------------------------------
+function isEmbedMode() {
+  return document.documentElement.classList.contains('ce-embed') && window.parent !== window;
+}
+
+function notifyEmbedParent(type, payload = {}) {
+  try {
+    window.parent.postMessage({ type, ...payload }, window.location.origin);
+  } catch (err) {
+    console.warn('[customersEdit][embed] postMessage falhou:', err?.message || err);
+  }
+}
+
+// ---------------------------------------------------------------------
 // UI & Eventos básicos
 // ---------------------------------------------------------------------
 function bindUI() {
-  $('#btnCancelar')?.addEventListener('click', () => history.back());
+  $('#btnCancelar')?.addEventListener('click', () => {
+    if (isEmbedMode()) return notifyEmbedParent('customersEdit:close');
+    history.back();
+  });
 
   $('#btnGerarAsaas')?.addEventListener(
     'click',
@@ -1577,6 +1596,12 @@ async function onSubmit(e) {
 
     // ✅ mantém seu vínculo seller ↔ customer
     await saveSellerForCustomerRelation(id);
+
+    // Modo embutido (modal "Editar cliente" do Orçamento): avisa a tela de origem.
+    if (isEmbedMode()) {
+      notifyEmbedParent('customersEdit:saved', { customerId: id, customer: savedCustomer });
+      return;
+    }
 
     showCenterModal({
       variant: 'success',

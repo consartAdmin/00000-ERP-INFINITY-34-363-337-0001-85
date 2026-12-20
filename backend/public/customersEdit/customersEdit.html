@@ -17,6 +17,13 @@
 
   <title>EDIÇÃO DE CLIENTES | CONSART ERP</title>
 
+  <!-- Modo embutido (?embed=1): aberto dentro do modal "Editar cliente" do Orçamento -->
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('ce-embed');
+    }
+  </script>
+
   <!-- 🎨 Modais -->
   <link href="/public/modalsSearch/ibgeCustomersModalSearch.css" rel="stylesheet" />
   <link href="/public/modalsSearch/customersStatusModal.css" rel="stylesheet" />
