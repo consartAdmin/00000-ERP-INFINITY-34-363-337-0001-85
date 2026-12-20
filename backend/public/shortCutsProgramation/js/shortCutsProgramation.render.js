@@ -63,7 +63,16 @@ export function renderRows() {
         return;
     }
 
-    els.tbody.innerHTML = state.rows
+    const { column, direction } = state.sort || { column: 'title', direction: 'asc' };
+    const factor = direction === 'desc' ? -1 : 1;
+    const sorted = [...state.rows].sort((a, b) => {
+        const va = a[column] ?? a[column.replace('_name', '')] ?? '';
+        const vb = b[column] ?? b[column.replace('_name', '')] ?? '';
+        if (typeof va === 'number' || typeof va === 'boolean') return (Number(va) - Number(vb)) * factor;
+        return String(va).localeCompare(String(vb), 'pt-BR', { numeric: true }) * factor;
+    });
+
+    els.tbody.innerHTML = sorted
         .map((row) => {
             const selected =
                 String(row.shortcut_id) === String(state.selectedId)
@@ -89,9 +98,7 @@ export function renderRows() {
                         ${escapeHtml(row.shortcut_id)}
                     </td>
 
-                    <td title="${escapeHtml(row.title)}">
-                        ${escapeHtml(row.title)}
-                    </td>
+                    <td class="sc-left" title="${escapeHtml(row.title)}">${escapeHtml(row.title)}</td>
 
                     <td>
                         ${escapeHtml(row.shortcut_key)}
@@ -109,15 +116,9 @@ export function renderRows() {
                         ${escapeHtml(row.language)}
                     </td>
 
-                    <td>
-                        <span
-                            class="badge ${
-                                row.active ? 'active' : 'inactive'
-                            }"
-                        >
-                            ${row.active ? 'Ativo' : 'Inativo'}
-                        </span>
-                    </td>
+                    <td>${row.active
+                        ? '<span class="sc-badge sc-badge--ativo">Ativo</span>'
+                        : '<span class="sc-badge sc-badge--inativo">Inativo</span>'}</td>
                 </tr>
             `;
         })

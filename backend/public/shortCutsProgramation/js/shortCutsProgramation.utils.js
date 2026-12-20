@@ -7,6 +7,8 @@
 
 'use strict';
 
+import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+
 export const $ = (selector) => document.querySelector(selector);
 
 export function escapeHtml(value) {
@@ -34,5 +36,5 @@ export function selectedText(selectElement) {
 
 export function showError(error, context = 'shortCutsProgramation') {
     console.error(`[${context}]`, error);
-    alert(error?.message || 'Ocorreu um erro inesperado.');
+    showCenterModal({ variant: 'error', title: 'Erro', message: error?.message || 'Ocorreu um erro inesperado.' });
 }
