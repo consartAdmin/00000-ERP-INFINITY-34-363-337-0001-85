@@ -14,6 +14,7 @@ import {
   buildDescription,
   receivableOriginNote,
 } from './nfeAsaasSync.utils.js';
+import { applyReceivableOperationDefaults } from '../../services/receivableOperationDefaults.js';
 
 // ============================================================================
 // PERSISTÊNCIA — CONTAS A RECEBER + PONTE ASAAS
@@ -127,6 +128,12 @@ export async function persistLocalReceivable(client, {
     arId = inserted.rows[0].id;
     created = true;
   }
+
+  // Financeiro por operação: plano de contas, tipo de documento e banco.
+  await applyReceivableOperationDefaults(client, arId, {
+    operationTypeId: context.operation_type_id,
+    documentLabel,
+  });
 
   return {
     accountsReceivableId: arId,
@@ -243,6 +250,12 @@ export async function persistLink(client, { order, installment, payment, externa
 
     arId = inserted.rows[0].id;
   }
+
+  // Financeiro por operação: plano de contas, tipo de documento e banco.
+  await applyReceivableOperationDefaults(client, arId, {
+    operationTypeId: order.operation_type_id,
+    documentLabel,
+  });
 
   const raw = {
     ...payment,

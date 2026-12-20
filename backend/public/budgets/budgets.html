@@ -1452,6 +1452,21 @@
             </div>
           </div>
 
+          <div class="budget-setting-row">
+            <span>
+              <strong>Financeiro por operação</strong>
+              <small>
+                Plano de contas, tipo de documento e banco dos títulos que cada operação gera no Contas a Receber.
+              </small>
+              <small id="finOpSummary" class="fin-op-summary">Nenhuma operação configurada</small>
+            </span>
+
+            <span class="budget-setting-inline">
+              <button type="button" id="btnReceivableByOperation" class="btn btn-toolbar budget-setting-gear"
+                title="Configurar financeiro por operação" aria-label="Configurar financeiro por operação"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+            </span>
+          </div>
+
         </div>
 
         <div class="c-modal__footer">
@@ -1460,6 +1475,48 @@
           </button>
 
           <button type="button" id="btnCancelBudgetSettings" class="btn btn-toolbar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Sub-modal: financeiro por operação (plano de contas, tipo de documento e banco) -->
+    <div id="finOpBackdrop" class="c-modal-backdrop c-modal-backdrop--sub hidden"></div>
+
+    <div id="finOpModal" class="c-modal c-modal--sub hidden" role="dialog" aria-modal="true"
+      aria-labelledby="finOpTitle">
+      <div class="c-modal__card fin-op-modal__card">
+
+        <div class="c-modal__header">
+          <h3 id="finOpTitle">⚙️ Financeiro por operação</h3>
+          <button type="button" id="btnCloseFinOp" class="btn btn-toolbar btn-sm" aria-label="Fechar">✖</button>
+        </div>
+
+        <div class="c-modal__body budget-settings-form">
+          <div class="budget-setting-group">
+            <strong>Títulos gerados no Contas a Receber</strong>
+            <small>Ao finalizar a Venda Direta ou autorizar a NF-e, cada parcela vai para o Contas a Receber com o plano de contas, o tipo de documento e o banco da operação. O banco escolhido no pagamento do orçamento continua tendo prioridade.</small>
+            <div class="fin-op-table-wrap">
+              <table class="fin-op-table">
+                <thead>
+                  <tr>
+                    <th class="fin-op-col-op">Operação</th>
+                    <th>Plano de contas</th>
+                    <th class="fin-op-col-doc">Tipo de documento</th>
+                    <th class="fin-op-col-bank">Banco</th>
+                  </tr>
+                </thead>
+                <tbody id="finOpBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="c-modal__footer">
+          <button type="button" id="btnApplyFinOp" class="btn btn-primary">✔ Aplicar</button>
+          <button type="button" id="btnCancelFinOp" class="btn btn-toolbar">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span>
           </button>
         </div>

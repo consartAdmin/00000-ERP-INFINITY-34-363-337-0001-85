@@ -161,6 +161,8 @@ export function createBudgetSettingsController(db) {
                         budget_pdf_orientation: req.body?.budget_pdf_orientation,
                         // Tabela de preços do cliente (ausente mantém).
                         price_table_mode: req.body?.price_table_mode,
+                        // Financeiro por operação (ausente mantém).
+                        receivable_by_operation: req.body?.receivable_by_operation,
                     },
                     updatedByValue(req),
                 );

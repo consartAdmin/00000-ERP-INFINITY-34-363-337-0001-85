@@ -481,3 +481,25 @@ body:not(.budget-xped-item-on) col.js-xped-item-only {
 .field-badge-picker button:hover,
 .field-badge-picker button:focus-visible { background: #eef5ff; outline: none; }
 .field-badge-picker button.is-selected { color: #1d4ed8; background: #e0ecff; }
+
+/* ── Financeiro por operação (sub-modal dos Parâmetros globais) ── */
+.fin-op-summary { color: #0f766e !important; font-weight: 600; }
+.fin-op-summary.is-empty { color: #94a3b8 !important; font-weight: 400; }
+.c-modal--sub .c-modal__card.fin-op-modal__card { width: min(1040px, calc(100vw - 32px)); }
+.fin-op-table-wrap { max-height: calc(100vh - 340px); overflow-y: auto; margin-top: 6px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; }
+.fin-op-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.fin-op-table th { position: sticky; top: 0; z-index: 1; background: #f1f5f9; text-align: left; font-weight: 600; padding: 8px 10px; font-size: 12px; text-transform: uppercase; color: #475569; }
+.fin-op-table td { padding: 6px 10px; border-top: 1px solid #f1f5f9; vertical-align: middle; }
+.fin-op-table td select { width: 100%; }
+.fin-op-col-op { width: 24%; }
+.fin-op-col-doc { width: 18%; }
+.fin-op-col-bank { width: 20%; }
+.fin-op-name strong, .fin-op-name small { display: block; }
+.fin-op-name small { color: #64748b; }
+.fin-op-table tr.is-off td { background: #f8fafc; color: #94a3b8; }
+.fin-op-off { font-size: 12px; color: #94a3b8; }
+@media (max-width: 760px) {
+  .fin-op-table thead { display: none; }
+  .fin-op-table tr { display: grid; gap: 6px; padding: 8px 10px; border-top: 1px solid #f1f5f9; }
+  .fin-op-table td { padding: 0; border: 0; }
+}

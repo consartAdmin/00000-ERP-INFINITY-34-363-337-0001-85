@@ -5,6 +5,12 @@ import {
   budgetSettings,
 } from './budgets.core.js';
 import { normalizePriceTableMode, applyPriceTableModeUI } from './budgets.priceTableMode.js';
+import {
+  initReceivableByOperation,
+  resetReceivableByOperationDraft,
+  getReceivableByOperationPayload,
+  normalizeReceivableByOperation,
+} from './budgets.receivableByOperation.js';
 
 import {
   authHeaders,
@@ -274,6 +280,7 @@ async function openModal() {
   fillModal();
   sepDraft = null;
   vdDraft = null;
+  resetReceivableByOperationDraft();
 
   try {
     await fillDefaultSelects();
@@ -387,6 +394,9 @@ export async function loadBudgetSettings() {
     price_table_mode:
       normalizePriceTableMode(data.price_table_mode),
 
+    receivable_by_operation:
+      normalizeReceivableByOperation(data.receivable_by_operation),
+
     can_manage:
       !!data.can_manage,
   });
@@ -471,6 +481,9 @@ async function saveSettings() {
 
     price_table_mode:
       normalizePriceTableMode($('#settingPriceTableMode')?.value),
+
+    receivable_by_operation:
+      getReceivableByOperationPayload(),
   };
 
   const out = await fetchSafe(
@@ -537,6 +550,9 @@ async function saveSettings() {
 
   sepDraft = null;
   vdDraft = null;
+  budgetSettings.receivable_by_operation =
+    normalizeReceivableByOperation(responseData.receivable_by_operation);
+  resetReceivableByOperationDraft();
   applySettingsToEditor();
   closeModal();
 
@@ -745,6 +761,7 @@ export function initBudgetSettings() {
 
   initSeparationPrintModal();
   initDirectSalePrintModal();
+  initReceivableByOperation();
 
   $('#btnBudgetSettingsList')
     ?.addEventListener(
