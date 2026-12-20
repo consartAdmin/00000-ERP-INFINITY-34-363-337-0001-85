@@ -106,7 +106,7 @@ export const homeTodayPanel = {
             if (betterDate && alertsRow) {
                 betterDate.classList.remove('is-duo-row');
                 const label = betterDate.querySelector('.dashboard-alert-label');
-                if (label) label.textContent = 'Clientes p/ contatar';
+                if (label) label.textContent = 'Clientes para contatar';
                 alertsRow.append(betterDate);
             }
             previous.remove();
