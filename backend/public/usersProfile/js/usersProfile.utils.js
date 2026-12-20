@@ -1,3 +1,5 @@
+import { notify } from '/public/includes/js/listPage.js';
+
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ usersProfile.utils.js                                               ║
 // ║ Utilitários do módulo Perfis de Usuários                            ║
@@ -43,13 +45,6 @@ export function normalizeText(value) {
 }
 
 export function showMessage(message, type = 'info') {
-  const alert = window.Alert;
-  if (alert) {
-    if (type === 'success') return alert.success('Perfis de Usuários', message);
-    if (type === 'error') return alert.error('Perfis de Usuários', message);
-    if (type === 'warn') return alert.warn('Perfis de Usuários', message);
-    return alert.info('Perfis de Usuários', message);
-  }
-
-  window.alert(message);
+  // antes caía no alert() nativo (window.Alert não existe nesta tela)
+  return notify(message, { warn: 'warning' }[type] || type);
 }

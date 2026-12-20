@@ -14,62 +14,46 @@
   <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png" />
   <link rel="stylesheet" href="/public/includes/css/style.css" />
   <link rel="stylesheet" href="/public/includes/css/modals.css" />
-  <link rel="stylesheet" href="/public/usersProfile/css/usersProfile.css" />
+  <link rel="stylesheet" href="/public/usersProfile/css/usersProfile.css?v=2" />
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <div class="header">
-      <div>
-        <h1>🛡️ Perfis de Usuários</h1>
-        <p>Defina, para cada usuário, o perfil de acesso em cada módulo do sistema.</p>
-      </div>
-    </div>
-
-    <section class="table-layout-integrated table-max-height-700">
-
-      <!-- FILTER AREA -->
+    <section class="table-layout-integrated table-max-height-viewport">
       <div class="table-layout-integrated__filter">
         <div class="fields-inline fields-gap-3">
-          <div class="fields fields-w-30 fields-h-6">
-            <label for="upSearchInput">Pesquisar</label>
+          <div class="fields fields-w-30 fields-h-6 fields-font-3">
+            <label for="upSearchInput">Buscar</label>
             <input id="upSearchInput" type="search" autocomplete="off" placeholder="Nome ou e-mail do usuário..." />
           </div>
-
-          <div class="fields fields-w-15 fields-h-6">
-            <label for="upFilterActive">Status</label>
+          <div class="fields fields-w-10 fields-h-6 fields-font-3">
+            <label for="upFilterActive">Situação</label>
             <select id="upFilterActive">
               <option value="true" selected>Ativos</option>
               <option value="false">Inativos</option>
               <option value="">Todos</option>
             </select>
           </div>
-
-          <div class="up-button-field">
-            <label aria-hidden="true">&nbsp;</label>
-            <button id="upBtnSearch" class="btn btn-search btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Filtrar</span></button>
-          </div>
         </div>
       </div>
 
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="usersprofile.userstablebody">
-        <table class="table table-zebra table-zebra-hover table-sticky-head">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="usersprofile.lista2">
+        <table id="upUsersTable" class="table table-fixed table-zebra table-zebra-hover table-sticky-head up-users-table">
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Usuário</th>
-              <th>E-mail</th>
-              <th>Nível</th>
-              <th>Status</th>
-              <th>Módulos com acesso</th>
-              <th>Última alteração</th>
-              <th class="up-col-actions">Ações</th>
+              <th class="table-sortable up-col-id" data-sort-column="user_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-left" data-sort-column="name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Usuário <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-left" data-sort-column="email" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>E-mail <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable up-col-level" data-sort-column="access_level" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Nível <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable up-col-status" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable up-col-count" data-sort-column="modules_with_access" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Módulos com acesso <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable up-col-date" data-sort-column="last_update" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Última alteração <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
           <tbody id="upUsersTableBody">
             <tr>
-              <td colspan="8" class="up-empty">Carregando usuários...</td>
+              <td colspan="7" class="up-empty">Carregando usuários...</td>
             </tr>
           </tbody>
         </table>
@@ -77,9 +61,8 @@
 
       <footer class="table-footer">
         <div class="table-footer__info">
-          <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
-            <span id="upTableInfo">0 Registros</span>
-          </div>
+          <div class="summary-pill summary-pill--success"><span id="upTableInfo">0 usuários</span></div>
+          <span class="up-hint">Duplo clique abre os perfis do usuário · botão direito mostra as ações</span>
         </div>
       </footer>
 
@@ -128,10 +111,7 @@
                 <select id="upBulkProfile"></select>
               </div>
 
-              <div class="up-button-field">
-                <label aria-hidden="true">&nbsp;</label>
-                <button id="upBtnApplyBulk" class="btn btn-search btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar</span></button>
-              </div>
+              <button id="upBtnApplyBulk" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" type="button" title="Aplicar o perfil a todos os módulos listados" aria-label="Aplicar perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span class="btn-tool-label">Aplicar aos listados</span></button>
 
               <p id="upProfileLegend" class="up-legend"></p>
             </div>
@@ -168,7 +148,7 @@
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/usersProfile/js/usersProfile.init.js"></script>
+  <script type="module" src="/public/usersProfile/js/usersProfile.init.js?v=2"></script>
 </body>
 
 </html>
