@@ -18,14 +18,15 @@ function supplierDocLine(item) {
 }
 
 export function renderStatusTag(status) {
+  // Selo colorido da Situação (summary-pill do padrão Consart).
   const map = {
-    PAID: ['Pago', 'ap-tag--paid'],
-    OVERDUE: ['Vencido', 'ap-tag--overdue'],
-    CANCELLED: ['Cancelado', 'ap-tag--cancelled'],
-    PENDING: ['Pendente', 'ap-tag--pending'],
+    PAID: ['Pago', 'success'],
+    OVERDUE: ['Vencido', 'danger'],
+    CANCELLED: ['Cancelado', 'danger'],
+    PENDING: ['Pendente', 'warning'],
   };
-  const [label, cssClass] = map[String(status || 'PENDING').toUpperCase()] || map.PENDING;
-  return `<span class="ap-tag ${cssClass}">${label}</span>`;
+  const [label, tone] = map[String(status || 'PENDING').toUpperCase()] || map.PENDING;
+  return `<span class="summary-pill summary-pill--${tone}">${label}</span>`;
 }
 
 function renderInvoiceCell(item) {

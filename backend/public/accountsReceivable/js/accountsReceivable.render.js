@@ -92,6 +92,24 @@ export function statusBR(value) {
   return STATUS_LABELS[status] || value || '';
 }
 
+// Selo colorido da Situação (summary-pill do padrão Consart).
+const STATUS_TONES = Object.freeze({
+  PENDING: 'warning',
+  PAID: 'success',
+  OVERDUE: 'danger',
+  PARTIAL: 'info',
+  CANCELLED: 'danger',
+  CANCELED: 'danger',
+});
+
+function statusPillHtml(value) {
+  const status = normalizeStatus(value);
+  const tone = STATUS_TONES[status] || 'info';
+  const label = String(statusBR(status))
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return `<span class="summary-pill summary-pill--${tone}">${label}</span>`;
+}
+
 /* ==========================================================================
    RENDERIZAÇÃO DA TABELA
 ============================================================================ */
@@ -208,8 +226,8 @@ export function renderTable(items, handlers) {
       </td>
       
 <td>
-  ${statusBR(status)}
-</td>
+        ${statusPillHtml(status)}
+      </td>
 
       <td class="col-valor">
         ${moneyBR(totalValue)}

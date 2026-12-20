@@ -139,6 +139,7 @@
 }
 
 .ap-group-trigger {
+    /* Mesmo visual dos selects do padrão Consart (fields.css + themeDock.css) */
     display: flex;
     box-sizing: border-box;
     align-items: center;
@@ -146,15 +147,46 @@
     gap: 6px;
     width: 100%;
     height: var(--fields-height);
-    padding: 0 var(--fields-padding-x, 6px);
+    margin: 0;
+    padding: 0 10px;
     font: inherit;
     font-size: var(--fields-font-size);
-    color: #111827;
+    line-height: 1.2;
+    color: var(--fields-color);
     text-align: left;
     cursor: pointer;
-    background: #fff;
-    border: 1px solid #9ca3af;
-    border-radius: 3px;
+    background: var(--fields-background, #fff);
+    border: 1px solid var(--fields-border-color);
+    border-radius: var(--fields-border-radius);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+:root:not(.ui-classic) .table-layout-integrated__filter .ap-group-trigger {
+    height: 32px;
+    border-radius: 10px;
+    font-size: 12.5px;
+}
+
+.ap-group-trigger:hover {
+    border-color: #bcd6ff;
+}
+
+.ap-group-trigger:focus-visible,
+.ap-group-trigger[aria-expanded="true"] {
+    outline: none;
+    border-color: var(--fields-border-focus);
+    box-shadow: 0 0 0 3px var(--fields-focus-ring);
+}
+
+.ap-group-trigger__chevron {
+    flex: 0 0 auto;
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .ap-group-trigger span:first-child {
