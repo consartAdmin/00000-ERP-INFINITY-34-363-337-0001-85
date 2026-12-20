@@ -10,30 +10,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>CONSART ERP | Treinamentos de Clientes</title>
+    <title>TREINAMENTOS DE CLIENTES | CONSART ERP</title>
 
     <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
 
     <!-- style.css já importa table.css, fields.css e modals.css -->
     <link rel="stylesheet" href="/public/includes/css/style.css" />
 
-    <link rel="stylesheet" href="/public/customerTrainings/customerTrainings.css" />
+    <link rel="stylesheet" href="/public/customerTrainings/customerTrainings.css?v=2" />
 </head>
 
 <body>
     <main class="ct-page">
-        <header class="ct-header">
-            <div>
-                <h1>🎓 Treinamentos de Clientes</h1>
-                <p>Programação, participantes e relatórios dos treinamentos.</p>
-            </div>
-
-            <div class="btn-position-right">
-                <button id="btnReload" type="button" class="btn btn-secondary btn-sm">⟳ Atualizar</button>
-                <button id="btnNewTraining" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo Treinamento</span></button>
-            </div>
-        </header>
-
         <!-- ===================================================== -->
         <!-- TABS                                                  -->
         <!-- ===================================================== -->
@@ -57,6 +45,7 @@
                 <div class="ct-calendar__modes" role="group" aria-label="Modo do calendário">
                     <button type="button" class="btn btn-secondary btn-sm is-active" data-cal-mode="month">Mês</button>
                     <button type="button" class="btn btn-secondary btn-sm" data-cal-mode="week">Semana</button>
+                    <button type="button" class="btn btn-new btn-tool-icon" data-new-training title="Novo treinamento" aria-label="Novo treinamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo treinamento</span></button>
                 </div>
             </div>
 
@@ -73,12 +62,12 @@
         <!-- ===================================================== -->
         <!-- LISTA (tabela integrada)                              -->
         <!-- ===================================================== -->
-        <section id="listPanel" class="table-layout-integrated hidden">
+        <section id="listPanel" class="table-layout-integrated table-max-height-viewport hidden">
             <div class="table-layout-integrated__filter">
                 <div class="fields-inline fields-inline-wrap fields-gap-3">
                     <div class="fields fields-h-6 fields-w-25 fields-font-3">
-                        <label for="fltSearch">🔎 Pesquisar</label>
-                        <input id="fltSearch" type="text" placeholder="Cliente, título ou conteúdo..." autocomplete="off" />
+                        <label for="fltSearch">Buscar</label>
+                        <input id="fltSearch" type="search" placeholder="Cliente, CNPJ/CPF, título ou conteúdo..." autocomplete="off" />
                     </div>
                     <div class="fields fields-h-6 fields-w-12 fields-font-3">
                         <label for="fltStatus">Situação</label>
@@ -102,16 +91,20 @@
                         <label for="fltDateTo">Até</label>
                         <input id="fltDateTo" type="date" />
                     </div>
-                    <button id="btnClearFilters" type="button" class="btn btn-secondary btn-sm">Limpar</button>
+                    <button id="btnClearFilters" type="button" class="btn btn-clean btn-tool-icon btn-tool-icon--field" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
+
+                    <div class="btn-inline btn-gap-2 btn-position-right">
+                        <button type="button" class="btn btn-new btn-tool-icon" data-new-training title="Novo treinamento" aria-label="Novo treinamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo treinamento</span></button>
+                    </div>
                 </div>
             </div>
 
-            <div class="table-scroll table-scroll--flex table-row-h-28" data-table-settings="customertrainings.listbody">
+            <div class="table-scroll table-height-flex table-row-h-28" data-table-settings="customertrainings.lista2">
                 <table class="table table-zebra table-zebra-hover table-sticky-head ct-table">
                     <thead>
                         <tr>
                             <th>Data / horário</th>
-                            <th>Cliente</th>
+                            <th>Cliente / CNPJ-CPF</th>
                             <th>Treinamento</th>
                             <th>Instrutor</th>
                             <th>Formato</th>
@@ -365,7 +358,7 @@
 
     <script type="module" src="/public/includes/js/core.js"></script>
 
-    <script type="module" src="/public/customerTrainings/js/customerTrainings.init.js"></script>
+    <script type="module" src="/public/customerTrainings/js/customerTrainings.init.js?v=2"></script>
 </body>
 
 </html>

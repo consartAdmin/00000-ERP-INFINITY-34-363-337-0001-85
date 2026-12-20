@@ -52,7 +52,13 @@ export async function list({
   if (q) {
     params.push(`%${String(q).trim()}%`);
     const p = `$${params.length}`;
-    where.push(`(t.title ILIKE ${p} OR c.trade_name ILIKE ${p} OR c.legal_name ILIKE ${p} OR t.topics ILIKE ${p})`);
+    const digits = String(q).replace(/\D/g, '');
+    let docSql = '';
+    if (digits.length >= 3) {
+      params.push(`%${digits}%`);
+      docSql = ` OR REGEXP_REPLACE(COALESCE(c.tax_id, ''), '[^0-9]', '', 'g') LIKE $${params.length}`;
+    }
+    where.push(`(t.title ILIKE ${p} OR c.trade_name ILIKE ${p} OR c.legal_name ILIKE ${p} OR t.topics ILIKE ${p}${docSql})`);
   }
 
   const customerId = toPositiveInt(customer_id);
