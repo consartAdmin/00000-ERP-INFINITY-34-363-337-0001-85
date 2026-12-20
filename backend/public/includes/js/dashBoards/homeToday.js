@@ -100,7 +100,12 @@ export const homeTodayPanel = {
             // Recarga: devolve o cartão "Clientes para contatar" antes de remover o painel antigo.
             const betterDate = previous.querySelector('#alert-better-date');
             const alertsRow = document.querySelector('.dashboard-alerts-row');
-            if (betterDate && alertsRow) alertsRow.append(betterDate);
+            if (betterDate && alertsRow) {
+                betterDate.classList.remove('is-duo-row');
+                const label = betterDate.querySelector('.dashboard-alert-label');
+                if (label) label.textContent = 'Clientes para contatar';
+                alertsRow.append(betterDate);
+            }
             previous.remove();
         }
 
@@ -110,8 +115,8 @@ export const homeTodayPanel = {
         const cards = [
             (canRec || canPay) && { key: 'due-today', tone: 'orange', icon: 'today', title: 'Contas vencendo hoje', href: canRec ? URLS.receivable : URLS.payable, action: 'Ver contas' },
             this.can('customer-overdue') && { key: 'overdue', tone: 'red', icon: 'overdue', title: 'Títulos vencidos', href: URLS.receivable, action: 'Ver inadimplência' },
-            { key: 'better-date', slot: true },
-            { key: 'late', tone: 'teal', icon: 'late', title: 'Clientes sem comprar', href: URLS.lateCustomers, action: 'Ver clientes' },
+            // "Clientes para contatar" + "Clientes sem comprar" no mesmo cartão.
+            { key: 'customers', duo: true },
             this.can('stock-replenishment') && { key: 'buy', tone: 'blue', icon: 'buy', title: 'Itens para comprar', href: URLS.stock, action: 'Ver reposição' },
             this.can('stock-lots-expiry') && { key: 'lots', tone: 'amber', icon: 'lots', title: 'Lotes perto de vencer', href: URLS.lots, action: 'Ver lotes' },
             (this.can('sales-taxes') || this.can('tax-assessment')) && { key: 'nfe', tone: 'purple', icon: 'nfe', title: 'NF-e para manifestar', href: URLS.nfeInbox, action: 'Manifestar' },
@@ -126,9 +131,7 @@ export const homeTodayPanel = {
             <span>${escapeHtml(todayLabel())}</span>
           </header>
           <div class="home-today__grid">
-            ${cards.map((c) => (c.slot
-                ? `<div class="home-today__slot" data-today-slot="${c.key}" hidden></div>`
-                : cardHtml(c))).join('')}
+            ${cards.map((c) => (c.duo ? duoHtml() : cardHtml(c))).join('')}
           </div>`;
 
         root.prepend(section);
@@ -143,10 +146,13 @@ export const homeTodayPanel = {
         if (!card || !slot) return false;
 
         const alertsRow = card.closest('.dashboard-alerts-row');
-        card.classList.remove('is-compact');
-        card.classList.add('is-today');
+        card.classList.remove('is-compact', 'is-today');
+        card.classList.add('is-duo-row');
+        const label = card.querySelector('.dashboard-alert-label');
+        if (label) label.textContent = 'Para contatar';
         slot.replaceWith(card);
         if (alertsRow && !alertsRow.querySelector('.dashboard-alert-card')) alertsRow.hidden = true;
+        syncDuo(section);
         balanceGrid(section.querySelector('.home-today__grid'));
         return true;
     },
@@ -241,9 +247,31 @@ export const homeTodayPanel = {
             fail(section, 'nfe');
         }
 
+        syncDuo(section);
         balanceGrid(section.querySelector('.home-today__grid'));
     },
 };
+
+
+/** Cartão duplo "Clientes": para contatar (Melhor Data) + sem comprar. */
+function duoHtml() {
+    return `
+      <div class="home-today__duo" data-today-duo hidden>
+        <div class="home-today__duo-head">
+          <span class="home-today__icon" aria-hidden="true">${ICONS.late}</span>
+          <span class="home-today__label">Clientes</span>
+        </div>
+        <div class="home-today__slot" data-today-slot="better-date" hidden></div>
+        ${cardHtml({ key: 'late', tone: 'teal', icon: 'late', title: 'Sem comprar', href: URLS.lateCustomers, action: 'Ver clientes' })}
+      </div>`;
+}
+
+function syncDuo(section) {
+    const duo = section?.querySelector('[data-today-duo]');
+    if (!duo) return;
+    const rows = duo.querySelectorAll('.dashboard-alert-card, [data-today-card="late"]:not([hidden])');
+    duo.hidden = rows.length === 0;
+}
 
 /** Erro do /api/productsStockLots quando a empresa não controla estoque por lote. */
 export function isNoLotMode(error) {

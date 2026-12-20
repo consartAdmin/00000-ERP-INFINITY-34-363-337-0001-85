@@ -13,13 +13,8 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import { moneyBR, fetchDashboard } from './dashboardUtils.js';
-import {
-    donutSvg,
-    legendHtml,
-    monthlyColumnsSvg,
-    escapeHtml,
-    formatInteger,
-} from './taxDashboardShared.js';
+import { escapeHtml, formatInteger } from './taxDashboardShared.js';
+import { neoPalette, neoRings, neoValueList, neoLedColumns, neoShortMoney, neoMoney, neoEmpty } from './neoCharts.js?v=20261220-5';
 
 const DASHBOARD_KEY = 'stock-lots-expiry';
 const ENDPOINT = '/api/productsStockLots/dashboard';
@@ -89,22 +84,14 @@ export const stockLotsExpiryDashboard = {
                 </a>
               </section>
 
-              <section class="fin2__quad" data-lots-panels>
-                <section class="fin2-panel">
+              <section class="neo-row neo-row--stock" data-lots-panels>
+                <section class="fin2-panel neo-panel">
                   <header class="fin2-panel__header"><h3>Lotes por situação</h3></header>
-                  <div class="fin2-panel__body tax-panel__scroll" data-lots-list="situations"></div>
+                  <div class="fin2-panel__body" data-lots-chart="rings"></div>
                 </section>
-                <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Valor em estoque por situação</h3></header>
-                  <div class="fin2-panel__body tax-donut" data-lots-chart="donut"></div>
-                </section>
-                <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Próximos a vencer</h3></header>
-                  <div class="fin2-panel__body tax-panel__scroll" data-lots-list="upcoming"></div>
-                </section>
-                <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Vencimentos por mês (${MONTHS} meses)</h3></header>
-                  <div class="fin2-panel__body tax-columns" data-lots-chart="months"></div>
+                <section class="fin2-panel neo-panel">
+                  <header class="fin2-panel__header"><h3>Vencimentos por mês</h3><a class="fin2-panel__link" href="${MODULE_URL}">Ver lotes →</a></header>
+                  <div class="fin2-panel__body" data-lots-chart="months"></div>
                 </section>
               </section>
             </div>
@@ -163,108 +150,67 @@ function renderAll(card, data) {
         : 'Validade dos lotes';
     if (!enabled) return;
 
-    renderSituations(card, situations);
-    renderDonut(card, situations);
-    renderUpcoming(card, Array.isArray(data.upcoming) ? data.upcoming : [], situations);
-    renderMonths(card, Array.isArray(data.byMonth) ? data.byMonth : [], situations);
+    renderRings(card, situations);
+    renderMonths(card, Array.isArray(data.byMonth) ? data.byMonth : []);
     renderKpis(card, data, situations);
 }
 
-function renderSituations(card, situations) {
-    const container = card.querySelector('[data-lots-list="situations"]');
-    const sumLots = situations.reduce((s, x) => s + x.lots, 0);
-    const sumValue = situations.reduce((s, x) => s + x.value, 0);
-
-    container.innerHTML = `
-      <table class="tax-table">
-        <thead><tr><th>Situação</th><th>Lotes</th><th>Qtd.</th><th>Valor</th></tr></thead>
-        <tbody>
-          ${situations.map((s) => `
-            <tr title="${escapeHtml(s.label)}${s.days !== undefined ? ` — vence em até ${s.days} dias` : ''}">
-              <td><i class="tax-dot" style="background:${escapeHtml(s.color)}"></i>${escapeHtml(s.label)}${s.days !== undefined ? ` <small class="stock-lots-dash__days">≤ ${s.days} d</small>` : ''}</td>
-              <td>${formatInteger(s.lots)}</td>
-              <td>${qty(s.qty)}</td>
-              <td><strong>${moneyBR(s.value)}</strong></td>
-            </tr>`).join('')}
-        </tbody>
-        <tfoot><tr><td>TOTAL</td><td>${formatInteger(sumLots)}</td><td></td><td>${moneyBR(sumValue)}</td></tr></tfoot>
-      </table>`;
+// Cor cadastrada em Alertas de validade; sem cor, usa a do tema.
+function situationColor(situation) {
+    const p = neoPalette();
+    const map = { EXPIRED: p.red, OK: p.green, NONE: p.slate };
+    return situation.color || map[situation.key] || p.amber;
 }
 
-function renderDonut(card, situations) {
-    const container = card.querySelector('[data-lots-chart="donut"]');
+function renderRings(card, situations) {
+    const container = card.querySelector('[data-lots-chart="rings"]');
     const items = situations
-        .filter((s) => s.value > 0)
-        .map((s) => ({ label: s.label, value: s.value, color: s.color }));
+        .filter((s) => Number(s.lots || 0) > 0)
+        .map((s) => ({
+            label: s.days !== undefined && /^B\d$/.test(s.key) ? `Até ${s.days} dias` : s.label,
+            value: Number(s.lots || 0),
+            money: Number(s.value || 0),
+            color: situationColor(s),
+        }));
 
     if (!items.length) {
-        container.innerHTML = '<div class="analytics-product-pie__empty">Sem lotes com custo para exibir.</div>';
+        container.innerHTML = neoEmpty('Nenhum lote com saldo.');
         return;
     }
 
     const total = items.reduce((sum, item) => sum + item.value, 0);
-    container.innerHTML = `
-      <div class="tax-donut__chart">${donutSvg(items, { centerLabel: 'Em estoque', centerValue: moneyBR(total) })}</div>
-      ${legendHtml(items)}`;
-}
-
-function renderUpcoming(card, rows, situations) {
-    const container = card.querySelector('[data-lots-list="upcoming"]');
-    const colorOf = (key) => situations.find((s) => s.key === key)?.color || '#64748b';
-
-    if (!rows.length) {
-        container.innerHTML = '<div class="analytics-abc-ranking__empty">Nenhum lote com saldo a vencer.</div>';
-        return;
-    }
+    items.forEach((item) => { item.title = `${item.label}: ${lotsLabel(item.value)} · ${neoMoney(item.money)}`; });
 
     container.innerHTML = `
-      <table class="tax-table tax-table--products stock-lots-dash__upcoming">
-        <thead><tr><th>Produto</th><th>Lote</th><th>Validade</th><th>Dias</th><th>Disp.</th></tr></thead>
-        <tbody>
-          ${rows.map((r) => `
-            <tr title="${escapeHtml(`${r.product_code || ''} ${r.product_description || ''} — lote ${r.lot_code}`)}">
-              <td class="tax-table__product">${escapeHtml(r.product_description || `Estoque ${r.product_stock_id || ''}`)}</td>
-              <td>${escapeHtml(r.lot_code)}${r.blocked_at ? ' 🔒' : ''}</td>
-              <td>${dateBR(r.expires_at)}</td>
-              <td><span class="stock-lots-dash__pill" style="--lc:${escapeHtml(colorOf(r.situation))}">${formatInteger(r.days_left)} d</span></td>
-              <td>${qty(r.qty_available)}</td>
-            </tr>`).join('')}
-        </tbody>
-      </table>
-      <div class="tax-table__footer">
-        <span class="tax-rate-legend">Ordem FEFO: primeiro a vencer, primeiro a sair</span>
-        <a class="tax-link" href="${MODULE_URL}">Ver todos</a>
-      </div>`;
+      ${neoRings(items, { center: formatInteger(total), caption: 'lotes', total, size: 200, label: 'Lotes por situação' })}
+      ${neoValueList(items, { total, format: (v) => formatInteger(v) })}`;
 }
 
-function renderMonths(card, months, situations) {
+function renderMonths(card, months) {
     const container = card.querySelector('[data-lots-chart="months"]');
     if (!months.length || !months.some((m) => m.value > 0)) {
-        container.innerHTML = '<div class="analytics-product-pie__empty">Nenhum vencimento nos próximos meses.</div>';
+        container.innerHTML = neoEmpty('Nenhum vencimento nos próximos meses.');
         return;
     }
 
-    const keys = situations.filter((s) => months.some((m) => Number(m.bySituation?.[s.key] || 0) > 0));
-    const monthInfo = months.map((m, index) => {
+    const p = neoPalette();
+    const labels = months.map((m) => {
         const [y, mo] = String(m.month).split('-');
-        const label = `${MONTH_NAMES[Number(mo) - 1]}/${String(y).slice(2)}`;
-        return { label, partial: index === 0, title: `${label} — ${lotsLabel(m.lots)}` };
+        return `${MONTH_NAMES[Number(mo) - 1]}/${String(y).slice(2)}`;
     });
 
     container.innerHTML = `
-      ${monthlyColumnsSvg({
-        months: monthInfo,
-        series: keys.map((s) => ({
-            label: s.label,
-            color: s.color,
-            values: months.map((m) => Number(m.bySituation?.[s.key] || 0)),
-        })),
-        mode: 'stacked',
+      ${neoLedColumns({
+        labels,
+        values: months.map((m) => Number(m.value || 0)),
+        colors: months.map((m, index) => (index === 0 ? p.red : index < 3 ? p.amber : p.cyan)),
+        format: neoShortMoney,
+        titles: months.map((m, index) => `${labels[index]}: ${lotsLabel(m.lots)} · ${neoMoney(m.value)}`),
+        w: Math.max(380, months.length * 72),
+        h: 300,
+        label: 'Valor dos lotes que vencem por mês',
     })}
-      <ul class="tax-legend tax-legend--inline">
-        ${keys.map((s) => `<li><i style="background:${escapeHtml(s.color)}"></i><span class="tax-legend__name">${escapeHtml(s.label)}</span></li>`).join('')}
-      </ul>
-      <div class="tax-columns__note">Valor (custo) dos lotes que vencem em cada mês · * mês atual a partir de hoje</div>`;
+      <p class="neo-note">Custo dos lotes que vencem em cada mês · mês atual a partir de hoje</p>`;
 }
 
 function renderKpis(card, data, situations) {

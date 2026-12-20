@@ -27,6 +27,9 @@ import {
     onFinancialPeriodChange,
 } from './dashboardPeriod.js?v=20261106-1';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+import {
+    neoPalette, neoLines, neoPairBars, neoRings, neoValueList, neoLegend, neoEmpty, neoShortMoney,
+} from './neoCharts.js?v=20261220-5';
 
 const DASHBOARD_KEY = 'financial-overview';
 const RECEIVABLE_URL = '/public/accountsReceivable/accountsReceivable.html';
@@ -124,19 +127,18 @@ export const financialOverviewDashboard = {
                 ${kpi('customerOverdue', 'Inadimplência de clientes', COLORS.overdue, RECEIVABLE_URL, this.can('customer-overdue'))}
               </section>
 
-              <section class="fin2__main">
-                <section class="fin2-panel fin2-panel--chart"${rec || pay ? '' : ' hidden'}>
-                  <header class="fin2-panel__header">
-                    <h3 data-fin-chart-title>Entradas × saídas</h3>
-                    <span class="fin2-legend">
-                      ${rec ? `<span><i style="background:${COLORS.received}"></i>A receber</span>` : ''}
-                      ${pay ? `<span><i style="background:${COLORS.payable}"></i>A pagar</span>` : ''}
-                    </span>
-                  </header>
+              <section class="neo-row neo-row--fin">
+                <section class="fin2-panel neo-panel"${rec || pay ? '' : ' hidden'}>
+                  <header class="fin2-panel__header"><h3 data-fin-chart-title>Entradas × saídas</h3></header>
                   <div class="fin2-panel__body" data-fin-bars></div>
                 </section>
 
-                <section class="fin2-panel fin2-panel--list"${rec || pay ? '' : ' hidden'}>
+                <section class="fin2-panel neo-panel"${rec || pay ? '' : ' hidden'}>
+                  <header class="fin2-panel__header"><h3>Realizado no período</h3></header>
+                  <div class="fin2-panel__body" data-fin-realized></div>
+                </section>
+
+                <section class="fin2-panel neo-panel"${rec || pay ? '' : ' hidden'}>
                   <header class="fin2-panel__header">
                     <h3>Vence nos próximos 7 dias</h3>
                     <a class="stock-lots-dash__link" href="${rec ? RECEIVABLE_URL : PAYABLE_URL}">Ver todos →</a>
@@ -183,7 +185,7 @@ async function loadAll(dashboard, card) {
         pay ? safe(fetchDashboard(`/api/dashboard/total-pagar-mes?${query}`)) : skip,
         dashboard.can('customer-overdue') ? safe(fetchDashboard(`/api/dashboard/inadimplencia?${query}`)) : skip,
         dashboard.can('overdue-expenses') ? safe(fetchDashboard(`/api/dashboard/inadimplencia-despesas?${query}`)) : skip,
-        tipos ? safe(fetchDashboard(`/api/dashboard/proximos-vencimentos?dias=7&limit=7&tipos=${tipos}`)) : skip,
+        tipos ? safe(fetchDashboard(`/api/dashboard/proximos-vencimentos?dias=6&limit=1&tipos=${tipos}`)) : skip,
     ]);
 
     const label = financialPeriodLabel(period);
@@ -225,7 +227,8 @@ async function loadAll(dashboard, card) {
     sparkline(card, 'periodBalance', recCum.map((v, i) => v - (payCum[i] || 0)), COLORS.balance);
 
     renderBars(card, receivables, payables, rec, pay);
-    renderUpcoming(card, upcoming);
+    renderRealized(card, { rec, pay, recValue, payValue, received, paid, overdue: overdue ? Number(overdue.totalAberto || 0) : null });
+    renderUpcoming(card, upcoming, rec, pay);
 }
 
 function setField(card, field, text) {
@@ -299,78 +302,95 @@ function shortMoney(v) {
 function renderBars(card, receivables, payables, rec, pay) {
     const host = card.querySelector('[data-fin-bars]');
     if (!host) return;
+    const p = neoPalette();
     const { buckets, byMonth } = groupFlow(receivables, payables);
     const title = card.querySelector('[data-fin-chart-title]');
     if (title) title.textContent = `Entradas × saídas por ${byMonth ? 'mês' : 'semana'} · previsto`;
 
     if (!buckets.length || buckets.every((b) => !b.rec && !b.pay)) {
-        host.innerHTML = '<div class="fin2-empty">Nenhum título vencendo no período.</div>';
+        host.innerHTML = neoEmpty('Nenhum título vencendo no período.');
         return;
     }
 
-    const series = [rec && { field: 'rec', color: COLORS.received, label: 'A receber' }, pay && { field: 'pay', color: COLORS.payable, label: 'A pagar' }].filter(Boolean);
-    const W = 900;
-    const H = 300;
-    const m = { top: 14, right: 10, bottom: 30, left: 70 };
-    const cw = W - m.left - m.right;
-    const ch = H - m.top - m.bottom;
-    const max = Math.max(1, ...buckets.flatMap((b) => series.map((s) => b[s.field]))) * 1.12;
-    const slot = cw / buckets.length;
-    const bw = Math.min(34, (slot * 0.7) / series.length);
-    const y = (v) => m.top + ch - (v / max) * ch;
-
-    const grid = [0, 1, 2, 3, 4].map((i) => {
-        const v = (max * i) / 4;
-        const gy = y(v);
-        return `<line x1="${m.left}" x2="${W - m.right}" y1="${gy.toFixed(1)}" y2="${gy.toFixed(1)}"></line>
-                <text x="${m.left - 8}" y="${(gy + 4).toFixed(1)}" text-anchor="end">${escapeHtml(shortMoney(v))}</text>`;
-    }).join('');
-
-    const bars = buckets.map((b, i) => {
-        const x0 = m.left + i * slot + (slot - series.length * bw - (series.length - 1) * 4) / 2;
-        const rects = series.map((s, j) => {
-            const v = b[s.field];
-            const bh = Math.max(v > 0 ? 2 : 0, (v / max) * ch);
-            return `<rect x="${(x0 + j * (bw + 4)).toFixed(1)}" y="${(m.top + ch - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${s.color}"><title>${escapeHtml(`${s.label} · ${b.label}: ${moneyBR(v)}`)}</title></rect>`;
-        }).join('');
-        return `${rects}<text class="fin2-bars__x" x="${(m.left + i * slot + slot / 2).toFixed(1)}" y="${H - 9}" text-anchor="middle">${escapeHtml(b.label)}</text>`;
-    }).join('');
-
-    host.innerHTML = `<svg class="fin2-bars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Valores previstos a receber e a pagar">${grid}${bars}</svg>`;
+    const series = [
+        rec && { label: 'A receber', color: p.blue, values: buckets.map((b) => b.rec) },
+        pay && { label: 'A pagar', color: p.red, values: buckets.map((b) => b.pay) },
+    ].filter(Boolean);
+    const labels = buckets.map((b) => b.label);
+    const chart = buckets.length >= 3
+        ? neoLines({ labels, series, w: 900, h: 300, label: 'A receber e a pagar previstos' })
+        : neoPairBars({
+            groups: buckets.map((b) => ({ label: b.label, a: b.rec, b: b.pay })),
+            first: { label: 'A receber', color: p.blue },
+            second: { label: 'A pagar', color: p.red },
+            w: 900, h: 300,
+        });
+    host.innerHTML = chart + (series.length > 1 ? neoLegend(series) : '');
 }
 
-function renderUpcoming(card, data) {
+function renderRealized(card, { rec, pay, recValue, payValue, received, paid, overdue }) {
+    const host = card.querySelector('[data-fin-realized]');
+    if (!host) return;
+    const p = neoPalette();
+    const items = [];
+    const pcts = [];
+    const pct = (part, whole) => (whole > 0 ? (part / whole) * 100 : 0);
+    if (rec) {
+        items.push({ label: 'Recebido', value: received, color: p.blue, fraction: pct(received, recValue) / 100, title: `Recebido ${moneyBR(received)} de ${moneyBR(recValue)}` });
+        pcts.push(pct(received, recValue));
+    }
+    if (pay) {
+        items.push({ label: 'Pago', value: paid, color: p.red, fraction: pct(paid, payValue) / 100, title: `Pago ${moneyBR(paid)} de ${moneyBR(payValue)}` });
+        pcts.push(pct(paid, payValue));
+    }
+    if (overdue != null && rec) {
+        items.push({ label: 'Vencido sem pagar', value: overdue, color: p.amber, fraction: pct(overdue, recValue) / 100, title: `Inadimplência ${moneyBR(overdue)}` });
+        pcts.push(pct(overdue, recValue));
+    }
+    if (!items.length || (!recValue && !payValue)) {
+        host.innerHTML = neoEmpty('Nenhum título no período.');
+        return;
+    }
+    const first = items[0];
+    host.innerHTML = neoRings(items, {
+        center: `${Math.round(pcts[0])}%`,
+        caption: first.label,
+        label: 'Realizado no período',
+    }) + neoValueList(items, { pcts });
+}
+
+const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+
+function renderUpcoming(card, data, rec, pay) {
     const host = card.querySelector('[data-fin-upcoming]');
     if (!host) return;
     if (!data) {
-        host.innerHTML = '<div class="fin2-empty">Não foi possível carregar os vencimentos.</div>';
+        host.innerHTML = neoEmpty('Não foi possível carregar os vencimentos.');
         return;
     }
-    const items = Array.isArray(data.items) ? data.items : [];
-    if (!items.length) {
-        host.innerHTML = '<div class="fin2-empty">Nada vence nos próximos 7 dias.</div>';
+    const p = neoPalette();
+    const byDay = new Map((Array.isArray(data.porDia) ? data.porDia : []).map((d) => [d.dueDate, d]));
+    const today = new Date();
+    const groups = [];
+    for (let i = 0; i < 7; i += 1) {
+        const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const row = byDay.get(iso) || {};
+        groups.push({ label: i === 0 ? 'hoje' : WEEKDAYS[d.getDay()], a: rec ? Number(row.receber || 0) : 0, b: pay ? Number(row.pagar || 0) : 0 });
+    }
+    if (groups.every((g) => !g.a && !g.b)) {
+        host.innerHTML = neoEmpty('Nada vence nos próximos 7 dias.');
         return;
     }
-    const when = (item) => {
-        if (item.hoje) return 'hoje';
-        const [, mo, d] = String(item.dueDate || '').split('-');
-        return d && mo ? `${d}/${mo}` : '—';
-    };
-    const more = Number(data.total || 0) - items.length;
-    host.innerHTML = `
-      <ul class="fin2-list">
-        ${items.map((item) => {
-            const receive = item.tipo === 'RECEBER';
-            return `
-          <li>
-            <span class="summary-pill summary-pill--${receive ? 'success' : 'warning'} summary-height-1">${receive ? 'Receber' : 'Pagar'}</span>
-            <span class="fin2-list__name" title="${escapeHtml(item.nome)}">${escapeHtml(item.nome)}</span>
-            <span class="fin2-list__when${item.hoje ? ' is-today' : ''}">${when(item)}</span>
-            <strong>${moneyBR(item.valor)}</strong>
-          </li>`;
-        }).join('')}
-      </ul>
-      ${more > 0 ? `<div class="fin2-list__more">+ ${formatInteger(more)} ${more === 1 ? 'título' : 'títulos'} nos próximos 7 dias</div>` : ''}`;
+    const kilo = (v) => (Number(v) >= 1000 ? `${(Number(v) / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}k` : Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 0 }));
+    host.innerHTML = neoPairBars({
+        groups,
+        first: { label: 'A receber', color: p.blue },
+        second: { label: 'A pagar', color: p.red },
+        format: (v) => (Number(v) > 0 ? kilo(v) : ''),
+        w: 460, h: 300,
+        label: 'Vencimentos dos próximos 7 dias',
+    }) + neoLegend([rec && { label: 'A receber', color: p.blue }, pay && { label: 'A pagar', color: p.red }].filter(Boolean));
 }
 
 export default financialOverviewDashboard;

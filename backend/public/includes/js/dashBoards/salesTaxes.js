@@ -40,6 +40,17 @@ import {
 
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 
+import {
+    neoPalette,
+    neoTaxColor,
+    neoRings,
+    neoValueList,
+    neoWaterfall,
+    neoLines,
+    neoEmpty,
+    neoPct,
+} from './neoCharts.js?v=20261220-5';
+
 
 // ======================================================================
 // CONFIG
@@ -54,7 +65,7 @@ const ENDPOINT =
 // Rows shown before "Ver todos".
 const PRODUCT_PREVIEW = 8;
 
-const HISTORY_MONTHS = 6;
+const HISTORY_MONTHS = 12;
 
 const RATE_LINE_COLOR = '#f97316';
 
@@ -153,22 +164,18 @@ export const salesTaxesDashboard = {
                 </div>
               </section>
 
-              <section class="fin2__quad">
-                <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Impostos por tipo</h3></header>
-                  <div class="fin2-panel__body tax-panel__scroll" data-tax-list="byTax" aria-label="Impostos por tipo"></div>
-                </section>
-                <section class="fin2-panel">
+              <section class="neo-row neo-row--taxes">
+                <section class="fin2-panel neo-panel">
                   <header class="fin2-panel__header"><h3>Composição dos impostos</h3></header>
-                  <div class="fin2-panel__body tax-donut" data-tax-chart="byTaxDonut"></div>
+                  <div class="fin2-panel__body" data-tax-chart="rings"></div>
                 </section>
-                <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Impostos por produto</h3></header>
-                  <div class="fin2-panel__body tax-panel__scroll" data-tax-list="byProduct" aria-label="Impostos por produto"></div>
+                <section class="fin2-panel neo-panel">
+                  <header class="fin2-panel__header"><h3>Do faturamento ao líquido</h3></header>
+                  <div class="fin2-panel__body" data-tax-chart="waterfall"></div>
                 </section>
-                <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Evolução mensal (${HISTORY_MONTHS} meses)</h3></header>
-                  <div class="fin2-panel__body tax-columns" data-tax-chart="history"></div>
+                <section class="fin2-panel neo-panel">
+                  <header class="fin2-panel__header"><h3>Carga tributária · ${HISTORY_MONTHS} meses</h3></header>
+                  <div class="fin2-panel__body" data-tax-chart="history"></div>
                 </section>
               </section>
 
@@ -191,7 +198,6 @@ export const salesTaxesDashboard = {
         try {
             bindPeriodFilter(card, 'tax', () => loadSalesTaxes(card), warn);
             bindExport(card);
-            bindProductToggle(card);
             await loadSalesTaxes(card);
         } catch (error) {
             console.error('[dashboard][sales-taxes] Failed to load:', error);
@@ -238,12 +244,11 @@ async function loadSalesTaxes(card) {
     const counted = byTax.filter((tax) => !tax.informative);
 
     // One color per tax, shared by table, donut and monthly chart.
-    const colors = buildColorMap(counted.map((tax) => tax.key));
+    const colors = new Map(counted.map((tax, index) => [tax.key, neoTaxColor(tax.key, index)]));
     card._taxColors = colors;
 
-    renderTaxTable(card, byTax, summary, colors);
-    renderTaxDonut(card, counted, summary, colors);
-    renderProductTable(card, Array.isArray(data?.byProduct) ? data.byProduct : []);
+    renderRings(card, counted, byTax.filter((tax) => tax.informative), summary, colors);
+    renderWaterfall(card, counted, summary, colors);
 
     // Secondary data: never blocks the main panels.
     const token = String(Date.now());
@@ -500,7 +505,7 @@ async function loadHistory(card, filters, colors, token) {
         const data = await fetchDashboard(`${ENDPOINT}/history?${params.toString()}`);
         if (card.dataset.taxLoadToken !== token) return;
 
-        renderHistory(container, Array.isArray(data?.months) ? data.months : [], colors);
+        renderHistory(container, Array.isArray(data?.months) ? data.months : []);
     } catch (error) {
         console.warn('[dashboard][sales-taxes] History unavailable:', error);
         if (card.dataset.taxLoadToken === token) {
@@ -509,48 +514,88 @@ async function loadHistory(card, filters, colors, token) {
     }
 }
 
-function renderHistory(container, months, colors) {
+function renderHistory(container, months) {
     if (!months.length || !months.some((month) => Number(month.totalTaxes) > 0)) {
-        container.innerHTML = '<div class="analytics-product-pie__empty">Sem impostos nos últimos meses.</div>';
+        container.innerHTML = neoEmpty('Sem impostos nos últimos meses.');
         return;
     }
 
-    // Series ordered by the total of the whole window, biggest at the bottom.
-    const totals = new Map();
-    const labels = new Map();
-    months.forEach((month) => (month.byTax || []).forEach((tax) => {
-        totals.set(tax.key, (totals.get(tax.key) || 0) + Number(tax.value || 0));
-        labels.set(tax.key, tax.label);
-    }));
-
-    const keys = [...totals.keys()].sort((a, b) => totals.get(b) - totals.get(a));
-    const series = keys.map((key) => ({
-        label: labels.get(key),
-        color: colorFor(colors, key),
-        values: months.map((month) => Number((month.byTax || []).find((tax) => tax.key === key)?.value || 0)),
-    }));
-
-    const monthInfo = months.map((month) => ({ ...month, title: monthTitle(month) }));
+    const rates = months.map((month) => Number(month.effectiveRate || 0));
+    const used = rates.filter((rate) => rate > 0);
+    const min = Math.max(0, Math.floor(Math.min(...used)) - 1);
+    const max = Math.ceil(Math.max(...used)) + 1;
     const partial = months.find((month) => month.partial);
 
     container.innerHTML = `
-      ${monthlyColumnsSvg({
-        months: monthInfo,
-        series,
-        mode: 'stacked',
-        line: {
-            label: 'Carga',
-            color: RATE_LINE_COLOR,
-            values: months.map((month) => Number(month.effectiveRate || 0)),
-            format: (value) => formatPercentage(value),
-        },
+      ${neoLines({
+        labels: months.map((month) => String(month.label || '').split('/')[0]),
+        series: [{ label: 'Carga', color: neoPalette().violet, values: rates }],
+        format: (value) => neoPct(value, 1),
+        min,
+        max,
+        average: true,
+        w: 520,
+        h: 300,
+        label: 'Carga tributária por mês',
     })}
-      <ul class="tax-legend tax-legend--inline">
-        ${series.map((item) => `<li><i style="background:${item.color}"></i><span class="tax-legend__name">${escapeHtml(item.label)}</span></li>`).join('')}
-        <li><i class="is-line" style="background:${RATE_LINE_COLOR}"></i><span class="tax-legend__name">Carga %</span></li>
-      </ul>
-      ${partial ? `<p class="tax-columns__note">* ${escapeHtml(partial.label)} até ${formatDateBR(partial.endDate)}</p>` : ''}
+      ${partial ? `<p class="neo-note">* ${escapeHtml(partial.label)} até ${formatDateBR(partial.endDate)}</p>` : ''}
     `;
+}
+
+
+// ======================================================================
+// ANÉIS + CASCATA
+// ======================================================================
+
+function shortTaxLabel(label) {
+    return String(label || '').replace(/\s*\(.*\)\s*/, '').trim();
+}
+
+function renderRings(card, counted, informative, summary, colors) {
+    const container = card.querySelector('[data-tax-chart="rings"]');
+    if (!container) return;
+
+    if (!counted.length) {
+        container.innerHTML = neoEmpty('Sem impostos no período.');
+        return;
+    }
+
+    const sorted = [...counted].sort((a, b) => Number(b.value) - Number(a.value));
+    const top = sorted.slice(0, 4);
+    const rest = sorted.slice(4).reduce((sum, tax) => sum + Number(tax.value || 0), 0);
+    const items = top.map((tax) => ({
+        label: shortTaxLabel(tax.label),
+        value: Number(tax.value || 0),
+        color: colors.get(tax.key),
+    }));
+    if (rest > 0) items.push({ label: 'Outros', value: rest, color: neoPalette().slate });
+
+    const total = items.reduce((sum, item) => sum + item.value, 0);
+    const info = informative.map((tax) => `${cleanInformativeLabel(tax.label)} ${moneyBR(tax.value)}`).join(' · ');
+
+    container.innerHTML = `
+      ${neoRings(items, { center: formatPercentage(summary?.effectiveRate), caption: 'carga', total, size: 200, label: 'Composição dos impostos' })}
+      ${neoValueList(items, { total })}
+      ${info ? `<p class="neo-note" title="Informativo, não entra no total">Informativo: ${escapeHtml(info)}</p>` : ''}
+    `;
+}
+
+function renderWaterfall(card, counted, summary, colors) {
+    const container = card.querySelector('[data-tax-chart="waterfall"]');
+    if (!container) return;
+
+    const revenue = Number(summary?.coveredRevenue || summary?.totalRevenue || 0);
+    const sorted = [...counted].sort((a, b) => Number(b.value) - Number(a.value));
+    const top = sorted.slice(0, 5);
+    const rest = sorted.slice(5).reduce((sum, tax) => sum + Number(tax.value || 0), 0);
+    const palette = neoPalette();
+
+    const steps = [{ label: 'Faturamento', value: revenue, color: palette.blue, kind: 'total' }];
+    top.forEach((tax) => steps.push({ label: shortTaxLabel(tax.label), value: Number(tax.value || 0), color: colors.get(tax.key), kind: 'minus' }));
+    if (rest > 0) steps.push({ label: 'Outros', value: rest, color: palette.slate, kind: 'minus' });
+    steps.push({ label: 'Líquido', value: netAfterTaxes(summary), color: palette.green, kind: 'total' });
+
+    container.innerHTML = neoWaterfall({ steps, w: Math.max(620, steps.length * 120), h: 320, label: 'Do faturamento ao líquido' });
 }
 
 

@@ -9,20 +9,24 @@
 // ======================================================================
 
 import { salesAnalyticsDashboard }
-  from './salesAnalytics.js?v=20261108-1';
+  from './salesAnalytics.js?v=20261220-5';
 
 import { salesTaxesDashboard }
-  from './salesTaxes.js?v=20261220-3';
+  from './salesTaxes.js?v=20261220-5';
 import { taxAssessmentDashboard }
-  from './taxAssessment.js?v=20261220-3';
+  from './taxAssessment.js?v=20261220-5';
 import { stockLotsExpiryDashboard }
-  from './stockLotsExpiry.js?v=20261220-3';
+  from './stockLotsExpiry.js?v=20261220-5';
 import { stockReplenishmentDashboard }
-  from './stockReplenishment.js?v=20261220-3';
+  from './stockReplenishment.js?v=20261220-5';
 import { financialOverviewDashboard, FINANCIAL_ACCESS_KEYS }
-  from './financialOverview.js?v=20261220-3';
+  from './financialOverview.js?v=20261220-5';
 import { homeTodayPanel, watchGrid }
-  from './homeToday.js?v=20261220-3';
+  from './homeToday.js?v=20261220-5';
+import { setNeoTheme }
+  from './neoCharts.js?v=20261220-5';
+import { readCachedPrefs, loadPrefs, orderPages, openPrefsModal }
+  from './dashPrefs.js?v=20261220-5';
 
 // ======================================================================
 // ACCESS / LAYOUT IMPORTS
@@ -113,7 +117,7 @@ function getDashboardPageByKey(key) {
   return DASHBOARD_PAGES.find((page) => page.keys.has(key))?.id || 'analytics';
 }
 
-function initDashboardPagination(root, userId, dashboards = []) {
+function initDashboardPagination(root, userId, dashboards = [], prefs = readCachedPrefs(userId)) {
   const grid = root.querySelector('.dash-grid');
   if (!grid) return;
 
@@ -125,6 +129,12 @@ function initDashboardPagination(root, userId, dashboards = []) {
   grid.querySelectorAll('.dash-card[data-dashboard-key]').forEach((card) => {
     card.dataset.dashboardPage = getDashboardPageByKey(card.dataset.dashboardKey);
   });
+
+  // Só as páginas que têm cartão (acesso) e não foram ocultadas na ⚙, na ordem escolhida.
+  const accessiblePages = root._accessiblePages || DASHBOARD_PAGES;
+  const visibleIds = new Set([...grid.querySelectorAll('.dash-card[data-dashboard-page]')].map((card) => card.dataset.dashboardPage));
+  let pages = orderPages(DASHBOARD_PAGES.filter((page) => visibleIds.has(page.id)), prefs);
+  if (!pages.length) pages = [DASHBOARD_PAGES[0]];
 
   // Cartão "Clientes para contatar" (dashBoardAlerts.js) mora no cabeçalho do
   // carrossel; pegamos o nó antes de remover a navegação antiga para reaproveitá-lo.
@@ -142,15 +152,27 @@ function initDashboardPagination(root, userId, dashboards = []) {
       <span data-dashboard-page-description></span>
     </div>
     <div class="dashboard-page-dots" role="tablist" aria-label="Selecionar página">
-      ${DASHBOARD_PAGES.map((page, index) => `
+      ${pages.map((page, index) => `
         <button type="button" class="dashboard-page-dot" role="tab"
-          data-dashboard-page-index="${index}" aria-label="${page.title}"></button>
+          data-dashboard-page-index="${index}" aria-label="${page.title}" title="${page.title}"></button>
       `).join('')}
     </div>
     <span class="dashboard-page-counter" data-dashboard-page-counter></span>
     <button class="dashboard-page-arrow" type="button" data-dashboard-next aria-label="Próxima página">›</button>
+    <button class="dashboard-page-gear" type="button" data-dashboard-prefs title="Personalizar dashboards" aria-label="Personalizar dashboards">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
   `;
   root.insertBefore(navigation, grid);
+
+  navigation.querySelector('[data-dashboard-prefs]').addEventListener('click', () => {
+    openPrefsModal({
+      userId,
+      pages: accessiblePages,
+      prefs,
+      onSaved: () => window.location.reload(),
+    });
+  }, listenerOptions);
 
   // Com o painel "O que precisa de atenção hoje", o cartão vira um dos cartões dele.
   const todaySection = root.querySelector('.home-today');
@@ -165,14 +187,13 @@ function initDashboardPagination(root, userId, dashboards = []) {
   }
 
   const storageKey = `consart.dashboard.activePage.${userId}`;
-  let activeIndex = Number(localStorage.getItem(storageKey));
-  if (!Number.isInteger(activeIndex) || activeIndex < 0 || activeIndex >= DASHBOARD_PAGES.length) {
-    activeIndex = 0;
-  }
+  const storedPage = localStorage.getItem(`${storageKey}.id`);
+  const startId = prefs.start && prefs.start !== 'last' ? prefs.start : storedPage;
+  let activeIndex = Math.max(0, pages.findIndex((page) => page.id === startId));
 
   const showPage = (requestedIndex) => {
-    activeIndex = (requestedIndex + DASHBOARD_PAGES.length) % DASHBOARD_PAGES.length;
-    const activePage = DASHBOARD_PAGES[activeIndex];
+    activeIndex = (requestedIndex + pages.length) % pages.length;
+    const activePage = pages[activeIndex];
 
     grid.querySelectorAll('.dash-card[data-dashboard-page]').forEach((card) => {
       card.hidden = card.dataset.dashboardPage !== activePage.id;
@@ -180,7 +201,7 @@ function initDashboardPagination(root, userId, dashboards = []) {
 
     navigation.querySelector('[data-dashboard-page-title]').textContent = activePage.title;
     navigation.querySelector('[data-dashboard-page-description]').textContent = activePage.description;
-    navigation.querySelector('[data-dashboard-page-counter]').textContent = `${activeIndex + 1} / ${DASHBOARD_PAGES.length}`;
+    navigation.querySelector('[data-dashboard-page-counter]').textContent = `${activeIndex + 1} / ${pages.length}`;
     navigation.querySelectorAll('[data-dashboard-page-index]').forEach((dot, index) => {
       const selected = index === activeIndex;
       dot.classList.toggle('is-active', selected);
@@ -189,7 +210,7 @@ function initDashboardPagination(root, userId, dashboards = []) {
     });
 
     root.dataset.dashboardPage = activePage.id;
-    localStorage.setItem(storageKey, String(activeIndex));
+    localStorage.setItem(`${storageKey}.id`, activePage.id);
     window.dispatchEvent(new Event('resize'));
   };
 
@@ -215,6 +236,20 @@ function initDashboardPagination(root, userId, dashboards = []) {
     if (Math.abs(distance) >= 60) showPage(activeIndex + (distance < 0 ? 1 : -1));
     touchStartX = null;
   }, { passive: true, signal: paginationAbort.signal });
+
+  // Troca automática (⚙): pausa com o mouse em cima ou com foco num campo do slide.
+  clearInterval(root._dashboardAutoplay);
+  if (prefs.autoplay > 0 && pages.length > 1) {
+    let paused = false;
+    root.addEventListener('mouseenter', () => { paused = true; }, listenerOptions);
+    root.addEventListener('mouseleave', () => { paused = false; }, listenerOptions);
+    root._dashboardAutoplay = setInterval(() => {
+      if (paused || document.hidden || root.contains(document.activeElement)) return;
+      if (document.querySelector('.modal.is-open')) return;
+      showPage(activeIndex + 1);
+    }, prefs.autoplay * 1000);
+    paginationAbort.signal.addEventListener('abort', () => clearInterval(root._dashboardAutoplay));
+  }
 
   showPage(activeIndex);
 }
@@ -452,7 +487,8 @@ function normalizeAllowedDashboards(
 
 function renderDashboards(
   root,
-  allowedDashboards
+  allowedDashboards,
+  prefs = null
 ) {
 
   const grid =
@@ -485,13 +521,20 @@ function renderDashboards(
     allowedDashboards.add('financial-overview');
   }
 
-  const authorizedDashboards =
+  let authorizedDashboards =
     DASHBOARDS.filter((dashboard) => {
       const parentKey = inheritedAccess[dashboard.key];
       return allowedDashboards.has(dashboard.key) ||
         (parentKey && allowedDashboards.has(parentKey));
     });
 
+
+  // Páginas que o usuário tem acesso (aparecem na ⚙) e as que ele deixou ligadas.
+  const accessibleIds = new Set(authorizedDashboards.map((dashboard) => getDashboardPageByKey(dashboard.key)));
+  root._accessiblePages = DASHBOARD_PAGES.filter((page) => accessibleIds.has(page.id));
+  const hidden = new Set(prefs?.hidden || []);
+  const shown = authorizedDashboards.filter((dashboard) => !hidden.has(getDashboardPageByKey(dashboard.key)));
+  if (shown.length) authorizedDashboards = shown;
 
   grid.innerHTML =
     authorizedDashboards
@@ -699,10 +742,18 @@ async function initIncludeDashboard() {
     // RENDER ONLY AUTHORIZED DASHBOARDS
     // ------------------------------------------------------------------
 
+    // Visual e slides escolhidos na ⚙ (cópia do navegador primeiro, depois o banco).
+    const prefs = await loadPrefs(userId);
+    setNeoTheme(prefs.theme);
+    root.classList.toggle('neo-dark', prefs.theme === 'dark');
+    root.classList.toggle('neo-clean', prefs.theme !== 'dark');
+    root.classList.add('neo');
+
     const authorizedDashboards =
       renderDashboards(
         root,
-        allowedDashboards
+        allowedDashboards,
+        prefs
       );
 
 
@@ -796,7 +847,7 @@ async function initIncludeDashboard() {
       }),
     ]);
 
-    initDashboardPagination(root, userId, authorizedDashboards);
+    initDashboardPagination(root, userId, authorizedDashboards, prefs);
 
     // Números grandes dos slides: colunas equilibradas pela largura (4 → 2+2).
     root.querySelectorAll('.fin2__kpis').forEach((grid) => watchGrid(grid, 210));
