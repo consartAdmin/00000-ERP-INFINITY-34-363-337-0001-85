@@ -6,10 +6,22 @@
 // ║  GET /filters           → locais e corredores com saldo              ║
 // ║  GET /export?format=    → pdf | xlsx com os mesmos filtros           ║
 // ║  GET /product/:code     → saldo do produto por local (ordem de saída)║
+// ║  GET /product/:code/destinations → localizações do produto (destino) ║
+// ║  GET /product/:code/at-location?barcode=LOC- → saldo naquele local   ║
+// ║  GET /location/:barcode → endereço da etiqueta LOC-                  ║
+// ║  POST /transfer         → transfere (um item ou em lote) + kardex    ║
 // ║ Desligada → 403 STOCK_BY_LOCATION_DISABLED (exceto /status).         ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import jwt from 'jsonwebtoken';
+
 import { prepareStockByLocation } from '../services/stockByLocationSetting.js';
+import {
+  getProductBalanceAtBarcode,
+  listProductDestinations,
+  resolveLocationBarcode,
+  transferStockLocations,
+} from '../repositories/productsStockLocations/productsStockLocationsTransfer.repository.js';
 import {
   countMismatches,
   getProductStockLocations,
@@ -19,7 +31,7 @@ import {
 
 function sendError(res, err, fallback) {
   console.error('[productsStockLocations]', err);
-  return res.status(err?.statusCode || 500).json({ ok: false, error: err?.message || fallback });
+  return res.status(err?.statusCode || 500).json({ ok: false, code: err?.code, error: err?.message || fallback });
 }
 
 async function requireOn(res) {
@@ -161,5 +173,72 @@ export async function exportList(req, res) {
     return res.send(pdf);
   } catch (err) {
     return sendError(res, err, 'Erro ao exportar o saldo por localização.');
+  }
+}
+
+/* ───────────── Fase 2: transferência entre localizações ───────────── */
+
+/** Usuário do token (Bearer) — não há middleware global de auth. */
+function userFromRequest(req) {
+  const auth = String(req.headers?.authorization || '');
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (token && process.env.JWT_SECRET) {
+    try {
+      const p = jwt.verify(token, process.env.JWT_SECRET);
+      return { id: p?.id ?? null, name: p?.name || null };
+    } catch { /* token inválido/expirado: segue sem usuário */ }
+  }
+  return { id: null, name: String(req.body?.user_name || '').trim() || null };
+}
+
+export async function destinations(req, res) {
+  try {
+    if (!(await requireOn(res))) return undefined;
+    return res.json({ ok: true, rows: await listProductDestinations(req.params.code) });
+  } catch (err) {
+    return sendError(res, err, 'Erro ao carregar as localizações do produto.');
+  }
+}
+
+export async function atLocation(req, res) {
+  try {
+    if (!(await requireOn(res))) return undefined;
+    const barcode = String(req.query.barcode || '').trim();
+    if (!barcode) return res.status(400).json({ ok: false, error: 'Informe a etiqueta da localização.' });
+    return res.json({ ok: true, ...(await getProductBalanceAtBarcode(req.params.code, barcode)) });
+  } catch (err) {
+    return sendError(res, err, 'Erro ao ler o saldo no local.');
+  }
+}
+
+export async function locationByBarcode(req, res) {
+  try {
+    if (!(await requireOn(res))) return undefined;
+    const loc = await resolveLocationBarcode(req.params.barcode);
+    if (!loc) return res.status(404).json({ ok: false, code: 'LOCATION_NOT_FOUND', error: 'Etiqueta de localização não encontrada.' });
+    const label = [loc.local, loc.corredor && `Corredor ${loc.corredor}`, loc.prateleira && `Prat. ${loc.prateleira}`,
+      loc.bandeja && `Band. ${loc.bandeja}`, loc.box && `Box ${loc.box}`].filter(Boolean).join(' / ');
+    return res.json({ ok: true, location: { ...loc, label } });
+  } catch (err) {
+    return sendError(res, err, 'Erro ao ler a etiqueta.');
+  }
+}
+
+export async function transfer(req, res) {
+  try {
+    if (!(await requireOn(res))) return undefined;
+    const body = req.body || {};
+    const user = userFromRequest(req);
+    const result = await transferStockLocations({
+      items: Array.isArray(body.items) ? body.items : [],
+      to: body.to || {},
+      reason: body.reason || '',
+      userName: user.name,
+      userId: user.id,
+      origin: ['web', 'coletor', 'app'].includes(body.origin) ? body.origin : 'web',
+    });
+    return res.json(result);
+  } catch (err) {
+    return sendError(res, err, 'Erro ao transferir.');
   }
 }

@@ -76,6 +76,7 @@ function movementLabel(type) {
     INVENTARIO: 'Inventário',
     AJUSTE: 'Ajuste',
     HOMOLOGACAO: 'Homologação',
+    TRANSFERENCIA: 'Transferência',
   };
 
   return map[type] || type || '—';
@@ -86,7 +87,7 @@ function movementClass(type) {
 
   if (t === 'SAIDA') return 'mov-badge--saida';
   if (t === 'ENTRADA') return 'mov-badge--entrada';
-  if (t === 'INVENTARIO') return 'mov-badge--inventario';
+  if (t === 'INVENTARIO' || t === 'TRANSFERENCIA') return 'mov-badge--inventario';
   if (t === 'AJUSTE' || t === 'HOMOLOGACAO') return 'mov-badge--ajuste';
 
   return '';
