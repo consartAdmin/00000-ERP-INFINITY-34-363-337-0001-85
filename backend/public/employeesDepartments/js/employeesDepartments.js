@@ -7,13 +7,14 @@
 
 import { Modal } from '/public/includes/js/modal.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import createSortableTable from '/public/includes/js/sortableTable.js';
 
 const API = '/api/employees-departments';
 const LABEL = { one: 'departamento', title: 'Departamento' };
 
 const $ = (id) => document.getElementById(id);
-const state = { rows: [] };
+const state = { sort: { column: 'name', direction: 'asc' }, rows: [] };
 
 function escapeHtml(v) {
   return String(v ?? '')
@@ -43,17 +44,27 @@ function showError(error) {
 // Lista
 // ─────────────────────────────────────────────────────────────
 async function load() {
-  const active = $('catalogShowInactive').checked ? '' : 'true';
-  const { data } = await fetchJSON(`${API}?active=${active}`);
+  // traz todos; a Situação (Ativos/Inativos/Todos) filtra na tela
+  const { data } = await fetchJSON(`${API}?active=`);
   state.rows = data || [];
   render();
 }
 
 function filteredRows() {
   const q = $('catalogSearch').value.trim().toLowerCase();
-  if (!q) return state.rows;
-  return state.rows.filter((r) =>
+  const status = $('catalogStatus').value;
+  const rows = state.rows
+    .filter((r) => (status === 'active' ? r.active : status === 'inactive' ? !r.active : true))
+    .filter((r) => !q ||
     `${r.name} ${r.description || ''}`.toLowerCase().includes(q));
+  const { column, direction } = state.sort;
+  const dir = direction === 'desc' ? -1 : 1;
+  return [...rows].sort((a, b) => {
+    const va = column === 'id' ? a.employee_department_id : a[column];
+    const vb = column === 'id' ? b.employee_department_id : b[column];
+    if (typeof va === 'number' || typeof vb === 'number' || typeof va === 'boolean') return (Number(va) - Number(vb)) * dir;
+    return String(va ?? '').localeCompare(String(vb ?? ''), 'pt-BR', { numeric: true }) * dir;
+  });
 }
 
 function render() {
@@ -61,7 +72,7 @@ function render() {
   const body = $('catalogBody');
 
   body.innerHTML = rows.length ? rows.map((r) => `
-    <tr data-id="${r.employee_department_id}">
+    <tr data-id="${r.employee_department_id}" title="Duplo clique edita · botão direito: mais ações">
       <td>${r.employee_department_id}</td>
       <td class="cat-cell-left">${escapeHtml(r.name)}</td>
       <td class="cat-cell-left cat-cell-muted">${escapeHtml(r.description || '')}</td>
@@ -69,12 +80,8 @@ function render() {
       <td>${r.active
         ? '<span class="emp-pill emp-pill--active">● Ativo</span>'
         : '<span class="emp-pill emp-pill--inactive">● Inativo</span>'}</td>
-      <td>${actionIconsHtml([
-        { action: 'edit', title: 'Editar', attrs: { 'data-act': 'edit', 'data-id': r.employee_department_id } },
-        { action: 'delete', title: 'Excluir', attrs: { 'data-act': 'delete', 'data-id': r.employee_department_id } },
-      ])}</td>
     </tr>`).join('')
-    : `<tr><td colspan="6" class="emp-empty">Nenhum ${LABEL.one} encontrado.</td></tr>`;
+    : `<tr><td colspan="5" class="emp-empty">Nenhum ${LABEL.one} encontrado.</td></tr>`;
 
   $('catalogInfo').textContent = `${rows.length} Registro${rows.length === 1 ? '' : 's'}`;
 }
@@ -129,19 +136,30 @@ async function removeRow(row) {
 // ─────────────────────────────────────────────────────────────
 function bindEvents() {
   $('catalogSearch').addEventListener('input', render);
-  $('catalogShowInactive').addEventListener('change', () => load().catch(showError));
-  $('btnReload').addEventListener('click', () => load().catch(showError));
+  $('catalogStatus').addEventListener('change', render);
   $('btnNew').addEventListener('click', () => openModal());
   $('catalogForm').addEventListener('submit', (e) => save(e).catch(showError));
 
-  $('catalogBody').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-act]');
-    const tr = e.target.closest('tr[data-id]');
-    if (!tr) return;
-    const row = state.rows.find((r) => String(r.employee_department_id) === tr.dataset.id);
-    if (!row) return;
-    if (btn?.dataset.act === 'delete') removeRow(row).catch(showError);
-    else openModal(row);
+  // botão direito / duplo clique na linha
+  const rowOf = (tr) => state.rows.find((r) => String(r.employee_department_id) === tr.dataset.id);
+  bindRowContextMenu($('catalogBody'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => { const row = rowOf(tr); if (row) openModal(row); },
+    getItems: (tr) => {
+      const row = rowOf(tr);
+      if (!row) return [];
+      return [
+        { label: 'Editar', icon: 'edit', onSelect: () => openModal(row) },
+        { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => removeRow(row).catch(showError) },
+      ];
+    },
+  });
+
+  createSortableTable({
+    table: '#catalogTable',
+    defaultColumn: 'name',
+    defaultDirection: 'asc',
+    onSort: ({ column, direction }) => { state.sort = { column, direction }; render(); },
   });
 }
 
