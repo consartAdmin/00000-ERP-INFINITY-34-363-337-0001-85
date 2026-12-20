@@ -30,7 +30,16 @@ function fmtDoc(v) {
   return String(v || '').trim();
 }
 
-const pageUrl = (path) => (window.erpCompanyUrl ? window.erpCompanyUrl(path) : path);
+/* Prefixo do sistema no gateway (ex.: /sodiminas em erp.consart.com.br/sodiminas).
+   O iframe precisa dele: sem o prefixo, as chamadas /api/ da página do cliente
+   iam para o sistema da raiz (outra empresa) e davam "Cliente não encontrado". */
+function appBasePath() {
+  const p = window.location.pathname;
+  const i = p.indexOf('/public/');
+  return i > 0 ? p.slice(0, i) : '';
+}
+
+const pageUrl = (path) => appBasePath() + (window.erpCompanyUrl ? window.erpCompanyUrl(path) : path);
 
 /* Cliente do orçamento: só vale se o campo ainda mostra o nome escolhido. */
 export function getBudgetCustomerId() {
