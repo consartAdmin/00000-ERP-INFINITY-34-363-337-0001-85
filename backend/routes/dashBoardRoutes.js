@@ -663,4 +663,132 @@ router.get('/stock-alerts', async (req, res) => {
   }
 });
 
+/* ----------------------------------------------------------------------
+ * HOME — "O que precisa de atenção hoje"
+ *   Contas que vencem hoje e títulos em atraso (saldo em aberto > 0).
+ * ------------------------------------------------------------------- */
+const OPEN_STATUS_SQL = `UPPER(COALESCE(status, '')) IN ('PENDING', 'OVERDUE', 'PARTIAL')`;
+
+router.get('/hoje-resumo', async (_req, res) => {
+  try {
+    const receivableSql = `
+      SELECT
+        COALESCE(SUM(saldo) FILTER (WHERE due_date::date = CURRENT_DATE), 0) AS hoje_valor,
+        COUNT(*) FILTER (WHERE due_date::date = CURRENT_DATE)::int           AS hoje_qtd,
+        COALESCE(SUM(saldo) FILTER (WHERE due_date::date < CURRENT_DATE), 0)  AS vencidos_valor,
+        COUNT(*) FILTER (WHERE due_date::date < CURRENT_DATE)::int            AS vencidos_qtd,
+        COUNT(DISTINCT customer_id) FILTER (WHERE due_date::date < CURRENT_DATE)::int AS vencidos_clientes
+      FROM (
+        SELECT due_date, customer_id, GREATEST(value - COALESCE(amount_paid, 0), 0) AS saldo
+        FROM public."accountsReceivable"
+        WHERE ${OPEN_STATUS_SQL}
+      ) t
+      WHERE saldo > 0
+    `;
+    const payableSql = `
+      SELECT
+        COALESCE(SUM(saldo) FILTER (WHERE due_date::date = CURRENT_DATE), 0) AS hoje_valor,
+        COUNT(*) FILTER (WHERE due_date::date = CURRENT_DATE)::int           AS hoje_qtd,
+        COALESCE(SUM(saldo) FILTER (WHERE due_date::date < CURRENT_DATE), 0)  AS atrasados_valor,
+        COUNT(*) FILTER (WHERE due_date::date < CURRENT_DATE)::int            AS atrasados_qtd
+      FROM (
+        SELECT due_date, GREATEST(total_value - COALESCE(amount_paid, 0), 0) AS saldo
+        FROM public."accountsPayable"
+        WHERE ${OPEN_STATUS_SQL}
+      ) t
+      WHERE saldo > 0
+    `;
+
+    const [rec, pay] = await Promise.all([pool.query(receivableSql), pool.query(payableSql)]);
+    const r = rec.rows[0] || {};
+    const p = pay.rows[0] || {};
+
+    return res.json({
+      ok: true,
+      receber: {
+        hojeValor: Number(r.hoje_valor || 0),
+        hojeQtd: Number(r.hoje_qtd || 0),
+        vencidosValor: Number(r.vencidos_valor || 0),
+        vencidosQtd: Number(r.vencidos_qtd || 0),
+        vencidosClientes: Number(r.vencidos_clientes || 0),
+      },
+      pagar: {
+        hojeValor: Number(p.hoje_valor || 0),
+        hojeQtd: Number(p.hoje_qtd || 0),
+        atrasadosValor: Number(p.atrasados_valor || 0),
+        atrasadosQtd: Number(p.atrasados_qtd || 0),
+      },
+    });
+  } catch (err) {
+    console.error('[DASHBOARD] hoje-resumo error:', err);
+    return res.status(500).json({ ok: false, error: 'Erro ao carregar as pendências de hoje' });
+  }
+});
+
+/* ----------------------------------------------------------------------
+ * HOME — Próximos vencimentos (receber e pagar), de hoje até +N dias.
+ *   ?dias=7&limit=8&tipos=receber,pagar
+ * ------------------------------------------------------------------- */
+router.get('/proximos-vencimentos', async (req, res) => {
+  try {
+    const dias = Math.min(Math.max(parseInt(req.query?.dias, 10) || 7, 0), 60);
+    const limit = Math.min(Math.max(parseInt(req.query?.limit, 10) || 8, 1), 50);
+    const tipos = String(req.query?.tipos || 'receber,pagar').toLowerCase().split(',').map((t) => t.trim());
+    const wantRec = tipos.includes('receber');
+    const wantPay = tipos.includes('pagar');
+
+    if (!wantRec && !wantPay) return res.json({ ok: true, dias, total: 0, items: [] });
+
+    const parts = [];
+    if (wantRec) {
+      parts.push(`
+        SELECT 'RECEBER' AS tipo, ar.due_date::date AS due_date,
+               GREATEST(ar.value - COALESCE(ar.amount_paid, 0), 0) AS valor,
+               COALESCE(NULLIF(TRIM(c.trade_name), ''), NULLIF(TRIM(ar.description), ''), 'Cliente') AS nome
+        FROM public."accountsReceivable" ar
+        LEFT JOIN public."customers" c ON c.customer_id = ar.customer_id
+        WHERE UPPER(COALESCE(ar.status, '')) IN ('PENDING', 'OVERDUE', 'PARTIAL')
+          AND ar.due_date::date BETWEEN CURRENT_DATE AND CURRENT_DATE + $1::int
+          AND GREATEST(ar.value - COALESCE(ar.amount_paid, 0), 0) > 0`);
+    }
+    if (wantPay) {
+      parts.push(`
+        SELECT 'PAGAR' AS tipo, ap.due_date::date AS due_date,
+               GREATEST(ap.total_value - COALESCE(ap.amount_paid, 0), 0) AS valor,
+               COALESCE(NULLIF(TRIM(s.name), ''), NULLIF(TRIM(ap.document_number), ''), 'Fornecedor') AS nome
+        FROM public."accountsPayable" ap
+        LEFT JOIN public.suppliers s ON s.supplier_id = ap.supplier_id
+        WHERE UPPER(COALESCE(ap.status, '')) IN ('PENDING', 'OVERDUE', 'PARTIAL')
+          AND ap.due_date::date BETWEEN CURRENT_DATE AND CURRENT_DATE + $1::int
+          AND GREATEST(ap.total_value - COALESCE(ap.amount_paid, 0), 0) > 0`);
+    }
+
+    const sql = `
+      SELECT tipo, to_char(due_date, 'YYYY-MM-DD') AS due_date, valor, nome,
+             (due_date = CURRENT_DATE) AS hoje,
+             COUNT(*) OVER()::int AS total
+      FROM (${parts.join(' UNION ALL ')}) t
+      ORDER BY due_date ASC, valor DESC
+      LIMIT $2
+    `;
+
+    const { rows } = await pool.query(sql, [dias, limit]);
+    return res.json({
+      ok: true,
+      dias,
+      total: Number(rows[0]?.total || 0),
+      items: rows.map((row) => ({
+        tipo: row.tipo,
+        dueDate: row.due_date,
+        hoje: row.hoje === true,
+        valor: Number(row.valor || 0),
+        nome: row.nome,
+      })),
+    });
+  } catch (err) {
+    console.error('[DASHBOARD] proximos-vencimentos error:', err);
+    return res.status(500).json({ ok: false, error: 'Erro ao carregar os próximos vencimentos' });
+  }
+});
+
 export default router;

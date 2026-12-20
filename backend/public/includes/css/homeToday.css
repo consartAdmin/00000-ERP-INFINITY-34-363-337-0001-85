@@ -1,0 +1,474 @@
+/* ╔══════════════════════════════════════════════════════════════════════╗
+   ║ homeToday.css — Home: pendências de hoje + slide Financeiro          ║
+   ║ CONSART ERP                                                          ║
+   ║                                                                      ║
+   ║ .home-today  → painel "O que precisa de atenção hoje" (homeToday.js)║
+   ║ .fin2        → slide Financeiro "números primeiro"                   ║
+   ║                (financialOverview.js)                                ║
+   ╚══════════════════════════════════════════════════════════════════════╝ */
+
+/* ====================================================================
+   PAINEL DE HOJE
+==================================================================== */
+
+#includeDashBoard .home-today {
+  width: 100%;
+  margin: 0 0 18px;
+  font-family: var(--font, inherit);
+}
+
+#includeDashBoard .home-today[hidden] {
+  display: none;
+}
+
+#includeDashBoard .home-today__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 2px 10px;
+}
+
+#includeDashBoard .home-today__header strong {
+  color: #173b72;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+#includeDashBoard .home-today__header span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+#includeDashBoard .home-today__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+/* Cartão: ícone à esquerda; título, número, dica e ação à direita */
+#includeDashBoard .home-today__card,
+#includeDashBoard .home-today__grid .dashboard-alert-card.is-today {
+  --tone: #2563eb;
+  --tone-soft: #eff6ff;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr;
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: start;
+
+  min-width: 0;
+  margin: 0;
+  padding: 14px 16px 12px 18px;
+
+  border: 1px solid #e3e9f2;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  color: #0f172a;
+  text-decoration: none;
+  cursor: pointer;
+  overflow: hidden;
+
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+
+#includeDashBoard .home-today__card::before,
+#includeDashBoard .home-today__grid .dashboard-alert-card.is-today::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--tone);
+}
+
+#includeDashBoard .home-today__card:hover,
+#includeDashBoard .home-today__card:focus-visible,
+#includeDashBoard .home-today__grid .dashboard-alert-card.is-today:hover {
+  transform: translateY(-1px);
+  border-color: var(--tone);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.10);
+}
+
+#includeDashBoard .home-today__card[hidden] {
+  display: none;
+}
+
+#includeDashBoard .home-today__card[data-tone="orange"] { --tone: #ea580c; --tone-soft: #fff7ed; }
+#includeDashBoard .home-today__card[data-tone="red"]    { --tone: #dc2626; --tone-soft: #fef2f2; }
+#includeDashBoard .home-today__card[data-tone="blue"]   { --tone: #2563eb; --tone-soft: #eff6ff; }
+#includeDashBoard .home-today__card[data-tone="amber"]  { --tone: #d97706; --tone-soft: #fffbeb; }
+#includeDashBoard .home-today__card[data-tone="purple"] { --tone: #7c3aed; --tone-soft: #f5f3ff; }
+
+#includeDashBoard .home-today__icon,
+#includeDashBoard .home-today__grid .dashboard-alert-card.is-today .dashboard-alert-icon {
+  grid-row: 1 / span 3;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--tone-soft);
+  color: var(--tone);
+}
+
+#includeDashBoard .home-today__icon svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#includeDashBoard .home-today__content {
+  display: contents;
+}
+
+#includeDashBoard .home-today__label,
+#includeDashBoard .home-today__grid .dashboard-alert-card.is-today .dashboard-alert-label {
+  grid-column: 2;
+  grid-row: 1;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .03em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+#includeDashBoard .home-today__value,
+#includeDashBoard .home-today__grid .dashboard-alert-card.is-today .dashboard-alert-badge {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--tone);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+#includeDashBoard .home-today__card.is-zero .home-today__value {
+  color: #94a3b8;
+}
+
+#includeDashBoard .home-today__hint,
+#includeDashBoard .home-today__grid .dashboard-alert-card.is-today .dashboard-alert-status {
+  grid-column: 2;
+  grid-row: 3;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+#includeDashBoard .home-today__action,
+#includeDashBoard .home-today__grid .dashboard-alert-card.is-today::after {
+  grid-column: 2;
+  grid-row: 4;
+  align-self: end;
+  justify-self: end;
+  margin-top: 8px;
+  color: var(--tone);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* Cartão "Clientes para contatar" (dashBoardAlerts.js) dentro do painel */
+#includeDashBoard .home-today__grid .dashboard-alert-card.is-today {
+  --tone: #16a34a;
+  --tone-soft: #f0fdf4;
+  flex: none;
+  animation: none;
+}
+
+#includeDashBoard .home-today__grid .dashboard-alert-card.is-today .dashboard-alert-content {
+  display: contents;
+}
+
+#includeDashBoard .home-today__grid .dashboard-alert-card.is-today .dashboard-alert-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+#includeDashBoard .home-today__grid .dashboard-alert-card.is-today::after {
+  content: 'Abrir lista →';
+}
+
+#includeDashBoard .home-today__grid .dashboard-alert-card.is-today:not(.is-active) .dashboard-alert-badge {
+  color: #94a3b8;
+}
+
+#includeDashBoard .home-today__grid .dashboard-alert-card.is-today.is-active {
+  border-color: #86efac;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, .18), 0 2px 10px rgba(34, 197, 94, .15);
+  animation: none;
+}
+
+/* ====================================================================
+   SLIDE FINANCEIRO — números primeiro
+==================================================================== */
+
+#includeDashBoard .dash-card.dash-card--block.dash-card--fin2[data-dashboard-key] {
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+  padding-bottom: 12px !important;
+}
+
+#includeDashBoard .dash-card.dash-card--fin2 .fin2 {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+#includeDashBoard .fin2__kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+#includeDashBoard .fin2-kpi {
+  --k: #2563eb;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 16px 10px;
+  border: 1px solid #e3e9f2;
+  border-top: 4px solid var(--k);
+  border-radius: 14px;
+  background: #fff;
+  color: #0f172a;
+  text-decoration: none;
+  transition: box-shadow .16s ease, transform .16s ease;
+}
+
+#includeDashBoard .fin2-kpi[hidden] {
+  display: none;
+}
+
+#includeDashBoard .fin2-kpi:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.10);
+}
+
+#includeDashBoard .fin2-kpi__label {
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+#includeDashBoard .fin2-kpi__value {
+  margin: 4px 0 2px;
+  color: var(--k);
+  font-size: clamp(22px, 1.9vw, 30px);
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+#includeDashBoard .fin2-kpi__hint {
+  overflow: hidden;
+  color: #64748b;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#includeDashBoard .fin2-kpi__spark {
+  display: block;
+  height: 40px;
+  margin-top: 8px;
+}
+
+#includeDashBoard .fin2-kpi__spark svg {
+  display: block;
+  width: 100%;
+  height: 40px;
+}
+
+#includeDashBoard .fin2__main {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  gap: 12px;
+}
+
+#includeDashBoard .fin2-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid #e3e9f2;
+  border-radius: 14px;
+  background: #fff;
+}
+
+#includeDashBoard .fin2-panel[hidden] {
+  display: none;
+}
+
+#includeDashBoard .fin2-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+#includeDashBoard .fin2-panel__header h3 {
+  margin: 0;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+#includeDashBoard .fin2-legend {
+  display: inline-flex;
+  gap: 14px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+#includeDashBoard .fin2-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+#includeDashBoard .fin2-panel__body {
+  flex: 1;
+  min-height: 0;
+}
+
+#includeDashBoard .fin2-bars {
+  display: block;
+  width: 100%;
+  height: 300px;
+}
+
+#includeDashBoard .fin2-bars line {
+  stroke: #e5eaf3;
+}
+
+#includeDashBoard .fin2-bars text {
+  fill: #64748b;
+  font-size: 11px;
+}
+
+#includeDashBoard .fin2-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#includeDashBoard .fin2-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #edf1f6;
+  font-size: 13px;
+}
+
+#includeDashBoard .fin2-list li:last-child {
+  border-bottom: 0;
+}
+
+#includeDashBoard .fin2-list .summary-pill {
+  min-width: 70px;
+}
+
+#includeDashBoard .fin2-list__name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#includeDashBoard .fin2-list__when {
+  color: #64748b;
+  font-size: 12px;
+}
+
+#includeDashBoard .fin2-list__when.is-today {
+  color: #ea580c;
+  font-weight: 800;
+}
+
+#includeDashBoard .fin2-list__more {
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+#includeDashBoard .fin2-empty {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  height: 100%;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+#includeDashBoard .dash-card--fin2.is-loading .fin2__kpis,
+#includeDashBoard .dash-card--fin2.is-loading .fin2__main {
+  opacity: .55;
+  transition: opacity .2s ease;
+}
+
+/* ====================================================================
+   RESPONSIVO
+==================================================================== */
+
+@media (max-width: 1100px) {
+  #includeDashBoard .fin2__main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  #includeDashBoard .home-today__header {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  #includeDashBoard .home-today__grid,
+  #includeDashBoard .fin2__kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #includeDashBoard .home-today__value,
+  #includeDashBoard .fin2-kpi__value {
+    font-size: 22px;
+  }
+
+  #includeDashBoard .fin2-bars {
+    height: 220px;
+  }
+}
