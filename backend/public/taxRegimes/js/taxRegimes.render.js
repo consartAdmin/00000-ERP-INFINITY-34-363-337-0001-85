@@ -36,15 +36,6 @@ function createCell(content) {
   return cell;
 }
 
-function createButton(text, onClick) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'btn btn-new btn-sm';
-  button.textContent = text;
-  button.addEventListener('click', onClick);
-  return button;
-}
-
 function describeParams(row) {
   switch (row.regime) {
     case 'SIMPLES':
@@ -65,13 +56,14 @@ function describeParams(row) {
   }
 }
 
-export function renderTable(tbody, rows, { onEdit, onToggle }) {
+export function renderTable(tbody, rows) {
   tbody.innerHTML = '';
 
   if (!rows.length) {
     const row = document.createElement('tr');
-    const cell = createCell('Nenhum regime cadastrado. Clique em "+ Novo Regime".');
-    cell.colSpan = 7;
+    const cell = createCell('Nenhum regime cadastrado. Clique em "＋ Novo regime".');
+    cell.colSpan = 6;
+    cell.className = 'loading-cell';
     row.appendChild(cell);
     tbody.appendChild(row);
     return;
@@ -81,28 +73,28 @@ export function renderTable(tbody, rows, { onEdit, onToggle }) {
 
   rows.forEach((item) => {
     const row = document.createElement('tr');
+    row.dataset.id = String(item.tax_regime_id);
 
     const badge = document.createElement('span');
     badge.className = `tr-badge${item.is_active ? '' : ' tr-badge--off'}`;
-    badge.textContent = item.is_active ? 'Sim' : 'Não';
-
-    const actions = document.createElement('td');
-    actions.className = 'btn-inline btn-gap-3';
-    actions.append(
-      createButton('✏️', () => onEdit(item)),
-      createButton(item.is_active ? 'Desativar' : 'Ativar', () => onToggle(item)),
-    );
+    badge.textContent = item.is_active ? 'Ativo' : 'Inativo';
 
     const validity = `${formatDate(item.valid_from)} até ${item.valid_to ? formatDate(item.valid_to) : 'atual'}`;
+    const regimeCell = createCell(item.regime_label);
+    regimeCell.className = 'tr-left';
+    regimeCell.title = item.regime_label || '';
+    const params = describeParams(item);
+    const paramsCell = createCell(params);
+    paramsCell.className = 'tr-left';
+    paramsCell.title = params;
 
     row.append(
       createCell(item.tax_regime_id),
-      createCell(item.regime_label),
+      regimeCell,
       createCell(item.crt),
       createCell(validity),
-      createCell(describeParams(item)),
+      paramsCell,
       createCell(badge),
-      actions,
     );
 
     fragment.appendChild(row);
@@ -110,6 +102,8 @@ export function renderTable(tbody, rows, { onEdit, onToggle }) {
 
   tbody.appendChild(fragment);
 }
+
+export { describeParams };
 
 export function renderBrackets(tbody, annex, rbt12) {
   tbody.innerHTML = '';

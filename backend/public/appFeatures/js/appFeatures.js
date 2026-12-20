@@ -10,7 +10,8 @@
 
 import { Modal } from '/public/includes/js/modal.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { enhanceBrDateTime } from '/public/includes/js/brDateTimeInput.js?v=2';
 
 const API = '/api/app-features-admin';
@@ -103,17 +104,18 @@ function defaultValueText(f) {
 // Lista de funcionalidades
 // ─────────────────────────────────────────────────────────────
 const HEAD = `<tr>
-    <th class="af-col-id">ID</th>
-    <th class="af-col-code">Código</th>
-    <th class="af-col-name">Nome</th>
-    <th class="af-col-type">Tipo</th>
-    <th class="af-col-default">Valor padrão</th>
-    <th class="af-col-desc">Descrição</th>
-    <th class="af-col-small">Opções</th>
-    <th class="af-col-small">Atribuições</th>
-    <th class="af-col-status">Status</th>
-    <th class="af-col-actions">Ações</th>
+    <th class="table-sortable af-col-id" data-sort-column="feature_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+    <th class="table-sortable th-left af-col-code" data-sort-column="feature_code" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Código <span data-sort-icon aria-hidden="true">↕</span></button></th>
+    <th class="table-sortable th-left af-col-name" data-sort-column="feature_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Nome <span data-sort-icon aria-hidden="true">↕</span></button></th>
+    <th class="table-sortable af-col-type" data-sort-column="value_type" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Tipo <span data-sort-icon aria-hidden="true">↕</span></button></th>
+    <th class="th-left af-col-default">Valor padrão</th>
+    <th class="th-left af-col-desc">Descrição</th>
+    <th class="table-sortable af-col-small" data-sort-column="options_count" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Opções <span data-sort-icon aria-hidden="true">↕</span></button></th>
+    <th class="table-sortable af-col-small" data-sort-column="assignments_count" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Atribuições <span data-sort-icon aria-hidden="true">↕</span></button></th>
+    <th class="table-sortable af-col-status" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
   </tr>`;
+const sortState = { column: 'feature_code', direction: 'asc' };
+let sortBound = false;
 
 async function load() {
   const { data } = await fetchJSON(`${API}/features?includeInactive=true`);
@@ -123,11 +125,25 @@ async function load() {
 
 function render() {
   const q = $('afSearch').value.trim().toLowerCase();
-  const showInactive = $('afShowInactive').checked;
-  const rows = state.features.filter((f) => (showInactive || f.is_active)
-    && (!q || `${f.feature_code} ${f.feature_name} ${f.description || ''}`.toLowerCase().includes(q)));
+  const status = $('afStatus').value;
+  const { column, direction } = sortState;
+  const dir = direction === 'desc' ? -1 : 1;
+  const num = ['feature_id', 'options_count', 'assignments_count'].includes(column);
+  const val = (f) => (num ? Number(f[column] || 0) : String(f[column] ?? '').toLowerCase());
+  const rows = state.features.filter((f) => (status === '' || String(!!f.is_active) === status)
+    && (!q || `${f.feature_code} ${f.feature_name} ${f.description || ''}`.toLowerCase().includes(q)))
+    .sort((a, b) => (val(a) < val(b) ? -dir : val(a) > val(b) ? dir : 0));
 
-  $('afHead').innerHTML = HEAD;
+  if (!sortBound) {
+    $('afHead').innerHTML = HEAD;
+    sortBound = true;
+    createSortableTable({
+      table: $('afTable'),
+      defaultColumn: sortState.column,
+      defaultDirection: sortState.direction,
+      onSort: ({ column: c, direction: d }) => { sortState.column = c; sortState.direction = d; render(); },
+    });
+  }
   $('afBody').innerHTML = rows.length ? rows.map((f) => `
     <tr data-id="${f.feature_id}">
       <td>${f.feature_id}</td>
@@ -139,16 +155,12 @@ function render() {
       <td>${f.options_count || 0}</td>
       <td>${f.assignments_count || 0}</td>
       <td>${f.is_active
-        ? '<span class="emp-pill emp-pill--active">● Ativo</span>'
-        : '<span class="emp-pill emp-pill--inactive">● Inativo</span>'}</td>
-      <td>${actionIconsHtml([
-        { action: 'edit', title: 'Editar', attrs: { 'data-act': 'edit', 'data-id': f.feature_id } },
-        { action: 'delete', title: 'Excluir', attrs: { 'data-act': 'delete', 'data-id': f.feature_id } },
-      ])}</td>
+        ? '<span class="emp-pill emp-pill--active">● Ativa</span>'
+        : '<span class="emp-pill emp-pill--inactive">● Inativa</span>'}</td>
     </tr>`).join('')
-    : '<tr><td colspan="10" class="emp-empty">Nenhuma funcionalidade encontrada.</td></tr>';
+    : '<tr><td colspan="9" class="emp-empty">Nenhuma funcionalidade encontrada.</td></tr>';
 
-  $('afInfo').textContent = `${rows.length} Registro${rows.length === 1 ? '' : 's'}`;
+  $('afInfo').textContent = `${rows.length} funcionalidade${rows.length === 1 ? '' : 's'}`;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -467,8 +479,7 @@ async function removeFeature(row) {
 // ─────────────────────────────────────────────────────────────
 function bindEvents() {
   $('afSearch').addEventListener('input', render);
-  $('afShowInactive').addEventListener('change', render);
-  $('btnReload').addEventListener('click', () => load().catch(showError));
+  $('afStatus').addEventListener('change', render);
   $('btnNew').addEventListener('click', () => openFeatureModal().catch(showError));
 
   $('ff-type').addEventListener('change', (e) => showDefaultField(e.target.value));
@@ -529,14 +540,19 @@ function bindEvents() {
 
   $('featureForm').addEventListener('submit', (e) => saveFeature(e).catch(showError));
 
-  $('afBody').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-act]');
-    const tr = e.target.closest('tr[data-id]');
-    if (!tr) return;
-    const row = state.features.find((r) => String(r.feature_id) === tr.dataset.id);
-    if (!row) return;
-    if (btn?.dataset.act === 'delete') removeFeature(row).catch(showError);
-    else openFeatureModal(row).catch(showError);
+  // sem coluna Ações: botão direito + duplo clique (antes 1 clique em qualquer lugar abria o modal)
+  const findRow = (tr) => state.features.find((r) => String(r.feature_id) === tr.dataset.id);
+  bindRowContextMenu($('afBody'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => { const row = findRow(tr); if (row) openFeatureModal(row).catch(showError); },
+    getItems: (tr) => {
+      const row = findRow(tr);
+      if (!row) return [];
+      return [
+        { label: 'Editar', icon: 'edit', onSelect: () => openFeatureModal(row).catch(showError) },
+        { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => removeFeature(row).catch(showError) },
+      ];
+    },
   });
 }
 

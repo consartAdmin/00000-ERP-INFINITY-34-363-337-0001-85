@@ -12,27 +12,16 @@
   <link rel="icon" type="image/png" href="/public/imagens/brasaoConsartInfinity.png" />
   <title>TAREFAS | CONSART ERP</title>
   <link rel="stylesheet" href="/public/includes/css/style.css" />
-  <link rel="stylesheet" href="/public/tasks/tasks.css?v=2" />
+  <link rel="stylesheet" href="/public/tasks/tasks.css?v=3" />
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
-    <section class="table-layout-integrated">
+    <section class="table-layout-integrated table-max-height-viewport">
       <div class="table-layout-integrated__filter">
-        <div class="fields-inline fields-gap-3">
-          <div class="fields fields-h-6 fields-w-30 fields-font-3">
-            <h1 class="tk-title">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#174a7e" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <rect x="4" y="3" width="16" height="18" rx="2" />
-                <path d="m8 9 1.5 1.5L12 8M8 15l1.5 1.5L12 14M14 9h2M14 15h2" />
-              </svg>
-              Tarefas
-            </h1>
-            <p class="tk-subtitle">Controle das tarefas da equipe por status, grupo e prioridade.</p>
-          </div>
+        <div class="fields-inline fields-gap-3 tk-toolbar">
 
-          <div class="fields-inline fields-gap-3">
+          <div class="fields-inline fields-gap-3 tk-toolbar__fields">
             <div class="fields fields-h-6 fields-w-20 fields-font-3">
               <label for="searchTask">Buscar</label>
               <input id="searchTask" type="search" placeholder="Título, descrição ou observação..." />
@@ -79,10 +68,9 @@
             <date-range-field id="filterCreatedRange" class="drf-width-3 drf-height-3" label="Criada em"
               locale="pt-BR" name-start="createdFrom" name-end="createdTo"></date-range-field>
 
-            <div class="btn-inline btn-gap-3">
-              <button type="button" id="btnClearFilters" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
-              <button type="button" id="btnReloadTasks" class="btn btn-search btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Atualizar</span></button>
-              <button type="button" id="btnNewTask" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova Tarefa</span></button>
+            <div class="btn-inline btn-gap-2 tk-toolbar__actions">
+              <button type="button" id="btnClearFilters" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
+              <button type="button" id="btnNewTask" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Nova tarefa" aria-label="Nova tarefa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova tarefa</span></button>
             </div>
           </div>
         </div>
@@ -112,24 +100,23 @@
 
       <!-- ================= LISTA ================= -->
       <div id="tableTab" class="tk-tab is-active">
-        <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="tasks.taskstablebody">
-          <table class="table tk-table table-zebra table-zebra-hover table-sticky-head">
+        <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="tasks.lista2">
+          <table id="tasksTable" class="table tk-table table-zebra table-zebra-hover table-sticky-head">
             <thead>
               <tr>
-                <th class="col-id">ID</th>
-                <th class="col-title">Título</th>
-                <th>Grupo</th>
-                <th>Status</th>
-                <th>Prioridade</th>
-                <th>Responsável</th>
-                <th>Criada em</th>
-                <th>Finalizada em</th>
-                <th>Ativa</th>
-                <th class="col-acoes">Ações</th>
+                <th class="table-sortable col-id" data-sort-column="id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                <th class="table-sortable col-title th-left" data-sort-column="title" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Título <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                <th class="table-sortable " data-sort-column="group" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Grupo <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                <th class="table-sortable " data-sort-column="status" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                <th class="table-sortable " data-sort-column="priority" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Prioridade <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                <th class="table-sortable " data-sort-column="assigned" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Responsável <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                <th class="table-sortable " data-sort-column="created_at" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Criada em <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                <th class="table-sortable " data-sort-column="finished_at" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Finalizada em <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                <th class="table-sortable col-sit" data-sort-column="active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
               </tr>
             </thead>
             <tbody id="tasksTableBody">
-              <tr><td colspan="10" class="tk-empty">Carregando tarefas...</td></tr>
+              <tr><td colspan="9" class="tk-empty">Carregando tarefas...</td></tr>
             </tbody>
           </table>
         </div>
@@ -329,7 +316,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
   <script type="module" src="/public/includes/js/date-range-field.js"></script>
-  <script type="module" src="/public/tasks/tasks.js?v=2"></script>
+  <script type="module" src="/public/tasks/tasks.js?v=3"></script>
 </body>
 
 </html>

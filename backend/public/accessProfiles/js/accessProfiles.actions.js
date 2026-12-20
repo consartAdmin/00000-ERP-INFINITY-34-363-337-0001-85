@@ -3,6 +3,7 @@
 // ║ Ações do usuário no Cadastro de Perfis                              ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { askConfirm } from '/public/includes/js/listPage.js';
 import { createProfile, deleteProfile, listProfiles, updateProfile } from './accessProfiles.api.js';
 import { SELECTORS } from './accessProfiles.config.js';
 import { fillForm, getFormData, resetForm, validateFormData } from './accessProfiles.form.js';
@@ -16,6 +17,19 @@ import {
   setSaving,
 } from './accessProfiles.state.js';
 import { $, getApiRows, showMessage } from './accessProfiles.utils.js';
+
+export const sortState = { column: 'sort_order', direction: 'asc' };
+
+export function sortRows(rows = accessProfilesState.rows) {
+  const { column, direction } = sortState;
+  const dir = direction === 'desc' ? -1 : 1;
+  const num = ['sort_order', 'users_count'].includes(column);
+  return [...rows].sort((a, b) => {
+    const va = num ? Number(a[column] || 0) : String(a[column] ?? '').toLowerCase();
+    const vb = num ? Number(b[column] || 0) : String(b[column] ?? '').toLowerCase();
+    return va < vb ? -dir : va > vb ? dir : 0;
+  });
+}
 
 function readFilters() {
   return {
@@ -31,7 +45,7 @@ export async function loadProfiles() {
     const result = await listProfiles(readFilters());
     const rows = getApiRows(result);
     setRows(rows);
-    renderTable(rows);
+    renderTable(sortRows(rows));
   } catch (error) {
     console.error('[accessProfiles] Erro ao listar perfis:', error);
     renderError(error.message || 'Erro ao carregar perfis.');
@@ -65,12 +79,11 @@ export async function saveProfile() {
 
   const { id, ...payload } = data;
   const btnSave = $(SELECTORS.btnSave);
-  const originalText = btnSave?.textContent;
 
   setSaving(true);
   if (btnSave) {
     btnSave.disabled = true;
-    btnSave.textContent = 'Salvando...';
+    btnSave.setAttribute('aria-busy', 'true');
   }
 
   try {
@@ -92,7 +105,7 @@ export async function saveProfile() {
     setSaving(false);
     if (btnSave) {
       btnSave.disabled = false;
-      btnSave.textContent = originalText || 'Salvar perfil';
+      btnSave.removeAttribute('aria-busy');
     }
   }
 }
@@ -101,7 +114,7 @@ export async function removeProfile(id) {
   const profile = findRow(id);
   if (!profile) return;
 
-  if (!window.confirm(`Tem certeza que deseja excluir o perfil "${profile.name}"?`)) return;
+  if (!(await askConfirm(`Excluir o perfil "${profile.name}"?`, 'Excluir perfil', 'Excluir'))) return;
 
   try {
     await deleteProfile(id);

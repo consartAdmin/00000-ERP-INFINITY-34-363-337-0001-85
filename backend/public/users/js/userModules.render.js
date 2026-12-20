@@ -1,5 +1,3 @@
-import { createActionIcons } from '/public/includes/js/actionIcons.js';
-
 (() => {
   'use strict';
   const app = (window.userModules = window.userModules || {});
@@ -11,7 +9,7 @@ import { createActionIcons } from '/public/includes/js/actionIcons.js';
     if (!rows.length) {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
-      td.colSpan = 7;
+      td.colSpan = 6;
       td.textContent = 'Nenhum usuário encontrado.';
       td.style.textAlign = 'center';
       td.style.opacity = '0.8';
@@ -20,11 +18,15 @@ import { createActionIcons } from '/public/includes/js/actionIcons.js';
       return;
     }
 
+    app.state.rows = {};
     rows.forEach((user) => {
+      app.state.rows[user.user_id] = user;
       const tr = document.createElement('tr');
-      [user.user_id, user.name || '', user.email || '', user.access_level || ''].forEach((value) => {
+      tr.dataset.id = user.user_id;
+      [[user.user_id, ''], [user.name || '', 'users-left'], [user.email || '', 'users-left'], [user.access_level || '', '']].forEach(([value, cls]) => {
         const td = document.createElement('td');
         td.textContent = value;
+        if (cls) { td.className = cls; td.title = value; }
         tr.appendChild(td);
       });
 
@@ -38,17 +40,6 @@ import { createActionIcons } from '/public/includes/js/actionIcons.js';
       const tdCriado = document.createElement('td');
       tdCriado.textContent = app.utils.formatDate(user.created_at);
       tr.appendChild(tdCriado);
-
-      const tdAcoes = document.createElement('td');
-      tdAcoes.classList.add('col-acoes');
-      // Padrão de ícones de ação do sistema (actionIcons.js / actionIcons.css)
-      const div = createActionIcons([
-        { action: 'edit', title: 'Editar usuário', onClick: () => app.modal.abrirEdicao(user) },
-        { action: 'delete', title: 'Excluir usuário', onClick: () => app.actions.excluirUsuario(user.user_id, user.name) },
-      ]);
-      div.classList.add('users-actions');
-      tdAcoes.appendChild(div);
-      tr.appendChild(tdAcoes);
       tbody.appendChild(tr);
     });
   }
@@ -57,7 +48,7 @@ import { createActionIcons } from '/public/includes/js/actionIcons.js';
     const e = app.state.elements;
     const inicio = total === 0 ? 0 : (page - 1) * lim + 1;
     const fim = Math.min(total, page * lim);
-    e.resumo.textContent = `${total} usuário(s) — exibindo ${inicio}–${fim}`;
+    e.resumo.textContent = total ? `${total} usuário(s) · ${inicio}–${fim}` : '0 usuários';
     app.state.totalPaginas = total > 0 ? Math.ceil(total / lim) : 1;
     app.state.paginaAtual = page;
     e.paginaInfo.textContent = `Página ${page} de ${app.state.totalPaginas}`;

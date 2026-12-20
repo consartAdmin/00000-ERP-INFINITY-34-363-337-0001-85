@@ -5,12 +5,12 @@
 // ║   clicar numa UF filtra as cidades (clicar de novo desfaz)           ║
 // ║ - Cidades: busca, Status, ordenação no servidor (sort/dir) e         ║
 // ║   paginação no rodapé (table-footer)                                 ║
-// ║ - Cadastro/edição em modal (modal.js), ações com actionIcons.js,     ║
+// ║ - Cadastro/edição em modal (modal.js), botão direito (rowContextMenu),   ║
 // ║   avisos/confirmações no centerAlertModal.js                         ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import { Modal } from '/public/includes/js/modal.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
 
@@ -169,7 +169,7 @@ async function loadUFs() {
     }));
   } catch (err) {
     state.ufs = [];
-    $('#ufsTableBody').innerHTML = messageRow(5, `Erro ao carregar UFs: ${err.message}`);
+    $('#ufsTableBody').innerHTML = messageRow(4, `Erro ao carregar UFs: ${err.message}`);
     $('#ufsInfo').textContent = 'Erro';
     return;
   }
@@ -203,15 +203,10 @@ function renderUFs() {
   const rows = filteredUFs();
 
   if (!rows.length) {
-    tbody.innerHTML = messageRow(5, 'Nenhuma UF encontrada.');
+    tbody.innerHTML = messageRow(4, 'Nenhuma UF encontrada.');
   } else {
     tbody.innerHTML = rows.map((u) => {
       const selected = state.selectedUF === u.uf;
-      const actions = actionIconsHtml([
-        { action: 'view', title: selected ? 'Mostrar todas as cidades' : `Ver cidades de ${u.name}`, attrs: { 'data-act': 'select', 'data-uf': u.uf } },
-        { action: 'add', title: `Nova cidade em ${u.uf}`, attrs: { 'data-act': 'new', 'data-uf': u.uf } },
-        { action: 'download', title: u.imported ? `Reimportar cidades de ${u.uf} do IBGE` : `Importar cidades de ${u.uf} do IBGE`, attrs: { 'data-act': 'import', 'data-uf': u.uf } },
-      ]);
       const inactive = u.total - u.active;
       const count = `${fmtInt(u.active)}${inactive > 0 ? ` <small title="Inativas">+${fmtInt(inactive)}</small>` : ''}`;
       return `
@@ -220,7 +215,6 @@ function renderUFs() {
           <td class="td-left">${escapeHtml(u.name)}</td>
           <td>${count}</td>
           <td>${situationPill(u)}</td>
-          <td>${actions}</td>
         </tr>`;
     }).join('');
   }
@@ -290,7 +284,7 @@ async function loadCities() {
   params.set('dir', state.citiesSort.direction);
 
   state.citiesLoading = true;
-  tbody.innerHTML = messageRow(6, 'Carregando...');
+  tbody.innerHTML = messageRow(5, 'Carregando...');
 
   try {
     const res = await fetchJson(`${API}?${params}`);
@@ -299,7 +293,7 @@ async function loadCities() {
   } catch (err) {
     state.cities = [];
     state.citiesTotal = 0;
-    tbody.innerHTML = messageRow(6, `Erro ao carregar cidades: ${err.message}`);
+    tbody.innerHTML = messageRow(5, `Erro ao carregar cidades: ${err.message}`);
     $('#citiesInfo').textContent = 'Erro';
     renderPagination();
     return;
@@ -323,25 +317,18 @@ function renderCities() {
     const hint = state.selectedUF && !state.ufs.find((u) => u.uf === state.selectedUF)?.imported
       ? `Nenhuma cidade de ${ufName(state.selectedUF)}. Use "Importar da UF" para buscar no IBGE.`
       : 'Nenhuma cidade encontrada.';
-    tbody.innerHTML = messageRow(6, hint);
+    tbody.innerHTML = messageRow(5, hint);
   } else {
     tbody.innerHTML = state.cities.map((r) => {
       const id = r.ibge_location_id;
       const active = r.status !== false;
-      const actions = actionIconsHtml([
-        { action: 'edit', title: 'Editar', attrs: { 'data-act': 'edit', 'data-id': id } },
-        active
-          ? { action: 'pause', title: 'Inativar', attrs: { 'data-act': 'toggle', 'data-id': id } }
-          : { action: 'play', title: 'Reativar', attrs: { 'data-act': 'toggle', 'data-id': id } },
-      ]);
       return `
-        <tr>
+        <tr data-id="${escapeHtml(id)}">
           <td>${escapeHtml(id)}</td>
           <td><b>${escapeHtml(String(r.state || '').trim())}</b></td>
           <td class="td-left">${escapeHtml(r.city || '—')}</td>
           <td>${escapeHtml(r.ibge_code ?? '—')}</td>
           <td>${cityStatusPill(active)}</td>
-          <td>${actions}</td>
         </tr>`;
     }).join('');
   }
@@ -452,16 +439,23 @@ function bindEvents() {
   $('#ufsSituation').addEventListener('change', renderUFs);
 
   $('#ufsTableBody').addEventListener('click', (ev) => {
-    const btn = ev.target.closest('button[data-act]');
-    if (btn) {
-      const uf = btn.dataset.uf;
-      if (btn.dataset.act === 'select') selectUF(uf);
-      if (btn.dataset.act === 'new') openCityModal(null, uf);
-      if (btn.dataset.act === 'import') importUF(uf);
-      return;
-    }
     const tr = ev.target.closest('tr[data-uf]');
     if (tr) selectUF(tr.dataset.uf);
+  });
+
+  // Botão direito na UF: ver cidades / nova cidade / importar do IBGE
+  bindRowContextMenu($('#ufsTableBody'), {
+    rowSelector: 'tr[data-uf]',
+    getItems: (tr) => {
+      const u = state.ufs.find((x) => x.uf === tr.dataset.uf);
+      if (!u) return [];
+      const selected = state.selectedUF === u.uf;
+      return [
+        { label: selected ? 'Mostrar todas as cidades' : `Ver cidades de ${u.name}`, icon: 'view', onSelect: () => selectUF(u.uf) },
+        { label: `Nova cidade em ${u.uf}`, icon: 'add', onSelect: () => openCityModal(null, u.uf) },
+        { label: u.imported ? 'Reimportar cidades do IBGE' : 'Importar cidades do IBGE', icon: 'download', onSelect: () => importUF(u.uf) },
+      ];
+    },
   });
 
   createSortableTable({
@@ -481,8 +475,6 @@ function bindEvents() {
       notify(`Falha ao verificar a tabela: ${err.message}`, 'error');
     }
   });
-
-  $('#btnRefreshAll').addEventListener('click', () => Promise.all([loadUFs(), loadCities()]));
 
   // Cidades
   const reloadCities = () => { state.citiesPage = 1; loadCities(); };
@@ -513,13 +505,19 @@ function bindEvents() {
     onSort: ({ column, direction }) => { state.citiesSort = { column, direction }; reloadCities(); },
   });
 
-  $('#citiesTableBody').addEventListener('click', (ev) => {
-    const btn = ev.target.closest('button[data-act]');
-    if (!btn) return;
-    const row = state.cities.find((r) => String(r.ibge_location_id) === String(btn.dataset.id));
-    if (!row) return;
-    if (btn.dataset.act === 'edit') openCityModal(row);
-    if (btn.dataset.act === 'toggle') toggleCity(row);
+  const cityOf = (tr) => state.cities.find((r) => String(r.ibge_location_id) === String(tr.dataset.id));
+  bindRowContextMenu($('#citiesTableBody'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => { const row = cityOf(tr); if (row) openCityModal(row); },
+    getItems: (tr) => {
+      const row = cityOf(tr);
+      if (!row) return [];
+      const active = row.status !== false;
+      return [
+        { label: 'Editar', icon: 'edit', onSelect: () => openCityModal(row) },
+        { label: active ? 'Inativar' : 'Reativar', icon: active ? 'pause' : 'play', onSelect: () => toggleCity(row) },
+      ];
+    },
   });
 
   $('#btnImportUf').addEventListener('click', () => {

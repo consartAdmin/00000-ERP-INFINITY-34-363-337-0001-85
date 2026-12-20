@@ -15,7 +15,7 @@ export const ROUTES = Object.freeze({
 export const SELECTORS = Object.freeze({
   searchInput: '#apfSearchInput',
   filterActive: '#apfFilterActive',
-  btnSearch: '#apfBtnSearch',
+  table: '#apfTable',
   btnNew: '#apfBtnNew',
   tableBody: '#apfTableBody',
   tableInfo: '#apfTableInfo',

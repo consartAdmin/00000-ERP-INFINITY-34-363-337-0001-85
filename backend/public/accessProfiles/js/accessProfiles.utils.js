@@ -1,3 +1,5 @@
+import { notify } from '/public/includes/js/listPage.js';
+
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ accessProfiles.utils.js                                             ║
 // ║ Utilitários do Cadastro de Perfis                                   ║
@@ -33,13 +35,6 @@ export function toCode(value) {
 }
 
 export function showMessage(message, type = 'info') {
-  const alert = window.Alert;
-  if (alert) {
-    if (type === 'success') return alert.success('Cadastro de Perfis', message);
-    if (type === 'error') return alert.error('Cadastro de Perfis', message);
-    if (type === 'warn') return alert.warn('Cadastro de Perfis', message);
-    return alert.info('Cadastro de Perfis', message);
-  }
-
-  window.alert(message);
+  // antes caía no alert() nativo (window.Alert não existe nesta tela)
+  return notify(message, { warn: 'warning' }[type] || type);
 }

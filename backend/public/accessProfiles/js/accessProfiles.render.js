@@ -6,7 +6,7 @@
 import { PERMISSION_KEYS, SELECTORS } from './accessProfiles.config.js';
 import { $, escapeHtml } from './accessProfiles.utils.js';
 
-const COLSPAN = 12;
+const COLSPAN = 11;
 
 function renderMessage(message, className) {
   const tbody = $(SELECTORS.tableBody);
@@ -33,7 +33,7 @@ export function renderError(message) {
 
 function flagCell(profile, key) {
   if (profile.is_custom) {
-    return '<td class="apf-col-flag"><span class="apf-flag-custom">por módulo</span></td>';
+    return '<td class="apf-col-flag"><span class="apf-flag-custom" title="Permissões definidas por módulo">por módulo</span></td>';
   }
   return profile[key]
     ? '<td class="apf-col-flag"><span class="apf-flag-yes">✔</span></td>'
@@ -45,7 +45,7 @@ export function renderTable(rows = []) {
   const info = $(SELECTORS.tableInfo);
   if (!tbody) return;
 
-  if (info) info.textContent = `${rows.length} Registros`;
+  if (info) info.textContent = `${rows.length} perfis`;
 
   if (!rows.length) {
     renderMessage('Nenhum perfil encontrado.', 'apf-empty');
@@ -53,26 +53,17 @@ export function renderTable(rows = []) {
   }
 
   tbody.innerHTML = rows.map((p) => `
-    <tr>
+    <tr data-id="${escapeHtml(p.id)}" data-system="${p.is_system ? '1' : ''}">
       <td>${escapeHtml(p.sort_order)}</td>
-      <td>
+      <td class="apf-left" title="${escapeHtml(p.name)}">
         ${escapeHtml(p.name)}
         ${p.is_system ? '<span class="apf-badge system" title="Perfil do sistema">SISTEMA</span>' : ''}
       </td>
-      <td>${escapeHtml(p.code)}</td>
-      <td>${escapeHtml(p.description || '-')}</td>
+      <td class="apf-left">${escapeHtml(p.code)}</td>
+      <td class="apf-left" title="${escapeHtml(p.description || '')}">${escapeHtml(p.description || '-')}</td>
       ${PERMISSION_KEYS.map((k) => flagCell(p, k)).join('')}
       <td>${escapeHtml(p.users_count ?? 0)}</td>
-      <td><span class="apf-badge ${p.is_active ? 'on' : 'off'}">${p.is_active ? 'ATIVO' : 'INATIVO'}</span></td>
-      <td>
-        <div class="apf-actions">
-          <button class="btn btn-toolbar btn-sm" type="button" data-apf-action="edit" data-id="${escapeHtml(p.id)}"
-            title="Editar perfil">✏️</button>
-          ${p.is_system ? '' : `
-          <button class="btn btn-toolbar btn-sm" type="button" data-apf-action="delete" data-id="${escapeHtml(p.id)}"
-            title="Excluir perfil">🗑</button>`}
-        </div>
-      </td>
+      <td><span class="apf-badge ${p.is_active ? 'on' : 'off'}">${p.is_active ? 'Ativo' : 'Inativo'}</span></td>
     </tr>
   `).join('');
 }

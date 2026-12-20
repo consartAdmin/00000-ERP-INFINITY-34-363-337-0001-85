@@ -9,7 +9,8 @@
 'use strict';
 
 import { Modal } from '/public/includes/js/modal.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 
 Modal.setup();
@@ -234,7 +235,7 @@ async function loadUsers() {
 }
 
 async function loadTasks() {
-  el.btnReload.disabled = true;
+  if (el.btnReload) el.btnReload.disabled = true;
   try {
     state.tasks = pickArray(await request(API_URL), 'data', 'rows');
     renderAll();
@@ -244,7 +245,7 @@ async function loadTasks() {
     renderAll();
     notify('error', `Erro ao carregar tarefas: ${error.message}`);
   } finally {
-    el.btnReload.disabled = false;
+    if (el.btnReload) el.btnReload.disabled = false;
   }
 }
 
@@ -312,7 +313,22 @@ function renderTable() {
   if (state.page > totalPages) state.page = totalPages;
 
   const start = (state.page - 1) * state.limit;
-  const rows = state.filtered.slice(start, start + state.limit);
+  const { column, direction } = state.sort || { column: 'created_at', direction: 'desc' };
+  const f = direction === 'desc' ? -1 : 1;
+  const pick = {
+    id: (t) => Number(t.id) || 0,
+    group: (t) => String(groupLabel(t)).replace(/<[^>]*>/g, ''),
+    assigned: (t) => userName(t.assigned_to) || '',
+    active: (t) => (t.active !== false ? 1 : 0),
+    created_at: (t) => new Date(t.created_at || 0).getTime() || 0,
+    finished_at: (t) => new Date(t.finished_at || 0).getTime() || 0,
+  }[column] || ((t) => String(t[column] ?? ''));
+  const ordered = [...state.filtered].sort((a, b) => {
+    const va = pick(a); const vb = pick(b);
+    if (typeof va === 'number') return (va - vb) * f;
+    return String(va).localeCompare(String(vb), 'pt-BR', { numeric: true }) * f;
+  });
+  const rows = ordered.slice(start, start + state.limit);
 
   el.tableInfo.textContent = `${total} registro(s)`;
   el.pageInfo.textContent = `Página ${state.page} de ${totalPages}`;
@@ -320,20 +336,11 @@ function renderTable() {
   el.btnNext.disabled = state.page >= totalPages;
 
   if (!rows.length) {
-    el.tbody.innerHTML = '<tr><td colspan="10" class="tk-empty">Nenhuma tarefa encontrada.</td></tr>';
+    el.tbody.innerHTML = '<tr><td colspan="9" class="tk-empty">Nenhuma tarefa encontrada.</td></tr>';
     return;
   }
 
   el.tbody.innerHTML = rows.map((task) => {
-    const finished = task.status === 'FINISHED';
-    const actions = [
-      { action: 'edit', title: 'Editar tarefa', attrs: { 'data-action': 'edit', 'data-id': task.id } },
-      finished
-        ? { action: 'undo', title: 'Reabrir tarefa', attrs: { 'data-action': 'reopen', 'data-id': task.id } }
-        : { action: 'confirm', title: 'Finalizar tarefa', attrs: { 'data-action': 'finish', 'data-id': task.id } },
-      { action: 'delete', title: 'Excluir tarefa', attrs: { 'data-action': 'delete', 'data-id': task.id } },
-    ];
-
     return `
       <tr data-id="${task.id}">
         <td class="col-id">${task.id}</td>
@@ -347,8 +354,7 @@ function renderTable() {
         <td>${escapeHtml(userName(task.assigned_to)) || '—'}</td>
         <td>${formatDateTime(task.created_at)}</td>
         <td>${formatDateTime(task.finished_at)}</td>
-        <td><span class="tk-badge ${task.active !== false ? 'tk-badge--active' : 'tk-badge--inactive'}">${task.active !== false ? 'Sim' : 'Não'}</span></td>
-        <td class="col-acoes">${actionIconsHtml(actions)}</td>
+        <td><span class="tk-badge ${task.active !== false ? 'tk-badge--active' : 'tk-badge--inactive'}">${task.active !== false ? 'Ativa' : 'Inativa'}</span></td>
       </tr>
     `;
   }).join('');
@@ -686,7 +692,6 @@ async function deleteTask(task) {
 
 function bindEvents() {
   el.btnNew.addEventListener('click', () => openModal(null));
-  el.btnReload.addEventListener('click', loadTasks);
   el.btnClear.addEventListener('click', () => {
     el.search.value = '';
     el.status.value = '';
@@ -711,21 +716,30 @@ function bindEvents() {
 
   document.querySelectorAll('.tk-view').forEach((btn) => btn.addEventListener('click', () => openTab(btn.dataset.tab)));
 
-  el.tbody.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-action]');
-    if (!button) return;
-    const task = findTask(button.dataset.id);
-    if (!task) return;
-    if (button.dataset.action === 'edit') openModal(task);
-    if (button.dataset.action === 'finish') finishTask(task);
-    if (button.dataset.action === 'reopen') reopenTask(task);
-    if (button.dataset.action === 'delete') deleteTask(task);
+  // Botão direito / duplo clique (antes: coluna Ações com 3 ícones)
+  bindRowContextMenu(el.tbody, {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => { const task = findTask(tr.dataset.id); if (task) openModal(task); },
+    getItems: (tr) => {
+      const task = findTask(tr.dataset.id);
+      if (!task) return [];
+      const finished = task.status === 'FINISHED';
+      return [
+        { label: 'Editar tarefa', icon: 'edit', onSelect: () => openModal(task) },
+        finished
+          ? { label: 'Reabrir tarefa', icon: 'undo', onSelect: () => reopenTask(task) }
+          : { label: 'Finalizar tarefa', icon: 'confirm', onSelect: () => finishTask(task) },
+        { label: 'Excluir tarefa', icon: 'delete', danger: true, onSelect: () => deleteTask(task) },
+      ];
+    },
   });
 
-  el.tbody.addEventListener('dblclick', (event) => {
-    if (event.target.closest('[data-action]')) return;
-    const row = event.target.closest('tr[data-id]');
-    if (row) openModal(findTask(row.dataset.id));
+  state.sort = { column: 'created_at', direction: 'desc' };
+  createSortableTable({
+    table: document.getElementById('tasksTable'),
+    defaultColumn: 'created_at',
+    defaultDirection: 'desc',
+    onSort: ({ column, direction }) => { state.sort = { column, direction }; state.page = 1; renderTable(); },
   });
 
   el.form.addEventListener('submit', saveTask);

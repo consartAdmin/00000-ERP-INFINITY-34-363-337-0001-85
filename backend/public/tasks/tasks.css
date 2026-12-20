@@ -422,3 +422,9 @@
     width: 100%;
     box-sizing: border-box;
 }
+
+/* Padrão Consart: barra única, ações em ícones à direita, sem coluna Ações */
+.tk-toolbar { width: 100%; align-items: flex-end; }
+.tk-toolbar__fields { width: 100%; align-items: flex-end; flex-wrap: nowrap; }
+.tk-toolbar__actions { margin-left: auto; width: auto; }
+.tk-table .col-sit { width: 100px; }

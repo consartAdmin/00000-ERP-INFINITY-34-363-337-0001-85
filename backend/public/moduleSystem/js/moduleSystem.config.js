@@ -22,6 +22,7 @@ export const elements = Object.freeze({
   isPublic: document.getElementById('isPublic'),
   btnSave: document.getElementById('btnSave'),
   btnClear: document.getElementById('btnClear'),
+  btnNewModule: document.getElementById('btnNewModule'),
   formTitle: document.getElementById('ms-form-title'),
   searchInput: document.getElementById('searchInput'),
   filterStatus: document.getElementById('filterStatus'),

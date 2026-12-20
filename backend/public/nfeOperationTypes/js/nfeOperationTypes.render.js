@@ -5,9 +5,8 @@
 
 'use strict';
 
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 
-const COLUMNS = 9;
+const COLUMNS = 8;
 const $ = (selector) => document.querySelector(selector);
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
@@ -51,21 +50,8 @@ export function renderTable(rows, { hasAny, onAction }) {
       <td>${cfopCell(row.cfop_interstate)}</td>
       <td>${yesNoPill(row.generates_receivable)}</td>
       <td>${yesNoPill(row.moves_stock)}</td>
-      <td>${statusPill(active)}</td>
-      <td>${actionIconsHtml([
-        { action: 'edit', title: 'Editar', attrs: { 'data-action': 'edit' } },
-        { action: 'copy', title: 'Duplicar', attrs: { 'data-action': 'copy' } },
-        active
-          ? { action: 'pause', title: 'Desativar', attrs: { 'data-action': 'toggle' } }
-          : { action: 'play', title: 'Reativar', attrs: { 'data-action': 'toggle' } },
-        { action: 'delete', title: 'Excluir', attrs: { 'data-action': 'delete' } },
-      ])}</td>`;
-
-    tr.addEventListener('click', (event) => {
-      const button = event.target.closest('[data-action]');
-      if (button) event.stopPropagation();
-      onAction(button?.dataset.action || 'edit', row);
-    });
+      <td>${statusPill(active)}</td>`;
+    tr.dataset.id = String(row.operation_type_id);
     body.appendChild(tr);
   });
 }
@@ -80,7 +66,7 @@ export function renderFooter({ allRows, filteredRows, page, pageSize }) {
   if (info) {
     info.textContent = total > pageSize
       ? `${start}–${end} de ${plural(total, 'registro', 'registros')}`
-      : plural(total, 'registro encontrado', 'registros encontrados');
+      : plural(total, 'operação', 'operações');
   }
   if ($('#paginacaoInfo')) $('#paginacaoInfo').textContent = `Página ${page} de ${totalPages}`;
   if ($('#btnPrev')) $('#btnPrev').disabled = page <= 1;

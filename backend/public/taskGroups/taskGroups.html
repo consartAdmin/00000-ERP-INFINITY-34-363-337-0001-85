@@ -1,120 +1,116 @@
+<!-- ╔════════════════════════════════════════════════════════════════════╗
+     ║ taskGroups.html — Grupos de Tarefas | CONSART ERP                  ║
+     ║ Padrão Consart: barra única, sortable, botão direito, modals.css   ║
+     ║ API: /api/task-groups                                              ║
+     ╚════════════════════════════════════════════════════════════════════╝ -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-  <title>Task Groups | CONSART ERP</title>
-
+  <title>GRUPOS DE TAREFAS | CONSART ERP</title>
+  <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
   <link rel="stylesheet" href="/public/includes/css/style.css">
-  <link rel="stylesheet" href="./taskGroups.css" />
-
-  <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="./taskGroups.js"></script>
+  <link rel="stylesheet" href="/public/taskGroups/taskGroups.css?v=2" />
 </head>
 
-<body>
-  <main class="task-groups-page">
-
-    <header class="tg-header">
-      <div>
-        <h1>🏷️ TASK GROUPS</h1>
-        <p>Cadastro de grupos/classificações para organização das tarefas</p>
+<body class="consart-theme p-page pw-page--full ph-page--xr">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
+    <section class="table-layout-integrated table-max-height-viewport">
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-gap-3 tg-toolbar">
+          <div class="fields fields-h-6 fields-w-30 fields-font-3">
+            <label for="searchGroup">Buscar</label>
+            <input id="searchGroup" type="search" placeholder="Nome ou ícone do grupo..." autocomplete="off" />
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="filterActive">Situação</label>
+            <select id="filterActive">
+              <option value="true" selected>Ativos</option>
+              <option value="false">Inativos</option>
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="btn-inline btn-gap-2 tg-toolbar__actions">
+            <a class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" href="/public/tasks/tasks.html" title="Abrir Tarefas" aria-label="Abrir Tarefas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 1.5 1.5L12 8M8 15l1.5 1.5L12 14M14 9h2M14 15h2"/></svg><span class="btn-tool-label">Abrir Tarefas</span></a>
+            <button id="btnNewGroup" type="button" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Novo grupo" aria-label="Novo grupo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo grupo</span></button>
+          </div>
+        </div>
       </div>
 
-      <div class="tg-header-actions">
-        <button id="btnReload" class="btn btn-secondary" type="button">🔄 Atualizar</button>
-        <button id="btnNewGroup" class="btn btn-primary" type="button">➕ Novo Grupo</button>
-        <a class="btn btn-secondary" href="../tasks/tasks.html">⬅️ Voltar Tasks</a>
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="taskgroups.lista2">
+        <table class="table table-fixed table-zebra table-zebra-hover table-sticky-head tg-table" id="groupsTable">
+          <thead>
+            <tr>
+              <th class="table-sortable tg-col-id" data-sort-column="task_group_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-left" data-sort-column="name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Grupo <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable tg-col-color" data-sort-column="color" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Cor <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable tg-col-order" data-sort-column="sort_order" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Ordem <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable tg-col-status" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
+            </tr>
+          </thead>
+          <tbody id="groupsTableBody">
+            <tr><td colspan="5" class="loading-cell">Carregando...</td></tr>
+          </tbody>
+        </table>
       </div>
-    </header>
 
-    <section class="tg-filters">
-      <input id="searchGroup" type="text" placeholder="Pesquisar grupo..." />
-
-      <select id="filterActive">
-        <option value="">Todos</option>
-        <option value="true">Ativos</option>
-        <option value="false">Inativos</option>
-      </select>
+      <footer class="table-footer tg-footer">
+        <div class="table-footer__info">
+          <div class="summary-pill summary-pill--success"><span id="groupsInfo">0 grupos</span></div>
+        </div>
+      </footer>
     </section>
-
-    <section class="tg-table-card">
-      <table class="tg-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Preview</th>
-            <th>Nome</th>
-            <th>Ícone</th>
-            <th>Cor</th>
-            <th>Ordem</th>
-            <th>Ativo</th>
-            <th>Ações</th>
-          </tr>
-        </thead>
-
-        <tbody id="groupsTableBody">
-          <tr>
-            <td colspan="8" class="empty-row">Nenhum grupo carregado.</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-
   </main>
 
-  <dialog id="groupModal" class="tg-modal">
-    <form id="groupForm" method="dialog">
+  <!-- MODAL — NOVO / EDITAR GRUPO (modals.css + modal.js) -->
+  <div class="modal modal-width-4 modal-header-color-3 modal-footer-color-3" id="groupModal" role="dialog"
+    aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="modalTitle">Novo grupo</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
+        <form id="groupForm" class="modal__body modal-section" autocomplete="off" novalidate>
+          <input type="hidden" id="groupId" />
+          <div class="modal-form-grid modal-form-grid--6 fields-value-bold">
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-4">
+              <label for="groupName">Nome *</label>
+              <input id="groupName" type="text" required placeholder="Ex.: Programação" />
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="groupIcon">Ícone</label>
+              <input id="groupIcon" type="text" maxlength="10" placeholder="Ex.: 💻" />
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="groupColor">Cor</label>
+              <input id="groupColor" type="color" value="#2563eb" />
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="groupSortOrder">Ordem</label>
+              <input id="groupSortOrder" type="number" value="0" />
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="groupActiveSelect">Situação</label>
+              <select id="groupActiveSelect"><option value="true">Ativo</option><option value="false">Inativo</option></select>
+            </div>
+            <div class="tg-preview modal-field--span-full">
+              <span>Prévia:</span>
+              <strong id="groupPreview" class="group-badge">💻 Programação</strong>
+            </div>
+          </div>
+        </form>
+        <footer class="modal__footer">
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
+          <button type="submit" form="groupForm" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span></button>
+        </footer>
+      </section>
+    </div>
+  </div>
 
-      <input type="hidden" id="groupId" />
-
-      <div class="modal-header">
-        <h2 id="modalTitle">Novo Grupo</h2>
-        <button type="button" id="btnCloseModal" class="modal-close">✕</button>
-      </div>
-
-      <div class="modal-body">
-        <label>
-          Nome *
-          <input id="groupName" type="text" required placeholder="Ex: Programação" />
-        </label>
-
-        <div class="modal-grid">
-          <label>
-            Ícone
-            <input id="groupIcon" type="text" maxlength="10" placeholder="Ex: 💻" />
-          </label>
-
-          <label>
-            Cor
-            <input id="groupColor" type="color" value="#2563eb" />
-          </label>
-        </div>
-
-        <label>
-          Ordem de exibição
-          <input id="groupSortOrder" type="number" value="0" />
-        </label>
-
-        <label class="checkbox-line">
-          <input id="groupActive" type="checkbox" checked />
-          Grupo ativo
-        </label>
-
-        <div class="preview-box">
-          <span>Preview:</span>
-          <strong id="groupPreview" class="group-preview">💻 Programação</strong>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button id="btnDeleteGroup" type="button" class="btn btn-danger hidden">🗑️ Inativar</button>
-        <button id="btnRestoreGroup" type="button" class="btn btn-success hidden">♻️ Reativar</button>
-        <button type="submit" class="btn btn-primary">💾 Salvar</button>
-      </div>
-
-    </form>
-  </dialog>
+  <script type="module" src="/public/includes/js/core.js"></script>
+  <script type="module" src="/public/taskGroups/taskGroups.js?v=2"></script>
 </body>
 </html>

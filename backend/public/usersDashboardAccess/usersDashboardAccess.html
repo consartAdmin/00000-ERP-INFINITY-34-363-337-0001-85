@@ -17,19 +17,29 @@
   <title>ACESSO AOS DASHBOARDS | CONSART ERP</title>
   <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png" />
   <link rel="stylesheet" href="/public/includes/css/style.css" />
+  <style>
+    /* padrão Consart: barra única + tabela 100% (cabe de 1440 a 2560) */
+    .uda-toolbar { align-items: flex-end; width: 100%; flex-wrap: nowrap; }
+    .uda-toolbar__actions { margin-left: auto; width: auto; }
+    .table-layout-integrated .table.uda-table.table-fixed { width: 100%; }
+    .uda-col-id { width: 70px; }
+    .uda-col-slide { width: 180px; }
+    .uda-col-total { width: 120px; }
+    .uda-col-status { width: 110px; }
+  </style>
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="table-layout-integrated table-max-height-700">
+    <section class="table-layout-integrated table-max-height-viewport">
 
       <!-- FILTROS (div, não <header>: topGradientBar injeta o título) -->
       <div class="table-layout-integrated__filter">
-        <div class="fields-inline fields-inline-wrap fields-gap-3">
+        <div class="fields-inline fields-gap-3 uda-toolbar">
 
           <div class="fields fields-h-6 fields-w-25 fields-font-3">
-            <label for="fQ">Buscar usuário</label>
+            <label for="fQ">Buscar</label>
             <input id="fQ" type="search" placeholder="Nome, login ou ID..." autocomplete="off" />
           </div>
 
@@ -46,37 +56,38 @@
           </div>
 
           <div class="fields fields-h-6 fields-w-8 fields-font-3">
-            <label for="fActive">Status</label>
+            <label for="fActive">Situação</label>
             <select id="fActive">
-              <option value="">Todos</option>
               <option value="true" selected>Ativos</option>
               <option value="false">Inativos</option>
+              <option value="">Todos</option>
             </select>
           </div>
 
-          <button id="btnClear" type="button" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
+          <div class="btn-inline btn-gap-2 uda-toolbar__actions">
+            <button id="btnClear" type="button" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
+          </div>
         </div>
       </div>
 
       <!-- LISTA DE USUÁRIOS -->
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="usersdashboardaccess.tbody">
-        <table id="usersTable" class="table table-zebra table-zebra-hover table-sticky-head">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="usersdashboardaccess.lista2">
+        <table id="usersTable" class="table table-fixed table-zebra table-zebra-hover table-sticky-head uda-table">
           <thead>
             <tr>
-              <th class="table-col-w-3 table-sortable" data-sort-column="user_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="uda-col-id table-sortable" data-sort-column="user_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="table-sortable th-left" data-sort-column="name" aria-sort="ascending"><button type="button" class="table-sort-button is-sorted" data-sort-button data-sort-direction="asc">Usuário <span data-sort-icon aria-hidden="true">↑</span></button></th>
               <th class="table-sortable th-left" data-sort-column="login" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Login <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-6 table-sortable" data-sort-column="finance" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Financeiro <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-6 table-sortable" data-sort-column="analytics" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Vendas <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-6 table-sortable" data-sort-column="taxes" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Impostos e Apuração <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-6 table-sortable" data-sort-column="stock" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Estoque <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-5 table-sortable" data-sort-column="total" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Liberados <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-4 table-sortable" data-sort-column="active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-4">Ações</th>
+              <th class="uda-col-slide table-sortable" data-sort-column="finance" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Financeiro <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="uda-col-slide table-sortable" data-sort-column="analytics" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Vendas <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="uda-col-slide table-sortable" data-sort-column="taxes" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Impostos e Apuração <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="uda-col-slide table-sortable" data-sort-column="stock" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Estoque <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="uda-col-total table-sortable" data-sort-column="total" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Liberados <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="uda-col-status table-sortable" data-sort-column="active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
           <tbody id="tbody">
-            <tr><td colspan="10" class="td-center">Carregando usuários...</td></tr>
+            <tr><td colspan="9" class="td-center">Carregando usuários...</td></tr>
           </tbody>
         </table>
       </div>
@@ -84,9 +95,7 @@
       <!-- RODAPÉ PADRÃO -->
       <footer class="table-footer">
         <div class="table-footer__info">
-          <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
-            <span id="tableInfo">0 usuários</span>
-          </div>
+          <div class="summary-pill summary-pill--success"><span id="tableInfo">0 usuários</span></div>
         </div>
 
         <div class="table-footer__pagination">
@@ -152,7 +161,7 @@
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/usersDashboardAccess/js/usersDashboardAccess.js?v=20261109-1"></script>
+  <script type="module" src="/public/usersDashboardAccess/js/usersDashboardAccess.js?v=lote8"></script>
 </body>
 
 </html>

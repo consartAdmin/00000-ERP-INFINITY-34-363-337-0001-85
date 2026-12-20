@@ -10,6 +10,10 @@
 // comente os imports abaixo.
 import { openUsersModalSearch } from '/public/modalsSearch/usersModalSearch.js';
 import { openSellersModalSearch } from '/public/modalsSearch/sellersModalSearch.js';
+import { askConfirm, notify } from '/public/includes/js/listPage.js';
+import { Modal } from '/public/includes/js/modal.js';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 
@@ -18,9 +22,13 @@ const $ = (id) => document.getElementById(id);
 // ----------------------------------------------------------
 const state = {
   editingId: null,
-  filterUserId: null,
-  includeInactive: false,
+  situacao: 'active', // active | inactive | all
+  q: '',
   rows: [],
+  filtered: [],
+  page: 1,
+  pageSize: 50,
+  sort: { column: 'user_name', direction: 'asc' },
 };
 
 // ----------------------------------------------------------
@@ -87,53 +95,8 @@ async function jdel(url) {
 // ----------------------------------------------------------
 // UI helpers
 // ----------------------------------------------------------
-function toast(msg) {
-  if (typeof window.showToast === 'function') return window.showToast(msg);
-  alert(msg);
-}
-
-function setFormMode(mode, id = null) {
-  state.editingId = mode === 'edit' ? id : null;
-
-  const badge = $('formModeBadge');
-  const hint = $('formIdHint');
-
-  if (mode === 'edit') {
-    badge.classList.remove('badge--new');
-    badge.classList.add('badge--edit');
-    badge.textContent = 'Modo: Editar Vínculo';
-    hint.textContent = id ? `ID em edição: ${id}` : '';
-  } else {
-    badge.classList.remove('badge--edit');
-    badge.classList.add('badge--new');
-    badge.textContent = 'Modo: Novo Vínculo';
-    hint.textContent = '';
-  }
-}
-
-function clearForm({ keepFilter = true } = {}) {
-  $('inputUserId').value = '';
-  $('inputSellerId').value = '';
-  $('chkPrimary').checked = false;
-  $('chkAtivo').checked = true;
-  setFormMode('new');
-
-  // UX: quando clicar em "Novo", mantemos filtro e estado do topo.
-  if (!keepFilter) {
-    state.filterUserId = null;
-    $('inputBuscaUser').value = '';
-  }
-
-  // foco
-  $('inputUserId')?.focus?.();
-}
-
-function fillForm(row) {
-  $('inputUserId').value = row.user_id ?? '';
-  $('inputSellerId').value = row.seller_id ?? '';
-  $('chkPrimary').checked = !!row.is_primary;
-  $('chkAtivo').checked = !!row.active;
-  setFormMode('edit', row.id);
+function esc(v) {
+  return (v ?? '').toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function fmtDate(v) {
@@ -143,403 +106,247 @@ function fmtDate(v) {
   return d.toLocaleString('pt-BR');
 }
 
-function pillActive(active) {
-  return active ? `<span class="pill pill--ok">Ativo</span>` : `<span class="pill pill--off">Inativo</span>`;
-}
-
-function pillPrimary(isPrimary) {
-  return isPrimary
-    ? `<span class="pill"><span class="star">⭐</span> Principal</span>`
-    : `<span class="pill pill--ghost">—</span>`;
-}
-
-function esc(v) {
-  return (v ?? '').toString().replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function isTypingInInput(ev) {
-  const el = ev.target;
-  return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
-}
+const userName = (r) => r.user_name || r.user_login || r.user_nome || '';
+const sellerName = (r) => r.seller_name || r.seller_nome || r.seller_apelido || '';
 
 // ----------------------------------------------------------
-// Metrics
+// Filtro, ordenação e paginação (no navegador)
 // ----------------------------------------------------------
-function renderMetrics(rows) {
-  const total = rows.length;
-  const ativos = rows.filter((r) => r.active === true).length;
-  const principais = rows.filter((r) => r.is_primary === true).length;
+function applyFilters() {
+  const q = state.q.toLocaleLowerCase('pt-BR');
+  state.filtered = state.rows.filter((r) => {
+    if (state.situacao === 'active' && !r.active) return false;
+    if (state.situacao === 'inactive' && r.active) return false;
+    if (!q) return true;
+    return [r.id, r.user_id, r.seller_id, userName(r), sellerName(r)]
+      .some((v) => String(v ?? '').toLocaleLowerCase('pt-BR').includes(q));
+  });
 
-  const mTotal = $('mTotal');
-  const mAtivos = $('mAtivos');
-  const mPrincipais = $('mPrincipais');
+  const { column, direction } = state.sort;
+  const f = direction === 'desc' ? -1 : 1;
+  const pick = {
+    id: (r) => Number(r.id) || 0,
+    user_name: (r) => userName(r),
+    seller_name: (r) => sellerName(r),
+    is_primary: (r) => (r.is_primary ? 1 : 0),
+    active: (r) => (r.active ? 1 : 0),
+    updated_at: (r) => new Date(r.updated_at || r.created_at || 0).getTime() || 0,
+  }[column] || ((r) => String(r[column] ?? ''));
+  state.filtered.sort((a, b) => {
+    const va = pick(a); const vb = pick(b);
+    if (typeof va === 'number') return (va - vb) * f;
+    return String(va).localeCompare(String(vb), 'pt-BR', { numeric: true, sensitivity: 'base' }) * f;
+  });
 
-  if (mTotal) mTotal.textContent = String(total);
-  if (mAtivos) mAtivos.textContent = String(ativos);
-  if (mPrincipais) mPrincipais.textContent = String(principais);
-
-  const subtitle = $('tableSubtitle');
-  if (subtitle) {
-    const filtro = state.filterUserId ? `• Filtrado: User ${state.filterUserId}` : '• Geral';
-    const inativos = state.includeInactive ? '• Inclui inativos' : '• Só ativos';
-    subtitle.textContent = `${filtro} ${inativos}`;
-  }
+  const pages = Math.max(1, Math.ceil(state.filtered.length / state.pageSize));
+  state.page = Math.min(Math.max(state.page, 1), pages);
+  renderTable();
 }
 
 // ----------------------------------------------------------
 // Render
 // ----------------------------------------------------------
-function renderTable(rows) {
+function renderTable() {
   const tbody = $('listaSBU');
+  const total = state.filtered.length;
+  const pages = Math.max(1, Math.ceil(total / state.pageSize));
+  const start = (state.page - 1) * state.pageSize;
+  const rows = state.filtered.slice(start, start + state.pageSize);
 
-  renderMetrics(rows);
+  $('apTableInfo').textContent = `${total} ${total === 1 ? 'vínculo' : 'vínculos'}`;
+  $('apPageInfo').textContent = `Página ${state.page} de ${pages}`;
+  $('btnPreviousPage').disabled = state.page <= 1;
+  $('btnNextPage').disabled = state.page >= pages;
 
-  if (!rows?.length) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="7">
-          <div class="sbu-empty">
-            <div style="font-size:22px; margin-bottom:6px;">🧩</div>
-            <b>Nenhum vínculo encontrado</b><br>
-            Tente remover o filtro, ou clique em <b>Novo Vínculo</b>.
-          </div>
-        </td>
-      </tr>
-    `;
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="loading-cell">Nenhum vínculo encontrado.</td></tr>';
     return;
   }
 
-  tbody.innerHTML = rows
-    .map((r) => {
-      const active = !!r.active;
-      const primary = !!r.is_primary;
-
-      return `
-      <tr data-id="${esc(r.id)}">
-        <td class="t-right">${esc(r.id)}</td>
-        <td>
-        <div class="idname">
-        <span class="idname__id">#${esc(r.user_id)}</span>
-        <span class="idname__name">${esc(r.user_name || r.user_login || r.user_nome || '—')}</span>
-        </div>
-        </td>
-
-        <td>
-        <div class="idname">
-        <span class="idname__id">#${esc(r.seller_id)}</span>
-        <span class="idname__name">${esc(r.seller_name || r.seller_nome || r.seller_apelido || '—')}</span>
-        </div>
-        </td>
-
-        <td class="t-center">${pillPrimary(primary)}</td>
-        <td class="t-center">${pillActive(active)}</td>
-        <td>${esc(fmtDate(r.updated_at || r.created_at))}</td>
-        <td>
-          <div class="row-actions">
-            <button class="btn-mini" data-act="edit" title="Editar">✏️ Editar</button>
-            <button class="btn-mini" data-act="primary" ${primary ? 'disabled' : ''} title="Definir como principal">⭐ Principal</button>
-            <button class="btn-mini" data-act="toggle" title="Ativar/Inativar">${active ? '⛔ Inativar' : '✅ Ativar'}</button>
-            <button class="btn-mini btn-mini--danger" data-act="del" title="Excluir">🗑 Excluir</button>
-          </div>
-        </td>
-      </tr>
-    `;
-    })
-    .join('');
+  tbody.innerHTML = rows.map((r) => `
+    <tr data-id="${esc(r.id)}">
+      <td>${esc(r.id)}</td>
+      <td class="sbu-left" title="${esc(userName(r))}"><span class="sbu-id">#${esc(r.user_id)}</span>${esc(userName(r) || '—')}</td>
+      <td class="sbu-left" title="${esc(sellerName(r))}"><span class="sbu-id">#${esc(r.seller_id)}</span>${esc(sellerName(r) || '—')}</td>
+      <td>${r.is_primary ? '<span class="sbu-badge sbu-badge--principal">★ Principal</span>' : '—'}</td>
+      <td>${r.active ? '<span class="sbu-badge sbu-badge--ativo">Ativo</span>' : '<span class="sbu-badge sbu-badge--inativo">Inativo</span>'}</td>
+      <td>${esc(fmtDate(r.updated_at || r.created_at))}</td>
+    </tr>
+  `).join('');
 }
 
 // ----------------------------------------------------------
-// Load
+// Load (a Situação vai para a API; antes "Incluir inativos" não trazia os inativos)
 // ----------------------------------------------------------
 async function load() {
-  const includeInactive = state.includeInactive;
-
+  $('listaSBU').innerHTML = '<tr><td colspan="6" class="loading-cell">Carregando...</td></tr>';
   try {
-    let rows = [];
-
-    if (state.filterUserId) {
-      const j = await api.listByUser(state.filterUserId);
-      rows = j.rows || [];
-      if (!includeInactive) rows = rows.filter((x) => x.active === true);
-    } else {
-      const q = { limit: 500, offset: 0 };
-      if (!includeInactive) q.active = true;
-
-      const j = await api.list(q);
-      rows = j.rows || [];
-    }
-
-    state.rows = rows;
-    renderTable(rows);
+    const q = { limit: 1000, offset: 0 };
+    if (state.situacao === 'active') q.active = true;
+    else if (state.situacao === 'inactive') q.active = false;
+    else q.include_inactive = true;
+    const j = await api.list(q);
+    state.rows = j.rows || j.data || [];
   } catch (e) {
-    toast(e.message || 'Falha ao carregar');
     state.rows = [];
-    renderTable([]);
+    notify(e.message || 'Falha ao carregar os vínculos.', 'error');
   }
+  applyFilters();
 }
 
 // ----------------------------------------------------------
-// Modal helpers (User / Seller)
+// Modal Novo / Editar
 // ----------------------------------------------------------
-function pickUserByModal(target = 'form') {
-  // target: 'filter' | 'form'
+function openForm(row = null) {
+  state.editingId = row ? Number(row.id) : null;
+  $('sbuModalTitle').textContent = row ? `Editar vínculo #${row.id}` : 'Novo vínculo';
+  $('inputUserId').value = row?.user_id ?? '';
+  $('inputUserName').value = row ? `#${row.user_id} — ${userName(row)}` : '';
+  $('inputSellerId').value = row?.seller_id ?? '';
+  $('inputSellerName').value = row ? `#${row.seller_id} — ${sellerName(row)}` : '';
+  $('selPrincipal').value = row?.is_primary ? 'true' : 'false';
+  $('selAtivo').value = row && !row.active ? 'false' : 'true';
+  Modal.open('sbuModal', { focusSelector: '#inputUserName' });
+}
+
+function pickUser() {
   try {
     openUsersModalSearch({
       apiBase: API_BASE,
       onPick: (u) => {
-        const id = u.user_id ?? u.id ?? u.userId ?? u.user ?? u.usuario_id ?? null;
-        if (!id) return toast('Usuário sem ID retornado pelo modal.');
-
-        if (target === 'filter') {
-          $('inputBuscaUser').value = String(id);
-          state.filterUserId = Number(id);
-          load();
-          return;
-        }
-
+        const id = u.user_id ?? u.id ?? u.userId ?? u.usuario_id ?? null;
+        if (!id) return notify('Usuário sem ID retornado pela busca.', 'warning');
         $('inputUserId').value = String(id);
-        $('inputSellerId')?.focus?.();
+        $('inputUserName').value = `#${id} — ${u.name || u.nome || u.login || ''}`;
       },
     });
   } catch (e) {
-    toast('Modal de usuários não disponível. Verifique o import/arquivo.');
+    notify('Busca de usuários indisponível.', 'error');
   }
 }
 
-function pickSellerByModal() {
+function pickSeller() {
   try {
     openSellersModalSearch({
       apiBase: API_BASE,
       onPick: (s) => {
-        const id = s.seller_id ?? s.id ?? s.sellerId ?? s.vendedor_id ?? s.vendedorId ?? null;
-        if (!id) return toast('Vendedor sem ID retornado pelo modal.');
+        const id = s.seller_id ?? s.id ?? s.sellerId ?? s.vendedor_id ?? null;
+        if (!id) return notify('Vendedor sem ID retornado pela busca.', 'warning');
         $('inputSellerId').value = String(id);
-        $('chkPrimary')?.focus?.();
+        $('inputSellerName').value = `#${id} — ${s.name || s.nome || s.nickname || ''}`;
       },
     });
   } catch (e) {
-    toast('Modal de vendedores não disponível. Verifique o import/arquivo.');
+    notify('Busca de vendedores indisponível.', 'error');
   }
 }
 
-// ----------------------------------------------------------
-// Actions
-// ----------------------------------------------------------
-async function onSave() {
+async function onSave(ev) {
+  ev?.preventDefault?.();
   const user_id = Number($('inputUserId').value || 0);
   const seller_id = Number($('inputSellerId').value || 0);
-  const is_primary = !!$('chkPrimary').checked;
-  const active = !!$('chkAtivo').checked;
+  const is_primary = $('selPrincipal').value === 'true';
+  const active = $('selAtivo').value === 'true';
 
-  if (!user_id) return toast('Informe o User ID.');
-  if (!seller_id) return toast('Informe o Seller ID.');
+  if (!user_id) return notify('Escolha o usuário.', 'warning');
+  if (!seller_id) return notify('Escolha o vendedor.', 'warning');
 
   try {
-    if (state.editingId) {
-      await api.update(state.editingId, { user_id, seller_id, is_primary, active });
-      toast('Vínculo atualizado.');
-    } else {
-      await api.create({ user_id, seller_id, is_primary, active });
-      toast('Vínculo criado.');
-    }
-
-    // mantém filtro por user se o user_id foi usado no filtro
-    if (state.filterUserId && state.filterUserId !== user_id) {
-      state.filterUserId = user_id;
-      $('inputBuscaUser').value = String(user_id);
-    }
-
-    clearForm({ keepFilter: true });
+    if (state.editingId) await api.update(state.editingId, { user_id, seller_id, is_primary, active });
+    else await api.create({ user_id, seller_id, is_primary, active });
+    Modal.close('sbuModal');
+    notify(state.editingId ? 'Vínculo atualizado.' : 'Vínculo criado.', 'success');
+    state.editingId = null;
     await load();
   } catch (e) {
-    toast(e.message || 'Falha ao salvar');
+    notify(e.message || 'Falha ao salvar.', 'error');
   }
 }
 
-async function onRowAction(ev) {
-  const btn = ev.target.closest('button[data-act]');
-  if (!btn) return;
+// ----------------------------------------------------------
+// Ações da linha (botão direito)
+// ----------------------------------------------------------
+function findRow(tr) {
+  return state.rows.find((x) => String(x.id) === String(tr?.dataset.id));
+}
 
-  const tr = ev.target.closest('tr[data-id]');
-  if (!tr) return;
-
-  const id = Number(tr.dataset.id);
-  const row = state.rows.find((x) => Number(x.id) === id);
-  if (!row) return;
-
-  const act = btn.dataset.act;
-
+async function setPrimary(row) {
   try {
-    if (act === 'edit') {
-      fillForm(row);
-      document.getElementById('formWrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
-    }
+    await api.setPrimary(Number(row.user_id), Number(row.id));
+    notify('Vendedor principal atualizado.', 'success');
+    await load();
+  } catch (e) { notify(e.message || 'Falha ao definir principal.', 'error'); }
+}
 
-    if (act === 'primary') {
-      const userId = Number(row.user_id);
-      if (!userId) return toast('user_id inválido no registro.');
+async function toggleActive(row) {
+  try {
+    await api.setActive(Number(row.id), !row.active);
+    notify(row.active ? 'Vínculo inativado.' : 'Vínculo ativado.', 'success');
+    await load();
+  } catch (e) { notify(e.message || 'Falha ao alterar a situação.', 'error'); }
+}
 
-      await api.setPrimary(userId, id);
-      toast('Principal atualizado.');
-      await load();
-      return;
-    }
-
-    if (act === 'toggle') {
-      const next = !row.active;
-      await api.setActive(id, next);
-      toast(next ? 'Ativado.' : 'Inativado.');
-      await load();
-      return;
-    }
-
-    if (act === 'del') {
-      const okDel = confirm(`Excluir vínculo ID ${id}? Essa ação não pode ser desfeita.`);
-      if (!okDel) return;
-
-      await api.remove(id);
-      toast('Removido.');
-      if (state.editingId === id) clearForm({ keepFilter: true });
-      await load();
-      return;
-    }
-  } catch (e) {
-    toast(e.message || 'Falha na ação');
-  }
+async function removeRow(row) {
+  const ok = await askConfirm(`Excluir o vínculo de <b>${esc(userName(row))}</b> com <b>${esc(sellerName(row))}</b>? Essa ação não pode ser desfeita.`, 'Excluir vínculo', 'Excluir');
+  if (!ok) return;
+  try {
+    await api.remove(Number(row.id));
+    notify('Vínculo excluído.', 'success');
+    await load();
+  } catch (e) { notify(e.message || 'Falha ao excluir.', 'error'); }
 }
 
 // ----------------------------------------------------------
 // Events
 // ----------------------------------------------------------
 function bind() {
-  // botões topo/form
-  $('btnNovo').addEventListener('click', () => clearForm({ keepFilter: true }));
-  $('btnCancelar').addEventListener('click', () => clearForm({ keepFilter: true }));
-  $('btnSalvar').addEventListener('click', () => onSave());
+  Modal.setup();
 
-  // incluir inativos
-  $('chkInativos').addEventListener('change', async (e) => {
-    state.includeInactive = !!e.target.checked;
-    await load();
+  let t = null;
+  $('inputBusca').addEventListener('input', () => {
+    clearTimeout(t);
+    t = setTimeout(() => { state.q = $('inputBusca').value.trim(); state.page = 1; applyFilters(); }, 350);
+  });
+  $('inputBusca').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault(); clearTimeout(t);
+    state.q = $('inputBusca').value.trim(); state.page = 1; applyFilters();
+  });
+  $('selSituacao').addEventListener('change', () => { state.situacao = $('selSituacao').value; state.page = 1; load(); });
+  $('btnNovo').addEventListener('click', () => openForm());
+  $('btnPreviousPage').addEventListener('click', () => { state.page -= 1; applyFilters(); });
+  $('btnNextPage').addEventListener('click', () => { state.page += 1; applyFilters(); });
+  $('apRowsPerPage').addEventListener('change', () => { state.pageSize = Number($('apRowsPerPage').value) || 50; state.page = 1; applyFilters(); });
+
+  $('sbuForm').addEventListener('submit', onSave);
+  document.querySelectorAll('[data-pick]').forEach((btn) => {
+    btn.addEventListener('click', () => (btn.dataset.pick === 'user' ? pickUser() : pickSeller()));
+  });
+  $('inputUserName').addEventListener('click', pickUser);
+  $('inputSellerName').addEventListener('click', pickSeller);
+  $('inputUserName').addEventListener('keydown', (e) => { if (e.key === 'F2' || e.key === 'Enter') { e.preventDefault(); pickUser(); } });
+  $('inputSellerName').addEventListener('keydown', (e) => { if (e.key === 'F2' || e.key === 'Enter') { e.preventDefault(); pickSeller(); } });
+
+  bindRowContextMenu($('listaSBU'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => { const r = findRow(tr); if (r) openForm(r); },
+    getItems: (tr) => {
+      const r = findRow(tr);
+      if (!r) return [];
+      return [
+        { label: 'Editar', icon: 'edit', onSelect: () => openForm(r) },
+        r.is_primary ? null : { label: 'Definir como principal', icon: 'confirm', onSelect: () => setPrimary(r) },
+        { label: r.active ? 'Inativar' : 'Ativar', icon: r.active ? 'pause' : 'play', onSelect: () => toggleActive(r) },
+        { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => removeRow(r) },
+      ];
+    },
   });
 
-  // filtro por user
-  $('btnFiltrarUser').addEventListener('click', async () => {
-    const v = $('inputBuscaUser').value.trim();
-    state.filterUserId = v ? Number(v) : null;
-    await load();
-  });
-
-  $('inputBuscaUser').addEventListener('keydown', async (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      $('btnFiltrarUser').click();
-    }
-    if (e.key === 'Escape') {
-      $('inputBuscaUser').value = '';
-      state.filterUserId = null;
-      await load();
-    }
-    // Ctrl+K abre modal de users no filtro
-    if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) {
-      e.preventDefault();
-      pickUserByModal('filter');
-    }
-  });
-
-  // tabela
-  $('listaSBU').addEventListener('click', onRowAction);
-
-  // atalhos no form
-  $('inputUserId').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      $('inputSellerId')?.focus?.();
-    }
-    // F2 ou Ctrl+K abre modal de users para preencher user_id
-    if (e.key === 'F2' || (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey))) {
-      e.preventDefault();
-      pickUserByModal('form');
-    }
-  });
-
-  $('inputSellerId').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      $('chkPrimary')?.focus?.();
-    }
-    // F2 ou Ctrl+K abre modal de sellers para preencher seller_id
-    if (e.key === 'F2' || (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey))) {
-      e.preventDefault();
-      pickSellerByModal();
-    }
-  });
-
-  // duplo clique abre modal (UX)
-  $('inputUserId').addEventListener('dblclick', () => pickUserByModal('form'));
-  $('inputSellerId').addEventListener('dblclick', () => pickSellerByModal());
-
-  // ✅ SETAS (▾) — abre modal ao clicar na seta dentro do input
-  // HTML esperado:
-  // <button class="input-arrow" data-arrow="user">▾</button>
-  // <button class="input-arrow" data-arrow="seller">▾</button>
-  document.querySelectorAll('.input-arrow[data-arrow]').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const type = String(btn.dataset.arrow || '').toLowerCase();
-      if (type === 'user') return pickUserByModal('form');
-      if (type === 'seller') return pickSellerByModal();
-    });
-  });
-
-  // ✅ Clique no campo/área do input também abre modal (premium)
-  // - Se você NÃO quiser isso, pode apagar este bloco.
-  const userWrap = $('inputUserId')?.closest?.('.input-arrow-wrap');
-  if (userWrap) {
-    userWrap.addEventListener('click', (e) => {
-      const isArrow = e.target?.closest?.('.input-arrow');
-      if (isArrow) return; // seta já trata
-      // só abre se clicar no wrap (não se estiver selecionando texto)
-      // abre com Alt+Click OU click em área vazia do wrap
-    });
-  }
-
-  const sellerWrap = $('inputSellerId')?.closest?.('.input-arrow-wrap');
-  if (sellerWrap) {
-    sellerWrap.addEventListener('click', (e) => {
-      const isArrow = e.target?.closest?.('.input-arrow');
-      if (isArrow) return;
-    });
-  }
-
-  // atalhos globais (não atrapalha digitando)
-  document.addEventListener('keydown', (e) => {
-    if (isTypingInInput(e) && !(e.ctrlKey || e.metaKey)) return;
-
-    // N = novo
-    if (e.key.toLowerCase() === 'n' && !(e.ctrlKey || e.metaKey) && !e.altKey) {
-      e.preventDefault();
-      clearForm({ keepFilter: true });
-      document.getElementById('formWrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
-    }
-
-    // Ctrl+S = salvar
-    if (e.key.toLowerCase() === 's' && (e.ctrlKey || e.metaKey)) {
-      e.preventDefault();
-      onSave();
-      return;
-    }
-
-    // Esc = cancelar edição
-    if (e.key === 'Escape') {
-      if (state.editingId) {
-        e.preventDefault();
-        clearForm({ keepFilter: true });
-      }
-    }
+  createSortableTable({
+    table: $('sbuTable'),
+    defaultColumn: 'user_name',
+    defaultDirection: 'asc',
+    onSort: ({ column, direction }) => { state.sort = { column, direction }; applyFilters(); },
   });
 }
 
@@ -548,6 +355,5 @@ function bind() {
 // ----------------------------------------------------------
 document.addEventListener('DOMContentLoaded', async () => {
   bind();
-  clearForm({ keepFilter: true });
   await load();
 });
