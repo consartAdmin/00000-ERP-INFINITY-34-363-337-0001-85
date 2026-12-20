@@ -13,7 +13,8 @@ export function initializeForm() {
   }
 
   if (els.month && !els.month.value) {
-    els.month.value = String(currentMonth()).padStart(2, '0');
+    // as opções do select são 1..12 (sem zero à esquerda): '03' não selecionava nada
+    els.month.value = String(currentMonth());
   }
 }
 

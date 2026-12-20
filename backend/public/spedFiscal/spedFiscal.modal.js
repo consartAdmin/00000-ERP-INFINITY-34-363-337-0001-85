@@ -62,11 +62,7 @@ function updateIssuesCounter() {
     els.issuesCount.textContent = formattedTotal;
   }
 
-  if (els.btnOpenIssues) {
-    els.btnOpenIssues.textContent = total
-      ? `Ver inconsistências (${formattedTotal})`
-      : 'Ver inconsistências';
-  }
+
 }
 
 export function initializeIssuesModal() {

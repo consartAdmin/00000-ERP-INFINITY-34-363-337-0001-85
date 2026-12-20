@@ -1,61 +1,34 @@
-.sf-summary-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-}
+/* ╔══════════════════════════════════════════════════════════════════════╗
+   ║ spedFiscal.css — SPED Fiscal (CONSART ERP)                           ║
+   ║ Layout vem do design system (style.css); aqui só a barra, o resumo   ║
+   ║ em pills e as larguras da tabela de inconsistências.                 ║
+   ╚══════════════════════════════════════════════════════════════════════╝ */
 
-.sf-summary-header h2 {
-    flex: 0 0 auto;
-    margin: 0;
-}
+.sf-toolbar { align-items: flex-end; width: 100%; flex-wrap: nowrap; }
+.sf-toolbar__actions { margin-left: auto; width: auto; align-items: flex-end; }
+.sf-pick { cursor: pointer; }
 
-.sf-summary-header-line {
-    flex: 0 0 1px;
-    width: 1px;
-    height: 24px;
-    background-color: #94a3b8;
-}
+/* resumo da prévia */
+.sf-summary { padding: 8px 14px 6px; display: flex; flex-direction: column; gap: 6px; }
+.sf-summary.empty { color: #64748b; font-size: 12.5px; }
+.sf-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.sf-pills .summary-pill { white-space: nowrap; gap: 4px; font-size: 12px; }
 
-.sf-status-inline {
-    flex: 0 0 auto;
-}
+/* inconsistências (cabe de 1440 a 2560 sem rolagem lateral) */
+.table-layout-integrated .table.table-fixed.sf-issues-table { width: 100%; }
+.sf-col-type { width: 90px; }
+.sf-col-block { width: 70px; }
+.sf-col-reg { width: 90px; }
+.sf-col-ref { width: 28%; }
+.sf-issues-table td.sf-left { text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.sf-empty-row { padding: 22px; text-align: center; color: #94a3b8; }
+.sf-pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.sf-pill.error { background: rgba(220, 38, 38, .1); color: #b91c1c; }
+.sf-pill.warning { background: rgba(234, 179, 8, .18); color: #a16207; }
 
-
-
-/* Summary divided into two sides */
-.sf-summary-split {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
-    align-items: stretch;
-    gap: 18px;
-    width: 100%;
-    box-sizing: border-box;
-}
-
-.sf-summary-side {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-width: 0;
-}
-
-/* Vertical line */
-.sf-summary-divider {
-    width: 1px;
-    min-height: 100%;
-    background-color: #0f172a;
-}
-
-/* Mobile layout */
-@media (max-width: 900px) {
-    .sf-summary-split {
-        grid-template-columns: 1fr;
-    }
-
-    .sf-summary-divider {
-        width: 100%;
-        height: 1px;
-        min-height: 1px;
-    }
-}
+/* rodapé: total + mensagem da última ação */
+.table-footer.sf-footer { grid-template-columns: minmax(0, 1fr); }
+.table-footer.sf-footer .table-footer__info { grid-column: 1; display: flex; align-items: center; gap: 10px; padding-right: 28px; }
+.sf-status { font-size: 12px; color: #334155; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-status--error { color: #b91c1c; font-weight: 700; }
+.sf-status--warning { color: #a16207; font-weight: 700; }
