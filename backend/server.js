@@ -14,7 +14,6 @@ import https from 'node:https';
 import dns from "dns"; // (pode ser usado em checks futuros)
 import { AsyncLocalStorage } from "node:async_hooks";
 import { erpCompanyContext } from './utils/erpCompanyContext.js';
-import { runZeroStockLots20261025 } from './services/oneTime/zeroStockLots20261025.js';
 import { runMenuVendasCompras20261109 } from './services/oneTime/menuVendasCompras20261109.js';
 import { runMenuConfiguracoes20261110 } from './services/oneTime/menuConfiguracoes20261110.js';
 import { runMenuRelatorios20261112 } from './services/oneTime/menuRelatorios20261112.js';
@@ -1761,7 +1760,6 @@ async function runStartupJobs() {
       { name: "initNfeInboxController", fn: () => initNfeInboxController() },
       { name: "initEcommerceOrdersController", fn: () => ecommerceOrdersController.initEcommerceOrdersController() },
       { name: "initOrdersBillingController", fn: () => initOrdersBillingController() },
-      { name: "zeroStockLots20261025", fn: async () => console.log("[boot] zeroStockLots20261025:", JSON.stringify(await runZeroStockLots20261025())) },
       // Menu: Vendas + Gestão Comercial num só (3 colunas) e Compras / Parceiros no Gestão ERP
       { name: "menuVendasCompras20261109", fn: async () => console.log("[boot] menuVendasCompras20261109:", JSON.stringify(await runMenuVendasCompras20261109())) },
       // Menu: Configurações em 3 colunas (Usuários e Acessos · E-mail · Sistema), nomes em pt-BR
