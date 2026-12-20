@@ -6,11 +6,13 @@
 // ║   • Contas vencendo hoje      (daily-receivables / daily-payables)   ║
 // ║   • Títulos vencidos          (customer-overdue)                     ║
 // ║   • Clientes para contatar    (cartão do dashBoardAlerts.js)         ║
+// ║   • Clientes sem comprar      (passaram do intervalo normal)         ║
 // ║   • Itens para comprar        (stock-replenishment)                  ║
 // ║   • Lotes vencendo            (stock-lots-expiry)                    ║
 // ║   • NF-e para manifestar      (sales-taxes / tax-assessment)         ║
 // ║                                                                      ║
 // ║ Cada cartão só aparece com a permissão do dashboard correspondente. ║
+// ║ balanceGrid(): colunas equilibradas pela largura (6 → 3+3 → 2+2+2). ║
 // ║ CSS: /public/includes/css/homeToday.css                              ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
@@ -23,6 +25,7 @@ const URLS = Object.freeze({
     stock: '/public/productsStock/productsStock.html',
     lots: '/public/productsStockLots/productsStockLots.html',
     nfeInbox: '/public/nfeInbox/nfeInbox.html',
+    lateCustomers: '/public/betterDateToBuy/betterDateToBuy.html?situacao=late',
 });
 
 const NFE_INBOX_DAYS = 30;
@@ -32,6 +35,7 @@ const ICONS = Object.freeze({
     overdue: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
     buy: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/></svg>',
     lots: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
+    late: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2"/><circle cx="17.5" cy="16.5" r="4.5"/><path d="M17.5 14.5v2.2l1.4 1.2"/></svg>',
     nfe: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
 });
 
@@ -107,6 +111,7 @@ export const homeTodayPanel = {
             (canRec || canPay) && { key: 'due-today', tone: 'orange', icon: 'today', title: 'Contas vencendo hoje', href: canRec ? URLS.receivable : URLS.payable, action: 'Ver contas' },
             this.can('customer-overdue') && { key: 'overdue', tone: 'red', icon: 'overdue', title: 'Títulos vencidos', href: URLS.receivable, action: 'Ver inadimplência' },
             { key: 'better-date', slot: true },
+            { key: 'late', tone: 'teal', icon: 'late', title: 'Clientes sem comprar', href: URLS.lateCustomers, action: 'Ver clientes' },
             this.can('stock-replenishment') && { key: 'buy', tone: 'blue', icon: 'buy', title: 'Itens para comprar', href: URLS.stock, action: 'Ver reposição' },
             this.can('stock-lots-expiry') && { key: 'lots', tone: 'amber', icon: 'lots', title: 'Lotes perto de vencer', href: URLS.lots, action: 'Ver lotes' },
             (this.can('sales-taxes') || this.can('tax-assessment')) && { key: 'nfe', tone: 'purple', icon: 'nfe', title: 'NF-e para manifestar', href: URLS.nfeInbox, action: 'Manifestar' },
@@ -127,6 +132,7 @@ export const homeTodayPanel = {
           </div>`;
 
         root.prepend(section);
+        watchGrid(section.querySelector('.home-today__grid'), 230);
         return section;
     },
 
@@ -141,6 +147,7 @@ export const homeTodayPanel = {
         card.classList.add('is-today');
         slot.replaceWith(card);
         if (alertsRow && !alertsRow.querySelector('.dashboard-alert-card')) alertsRow.hidden = true;
+        balanceGrid(section.querySelector('.home-today__grid'));
         return true;
     },
 
@@ -151,11 +158,13 @@ export const homeTodayPanel = {
         const has = (key) => Boolean(section.querySelector(`[data-today-card="${key}"]`));
         const skip = Promise.resolve(null);
 
-        const [today, replenishment, lots, nfe] = await Promise.all([
+        const [today, replenishment, lots, nfe, late] = await Promise.all([
             has('due-today') || has('overdue') ? safe(fetchDashboard('/api/dashboard/hoje-resumo')) : skip,
             has('buy') ? safe(fetchDashboard('/api/productsStock/replenishment/dashboard?limit=1')) : skip,
-            has('lots') ? safe(fetchDashboard('/api/productsStockLots/dashboard?months=1&limit=1')) : skip,
+            // Guarda o erro: empresa fora do modo por lote não mostra o cartão.
+            has('lots') ? fetchDashboard('/api/productsStockLots/dashboard?months=1&limit=1').catch((error) => ({ error })) : skip,
             has('nfe') ? safe(fetchDashboard(`/api/nfe-inbox?manifestacao=SEM&limit=1&dataIni=${isoDaysAgo(NFE_INBOX_DAYS)}`)) : skip,
+            has('late') ? safe(fetchDashboard('/api/betterDateToBuy/late-summary')) : skip,
         ]);
 
         const canRec = this.can('daily-receivables');
@@ -193,7 +202,10 @@ export const homeTodayPanel = {
             fail(section, 'buy');
         }
 
-        if (lots && lots.enabled !== false) {
+        if (lots?.error) {
+            if (isNoLotMode(lots.error)) section.querySelector('[data-today-card="lots"]')?.remove();
+            else fail(section, 'lots');
+        } else if (lots && lots.enabled !== false) {
             const situations = Array.isArray(lots.situations) ? lots.situations : [];
             const first = situations.find((s) => /^B\d$/.test(s.key));
             const expired = situations.find((s) => s.key === 'EXPIRED') || { lots: 0, value: 0 };
@@ -210,6 +222,16 @@ export const homeTodayPanel = {
             fail(section, 'lots');
         }
 
+        if (late) {
+            const n = Number(late.count || 0);
+            fill(section, 'late', formatInteger(n), n
+                ? `Passaram do intervalo normal de compra${late.worst ? ` · ${late.worst}` : ''}`
+                : 'Todos dentro do ritmo de compra');
+        } else {
+            // Sem Melhor Data de Compra neste banco: não mostra o cartão.
+            section.querySelector('[data-today-card="late"]')?.remove();
+        }
+
         if (nfe) {
             const total = Number(nfe.total || 0);
             fill(section, 'nfe', formatInteger(total), total
@@ -218,8 +240,49 @@ export const homeTodayPanel = {
         } else {
             fail(section, 'nfe');
         }
+
+        balanceGrid(section.querySelector('.home-today__grid'));
     },
 };
+
+/** Erro do /api/productsStockLots quando a empresa não controla estoque por lote. */
+export function isNoLotMode(error) {
+    return /lote/i.test(String(error?.message || error || ''));
+}
+
+/**
+ * Colunas equilibradas: quantas cabem com a largura mínima e, se não
+ * couberem todas numa linha, divide por igual (6 → 3+3, 4 → 2+2, 5 → 3+2).
+ */
+export function balanceGrid(grid) {
+    if (!grid) return;
+    const min = Number(grid.dataset.minCol || 220);
+    const gap = parseFloat(getComputedStyle(grid).columnGap) || 12;
+    const width = grid.clientWidth;
+    const count = [...grid.children].filter((el) => !el.hidden && getComputedStyle(el).display !== 'none').length;
+    if (!width || !count) return;
+
+    const fit = Math.max(1, Math.floor((width + gap) / (min + gap)));
+    const rows = Math.ceil(count / fit);
+    const cols = Math.ceil(count / rows);
+    grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+}
+
+/** Recalcula as colunas quando a largura muda (zoom, janela, menu). */
+export function watchGrid(grid, minWidth = 220) {
+    if (!grid) return;
+    grid.dataset.minCol = String(minWidth);
+    balanceGrid(grid);
+    if (grid._balanceObserver || typeof ResizeObserver === 'undefined') return;
+    let last = 0;
+    grid._balanceObserver = new ResizeObserver(() => {
+        const w = grid.clientWidth;
+        if (w === last) return;
+        last = w;
+        balanceGrid(grid);
+    });
+    grid._balanceObserver.observe(grid);
+}
 
 function fill(section, key, value, hint) {
     const card = section.querySelector(`[data-today-card="${key}"]`);

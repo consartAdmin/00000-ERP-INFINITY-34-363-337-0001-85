@@ -182,9 +182,16 @@ function situationPill(row) {
   }
 }
 
+/** Passou do intervalo médio de compra (mesma regra da pílula amarela). */
+function isLate(row) {
+  const interval = Number(row.avg_interval_days);
+  return row.status === 'active' && interval > 0 && row.days_without_purchase != null && row.days_without_purchase > interval;
+}
+
 function matchesSituation(row, filter) {
   if (!filter) return true;
   if (filter === 'week') return row.situation === 'upcoming' && Number(row.days_until) <= 7;
+  if (filter === 'late') return isLate(row);
   return row.situation === filter;
 }
 
@@ -225,6 +232,7 @@ function renderSummary() {
   $('sumDue').textContent = due;
   $('sumWeek').textContent = week;
   $('sumContacted').textContent = contacted;
+  $('sumLate').textContent = state.rows.filter(isLate).length;
 
   const today = state.rows[0]?.today;
   $('todayInfo').textContent = today ? `Hoje: ${formatDateBR(today)}` : '';

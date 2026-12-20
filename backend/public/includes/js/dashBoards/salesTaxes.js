@@ -76,11 +76,11 @@ export const salesTaxesDashboard = {
 
         return `
           <article
-            class="dash-card dash-card--analytics dash-card--taxes dash-card--block"
+            class="dash-card dash-card--analytics dash-card--taxes dash-card--block dash-card--fin2"
             data-dashboard-key="${DASHBOARD_KEY}"
           >
 
-            <div class="sales-analytics sales-taxes">
+            <div class="sales-analytics sales-taxes fin2">
 
               <section class="sales-analytics__period stock-lots-dash__top dash-block__top" aria-label="Filtro por período">
                 <span class="stock-lots-dash__caption dash-block__caption">Impostos sobre vendas por tipo, por produto e evolução mensal</span>
@@ -127,72 +127,49 @@ export const salesTaxesDashboard = {
 
 
               <!-- ==================================================== -->
-              <!-- TAX PANELS                                           -->
+              <!-- NÚMEROS PRIMEIRO                                     -->
               <!-- ==================================================== -->
 
-              <section class="sales-analytics__abc-row">
-
-                <section class="analytics-chart analytics-chart--abc analytics-chart--ranking">
-                  <header class="analytics-chart__header">
-                    <h3>IMPOSTOS POR TIPO</h3>
-                  </header>
-                  <div class="analytics-chart__body tax-panel__scroll" data-tax-list="byTax" aria-label="Impostos por tipo"></div>
-                </section>
-
-                <section class="analytics-chart analytics-chart--abc">
-                  <header class="analytics-chart__header">
-                    <h3>COMPOSIÇÃO DOS IMPOSTOS</h3>
-                  </header>
-                  <div class="analytics-chart__body tax-donut" data-tax-chart="byTaxDonut"></div>
-                </section>
-
-                <section class="analytics-chart analytics-chart--abc analytics-chart--ranking">
-                  <header class="analytics-chart__header">
-                    <h3>IMPOSTOS POR PRODUTO</h3>
-                  </header>
-                  <div class="analytics-chart__body tax-panel__scroll" data-tax-list="byProduct" aria-label="Impostos por produto"></div>
-                </section>
-
-                <section class="analytics-chart analytics-chart--abc">
-                  <header class="analytics-chart__header">
-                    <h3>EVOLUÇÃO MENSAL (${HISTORY_MONTHS} MESES)</h3>
-                  </header>
-                  <div class="analytics-chart__body tax-columns" data-tax-chart="history"></div>
-                </section>
-
+              <section class="fin2__kpis">
+                <div class="fin2-kpi" style="--k:#1d4ed8">
+                  <span class="fin2-kpi__label">Faturamento</span>
+                  <strong class="fin2-kpi__value" data-tax-field="revenue">R$ 0,00</strong>
+                  <small class="fin2-kpi__hint tax-kpi-hint" data-tax-compare="revenue" hidden></small>
+                </div>
+                <div class="fin2-kpi" style="--k:#dc2626">
+                  <span class="fin2-kpi__label">Impostos sobre vendas</span>
+                  <strong class="fin2-kpi__value" data-tax-field="totalTaxes">R$ 0,00</strong>
+                  <small class="fin2-kpi__hint tax-kpi-hint" data-tax-compare="totalTaxes" hidden></small>
+                </div>
+                <div class="fin2-kpi" style="--k:#7c3aed">
+                  <span class="fin2-kpi__label">Carga tributária</span>
+                  <strong class="fin2-kpi__value" data-tax-field="effectiveRate">0,00%</strong>
+                  <small class="fin2-kpi__hint tax-kpi-hint" data-tax-compare="effectiveRate" hidden></small>
+                </div>
+                <div class="fin2-kpi" style="--k:#16a34a">
+                  <span class="fin2-kpi__label">Líquido após impostos</span>
+                  <strong class="fin2-kpi__value" data-tax-field="netAfterTaxes">R$ 0,00</strong>
+                  <small class="fin2-kpi__hint tax-kpi-hint" data-tax-compare="netAfterTaxes" hidden></small>
+                </div>
               </section>
 
-
-              <!-- ==================================================== -->
-              <!-- KPI ROW                                              -->
-              <!-- ==================================================== -->
-
-              <section class="sales-analytics__kpi-row">
-
-                <div class="analytics-kpi analytics-kpi--revenue kpi-w-20 kpi-h-2 kpi-p-1 kpi-radius-6">
-                  <span class="analytics-kpi__label">TOTAL FATURAMENTO</span>
-                  <strong class="analytics-kpi__value" data-tax-field="revenue">R$ 0,00</strong>
-                  <small class="tax-kpi-hint" data-tax-compare="revenue" hidden></small>
-                </div>
-
-                <div class="analytics-kpi analytics-kpi--taxes kpi-w-20 kpi-h-2 kpi-p-1 kpi-radius-6">
-                  <span class="analytics-kpi__label">TOTAL IMPOSTOS</span>
-                  <strong class="analytics-kpi__value" data-tax-field="totalTaxes">R$ 0,00</strong>
-                  <small class="tax-kpi-hint" data-tax-compare="totalTaxes" hidden></small>
-                </div>
-
-                <div class="analytics-kpi analytics-kpi--invoices kpi-w-20 kpi-h-2 kpi-p-1 kpi-radius-6">
-                  <span class="analytics-kpi__label">CARGA TRIBUTÁRIA SOBRE FATURAMENTO</span>
-                  <strong class="analytics-kpi__value" data-tax-field="effectiveRate">0,00%</strong>
-                  <small class="tax-kpi-hint" data-tax-compare="effectiveRate" hidden></small>
-                </div>
-
-                <div class="analytics-kpi analytics-kpi--ticket kpi-w-20 kpi-h-2 kpi-p-1 kpi-radius-6">
-                  <span class="analytics-kpi__label">LÍQUIDO APÓS IMPOSTOS</span>
-                  <strong class="analytics-kpi__value" data-tax-field="netAfterTaxes">R$ 0,00</strong>
-                  <small class="tax-kpi-hint" data-tax-compare="netAfterTaxes" hidden></small>
-                </div>
-
+              <section class="fin2__quad">
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Impostos por tipo</h3></header>
+                  <div class="fin2-panel__body tax-panel__scroll" data-tax-list="byTax" aria-label="Impostos por tipo"></div>
+                </section>
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Composição dos impostos</h3></header>
+                  <div class="fin2-panel__body tax-donut" data-tax-chart="byTaxDonut"></div>
+                </section>
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Impostos por produto</h3></header>
+                  <div class="fin2-panel__body tax-panel__scroll" data-tax-list="byProduct" aria-label="Impostos por produto"></div>
+                </section>
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Evolução mensal (${HISTORY_MONTHS} meses)</h3></header>
+                  <div class="fin2-panel__body tax-columns" data-tax-chart="history"></div>
+                </section>
               </section>
 
             </div>

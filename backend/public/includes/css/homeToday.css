@@ -443,6 +443,179 @@
 }
 
 /* ====================================================================
+   SLIDES ESTOQUE E IMPOSTOS — mesmo layout do Financeiro
+   (números grandes em cima, painel largo + painel estreito embaixo)
+==================================================================== */
+
+#includeDashBoard .dash-card[data-dashboard-key].is-not-lot-mode {
+  display: none !important;
+}
+
+#includeDashBoard .fin2__main.fin2__main--even {
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+}
+
+#includeDashBoard .fin2__panels {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#includeDashBoard .fin2__panels[hidden] {
+  display: none;
+}
+
+/* Os 4 painéis do slide na mesma linha (2+2 só em tela estreita) */
+#includeDashBoard .fin2__quad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+#includeDashBoard .fin2__quad[hidden] {
+  display: none;
+}
+
+#includeDashBoard .fin2__quad > .fin2-panel {
+  height: clamp(320px, calc(100vh - 520px), 440px);
+  padding: 10px 12px;
+}
+
+#includeDashBoard .fin2__quad > .fin2-panel > .fin2-panel__body {
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+}
+
+#includeDashBoard .fin2 .fin2-panel__sub {
+  margin: 10px 0 4px;
+  padding-top: 8px;
+  border-top: 1px solid #edf1f6;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+#includeDashBoard .fin2__quad .tax-table {
+  font-size: 12px;
+}
+
+#includeDashBoard .fin2__quad .fin2-panel__body.tax-columns,
+#includeDashBoard .fin2__quad .fin2-panel__body.tax-donut,
+#includeDashBoard .fin2__quad .fin2-panel__body.tax-dc {
+  min-height: 0;
+}
+
+#includeDashBoard .fin2__quad .fin2-panel__body .tax-columns__svg,
+#includeDashBoard .fin2__quad .fin2-panel__body.tax-columns > svg {
+  height: 220px;
+  max-height: 220px;
+}
+
+#includeDashBoard .fin2__quad > .fin2-panel {
+  overflow: hidden;
+}
+
+/* Painel com dois blocos (Créditos por origem + A recolher × créditos) */
+#includeDashBoard .fin2__quad .fin2-panel__sub + .fin2-panel__body {
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+
+#includeDashBoard .fin2__quad .fin2-panel__sub + .fin2-panel__body .tax-columns__svg {
+  height: 110px;
+  max-height: 110px;
+}
+
+/* Tabelas estreitas: números cabem sem cortar */
+#includeDashBoard .fin2__quad .tax-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: auto;
+}
+
+#includeDashBoard .fin2__quad .tax-table th,
+#includeDashBoard .fin2__quad .tax-table td {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+#includeDashBoard .fin2__quad .tax-col--status {
+  display: none;
+}
+
+@media (max-width: 1000px) {
+  #includeDashBoard .fin2__quad {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+#includeDashBoard .fin2__row3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+#includeDashBoard .fin2 .fin2-panel {
+  container-type: inline-size;
+}
+
+/* Tabelas com rolagem própria (cabeçalho fixo) */
+#includeDashBoard .fin2 .fin2-panel__body.tax-panel__scroll {
+  max-height: 330px;
+  overflow: auto;
+}
+
+#includeDashBoard .fin2 .fin2-panel__body.tax-columns,
+#includeDashBoard .fin2 .fin2-panel__body.tax-donut,
+#includeDashBoard .fin2 .fin2-panel__body.tax-dc {
+  min-height: 220px;
+}
+
+/* Gráficos com altura fixa: em painel largo não crescem sem parar */
+#includeDashBoard .fin2 .fin2-panel__body .tax-columns__svg,
+#includeDashBoard .fin2 .fin2-panel__body.tax-columns > svg {
+  width: 100%;
+  height: 260px;
+  max-height: 260px;
+}
+
+#includeDashBoard .fin2 .fin2-panel__body .tax-dc__svg {
+  width: 100%;
+  height: auto;
+  max-height: 260px;
+}
+
+#includeDashBoard .fin2 .tax-table {
+  font-size: 13px;
+}
+
+#includeDashBoard .fin2 .fin2-kpi .tax-kpi-delta {
+  font-size: 12px;
+}
+
+/* Coluna Fornecedor só quando o painel tem espaço */
+@container (max-width: 560px) {
+  #includeDashBoard .fin2 .fin2-col--wide {
+    display: none;
+  }
+}
+
+#includeDashBoard .home-today__card[data-tone="teal"] {
+  --tone: #0d9488;
+  --tone-soft: #f0fdfa;
+}
+
+/* Título "Início" fixo no topo com fundo: ao rolar, os cartões passam
+   por baixo dele em vez de aparecerem atrás do texto. */
+body:has(#includeDashBoard) #menuConsartMount {
+  background: var(--bg, #f5f7fb);
+  box-shadow: 0 8px 14px -12px rgba(15, 23, 42, 0.35);
+}
+
+/* ====================================================================
    RESPONSIVO
 ==================================================================== */
 
@@ -471,4 +644,18 @@
   #includeDashBoard .fin2-bars {
     height: 220px;
   }
+}
+
+/* Painel estreito (zoom 150%): nome do imposto/produto quebra linha */
+#includeDashBoard .fin2__quad .tax-table td:first-child,
+#includeDashBoard .fin2__quad .tax-table th:first-child {
+  white-space: normal;
+  min-width: 0;
+}
+
+#includeDashBoard .fin2 .fin2__quad .tax-table,
+#includeDashBoard .fin2 .fin2__quad .tax-table td,
+#includeDashBoard .fin2 .fin2__quad .tax-table th,
+#includeDashBoard .fin2 .fin2__quad .tax-table strong {
+  font-size: 11px;
 }

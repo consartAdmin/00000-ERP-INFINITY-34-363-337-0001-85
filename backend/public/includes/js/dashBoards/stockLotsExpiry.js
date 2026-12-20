@@ -51,12 +51,14 @@ export const stockLotsExpiryDashboard = {
     key: DASHBOARD_KEY,
 
     render() {
+        // Layout "números primeiro": 4 números grandes, depois
+        // Próximos a vencer (largo) + Lotes por situação, Vencimentos por mês + Valor por situação.
         return `
-          <article class="dash-card dash-card--analytics dash-card--lots dash-card--block" data-dashboard-key="${DASHBOARD_KEY}">
-            <div class="sales-analytics stock-lots-dash">
+          <article class="dash-card dash-card--analytics dash-card--lots dash-card--block dash-card--fin2" data-dashboard-key="${DASHBOARD_KEY}">
+            <div class="sales-analytics stock-lots-dash fin2">
 
-              <section class="sales-analytics__period stock-lots-dash__top">
-                <span class="stock-lots-dash__caption" data-lots-caption>Carregando lotes…</span>
+              <section class="sales-analytics__period stock-lots-dash__top dash-block__top">
+                <span class="stock-lots-dash__caption dash-block__caption" data-lots-caption>Carregando lotes…</span>
                 <a class="stock-lots-dash__link" href="${MODULE_URL}" title="Abrir Estoque por Lote">Abrir Estoque por Lote →</a>
               </section>
 
@@ -64,53 +66,47 @@ export const stockLotsExpiryDashboard = {
                 O card de validade está desligado em <b>Estoque por Lote → Alertas de validade → Card no Dashboard / início</b>.
               </div>
 
-              <section class="sales-analytics__abc-row" data-lots-panels>
-
-                <section class="analytics-chart analytics-chart--abc analytics-chart--ranking">
-                  <header class="analytics-chart__header"><h3>LOTES POR SITUAÇÃO</h3></header>
-                  <div class="analytics-chart__body tax-panel__scroll" data-lots-list="situations"></div>
-                </section>
-
-                <section class="analytics-chart analytics-chart--abc">
-                  <header class="analytics-chart__header"><h3>VALOR EM ESTOQUE POR SITUAÇÃO</h3></header>
-                  <div class="analytics-chart__body tax-donut" data-lots-chart="donut"></div>
-                </section>
-
-                <section class="analytics-chart analytics-chart--abc analytics-chart--ranking">
-                  <header class="analytics-chart__header"><h3>PRÓXIMOS A VENCER</h3></header>
-                  <div class="analytics-chart__body tax-panel__scroll" data-lots-list="upcoming"></div>
-                </section>
-
-                <section class="analytics-chart analytics-chart--abc">
-                  <header class="analytics-chart__header"><h3>VENCIMENTOS POR MÊS (${MONTHS} MESES)</h3></header>
-                  <div class="analytics-chart__body tax-columns" data-lots-chart="months"></div>
-                </section>
-
-              </section>
-
-              <section class="sales-analytics__kpi-row" data-lots-kpis>
-                <a class="analytics-kpi stock-lots-kpi kpi-w-20 kpi-h-2 kpi-p-1 kpi-radius-6" style="--lk:#dc2626" href="${MODULE_URL}" data-lots-kpi="expired">
-                  <span class="analytics-kpi__label">VALOR VENCIDO EM ESTOQUE</span>
-                  <strong class="analytics-kpi__value" data-lots-field="expiredValue">R$ 0,00</strong>
-                  <small class="stock-lots-kpi__hint" data-lots-field="expiredHint"></small>
+              <section class="fin2__kpis" data-lots-kpis>
+                <a class="fin2-kpi" style="--k:#dc2626" href="${MODULE_URL}" data-lots-kpi="expired">
+                  <span class="fin2-kpi__label">Valor vencido em estoque</span>
+                  <strong class="fin2-kpi__value" data-lots-field="expiredValue">R$ 0,00</strong>
+                  <small class="fin2-kpi__hint" data-lots-field="expiredHint"></small>
                 </a>
-                <a class="analytics-kpi stock-lots-kpi kpi-w-20 kpi-h-2 kpi-p-1 kpi-radius-6" style="--lk:#ea580c" href="${MODULE_URL}" data-lots-kpi="first">
-                  <span class="analytics-kpi__label" data-lots-field="firstLabel">VENCE EM ATÉ 30 DIAS</span>
-                  <strong class="analytics-kpi__value" data-lots-field="firstValue">R$ 0,00</strong>
-                  <small class="stock-lots-kpi__hint" data-lots-field="firstHint"></small>
+                <a class="fin2-kpi" style="--k:#ea580c" href="${MODULE_URL}" data-lots-kpi="first">
+                  <span class="fin2-kpi__label" data-lots-field="firstLabel">Vence em até 30 dias</span>
+                  <strong class="fin2-kpi__value" data-lots-field="firstValue">R$ 0,00</strong>
+                  <small class="fin2-kpi__hint" data-lots-field="firstHint"></small>
                 </a>
-                <a class="analytics-kpi stock-lots-kpi kpi-w-20 kpi-h-2 kpi-p-1 kpi-radius-6" style="--lk:#d97706" href="${MODULE_URL}" data-lots-kpi="window">
-                  <span class="analytics-kpi__label" data-lots-field="windowLabel">VENCE EM ATÉ 180 DIAS</span>
-                  <strong class="analytics-kpi__value" data-lots-field="windowValue">R$ 0,00</strong>
-                  <small class="stock-lots-kpi__hint" data-lots-field="windowHint"></small>
+                <a class="fin2-kpi" style="--k:#d97706" href="${MODULE_URL}" data-lots-kpi="window">
+                  <span class="fin2-kpi__label" data-lots-field="windowLabel">Vence em até 180 dias</span>
+                  <strong class="fin2-kpi__value" data-lots-field="windowValue">R$ 0,00</strong>
+                  <small class="fin2-kpi__hint" data-lots-field="windowHint"></small>
                 </a>
-                <a class="analytics-kpi stock-lots-kpi kpi-w-20 kpi-h-2 kpi-p-1 kpi-radius-6" style="--lk:#64748b" href="${MODULE_URL}" data-lots-kpi="pending">
-                  <span class="analytics-kpi__label">SEM VALIDADE · BLOQUEADOS</span>
-                  <strong class="analytics-kpi__value" data-lots-field="pendingValue">0 · 0</strong>
-                  <small class="stock-lots-kpi__hint" data-lots-field="pendingHint"></small>
+                <a class="fin2-kpi" style="--k:#64748b" href="${MODULE_URL}" data-lots-kpi="pending">
+                  <span class="fin2-kpi__label">Sem validade · bloqueados</span>
+                  <strong class="fin2-kpi__value" data-lots-field="pendingValue">0 · 0</strong>
+                  <small class="fin2-kpi__hint" data-lots-field="pendingHint"></small>
                 </a>
               </section>
 
+              <section class="fin2__quad" data-lots-panels>
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Lotes por situação</h3></header>
+                  <div class="fin2-panel__body tax-panel__scroll" data-lots-list="situations"></div>
+                </section>
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Valor em estoque por situação</h3></header>
+                  <div class="fin2-panel__body tax-donut" data-lots-chart="donut"></div>
+                </section>
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Próximos a vencer</h3></header>
+                  <div class="fin2-panel__body tax-panel__scroll" data-lots-list="upcoming"></div>
+                </section>
+                <section class="fin2-panel">
+                  <header class="fin2-panel__header"><h3>Vencimentos por mês (${MONTHS} meses)</h3></header>
+                  <div class="fin2-panel__body tax-columns" data-lots-chart="months"></div>
+                </section>
+              </section>
             </div>
           </article>
         `;
@@ -137,6 +133,14 @@ function setField(card, field, text) {
 
 function renderError(card, error) {
     const lotMode = /lote/i.test(String(error?.message || ''));
+
+    // Empresa sem estoque por lote: o slide mostra só a Reposição.
+    if (lotMode) {
+        // Classe (e não hidden): a paginação do carrossel controla o hidden.
+        card.classList.add('is-not-lot-mode');
+        return;
+    }
+
     card.querySelector('[data-lots-caption]').textContent = lotMode
         ? 'O estoque desta empresa não está no modo por lote.'
         : 'Não foi possível carregar a validade dos lotes.';

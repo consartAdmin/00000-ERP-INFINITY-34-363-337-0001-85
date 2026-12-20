@@ -12,17 +12,17 @@ import { salesAnalyticsDashboard }
   from './salesAnalytics.js?v=20261108-1';
 
 import { salesTaxesDashboard }
-  from './salesTaxes.js?v=20261108-1';
+  from './salesTaxes.js?v=20261220-3';
 import { taxAssessmentDashboard }
-  from './taxAssessment.js?v=20261108-1';
+  from './taxAssessment.js?v=20261220-3';
 import { stockLotsExpiryDashboard }
-  from './stockLotsExpiry.js?v=20261108-1';
+  from './stockLotsExpiry.js?v=20261220-3';
 import { stockReplenishmentDashboard }
-  from './stockReplenishment.js?v=20261108-1';
+  from './stockReplenishment.js?v=20261220-3';
 import { financialOverviewDashboard, FINANCIAL_ACCESS_KEYS }
-  from './financialOverview.js?v=20261220-2';
-import { homeTodayPanel }
-  from './homeToday.js?v=20261220-2';
+  from './financialOverview.js?v=20261220-3';
+import { homeTodayPanel, watchGrid }
+  from './homeToday.js?v=20261220-3';
 
 // ======================================================================
 // ACCESS / LAYOUT IMPORTS
@@ -84,10 +84,17 @@ const DASHBOARD_PAGES = Object.freeze([
   },
   {
     id: 'taxes',
-    title: 'Impostos e Apuração',
-    description: 'Impostos sobre vendas e apuração débito × crédito (saldo a recolher e IRPJ/CSLL)',
+    title: 'Impostos',
+    description: 'Impostos sobre as vendas: por tipo, por produto e evolução mensal',
     keys: new Set([
       'sales-taxes',
+    ]),
+  },
+  {
+    id: 'assessment',
+    title: 'Apuração',
+    description: 'Débito × crédito dos impostos, saldo a recolher e resultado estimado (IRPJ/CSLL)',
+    keys: new Set([
       'tax-assessment',
     ]),
   },
@@ -790,6 +797,9 @@ async function initIncludeDashboard() {
     ]);
 
     initDashboardPagination(root, userId, authorizedDashboards);
+
+    // Números grandes dos slides: colunas equilibradas pela largura (4 → 2+2).
+    root.querySelectorAll('.fin2__kpis').forEach((grid) => watchGrid(grid, 210));
 
     // ------------------------------------------------------------------
     // SHOW DASHBOARD
