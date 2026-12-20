@@ -12,6 +12,14 @@
 
 import { Modal } from '/public/includes/js/modal.js';
 import { createCashCategoryPair } from '/public/includes/js/cashCategorySelects.js';
+import { askConfirm, notify } from '/public/includes/js/listPage.js';
+
+// botões em ícone: a quantidade marcada vai no rótulo (hover) e no title
+function setToolLabel(button, text) {
+  const label = button.querySelector('.btn-tool-label');
+  if (label) label.textContent = text; else button.textContent = text;
+  button.title = text;
+}
 
 const BATCH_MODAL_ID = 'expenseBatchModal';
 const PAYABLE_MODAL_ID = 'expensePayableModal';
@@ -97,15 +105,15 @@ export function createExpensesSelection({ api, apiFetch, onChanged = async () =>
     el.pill?.classList.toggle('is-active', n > 0);
     if (el.btnEdit) {
       el.btnEdit.disabled = n === 0;
-      el.btnEdit.textContent = `✏️ Alterar (${n})`;
+      setToolLabel(el.btnEdit, `Alterar marcadas (${n})`);
     }
     if (el.btnDelete) {
       el.btnDelete.disabled = n === 0;
-      el.btnDelete.textContent = `🗑️ Excluir (${n})`;
+      setToolLabel(el.btnDelete, `Excluir marcadas (${n})`);
     }
     if (el.btnPayable) {
       el.btnPayable.disabled = n === 0;
-      el.btnPayable.textContent = `📤 Contas a Pagar (${n})`;
+      setToolLabel(el.btnPayable, `Contas a Pagar (${n})`);
     }
   }
 
@@ -131,16 +139,16 @@ export function createExpensesSelection({ api, apiFetch, onChanged = async () =>
     if (!ids.length) return;
     const n = ids.length;
     const label = n === 1 ? '1 despesa marcada' : `${n} despesas marcadas`;
-    if (!confirm(`Excluir ${label} (total ${moneyBR(totalSelected())})?`)) return;
+    if (!await askConfirm(`Excluir ${label} (total ${moneyBR(totalSelected())})?`)) return;
 
     el.btnDelete.disabled = true;
     try {
       const data = await apiFetch(`${api}/batch-delete`, { method: 'POST', body: JSON.stringify({ ids }) });
       forget(data?.ids || ids);
       await onChanged();
-      alert(`${data?.deleted ?? ids.length} despesa(s) excluída(s).`);
+      notify(`${data?.deleted ?? ids.length} despesa(s) excluída(s).`);
     } catch (err) {
-      alert(err.message || String(err));
+      notify(err.message || String(err), 'error');
     } finally {
       refresh();
     }
@@ -184,7 +192,7 @@ export function createExpensesSelection({ api, apiFetch, onChanged = async () =>
   async function sendPayable(event) {
     event.preventDefault();
     const parcels = parcelsValue();
-    if (!parcels) return alert(`Informe a quantidade de parcelas (1 a ${MAX_PARCELS}).`);
+    if (!parcels) return notify(`Informe a quantidade de parcelas (1 a ${MAX_PARCELS}).`);
     const ids = [...selected.keys()];
 
     el.payableSend.disabled = true;
@@ -211,9 +219,9 @@ export function createExpensesSelection({ api, apiFetch, onChanged = async () =>
       }
       Modal.close(PAYABLE_MODAL_ID);
       await onChanged();
-      alert(lines.join('\n') || 'Nada para enviar.');
+      notify(lines.join('\n') || 'Nada para enviar.');
     } catch (err) {
-      alert(err.message || String(err));
+      notify(err.message || String(err), 'error');
     } finally {
       el.payableSend.disabled = false;
       refresh();
@@ -242,16 +250,16 @@ export function createExpensesSelection({ api, apiFetch, onChanged = async () =>
     event.preventDefault();
     const ids = [...selected.keys()];
     const changes = readChanges();
-    if (!Object.keys(changes).length) return alert('Preencha pelo menos um campo para alterar.');
+    if (!Object.keys(changes).length) return notify('Preencha pelo menos um campo para alterar.');
 
     el.btnSave.disabled = true;
     try {
       const data = await apiFetch(`${api}/batch-update`, { method: 'POST', body: JSON.stringify({ ids, changes }) });
       Modal.close(BATCH_MODAL_ID);
       await onChanged();
-      alert(`${data?.updated ?? ids.length} despesa(s) alterada(s).`);
+      notify(`${data?.updated ?? ids.length} despesa(s) alterada(s).`);
     } catch (err) {
-      alert(err.message || String(err));
+      notify(err.message || String(err), 'error');
     } finally {
       el.btnSave.disabled = false;
     }

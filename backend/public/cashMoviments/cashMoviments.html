@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="/public/includes/css/date-range-field.css">
   <link rel="stylesheet" href="/public/cashMoviments/css/cashMoviments.attachTiles.css?v=3">
   <link rel="stylesheet" href="/public/cashMoviments/css/cashMoviments.reportProgress.css?v=2">
+  <link rel="stylesheet" href="/public/cashMoviments/css/cashMoviments.lista.css?v=2">
 
 
   <style>
@@ -218,32 +219,20 @@
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
 
-    <!-- ========= ABAS ========= -->
-    <section class="tabs">
+    <!-- Registrar movimentação (antes era a aba "Registrar"; agora modal aberto pelo ＋ da lista) -->
+    <div id="modalRegistrar" class="modal" aria-hidden="true">
+      <div class="modal__backdrop" data-modal-close></div>
+      <div class="modal__dialog">
+      <section class="modal__panel modal-width-10" role="dialog" aria-modal="true" aria-labelledby="modalRegistrarTitle">
+        <div class="modal__header modal-header-color-7">
+          <h2 id="modalRegistrarTitle" class="modal__title">➕ Registrar movimentação</h2>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar" title="Fechar">&times;</button>
+        </div>
 
-      <div class="tab-list" role="tablist" aria-label="Caixa">
-
-        <button type="button" class="tab is-active" role="tab" aria-selected="true" aria-controls="tab-movs"
-          tabindex="0">
-          📄 Movimentações
-        </button>
-
-        <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-cadastro" tabindex="-1">
-          ➕ Registrar
-        </button>
-
-      </div>
-
-    </section>
-
-    <!-- TAB: Registrar -->
-    <div id="tab-cadastro" class="tab-panel" role="tabpanel" tabindex="0" hidden>
-      <section class="card mt-2">
-
-        <div class="card-body">
+        <div class="modal__body">
           <form id="formMovimentacao" autocomplete="off">
             <!-- Linha 1 -->
-            <header class="header header-h-10">
+            <div class="cx-register-form">
 
               <!-- Container for all vertical lines -->
               <div class="fields-lines fields-gap-3">
@@ -411,38 +400,36 @@
                       <button type="button" id="btnLancarLote" class="btn btn-flat btn-sm"
                         title="Várias movimentações para o mesmo fornecedor/cliente, com datas e valores diferentes">📅 Lançar em lote</button>
 
-                      <button type="button" id="btnTransferirContas" class="btn btn-flat btn-sm"
-                        title="Mover dinheiro de uma conta para outra (não conta como receita/despesa)">⇄ Transferir entre contas</button>
-
                       <button type="submit" class="btn btn-flat btn-sm">Registrar Movimentação</button>
                     </div>
                   </div>
-            </header>
+            </div>
           </form>
         </div>
       </section>
+      </div>
     </div>
 
 
     <!-- TAB: Movimentações -->
-    <div id="tab-movs" class="tab-panel is-active" role="tabpanel" tabindex="0">
-      <!-- Filtros / Ações -->
-      <section class="mt-2">
+    <div id="tab-movs" class="is-active">
+      <!-- Filtros / Ações + lista (padrão Consart: tabela cabe na tela de 1440 a 2560) -->
+      <section class="table-layout-integrated table-max-height-viewport">
 
-        <header class="header header-h-2">
+        <div class="table-layout-integrated__filter">
 
           <!-- Container for all vertical lines -->
           <div class="fields-lines fields-gap-3">
 
             <!-- Line 1: fields side by side -->
-            <div class="fields-inline">
+            <div class="fields-inline fields-inline-wrap fields-gap-3">
 
               <div class="fields fields-h-6 fields-w-18 fields-font-3">
-                <label for="filtroQ">Fornecedor/Cliente</label>
-                <input type="text" id="filtroQ" placeholder="Buscar por fornecedor, nº doc ou observação" />
+                <label for="filtroQ">Buscar</label>
+                <input type="search" autocomplete="off" id="filtroQ" placeholder="Buscar por fornecedor, nº doc ou observação" />
               </div>
 
-              <div class="fields fields-h-6 fields-w-3 fields-font-3">
+              <div class="fields fields-h-6 fields-w-5 fields-font-3">
                 <label for="filtroAno">Ano</label>
                 <select id="filtroAno"></select>
               </div>
@@ -489,48 +476,26 @@
                 </select>
               </div>
 
-              <div class="fields fields-h-6 fields-w-1 fields-font-3">
-                <input type="checkbox" id="filtroSemAnexo" />
-                <label for="filtroSemAnexo" style="cursor:pointer;">Sem anexo</label>
+              <div class="fields fields-h-6 fields-w-6 fields-font-3">
+                <span class="cx-filter-label">Anexo</span>
+                <label class="cx-filter-check" for="filtroSemAnexo"><input type="checkbox" id="filtroSemAnexo" /> Só sem anexo</label>
               </div>
 
-              <div class="btn btn-inline btn-gap-4">
-                <button type="button" id="btnAplicarFiltros" class="btn btn-flat btn-sm">
-                  Filtrar
-                </button>
-
-                <button type="button" id="btnRelatorioPdf" class="btn btn-secondary btn-sm" title="Relatório em PDF">
-                  🖨️ Relatório PDF
-                </button>
-
-                <button type="button" id="btnBaixarZipPeriodo" class="btn btn-secondary btn-sm"
-                  title="Baixar documentos do período">
-                  📦 Baixar período
-                </button>
-
-                <button type="button" id="btnVincularNota" class="btn btn-secondary btn-sm"
-                  title="Vincular os pagamentos selecionados a uma NF-e/NFS-e" disabled>
-                  🧾 Nota (0)
-                </button>
-
-                <button type="button" id="btnEditarSelecionados" class="btn btn-secondary btn-sm"
-                  title="Alterar em lote as movimentações selecionadas" disabled>
-                  ✏️ Editar (0)
-                </button>
-
-                <button type="button" id="btnExcluirSelecionados" class="btn btn-danger btn-sm"
-                  title="Excluir as movimentações selecionadas" disabled>
-                  🗑️ selecionados (0)
-                </button>
+              <div class="btn-inline btn-gap-2 btn-position-right">
+                <button type="button" id="btnRelatorioPdf" class="btn btn-toolbar btn-tool-icon" title="Relatório em PDF" aria-label="Relatório PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Relatório PDF</span></button>
+                <button type="button" id="btnBaixarZipPeriodo" class="btn btn-toolbar btn-tool-icon" title="Baixar documentos do período (ZIP)" aria-label="Baixar documentos do período"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg><span class="btn-tool-label">Baixar documentos do período</span></button>
+                <button type="button" id="btnVincularNota" class="btn btn-toolbar btn-tool-icon" title="Vincular os pagamentos selecionados a uma NF-e/NFS-e" aria-label="Vincular nota (0)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l3 3v17l-3-2-3 2-3-2-3 2V2Z"/><path d="M9 8h6M9 12h6"/></svg><span class="btn-tool-label">Vincular nota (0)</span></button>
+                <button type="button" id="btnEditarSelecionados" class="btn btn-toolbar btn-tool-icon" title="Alterar em lote as movimentações selecionadas" aria-label="Editar selecionadas (0)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m14 6 4 4"/></svg><span class="btn-tool-label">Editar selecionadas (0)</span></button>
+                <button type="button" id="btnExcluirSelecionados" class="btn btn-cancel btn-tool-icon" title="Excluir as movimentações selecionadas" aria-label="Excluir selecionadas (0)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg><span class="btn-tool-label">Excluir selecionadas (0)</span></button>
+                <button type="button" id="btnTransferirContas" class="btn btn-toolbar btn-tool-icon" title="Mover dinheiro de uma conta para outra (não conta como receita/despesa)" aria-label="Transferir entre contas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14"/><path d="m14 4 4 4-4 4"/><path d="M20 16H6"/><path d="m10 12-4 4 4 4"/></svg><span class="btn-tool-label">Transferir entre contas</span></button>
+                <button type="button" id="btnNovaMov" class="btn btn-new btn-tool-icon" title="Registrar movimentação" aria-label="Registrar movimentação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Registrar movimentação</span></button>
               </div>
-
             </div>
           </div>
-        </header>
+        </div>
 
-        <section class="table-layout">
-          <div class="table-scroll table-height-570 table-row-h-20"
-            data-table-settings="cashmoviments.corpotabelamovimentacoes">
+          <div class="table-scroll table-height-flex table-row-h-20"
+            data-table-settings="cashmoviments.lista2">
             <table id="tabelaMovimentacoes" class="table table-zebra table-zebra-hover table-sticky-head">
               <thead>
                 <tr>
@@ -550,28 +515,17 @@
                   <th class="table-col-w-3 table-sortable" data-sort-column="data-hora" aria-sort="none"><button type="button"
                       class="table-sort-button" data-sort-button>Data/Hora <span data-sort-icon aria-hidden="true">↕</span></button></th>
                   <th class="table-col-w-2 table-sortable" data-sort-column="total" aria-sort="none"><button type="button"
-                      class="table-sort-button" data-sort-button>Total <span data-sort-icon aria-hidden="true">↕</span></button></th>
-                  <th class="table-col-w-2 table-sortable" data-sort-column="multa" aria-sort="none"><button type="button"
-                      class="table-sort-button" data-sort-button>Multa <span data-sort-icon aria-hidden="true">↕</span></button></th>
-                  <th class="table-col-w-2 table-sortable" data-sort-column="juros" aria-sort="none"><button type="button"
-                      class="table-sort-button" data-sort-button>Juros <span data-sort-icon aria-hidden="true">↕</span></button></th>
-                  <th class="table-col-w-2 table-sortable" data-sort-column="encargos" aria-sort="none"><button type="button"
-                      class="table-sort-button" data-sort-button>Encargos <span data-sort-icon aria-hidden="true">↕</span></button></th>
-                  <th class="table-col-w-2 table-sortable" data-sort-column="valor" aria-sort="none"><button type="button"
-                      class="table-sort-button" data-sort-button>Valor <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                      class="table-sort-button" data-sort-button title="Total = valor + multa + juros + encargos">Total <span data-sort-icon aria-hidden="true">↕</span></button></th>
                   <th class="table-col-w-2 table-sortable" data-sort-column="conta" aria-sort="none"><button type="button"
                       class="table-sort-button" data-sort-button>Conta <span data-sort-icon aria-hidden="true">↕</span></button></th>
                   <th class="table-col-w-6 table-sortable" data-sort-column="plano-de-contas" aria-sort="none"><button type="button"
                       class="table-sort-button" data-sort-button>Plano de Contas <span data-sort-icon aria-hidden="true">↕</span></button></th>
                   <th class="table-col-w-5 table-sortable" data-sort-column="categoria" aria-sort="none"><button type="button"
-                      class="table-sort-button" data-sort-button>Categoria <span data-sort-icon aria-hidden="true">↕</span></button></th>
-                  <th class="table-col-w-5 table-sortable" data-sort-column="subcategoria" aria-sort="none"><button type="button"
-                      class="table-sort-button" data-sort-button>Subcategoria <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                      class="table-sort-button" data-sort-button>Categoria / Sub. <span data-sort-icon aria-hidden="true">↕</span></button></th>
                   <th class="table-col-w-5 table-sortable" data-sort-column="observacao" aria-sort="none"><button type="button"
                       class="table-sort-button" data-sort-button>Observação <span data-sort-icon aria-hidden="true">↕</span></button></th>
                   <th class="table-col-w-3 table-sortable" data-sort-column="anexos" aria-sort="none"><button type="button"
                       class="table-sort-button" data-sort-button>Anexos <span data-sort-icon aria-hidden="true">↕</span></button></th>
-                  <th class="table-col-w-4">Ações</th>
                 </tr>
               </thead>
               <tbody id="corpoTabelaMovimentacoes"></tbody>
@@ -619,8 +573,7 @@
             </div>
 
           </footer>
-        </section>
-        <!-- ========= FIM ABAS ========= -->
+      </section>
 
     </div>
     <!-- Modal de Observação -->
@@ -882,6 +835,8 @@
     <!-- JS de Upload (sign → PUT → confirm, com LOG detalhado e fallback) -->
     <script>
       (function uploadAnexos() {
+        // avisos no modal central do ERP (este script não é módulo: importa sob demanda)
+        const cxAviso = (msg) => import('/public/includes/js/listPage.js').then((m) => m.notify(msg, 'warning'));
         const API_BASE = (window.API_BASE || '');
         const API_SIGN = `${API_BASE}/api/upload/anexo/sign`;
         const API_CONFIRM = `${API_BASE}/api/upload/anexo/confirm`;
@@ -947,7 +902,7 @@
             const arquivos = Array.from(fileCad?.files || []);
 
             if (!arquivos.length) {
-              alert('Selecione pelo menos um arquivo.');
+              cxAviso('Selecione pelo menos um arquivo.');
               return;
             }
 
@@ -1233,10 +1188,10 @@
 
         // 🚀 ENVIO COM LOG + FALLBACK
         async function enviarEdicao() {
-          if (!state.movId) return alert('Movimentação inexistente.');
+          if (!state.movId) return cxAviso('Movimentação inexistente.');
           const arquivos = Array.from(fileEd?.files || []);
           if (!arquivos.length) {
-            return alert('Selecione pelo menos um arquivo.');
+            return cxAviso('Selecione pelo menos um arquivo.');
           }
 
           btnEd.disabled = true;
@@ -1304,7 +1259,7 @@
             await refreshListaEdicao();
           } catch (err) {
             logErr('Falha ao enviar anexos:', err.message || err);
-            alert('Falha ao enviar anexos: ' + (err.message || err));
+            cxAviso('Falha ao enviar anexos: ' + (err.message || err));
           } finally {
             setProgress(progEd, 0, false);
             btnEd.disabled = !(fileEd?.files?.length);
@@ -1371,7 +1326,7 @@
   </dialog>
 
   <!-- Script da página -->
-  <script type="module" src="/public/cashMoviments/js/cashMoviments.index.js?v=20"></script>
+  <script type="module" src="/public/cashMoviments/js/cashMoviments.index.js?v=21"></script>
   <script type="module" src="/public/cashMoviments/js/cashMoviments.attachTiles.js?v=2"></script>
 </body>
 

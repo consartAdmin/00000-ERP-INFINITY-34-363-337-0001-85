@@ -7,6 +7,7 @@
 'use strict';
 
 import { API_BASE, fetchJSON } from './debts.api.js';
+import { notify } from '/public/includes/js/listPage.js';
 import {
   fetchBankAccounts,
   populateBankAccountSelect,
@@ -75,7 +76,7 @@ function addFiles(fileList) {
   const valid = files.filter((file) => ALLOWED_FILES.test(file.name));
 
   if (valid.length < files.length) {
-    window.alert('Formato não permitido. Use PDF, XML, PNG, JPG, JPEG ou WEBP.');
+    notify('Formato não permitido. Use PDF, XML, PNG, JPG, JPEG ou WEBP.', 'warning');
   }
 
   selectedFiles = [...selectedFiles, ...valid];

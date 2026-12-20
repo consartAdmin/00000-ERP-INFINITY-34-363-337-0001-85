@@ -5,6 +5,7 @@
 
 import { apiFetch } from '/public/includes/js/apiFetch.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 const api = (window.apiBase || location.origin) + '/api';
 
@@ -102,7 +103,7 @@ function badge(active) {
   return `<span class="badge ${active ? 'on' : 'off'}">${active ? 'Ativo' : 'Inativo'}</span>`;
 }
 
-function emptyRow(msg, cols = 4) {
+function emptyRow(msg, cols = 3) {
   return `<tr class="cc-empty"><td colspan="${cols}">${escapeHtml(msg)}</td></tr>`;
 }
 
@@ -212,7 +213,7 @@ function renderCategorias(rows) {
       el.searchCategoria.value.trim()
         ? 'Nenhuma categoria encontrada para essa busca.'
         : 'Nenhuma categoria cadastrada.',
-      5
+      4
     );
     return;
   }
@@ -226,7 +227,7 @@ function renderCategorias(rows) {
         <td>${escapeHtml(c.nome)}</td>
         <td class="cc-grupo ${c.payable_group ? '' : 'is-auto'}">${escapeHtml(GRUPOS_PAGAR[c.payable_group] || 'Automático')}</td>
         <td>${badge(!!c.is_active)}</td>
-        <td class="td-actions">${acoes('cat', c)}</td>
+        <td class="row-actions-cell" style="display:none">${acoes('cat', c)}</td>
       </tr>
     `;
   }).join('');
@@ -237,7 +238,8 @@ function renderSubcategorias() {
 
   if (!rows.length) {
     el.tbodySubcategorias.innerHTML = emptyRow(
-      'Nenhuma subcategoria nesta categoria. Clique em "+ Nova" para cadastrar.'
+      'Nenhuma subcategoria nesta categoria. Clique em "+" para cadastrar.',
+      3
     );
     return;
   }
@@ -247,7 +249,7 @@ function renderSubcategorias() {
       <td>${s.id}</td>
       <td>${escapeHtml(s.nome)}</td>
       <td>${badge(!!s.is_active)}</td>
-      <td class="td-actions">${acoes('sub', s)}</td>
+      <td class="row-actions-cell" style="display:none">${acoes('sub', s)}</td>
     </tr>
   `).join('');
 }
@@ -581,6 +583,30 @@ el.tbodySubcategorias.addEventListener('click', async (ev) => {
   } catch (err) {
     showError(err);
   }
+});
+
+/**
+ * Sem coluna Ações: botão direito = Editar / Ativar-Inativar; duplo clique edita.
+ * Os itens clicam os botões escondidos da linha (mesma regra da delegação acima).
+ */
+function menuDaLinha(tr) {
+  return [...tr.querySelectorAll('.row-actions-cell button[data-action]')].map((b) => {
+    const edit = b.dataset.action.startsWith('edit');
+    const ativar = b.dataset.active === '1';
+    return {
+      label: edit ? 'Editar' : (ativar ? 'Ativar' : 'Inativar'),
+      icon: edit ? 'edit' : (ativar ? 'play' : 'pause'),
+      onSelect: () => b.click(),
+    };
+  });
+}
+
+[el.tbodyCategorias, el.tbodySubcategorias].forEach((tbody) => {
+  bindRowContextMenu(tbody, {
+    rowSelector: 'tr[data-id]',
+    getItems: menuDaLinha,
+    onDoubleClick: (tr) => tr.querySelector('.row-actions-cell button[data-action^="edit"]')?.click(),
+  });
 });
 
 /* ─────────────────────────────

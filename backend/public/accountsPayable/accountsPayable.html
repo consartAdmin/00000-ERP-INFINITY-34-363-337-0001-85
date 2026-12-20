@@ -16,7 +16,7 @@
   <!-- CSS global do tema -->
   <link rel="stylesheet" href="/public/includes/css/style.css" />
 
-  <link rel="stylesheet" href="/accountsPayable/css/accountsPayable.css" />
+  <link rel="stylesheet" href="/accountsPayable/css/accountsPayable.css?v=2" />
 
   <link rel="stylesheet" href="/accountsPayable/css/sortableTable.css" />
 
@@ -35,7 +35,7 @@
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="table-layout-integrated table-max-height-700">
+    <section class="table-layout-integrated table-max-height-viewport">
 
       <!-- FILTER AREA -->
       <div class="table-layout-integrated__filter">
@@ -43,17 +43,15 @@
         <div class="filters-row">
 
           <div class="fields-inline fields-gap-3">
-
-
-            <div class="fields-inline fields-gap-3">
+            <div class="fields-inline fields-inline-wrap fields-gap-3">
               <div class="fields fields-h-6 fields-w-16 fields-font-3">
                 <label for="filterSearch">Buscar</label>
-                <input type="text" id="filterSearch" name="search"
-                  placeholder="Fornecedor, número da fatura, descrição..." />
+                <input type="search" id="filterSearch" name="search" autocomplete="off"
+                  placeholder="Fornecedor, CNPJ/CPF, fatura, descrição..." />
               </div>
 
-              <div class="fields fields-h-6 fields-w-5 fields-font-3">
-                <label for="filterStatus">Status</label>
+              <div class="fields fields-h-6 fields-w-8 fields-font-3">
+                <label for="filterStatus">Situação</label>
                 <select id="filterStatus" name="status">
                   <option value="">Todos</option>
                   <option value="PENDING">Pendente</option>
@@ -91,38 +89,16 @@
      FILTER ACTIONS
 ========================================================= -->
 
-              <button type="button" id="btnApplyFilters" class="btn btn-filter btn-sm">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar Filtros</span>
-              </button>
-
-              <button type="button" id="btnClearFilters" class="btn btn-clean btn-sm">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span>
-              </button>
-
+              <button type="button" id="btnClearFilters" class="btn btn-clean btn-tool-icon btn-tool-icon--field" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
               <div class="ap-filter-actions">
 
-                <button type="button" id="btnPaySelected" class="btn btn-new btn-sm"
-                  title="Baixar (pagar) os títulos selecionados" disabled>
-                  💸 Baixar (0)
-                </button>
-
-                <button type="button" id="btnDeleteSelected" class="btn btn-danger btn-sm"
-                  title="Excluir os títulos selecionados" disabled>
-                  🗑️ Selecionados (0)
-                </button>
-
-                <button type="button" id="btnBatch" class="btn btn-new btn-sm">
-                  Gerar Lote
-                </button>
-
-                <button type="button" id="btnNew" class="btn btn-new btn-sm">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo Pagamento</span>
-                </button>
-
+                <button type="button" id="btnPaySelected" class="btn btn-toolbar btn-tool-icon" title="Baixar (pagar) os títulos selecionados" aria-label="Baixar selecionados (0)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M7 9v.01M17 15v.01"/></svg><span class="btn-tool-label">Baixar selecionados (0)</span></button>
+                <button type="button" id="btnDeleteSelected" class="btn btn-cancel btn-tool-icon" title="Excluir os títulos selecionados" aria-label="Excluir selecionados (0)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg><span class="btn-tool-label">Excluir selecionados (0)</span></button>
+                <button type="button" id="btnBatch" class="btn btn-toolbar btn-tool-icon" title="Gerar lote de parcelas" aria-label="Gerar lote de parcelas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M8 14h2M12 14h2M16 14h0"/></svg><span class="btn-tool-label">Gerar lote de parcelas</span></button>
                 <button type="button" id="btnExportPdf" class="btn btn-toolbar btn-tool-icon" title="Exportar PDF" aria-label="Exportar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
 
                 <button id="btnExportExcel" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar Excel" aria-label="Exportar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
-
+                <button type="button" id="btnNew" class="btn btn-new btn-tool-icon" title="Nova conta a pagar" aria-label="Nova conta a pagar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova conta a pagar</span></button>
               </div>
             </div>
           </div>
@@ -130,11 +106,8 @@
 
         <div id="apGroupChips" class="ap-group-chips" hidden></div>
       </div>
-      </div>
-      </div>
-      </div>
 
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="accountspayable.accountspayabletable">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="accountspayable.lista2">
         <table id="accountsPayableTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
@@ -146,11 +119,8 @@
               <th class="table-col-w-1 table-sortable" data-sort-column="id" aria-sort="none"><button type="button"
                   class="table-sort-button" data-sort-button>ID <span data-sort-icon
                     aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-4 table-sortable" data-sort-column="supplier_id" aria-sort="none"><button
-                  type="button" class="table-sort-button" data-sort-button>Fornecedor (ID) <span data-sort-icon
-                    aria-hidden="true">↕</span></button></th>
               <th class="table-col-w-10 table-sortable" data-sort-column="supplier_name" aria-sort="none"><button
-                  type="button" class="table-sort-button" data-sort-button>Fornecedor <span data-sort-icon
+                  type="button" class="table-sort-button" data-sort-button>Fornecedor / CNPJ-CPF <span data-sort-icon
                     aria-hidden="true">↕</span></button></th>
               <th class="table-col-w-6 table-sortable" data-sort-column="payable_group" aria-sort="none"><button
                   type="button" class="table-sort-button" data-sort-button>Grupo <span data-sort-icon
@@ -165,7 +135,7 @@
                   type="button" class="table-sort-button is-sorted" data-sort-button
                   data-sort-direction="asc">Vencimento <span data-sort-icon aria-hidden="true">↑</span></button></th>
               <th class="table-col-w-4 table-sortable" data-sort-column="status" aria-sort="none"><button type="button"
-                  class="table-sort-button" data-sort-button>Status <span data-sort-icon
+                  class="table-sort-button" data-sort-button>Situação <span data-sort-icon
                     aria-hidden="true">↕</span></button></th>
               <th class="table-col-w-5 table-sortable" data-sort-column="total_value" aria-sort="none"><button
                   type="button" class="table-sort-button" data-sort-button>Total <span data-sort-icon
@@ -176,7 +146,6 @@
               <th class="table-col-w-5 table-sortable" data-sort-column="balance" aria-sort="none"><button type="button"
                   class="table-sort-button" data-sort-button>Saldo <span data-sort-icon
                     aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-6">Ações</th>
             </tr>
           </thead>
 
@@ -428,7 +397,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="/public/accountsPayable/js/accountsPayable.init.js?v=5"></script>
+  <script type="module" src="/public/accountsPayable/js/accountsPayable.init.js?v=6"></script>
 
 </body>
 

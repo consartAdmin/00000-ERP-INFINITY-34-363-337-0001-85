@@ -7,7 +7,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <title>Caixa | Categorias & Subcategorias</title>
+  <title>CATEGORIAS DO CAIXA | CONSART ERP</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <!-- 🟦 Favicons CONSART -->
@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="/public/includes/css/style.css" />
 
   <!-- CSS do módulo -->
-  <link rel="stylesheet" href="./caixaCategories.css" />
+  <link rel="stylesheet" href="./caixaCategories.css?v=2" />
 
   <script>
     window.apiBase = window.apiBase || location.origin;
@@ -33,20 +33,22 @@
   <main class="consart-container consart-container--fixed consart-lr consart-lr--equal caixa-categories">
 
     <!-- ════════════════ LEFT: CATEGORIAS ════════════════ -->
-    <section class="table-layout-integrated table-max-height-700">
-      <div class="table-layout-integrated-filter">
+    <section class="table-layout-integrated table-max-height-viewport">
+      <div class="table-layout-integrated__filter">
 
-        <div class="header">
+        <div class="cc-head">
           <h2 class="cc-title">Categorias</h2>
 
           <div class="cc-actions">
-            <input id="searchCategoria" class="cc-input" type="search" placeholder="Buscar categoria..."
-              aria-label="Buscar categoria" autocomplete="off" />
+            <div class="fields fields-h-6 fields-w-20 fields-font-3">
+              <label for="searchCategoria">Buscar</label>
+              <input id="searchCategoria" type="search" placeholder="Nome da categoria" autocomplete="off" />
+            </div>
             <label class="cc-check">
               <input type="checkbox" id="catInativos" />
               <span>Incluir inativos</span>
             </label>
-            <button class="btn btn-new btn-sm" id="btnNovaCategoria" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova</span></button>
+            <button class="btn btn-new btn-tool-icon" id="btnNovaCategoria" type="button" title="Nova categoria" aria-label="Nova categoria"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova categoria</span></button>
           </div>
         </div>
       </div>
@@ -79,7 +81,7 @@
       </form>
 
       <!-- ✅ scroll interno (table-scroll--flex = ocupa todo o espaço restante do painel) -->
-      <div class="table-scroll table-scroll--flex table-row-h-20" data-table-settings="caixacategories.tbodycategorias">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="caixacategories.categorias2">
         <table class="table table-fixed table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
@@ -87,7 +89,6 @@
               <th>Nome</th>
               <th class="cc-col-grupo" title="Grupo usado no filtro do Contas a Pagar">Grupo</th>
               <th class="cc-col-status">Status</th>
-              <th class="cc-col-actions">Ações</th>
             </tr>
           </thead>
           <tbody id="tbodyCategorias"></tbody>
@@ -126,10 +127,10 @@
     </section>
 
     <!-- ════════════════ RIGHT: SUBCATEGORIAS ════════════════ -->
-    <section class="table-layout-integrated table-max-height-700">
-      <div class="table-layout-integrated-filter">
+    <section class="table-layout-integrated table-max-height-viewport">
+      <div class="table-layout-integrated__filter">
 
-        <div class="header">
+        <div class="cc-head">
           <div class="cc-titlewrap">
             <h2 class="cc-title">Subcategorias</h2>
             <div class="cc-hint">
@@ -138,7 +139,7 @@
           </div>
 
           <div class="cc-actions">
-            <button class="btn btn-new btn-sm" id="btnNovaSub" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova</span></button>
+            <button class="btn btn-new btn-tool-icon" id="btnNovaSub" type="button" disabled title="Nova subcategoria" aria-label="Nova subcategoria"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova subcategoria</span></button>
           </div>
         </div>
       </div>
@@ -159,14 +160,13 @@
       </form>
 
       <!-- ✅ scroll interno (table-scroll--flex = ocupa todo o espaço restante do painel) -->
-      <div class="table-scroll table-scroll--flex table-row-h-20" data-table-settings="caixacategories.tbodysubcategorias">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="caixacategories.subcategorias2">
         <table class="table table-fixed table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
               <th class="cc-col-id">ID</th>
               <th>Nome</th>
               <th class="cc-col-status">Status</th>
-              <th class="cc-col-actions">Ações</th>
             </tr>
           </thead>
           <tbody id="tbodySubcategorias"></tbody>
@@ -207,7 +207,7 @@
 
   <!-- CORE -->
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="./caixaCategories.js"></script>
+  <script type="module" src="./caixaCategories.js?v=2"></script>
 </body>
 
 </html>

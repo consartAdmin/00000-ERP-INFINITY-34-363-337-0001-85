@@ -11,6 +11,8 @@
 
 'use strict';
 
+
+import { askConfirm, notify } from '/public/includes/js/listPage.js';
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({
@@ -90,7 +92,7 @@ export function createExpensesAttachments({ api }) {
     const files = [...(fileList || [])];
     const tooBig = files.filter((f) => f.size > MAX_FILE_SIZE);
     const valid = files.filter((f) => f.size > 0 && f.size <= MAX_FILE_SIZE);
-    if (tooBig.length) alert(`O limite é 50 MB por arquivo:\n${tooBig.map((f) => f.name).join('\n')}`);
+    if (tooBig.length) notify(`O limite é 50 MB por arquivo:\n${tooBig.map((f) => f.name).join('\n')}`);
     state.pending = [...state.pending, ...valid];
     render();
   }
@@ -98,7 +100,7 @@ export function createExpensesAttachments({ api }) {
   async function removeSaved(attId) {
     const file = state.saved.find((f) => String(f.id) === String(attId));
     if (!state.expenseId || !file) return;
-    if (!confirm(`Excluir o arquivo "${file.file_name}" desta despesa?`)) return;
+    if (!await askConfirm(`Excluir o arquivo "${file.file_name}" desta despesa?`)) return;
     try {
       await readJson(await fetch(`${base(state.expenseId)}/${encodeURIComponent(attId)}`, {
         method: 'DELETE', credentials: 'include',
@@ -106,7 +108,7 @@ export function createExpensesAttachments({ api }) {
       state.saved = state.saved.filter((f) => f !== file);
       render();
     } catch (err) {
-      alert(`Erro ao excluir anexo: ${err.message}`);
+      notify(`Erro ao excluir anexo: ${err.message}`, 'error');
     }
   }
 

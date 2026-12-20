@@ -1,6 +1,7 @@
 'use strict';
 
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { STATUS_LABELS } from './mobilized.config.js';
 import { dom, state } from './mobilized.state.js';
 import {
@@ -219,14 +220,14 @@ export function renderList() {
   dom.list.replaceChildren();
 
   if (!state.rows.length) {
-    dom.list.innerHTML = '<tr><td colspan="7" class="td-center">Nenhum mobilizado encontrado.</td></tr>';
+    dom.list.innerHTML = '<tr><td colspan="6" class="td-center">Nenhum mobilizado encontrado.</td></tr>';
     return;
   }
 
   state.rows.forEach((row) => {
     const tr = document.createElement('tr');
     tr.dataset.id = row.mobilized_id;
-    tr.title = 'Clique para abrir os detalhes';
+    tr.title = 'Duplo clique abre · botão direito: mais ações';
     const missing = Number(row.items_missing_price || 0);
     const total = formatBRL(row.items_total);
 
@@ -240,13 +241,10 @@ export function renderList() {
       <td class="td-right">${escapeHtml(total)}${missing
         ? `<br><small title="Itens sem valor unitário: o total deles fica R$ 0,00">⚠ ${escapeHtml(plural(missing, 'item sem valor', 'itens sem valor'))}</small>`
         : ''}</td>
-      <td>${actionIconsHtml([
-        { action: 'edit', title: 'Abrir / editar', attrs: { 'data-action': 'edit' } },
-        { action: 'document', title: 'Visualizar PDF', attrs: { 'data-action': 'pdf' } },
-        { action: 'delete', title: 'Excluir', attrs: { 'data-action': 'delete' } },
-      ])}</td>`;
-
-    tr.addEventListener('click', (event) => handleRowClick(event, row));
+`;
+    tr._row = row;
+    // a imagem continua abrindo o modal ampliado com 1 clique
+    tr.addEventListener('click', (event) => { if (event.target.closest('[data-action="image"]')) handleRowClick(event, row); });
 
     loadRowThumb(tr.querySelector('img'), row);
     dom.list.append(tr);
@@ -318,7 +316,7 @@ export function renderItems() {
     const message = state.selectedId
       ? 'Nenhum item. Clique em “+ Adicionar item”.'
       : 'Salve o mobilizado para adicionar itens.';
-    dom.itemsBody.innerHTML = `<tr><td colspan="11" class="td-center">${message}</td></tr>`;
+    dom.itemsBody.innerHTML = `<tr><td colspan="10" class="td-center">${message}</td></tr>`;
     return;
   }
   dom.itemsBody.replaceChildren();
@@ -341,19 +339,36 @@ export function renderItems() {
       <td class="td-right">${noPrice
         ? '<span class="summary-pill summary-pill--warning" title="Informe o valor unitário">sem valor</span>'
         : escapeHtml(formatBRL(total))}</td>
-      <td>${actionIconsHtml([
-        { action: 'edit', title: 'Editar item', attrs: { 'data-action': 'edit' } },
-        { action: 'copy', title: 'Duplicar item (mesmos dados, outro S/N)', attrs: { 'data-action': 'copy' } },
-        { action: 'delete', title: 'Excluir item', attrs: { 'data-action': 'delete' } },
-      ])}</td>`;
-    row.addEventListener('click', (event) => {
-      const action = event.target.closest('[data-action]')?.dataset.action;
-      if (action === 'copy') handlers.copyItem(item);
-      else if (action === 'delete') handlers.deleteItem(item);
-      else handlers.editItem(item);
-    });
+`;
+    row._item = item;
+    row.title = 'Duplo clique edita · botão direito: mais ações';
     loadItemImage(row.querySelector('img'), item);
     dom.itemsBody.append(row);
+  });
+}
+
+// Botão direito / duplo clique nas linhas (lista e itens do mobilizado)
+let menusBound = false;
+export function bindRowMenus() {
+  if (menusBound) return;
+  menusBound = true;
+  if (dom.list) bindRowContextMenu(dom.list, {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => handlers.select(tr._row.mobilized_id),
+    getItems: (tr) => [
+      { label: 'Abrir / editar', icon: 'edit', onSelect: () => handlers.select(tr._row.mobilized_id) },
+      { label: 'Visualizar PDF', icon: 'document', onSelect: () => handlers.pdf(tr._row.mobilized_id) },
+      { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => handlers.remove(tr._row) },
+    ],
+  });
+  if (dom.itemsBody) bindRowContextMenu(dom.itemsBody, {
+    rowSelector: 'tr',
+    onDoubleClick: (tr) => tr._item && handlers.editItem(tr._item),
+    getItems: (tr) => (tr._item ? [
+      { label: 'Editar item', icon: 'edit', onSelect: () => handlers.editItem(tr._item) },
+      { label: 'Duplicar item (outro S/N)', icon: 'copy', onSelect: () => handlers.copyItem(tr._item) },
+      { label: 'Excluir item', icon: 'delete', danger: true, onSelect: () => handlers.deleteItem(tr._item) },
+    ] : []),
   });
 }
 

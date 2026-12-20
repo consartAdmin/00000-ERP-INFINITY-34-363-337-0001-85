@@ -28,7 +28,7 @@
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="table-layout-integrated table-max-height-700">
+    <section class="table-layout-integrated table-max-height-viewport">
 
       <!-- FILTROS + AÇÕES (div, não <header>: topGradientBar injeta o título) -->
       <div class="table-layout-integrated__filter">
@@ -40,7 +40,7 @@
           </div>
 
           <div class="fields fields-h-6 fields-w-8 fields-font-3">
-            <label for="statusFilter">Status</label>
+            <label for="statusFilter">Situação</label>
             <select id="statusFilter">
               <option value="">Todos</option>
               <option value="ACTIVE">Ativo</option>
@@ -76,20 +76,13 @@
             <date-range-field id="periodFilter" class="drf-width-3 drf-height-3" label="Data de aquisição"
               locale="pt-BR"></date-range-field>
           </div>
-
-          <button id="btnSearch" type="button" class="btn btn-filter btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar Filtros</span></button>
-          <button id="btnClearFilters" type="button" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
+          <button id="btnClearFilters" type="button" class="btn btn-clean btn-tool-icon btn-tool-icon--field" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
 
           <div class="btn-inline btn-gap-2 btn-position-right">
-            <button id="btnGroups" type="button" class="btn btn-toolbar btn-sm" title="Cadastrar Grupos e Subgrupos do Mobilizado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3z"/></svg><span>Grupos</span></button>
-            <button id="btnNewItem" type="button" class="btn btn-new btn-sm" title="Novo item direto no Grupo/Subgrupo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo item</span></button>
-            <button id="btnNew" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo Mobilizado</span></button>
-            <button id="btnRefresh" type="button" class="btn btn-load btn-sm" title="Recarregar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Recarregar</span></button>
-            <button id="btnPdfAll" type="button" class="btn btn-toolbar btn-sm"
-              title="PDF com todos os mobilizados (respeita os filtros)">
-              <img src="/iconsImagens/pdf.png" alt="" width="20" height="20" aria-hidden="true" />
-              <span>Exportar PDF</span>
-            </button>
+            <button id="btnGroups" type="button" class="btn btn-toolbar btn-tool-icon" title="Grupos e Subgrupos do Mobilizado" aria-label="Grupos e Subgrupos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3z"/></svg><span class="btn-tool-label">Grupos e Subgrupos</span></button>
+            <button id="btnNewItem" type="button" class="btn btn-toolbar btn-tool-icon" title="Novo item direto no Grupo/Subgrupo" aria-label="Novo item"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg><span class="btn-tool-label">Novo item</span></button>
+            <button id="btnNew" type="button" class="btn btn-new btn-tool-icon" title="Novo mobilizado" aria-label="Novo mobilizado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo mobilizado</span></button>
+            <button id="btnPdfAll" type="button" class="btn btn-toolbar btn-tool-icon" title="PDF com todos os mobilizados (respeita os filtros)" aria-label="Exportar PDF"><img src="/iconsImagens/pdf.png" alt="" width="20" height="20" aria-hidden="true" /><span class="btn-tool-label">Exportar PDF</span></button>
           </div>
         </div>
       </div>
@@ -107,7 +100,7 @@
       </div>
 
       <!-- LISTA -->
-      <div id="mobilizedTableWrap" class="table-scroll table-height-flex table-row-h-20" data-table-settings="mobilized.tablebody">
+      <div id="mobilizedTableWrap" class="table-scroll table-height-flex table-row-h-20" data-table-settings="mobilized.lista2">
         <table id="mobilizedTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
@@ -119,7 +112,7 @@
                   class="table-sort-button" data-sort-button>Título <span data-sort-icon
                     aria-hidden="true">↕</span></button></th>
               <th class="table-col-w-4 table-sortable" data-sort-column="status" aria-sort="none"><button
-                  type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon
+                  type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon
                     aria-hidden="true">↕</span></button></th>
               <th class="table-col-w-3 table-sortable" data-sort-column="items_count" aria-sort="none"><button
                   type="button" class="table-sort-button" data-sort-button>Itens <span data-sort-icon
@@ -127,7 +120,6 @@
               <th class="table-col-w-6 table-sortable th-right" data-sort-column="items_total" aria-sort="none"><button
                   type="button" class="table-sort-button" data-sort-button>Valor total <span data-sort-icon
                     aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-5">Ações</th>
             </tr>
           </thead>
           <tbody id="tableBody"></tbody>
@@ -277,7 +269,7 @@
             <button id="btnAddItem" type="button" class="btn btn-new btn-sm" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Adicionar item</span></button>
           </div>
 
-          <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="mobilized.itemsbody">
+          <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="mobilized.itens2">
             <table class="table table-zebra table-zebra-hover table-sticky-head">
               <thead>
                 <tr>
@@ -291,7 +283,6 @@
                   <th class="table-col-w-2">Un.</th>
                   <th class="table-col-w-4 th-right">Unitário</th>
                   <th class="table-col-w-4 th-right">Total</th>
-                  <th class="table-col-w-4">Ações</th>
                 </tr>
               </thead>
               <tbody id="itemsBody"></tbody>
@@ -299,7 +290,6 @@
                 <tr>
                   <td colspan="9" class="td-right"><b>Total geral</b></td>
                   <td id="itemsFootTotal" class="td-right"><b>R$ 0,00</b></td>
-                  <td></td>
                 </tr>
               </tfoot>
             </table>
@@ -543,7 +533,7 @@
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/mobilized/js/mobilized.init.js?v=7"></script>
+  <script type="module" src="/public/mobilized/js/mobilized.init.js?v=8"></script>
 </body>
 
 </html>

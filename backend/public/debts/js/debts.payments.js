@@ -21,6 +21,7 @@ import {
 } from './debts.utils.js';
 
 import { refreshAll } from './debts.filters.js';
+import { askConfirm } from '/public/includes/js/listPage.js';
 import { openDebtPaymentsModal } from './debts.modal.js';
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 import {
@@ -698,7 +699,7 @@ async function submitPaymentUpdate(debtId) {
  * ────────────────────────────────────────────────────────────────────── */
 
 export async function deletePayment(paymentId) {
-  const ok = window.confirm('Deseja realmente excluir este pagamento? A movimentação dele no caixa (e os anexos) também será excluída.');
+  const ok = await askConfirm('Deseja realmente excluir este pagamento? A movimentação dele no caixa (e os anexos) também será excluída.', 'Excluir pagamento', 'Excluir');
   if (!ok) return;
 
   try {

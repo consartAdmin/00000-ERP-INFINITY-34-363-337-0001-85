@@ -6,7 +6,7 @@ import { collectItem, collectMobilized, fillEditor, prepareNew, recalcItemTotal,
 import {
   closeDetailsModal, closeImageModal, closeItemModal, openDetailsModal, openImageModal, openItemModal,
 } from './mobilized.modal.js';
-import { applyViewMode, configureRender, renderImageGallery, renderItems, renderList, renderTotals } from './mobilized.render.js';
+import { applyViewMode, bindRowMenus, configureRender, renderImageGallery, renderItems, renderList, renderTotals } from './mobilized.render.js';
 import { dom, fields, itemFields, itemImageFile, state } from './mobilized.state.js';
 import { confirmCenter, imageCandidates, notify, setImageWithFallback } from './mobilized.utils.js';
 import { validateItem, validateMobilized } from './mobilized.validation.js';
@@ -329,6 +329,7 @@ export function bindActions() {
     copyItem: (item) => { state.standaloneItem = false; openItemModal(item, { copy: true }); },
     deleteItem,
   });
+  bindRowMenus();
 
   dom.btnNew?.addEventListener('click', newMobilized);
   dom.btnNewItem?.addEventListener('click', newStandaloneItem);
@@ -345,8 +346,8 @@ export function bindActions() {
     closeImageModal();
     if (id) selectMobilized(id);
   });
-  dom.btnRefresh?.addEventListener('click', async () => { await loadGroups(); loadList(false); });
-  dom.btnSearch?.addEventListener('click', () => loadList(true));
+  let qTimer = null;
+  dom.q?.addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(() => loadList(true), 350); });
   dom.btnClearFilters?.addEventListener('click', () => {
     if (dom.q) dom.q.value = '';
     if (dom.statusFilter) dom.statusFilter.value = '';
@@ -355,7 +356,7 @@ export function bindActions() {
     fillFilterSubgroups();
     loadList(true);
   });
-  dom.q?.addEventListener('keydown', (event) => { if (event.key === 'Enter') loadList(true); });
+  dom.q?.addEventListener('keydown', (event) => { if (event.key === 'Enter') { clearTimeout(qTimer); loadList(true); } });
   dom.statusFilter?.addEventListener('change', () => loadList(true));
   dom.periodFilter?.addEventListener('change', () => loadList(true));
 

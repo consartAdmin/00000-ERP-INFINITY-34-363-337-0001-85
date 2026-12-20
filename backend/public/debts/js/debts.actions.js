@@ -11,6 +11,7 @@ import { els } from './debts.config.js';
 import { state } from './debts.state.js';
 import { loadDebts } from './debts.render.js';
 import { refreshAll } from './debts.filters.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 import {
   computeUpdatedPreview,
@@ -55,7 +56,27 @@ export function bindEvents() {
     await refreshAll();
   });
 
-  els.btnReload?.addEventListener('click', refreshAll);
+  // filtros aplicam sozinhos: digitação (350 ms / Enter) e troca de select/período
+  let typingTimer = null;
+  const applyFilters = async () => { clearTimeout(typingTimer); state.page = 1; await refreshAll(); };
+  [els.q, els.creditor_name].forEach((input) => input?.addEventListener('input', () => {
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(applyFilters, 350);
+  }));
+  [els.status, els.debt_type].forEach((select) => select?.addEventListener('change', applyFilters));
+  els.filterDueDateRange?.addEventListener('range-change', applyFilters);
+
+  // botão direito / duplo clique na linha (as ações ficam nos botões escondidos da linha)
+  const clickHidden = (tr, action) => tr.querySelector(`.row-actions-cell [data-action="${action}"]`)?.click();
+  if (els.tableBody) bindRowContextMenu(els.tableBody, {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => clickHidden(tr, 'edit'),
+    getItems: (tr) => [
+      { label: 'Editar', icon: 'edit', onSelect: () => clickHidden(tr, 'edit') },
+      { label: 'Pagamentos', icon: 'payment', onSelect: () => clickHidden(tr, 'payments') },
+      { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => clickHidden(tr, 'delete') },
+    ],
+  });
 
   els.btnNewDebt?.addEventListener('click', () => {
     openNewDebtModal();

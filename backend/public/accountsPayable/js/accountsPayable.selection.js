@@ -36,14 +36,21 @@ export function refreshSelectionUi() {
   const payButton = qs('#btnPaySelected');
   if (payButton) {
     payButton.disabled = total === 0;
-    payButton.textContent = `💸 Baixar (${total})`;
+    setToolLabel(payButton, `Baixar selecionados (${total})`);
   }
 
   const deleteButton = qs('#btnDeleteSelected');
   if (deleteButton) {
     deleteButton.disabled = total === 0;
-    deleteButton.textContent = `🗑️ Selecionados (${total})`;
+    setToolLabel(deleteButton, `Excluir selecionados (${total})`);
   }
+}
+
+// botões em ícone: a quantidade marcada vai no rótulo (hover) e no title
+function setToolLabel(button, text) {
+  const label = button.querySelector('.btn-tool-label');
+  if (label) label.textContent = text; else button.textContent = text;
+  button.title = text;
 }
 
 export function initSelection() {

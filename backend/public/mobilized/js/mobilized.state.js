@@ -33,7 +33,7 @@ export const dom = {
   subgroupName: $('#subgroupName'), btnSubgroupSave: $('#btnSubgroupSave'), btnSubgroupCancel: $('#btnSubgroupCancel'),
   form: $('#formMobilized'), itemsBody: $('#itemsBody'),
   q: $('#q'), statusFilter: $('#statusFilter'), periodFilter: $('#periodFilter'),
-  btnNew: $('#btnNew'), btnRefresh: $('#btnRefresh'), btnSearch: $('#btnSearch'), btnClearFilters: $('#btnClearFilters'),
+  btnNew: $('#btnNew'), btnClearFilters: $('#btnClearFilters'),
   // rodapé padrão
   tableInfo: $('#apTableInfo'), pageInfo: $('#infoPagina'), perPage: $('#perPage'),
   btnPrev: $('#pagAnterior'), btnNext: $('#pagProxima'),

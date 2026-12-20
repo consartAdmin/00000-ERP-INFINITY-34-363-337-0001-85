@@ -206,3 +206,9 @@
 .debt-field-actions__icons { position: absolute; top: -3px; right: 0; }
 .debt-field-actions .action-icons { --action-icon-gap: 2px; --action-icon-size: 14px; }
 .debt-field-actions .action-icon { padding: 1px 3px; }
+
+/* Lista: descrição e credor mais largos (2 linhas no máximo, sem rolagem lateral de 1440 a 2560) */
+#debtsTable td.debt-col-desc { min-width: clamp(130px, 11vw, 380px); }
+#debtsTable td.debt-col-creditor { min-width: clamp(170px, 13vw, 460px); }
+#debtsTable th,
+#debtsTable th .table-sort-button { white-space: normal; }

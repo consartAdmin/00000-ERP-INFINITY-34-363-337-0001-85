@@ -8,6 +8,7 @@
 // ║ quadrados vazios repassam clique/arraste para o input.               ║
 // ╚═══════════════════════════════════════════════════════════════════════╝
 
+import { notify } from '/public/includes/js/listPage.js';
 import { actionIconSvg } from '/public/includes/js/actionIcons.js';
 
 const MIN_SLOTS = 3;
@@ -180,7 +181,7 @@ function init() {
 
     const files = [...(event.dataTransfer?.files || [])].filter((f) => ALLOWED.test(f.name));
     if (!files.length) {
-      window.alert('Formato não permitido. Use PDF, XML, PNG, JPG, JPEG ou WEBP.');
+      notify('Formato não permitido. Use PDF, XML, PNG, JPG, JPEG ou WEBP.');
       return;
     }
 
