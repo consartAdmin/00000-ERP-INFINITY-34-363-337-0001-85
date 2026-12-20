@@ -1860,6 +1860,18 @@
             </button>
           </div>
         </header>
+
+        <!-- 📍 Saldo por localização (funcionalidade STOCK_BY_LOCATION; js/tabStockByLocation.js) -->
+        <header id="stockByLocationCard" class="entity-header" style="display:none">
+          <div class="entity-header__top">
+            <div class="entity-header__title">📍 Saldo por localização</div>
+            <div class="page-toolbar__group">
+              <button type="button" id="btnStockByLocationRefresh" class="btn btn-load btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span>Atualizar</span></button>
+              <button type="button" class="btn btn-new btn-sm" disabled title="Em breve (Fase 2)"><span>⇄ Transferir entre locais (em breve)</span></button>
+            </div>
+          </div>
+          <div id="stockByLocationBody"></div>
+        </header>
       </div>
     </section>
 
@@ -1963,6 +1975,7 @@
     <script type="module">import { initProductLocationsFeature } from "/public/includes/js/productLocationsFeature.js"; initProductLocationsFeature();</script>
     <script type="module" src="/public/editProducts/js/selectLoads.js?v=20261219-uso-1"></script>
     <script type="module" src="/public/editProducts/js/productsMovements.js?v=20260601-02"></script>
+    <script type="module" src="/public/editProducts/js/tabStockByLocation.js?v=psl-01"></script>
     <script type="module" src="/public/editProducts/js/productImages.js?v=20260820-01">
     </script>
   </main>

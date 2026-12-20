@@ -32,6 +32,8 @@ import { ensureBudgetCustomerOrderColumn } from './repositories/budgets/budgetsS
 import { ensureBudgetItemCustomerOrderFeature } from './services/budgetItemCustomerOrderSetting.js';
 import { ensureCustomersExcelImportFeature } from './services/customersExcelImportSetting.js';
 import { ensureDirectSaleFeature } from './services/directSaleSetting.js';
+import { bootStockByLocation } from './services/stockByLocationSetting.js';
+import { runMenuEstoquePorLocalizacao20261220 } from './services/oneTime/menuEstoquePorLocalizacao20261220.js';
 import { queueErrorEmail, sendErrorEmail } from "./errorEmailReporter.js";
 
 import jwt from "jsonwebtoken";
@@ -667,6 +669,10 @@ app.use('/api/module-docs-consart', moduleDocsConsartRoutes);
    ╚══════════════════════════════════════════════════════════╝ */
 import cashDocumentTypesRoutes from './routes/cashDocumentTypesRoutes.js';
 app.use('/api/cash-document-types', cashDocumentTypesRoutes);
+
+// Estoque por Localização (funcionalidade STOCK_BY_LOCATION)
+import productsStockLocationsRoutes from './routes/productsStockLocationsRoutes.js';
+app.use('/api/products-stock-locations', productsStockLocationsRoutes);
 
 /* ╔══════════════════════════════════════════════════════════╗
    ║               ROTA: productsBarCodeRoutes                ║
@@ -1751,6 +1757,8 @@ async function runStartupJobs() {
       { name: "ensureCustomersExcelImportFeature", fn: () => ensureCustomersExcelImportFeature() },
       // Funcionalidade BUDGET_DIRECT_SALE (botão Venda Direta do orçamento), criada LIGADA
       { name: "ensureDirectSaleFeature", fn: () => ensureDirectSaleFeature() },
+      // Saldo por localização: cria STOCK_BY_LOCATION (OFF); ligada → tabela/gatilhos + conferência
+      { name: "stockByLocation", fn: async () => console.log("[boot] stockByLocation:", JSON.stringify(await bootStockByLocation())) },
       // Primeiro: cria "productsFamilies", products.product_family_id e products.is_promotional (usadas no RETURNING de produtos)
       { name: "ensureProductsFamiliesTable", fn: () => ensureProductsFamiliesTable() },
       // Coluna productsBarCode.inbound_standard (unidade "Entrada NF-e" da Nota de Entrada), lida em todo SELECT de unidades
@@ -1781,6 +1789,8 @@ async function runStartupJobs() {
       { name: "menuCompras20261218", fn: async () => console.log("[boot] menuCompras20261218:", JSON.stringify(await runMenuCompras20261218())) },
       // Menu: Financeiro > Tipos de Documento (tela public/cashDocumentTypes)
       { name: "menuTiposDocumento20261220", fn: async () => console.log("[boot] menuTiposDocumento20261220:", JSON.stringify(await runMenuTiposDocumento20261220())) },
+      // Menu: Estoque por Localização (depois de Estoque por Lote; só aparece com STOCK_BY_LOCATION ligada)
+      { name: "menuEstoquePorLocalizacao20261220", fn: async () => console.log("[boot] menuEstoquePorLocalizacao20261220:", JSON.stringify(await runMenuEstoquePorLocalizacao20261220())) },
    ];
 
    for (const job of jobs) {
