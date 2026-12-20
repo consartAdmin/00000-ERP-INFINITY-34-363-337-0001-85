@@ -8,7 +8,7 @@ import {
   normalizeDirectSaleTicketFormat,
   normalizeDirectSalePrintSettings,
 } from '../../services/directSaleTicketSettings.js';
-import { normalizeMode, normalizeSeparationPdfFormat, normalizeOptionalId, normalizeBudgetPdfOrientation } from './budgetSettings.sanitizers.js';
+import { normalizeMode, normalizeSeparationPdfFormat, normalizeOptionalId, normalizeBudgetPdfOrientation, normalizePriceTableMode } from './budgetSettings.sanitizers.js';
 
 export function normalizeRow(row) {
   if (!row) return null;
@@ -32,5 +32,6 @@ export function normalizeRow(row) {
     direct_sale_ticket_format: normalizeDirectSaleTicketFormat(row.direct_sale_ticket_format),
     direct_sale_print_settings: normalizeDirectSalePrintSettings(row.direct_sale_print_settings),
     budget_pdf_orientation: normalizeBudgetPdfOrientation(row.budget_pdf_orientation),
+    price_table_mode: normalizePriceTableMode(row.price_table_mode),
   };
 }

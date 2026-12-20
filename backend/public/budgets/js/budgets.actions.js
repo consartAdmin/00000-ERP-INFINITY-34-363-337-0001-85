@@ -16,6 +16,7 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import { $, ROUTES, state, budgetSettings, fmtMoney } from './budgets.core.js';
+import { isPriceTableEditable } from './budgets.priceTableMode.js';
 import { authHeaders, fetchSafe, handleAuthFail, toast } from './budgets.infra.js';
 import { SINGLE_PRICE_ID, isSinglePriceMode } from './budgets.priceMode.js';
 import {
@@ -691,7 +692,9 @@ export async function saveBudget() {
     if (!isSinglePriceMode() && !state.editing?.header?.price_id) {
       return toast.warn(
         'Tabela de preço',
-        'O cliente selecionado não possui uma tabela de preços vinculada.'
+        isPriceTableEditable()
+          ? 'Escolha a tabela de preço do orçamento.'
+          : 'O cliente selecionado não possui uma tabela de preços vinculada.'
       );
     }
 

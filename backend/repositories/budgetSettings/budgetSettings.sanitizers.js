@@ -7,6 +7,7 @@ import {
   OUT_OF_STOCK_MODES,
   SEPARATION_PDF_FORMATS,
   BUDGET_PDF_ORIENTATIONS,
+  PRICE_TABLE_MODES,
   MAX_DISCOUNT_PERCENT_RANGE,
   UPDATED_BY_MAX_LENGTH,
   DEFAULTS,
@@ -109,6 +110,28 @@ export function resolveBudgetPdfOrientation(settings, current) {
     return normalizeBudgetPdfOrientation(current.budget_pdf_orientation);
   }
   return normalizeBudgetPdfOrientation(raw);
+}
+
+// Modo da tabela de preços do cliente: LINK_ONLY (padrão), LINK_EDITABLE ou MANUAL.
+export function normalizePriceTableMode(value) {
+  const v = String(value || '').trim().toUpperCase();
+  return PRICE_TABLE_MODES.includes(v) ? v : DEFAULTS.price_table_mode;
+}
+
+// Ausente mantém o valor atual; enviado precisa ser um dos modos válidos.
+export function resolvePriceTableMode(settings, current) {
+  const raw = settings.price_table_mode;
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    return normalizePriceTableMode(current.price_table_mode);
+  }
+  const v = String(raw).trim().toUpperCase();
+  if (!PRICE_TABLE_MODES.includes(v)) {
+    throw httpError(
+      `Modo da tabela de preços inválido. Use: ${PRICE_TABLE_MODES.join(', ')}.`,
+      'INVALID_PRICE_TABLE_MODE',
+    );
+  }
+  return v;
 }
 
 // Id opcional (inteiro positivo) ou null.

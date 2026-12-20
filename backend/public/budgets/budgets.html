@@ -1305,6 +1305,21 @@
             <input id="settingAllowManualUnitPrice" type="checkbox" />
           </label>
 
+          <label class="budget-setting-row" for="settingPriceTableMode">
+            <span>
+              <strong>Tabela de preços do cliente</strong>
+              <small>
+                Como a tabela de preços é definida ao escolher o cliente no orçamento.
+              </small>
+            </span>
+
+            <select id="settingPriceTableMode">
+              <option value="LINK_ONLY">Usar apenas o vínculo do cliente</option>
+              <option value="LINK_EDITABLE">Usar o vínculo, mas pode alterar</option>
+              <option value="MANUAL">Escolher manualmente a tabela</option>
+            </select>
+          </label>
+
           <label class="budget-setting-row budget-setting-row--number" for="settingMaxDiscountPercent">
             <span>
               <strong>Desconto máximo (%)</strong>

@@ -32,6 +32,12 @@ import {
   isSinglePriceMode,
   applyPriceModeUI,
 } from './budgets.priceMode.js';
+import {
+  isPriceTableEditable,
+  isManualPriceTableMode,
+  fillEditablePriceTableSelect,
+  syncHeaderPriceTableFromSelect,
+} from './budgets.priceTableMode.js';
 
 import {
   isSimpleStockMode,
@@ -781,8 +787,16 @@ export async function loadCustomerPriceTable(customerId, { silent = false } = {}
 
   state.editing.header.price_id = null;
   state.editing.header.price_table_name = '';
+  state.editing.header.customer_price_id = null;
 
   const select = $('#tabela');
+
+  // Modo manual: o vínculo do cliente é ignorado; o vendedor escolhe a tabela.
+  if (isManualPriceTableMode()) {
+    if (customerId) fillEditablePriceTableSelect();
+    return null;
+  }
+
   if (select) {
     select.innerHTML = '<option value="">Carregando tabela do cliente…</option>';
     select.disabled = true;
@@ -796,6 +810,14 @@ export async function loadCustomerPriceTable(customerId, { silent = false } = {}
   });
 
   if (!out.ok) {
+    if (isPriceTableEditable()) {
+      fillEditablePriceTableSelect();
+      if (!silent) {
+        toast.warn('Tabela de preço', 'Este cliente não possui tabela vinculada. Escolha a tabela do orçamento.');
+      }
+      return null;
+    }
+
     if (select) {
       select.innerHTML = '<option value="">Cliente sem tabela vinculada</option>';
     }
@@ -815,10 +837,13 @@ export async function loadCustomerPriceTable(customerId, { silent = false } = {}
   }
 
   state.editing.header.price_id = priceId;
+  state.editing.header.customer_price_id = priceId;
   state.editing.header.price_table_name =
     assignment.name || assignment.description || `Tabela ${priceId}`;
 
-  if (select) {
+  if (isPriceTableEditable()) {
+    fillEditablePriceTableSelect();
+  } else if (select) {
     const option = document.createElement('option');
     option.value = String(priceId);
     option.textContent = state.editing.header.price_table_name;
@@ -1490,6 +1515,13 @@ export function populateTabelaSelectFromPrices(priceMap) {
     state.editing.header.price_id = SINGLE_PRICE_ID;
     state.editing.header.price_table_name = 'Preço único';
   }
+
+  // Modos editáveis: lista as tabelas com preço para o produto.
+  if (isPriceTableEditable()) {
+    fillEditablePriceTableSelect({ priceMap });
+    return;
+  }
+
   if (!assignedId) {
     sel.innerHTML = '<option value="">Cliente sem tabela vinculada</option>';
     return;
@@ -1533,6 +1565,7 @@ export async function loadTablesAndSuggestPriceForProduct({ sku, pid }) {
 }
 
 export async function onTabelaChange() {
+  syncHeaderPriceTableFromSelect();
   const sku = $('#prodBusca')?.dataset?.sku;
   const tabelaId = $('#tabela')?.value || '';
   if (!sku || !tabelaId) return;

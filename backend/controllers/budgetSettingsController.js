@@ -159,6 +159,8 @@ export function createBudgetSettingsController(db) {
                         direct_sale_print_settings: req.body?.direct_sale_print_settings,
                         // Orientação do PDF do orçamento (ausente mantém).
                         budget_pdf_orientation: req.body?.budget_pdf_orientation,
+                        // Tabela de preços do cliente (ausente mantém).
+                        price_table_mode: req.body?.price_table_mode,
                     },
                     updatedByValue(req),
                 );

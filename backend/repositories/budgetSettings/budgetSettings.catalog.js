@@ -19,6 +19,8 @@ export const OUT_OF_STOCK_MODES = Object.freeze(['BLOCK', 'PASSWORD', 'ALLOW']);
 // Formato do PDF de separação do orçamento: A4 (paisagem) ou bobina 80 mm.
 export const SEPARATION_PDF_FORMATS = Object.freeze(['A4', 'BOBINA_80']);
 export const BUDGET_PDF_ORIENTATIONS = Object.freeze(['portrait', 'landscape']);
+// Tabela de preços do cliente no orçamento: só o vínculo (travado), vínculo editável ou manual.
+export const PRICE_TABLE_MODES = Object.freeze(['LINK_ONLY', 'LINK_EDITABLE', 'MANUAL']);
 
 export const MAX_DISCOUNT_PERCENT_RANGE = Object.freeze({ min: 0, max: 100 });
 
@@ -123,6 +125,14 @@ export const COLUMNS = Object.freeze({
         default: 'portrait',
         enum: BUDGET_PDF_ORIENTATIONS,
     }),
+    // Como a tabela de preços do cliente entra no orçamento.
+    price_table_mode: Object.freeze({
+        type: 'character varying',
+        maxLength: 20,
+        nullable: false,
+        default: 'LINK_ONLY',
+        enum: PRICE_TABLE_MODES,
+    }),
 });
 
 // Ordem física das colunas na tabela.
@@ -145,6 +155,7 @@ export const DEFAULTS = Object.freeze({
     direct_sale_ticket_format: 'BOBINA_80',
     direct_sale_print_settings: {},
     budget_pdf_orientation: 'portrait',
+    price_table_mode: 'LINK_ONLY',
 });
 
 export const CONSTRAINTS = Object.freeze({
@@ -190,6 +201,7 @@ CREATE TABLE IF NOT EXISTS public."budgetSettings" (
   direct_sale_ticket_format character varying(20) NOT NULL DEFAULT 'BOBINA_80'::character varying,
   direct_sale_print_settings jsonb NOT NULL DEFAULT '{}'::jsonb,
   budget_pdf_orientation character varying(20) NOT NULL DEFAULT 'portrait'::character varying,
+  price_table_mode character varying(20) NOT NULL DEFAULT 'LINK_ONLY'::character varying,
   CONSTRAINT "budgetSettings_pkey" PRIMARY KEY (setting_id),
   CONSTRAINT "budgetSettings_max_discount_percent_check"
     CHECK (max_discount_percent >= 0::numeric AND max_discount_percent <= 100::numeric),
@@ -218,6 +230,8 @@ export const MIGRATIONS = Object.freeze([
        ADD COLUMN IF NOT EXISTS direct_sale_print_settings jsonb NOT NULL DEFAULT '{}'::jsonb`,
     `ALTER TABLE public."budgetSettings"
        ADD COLUMN IF NOT EXISTS budget_pdf_orientation character varying(20) NOT NULL DEFAULT 'portrait'`,
+    `ALTER TABLE public."budgetSettings"
+       ADD COLUMN IF NOT EXISTS price_table_mode character varying(20) NOT NULL DEFAULT 'LINK_ONLY'`,
 ]);
 
 export default {
@@ -226,6 +240,7 @@ export default {
     OUT_OF_STOCK_MODES,
     SEPARATION_PDF_FORMATS,
     BUDGET_PDF_ORIENTATIONS,
+    PRICE_TABLE_MODES,
     MAX_DISCOUNT_PERCENT_RANGE,
     UPDATED_BY_MAX_LENGTH,
     COLUMNS,

@@ -215,6 +215,7 @@ export const budgetSettings = {
   max_discount_percent: 100,
   separation_pdf_format: 'A4',
   budget_pdf_orientation: 'portrait',
+  price_table_mode: 'LINK_ONLY',
   // Padrões do novo orçamento (null = regra automática antiga).
   default_operation_type_id: null,
   default_payment_method_id: null,
