@@ -19,11 +19,11 @@
   <link rel="icon" type="image/png" sizes="64x64" href="/public/imagens/brasaoConsartInfinity.png">
   <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
 
-  <title>RELATÓRIO | POSIÇÃO DE ESTOQUE — CONSART ERP</title>
+  <title>POSIÇÃO DE ESTOQUE | CONSART ERP</title>
 
   <!-- 🎨 CSS — Design System CONSART -->
   <link rel="stylesheet" href="/public/includes/css/style.css" />
-  <link rel="stylesheet" href="/public/reportsProductsStock/reportsProductsStock.summary.css" />
+  <link rel="stylesheet" href="/public/reportsProductsStock/reportsProductsStock.summary.css?v=2" />
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr page-sales-report">
@@ -32,63 +32,44 @@
     <!-- ===================================================== -->
     <!-- INTEGRATED TABLE                                      -->
     <!-- ===================================================== -->
-    <section class="table-layout-integrated">
+    <section class="table-layout-integrated table-max-height-viewport">
       <div class="table-layout-integrated__filter">
 
-        <div class="fields fields-inline fields-gap-3">
-
-          <div>
-            <p class="muted">Custo × Quantidade (com totalização)</p>
-          </div>
-        </div>
-
         <!-- ✅ FILTROS (BAR) -->
-        <div class="fields fields-inline fields-gap-3">
+        <div class="fields-inline fields-gap-3 rps-toolbar">
 
           <!-- Buscar -->
-          <div class="fields fields-h-6 fields-w-8 fields-font-3">
-            <label for="txtBusca"><b>Buscar</b></label>
-            <input type="text" id="txtBusca" placeholder="Código, descrição…" />
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
+            <label for="txtBusca">Buscar</label>
+            <input type="search" id="txtBusca" placeholder="Código, descrição…" autocomplete="off" />
           </div>
 
           <!-- ✅ Estoque Positivo > 0 -->
-          <div class="fields fields-h-6 fields-w-8 fields-font-3">
-            <label><b>Estoque</b></label>
-            <label class="inline-check" title="Mostra apenas produtos com estoque maior que zero">
-              <input type="checkbox" id="chkOnlyStock">
-              <span>Somente positivo (&gt; 0)</span>
-            </label>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="chkOnlyStock">Estoque</label>
+            <select id="chkOnlyStock" title="Somente positivo = estoque maior que zero">
+              <option value="">Todos</option>
+              <option value="1">Somente positivo (&gt; 0)</option>
+            </select>
           </div>
 
-          <!-- Ações -->
-          <div class="button-inline">
-            <label><b>Ações</b></label>
-            <button id="btnBuscar" class="btn btn-search btn-sm" title="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Buscar</span></button>
-
-            <button id="btnFiltros" type="button" class="btn btn-toolbar btn-sm" title="Mais filtros"
-              data-modal-open="filtersModal">
-              <span class="btn-ico">🔎</span>
-              <span class="btn-label">Filtros</span>
-              <span id="filtersBadge" class="rps-filters-badge" hidden>0</span>
-            </button>
-
-            <button id="btnPdf" class="btn btn-toolbar btn-tool-icon" title="Gerar PDF" aria-label="Gerar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label btn-label">Exportar PDF</span></button>
-
-            <button id="btnExcel" class="btn btn-toolbar btn-tool-icon" title="Exportar Excel" aria-label="Exportar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label btn-label">Exportar Excel</span></button>
-
-            <button id="btnLimpar" class="btn btn-toolbar btn-sm" title="Limpar filtros">
-              <span class="btn-ico">🧹</span>
-              <span class="btn-label">Limpar</span>
-            </button>
-          </div>
           <div id="statusArea" class="module-status"></div>
+
+          <!-- Ícones (a busca aplica ao digitar; sem botão Buscar) -->
+          <div class="btn-inline btn-gap-2 rps-toolbar__actions">
+            <button id="btnFiltros" type="button" class="btn btn-toolbar btn-tool-icon" title="Mais filtros (fornecedor, grupo, marca, custo...)" aria-label="Mais filtros"
+              data-modal-open="filtersModal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span class="btn-tool-label">Mais filtros</span><span id="filtersBadge" class="rps-filters-badge" hidden>0</span></button>
+            <button id="btnLimpar" type="button" class="btn btn-clean btn-tool-icon" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
+            <button id="btnPdf" class="btn btn-toolbar btn-tool-icon" title="Gerar PDF" aria-label="Gerar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label btn-label">Exportar PDF</span></button>
+            <button id="btnExcel" class="btn btn-toolbar btn-tool-icon" title="Exportar Excel" aria-label="Exportar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label btn-label">Exportar Excel</span></button>
+          </div>
         </div>
       </div>
 
 
 
       <!-- Tabela -->
-      <div class="table-scroll table-height-550 table-row-h-28" data-table-settings="reportsproductsstock.tablebody">
+      <div class="table-scroll table-height-flex table-row-h-28" data-table-settings="reportsproductsstock.lista2">
         <table id="stockTable" class="table table-zebra table-zebra-hover table-sticky-head" aria-label="Posição de Estoque">
           <thead>
             <tr>
@@ -282,7 +263,7 @@
   </script>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/reportsProductsStock/js/reportsProductsStock.js"></script>
+  <script type="module" src="/public/reportsProductsStock/js/reportsProductsStock.js?v=2"></script>
 </body>
 
 </html>
