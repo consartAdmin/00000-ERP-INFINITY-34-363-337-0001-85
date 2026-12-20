@@ -20,7 +20,7 @@ import {
 } from './usersDashboardAccess.api.js?v=20261109-1';
 import { resolveDashboardAccess } from '/public/includes/js/dashBoards/dashboardAccess.js?v=20261109-1';
 import { Modal } from '/public/includes/js/modal.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 
@@ -181,7 +181,7 @@ function renderList() {
   dom.btnNext.disabled = state.page >= pages;
 
   if (!total) {
-    dom.tbody.innerHTML = '<tr><td colspan="10" class="td-center">Nenhum usuário encontrado.</td></tr>';
+    dom.tbody.innerHTML = '<tr><td colspan="9" class="td-center">Nenhum usuário encontrado.</td></tr>';
     return;
   }
 
@@ -195,16 +195,12 @@ function renderList() {
       ${SLIDES.map((slide) => `<td class="td-center">${slidePill(user.summary[slide.id])}</td>`).join('')}
       <td class="td-center"><strong>${user.summary.total}</strong> de ${TOTAL_ITEMS}</td>
       <td class="td-center">${statusPill(user.active)}</td>
-      <td class="td-center">${actionIconsHtml([
-        { action: 'edit', title: 'Editar acessos', attrs: { 'data-act': 'edit', 'data-id': user.user_id } },
-        { action: 'copy', title: 'Copiar estes acessos para outro usuário', attrs: { 'data-act': 'copy-to', 'data-id': user.user_id } },
-      ])}</td>
     </tr>
   `).join('');
 }
 
 async function loadList() {
-  dom.tbody.innerHTML = '<tr><td colspan="10" class="td-center">Carregando usuários...</td></tr>';
+  dom.tbody.innerHTML = '<tr><td colspan="9" class="td-center">Carregando usuários...</td></tr>';
 
   try {
     const [users, accessByUser] = await Promise.all([listUsers(), listAllDashboardAccess()]);
@@ -227,7 +223,7 @@ async function loadList() {
     applyFilters();
   } catch (error) {
     console.error('[usersDashboardAccess] loadList', error);
-    dom.tbody.innerHTML = '<tr><td colspan="10" class="td-center">Não foi possível carregar os usuários.</td></tr>';
+    dom.tbody.innerHTML = '<tr><td colspan="9" class="td-center">Não foi possível carregar os usuários.</td></tr>';
     notify(error?.message || 'Não foi possível carregar os usuários.', 'error');
   }
 }
@@ -399,15 +395,19 @@ function bindEvents() {
     renderList();
   });
 
-  dom.tbody.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-act]');
-    const row = event.target.closest('tr[data-user-id]');
-    if (!row) return;
-    const user = state.users.find((u) => String(u.user_id) === row.dataset.userId);
-    if (!user) return;
-
-    if (button?.dataset.act === 'copy-to') copyToAnother(user);
-    else openModal(user); // lápis ou clique na linha
+  // sem coluna Ações: botão direito + duplo clique (antes 1 clique na linha abria o modal)
+  const findUser = (tr) => state.users.find((u) => String(u.user_id) === tr.dataset.userId);
+  bindRowContextMenu(dom.tbody, {
+    rowSelector: 'tr[data-user-id]',
+    onDoubleClick: (tr) => { const user = findUser(tr); if (user) openModal(user); },
+    getItems: (tr) => {
+      const user = findUser(tr);
+      if (!user) return [];
+      return [
+        { label: 'Editar acessos', icon: 'edit', onSelect: () => openModal(user) },
+        { label: 'Copiar estes acessos para outro usuário', icon: 'copy', onSelect: () => copyToAnother(user) },
+      ];
+    },
   });
 
   dom.mBody.addEventListener('change', (event) => {
