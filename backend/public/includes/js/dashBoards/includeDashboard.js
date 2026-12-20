@@ -20,7 +20,9 @@ import { stockLotsExpiryDashboard }
 import { stockReplenishmentDashboard }
   from './stockReplenishment.js?v=20261108-1';
 import { financialOverviewDashboard, FINANCIAL_ACCESS_KEYS }
-  from './financialOverview.js?v=20261108-1';
+  from './financialOverview.js?v=20261220-2';
+import { homeTodayPanel }
+  from './homeToday.js?v=20261220-2';
 
 // ======================================================================
 // ACCESS / LAYOUT IMPORTS
@@ -143,7 +145,11 @@ function initDashboardPagination(root, userId, dashboards = []) {
   `;
   root.insertBefore(navigation, grid);
 
-  if (betterDateCard) {
+  // Com o painel "O que precisa de atenção hoje", o cartão vira um dos cartões dele.
+  const todaySection = root.querySelector('.home-today');
+  if (betterDateCard && todaySection && homeTodayPanel.adoptBetterDateCard(todaySection)) {
+    // cartão já está no painel de hoje
+  } else if (betterDateCard) {
     const alertsRow = betterDateCard.closest('.dashboard-alerts-row');
     betterDateCard.classList.add('is-compact');
     navigation.classList.add('has-alert');
@@ -770,10 +776,18 @@ async function initIncludeDashboard() {
      * Therefore loadAuthorizedDashboards() receives this ARRAY.
      */
 
-    await loadAuthorizedDashboards(
-      root,
-      authorizedDashboards
-    );
+    // Painel "O que precisa de atenção hoje" (acima do carrossel).
+    homeTodayPanel.mount(root, allowedDashboards);
+
+    await Promise.all([
+      loadAuthorizedDashboards(
+        root,
+        authorizedDashboards
+      ),
+      homeTodayPanel.load(root).catch((error) => {
+        console.error('[includeDashboard] Failed to load home today panel:', error);
+      }),
+    ]);
 
     initDashboardPagination(root, userId, authorizedDashboards);
 
