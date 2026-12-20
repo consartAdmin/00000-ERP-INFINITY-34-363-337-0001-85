@@ -24,7 +24,7 @@
       <div class="table-layout-integrated__filter">
         <div class="fields-inline fields-gap-3 tax-toolbar">
           <nav class="tax-tabs" aria-label="Visão">
-            <button type="button" class="btn btn-toolbar btn-sm is-active" data-tax-tab="orders">Pedidos</button>
+            <button type="button" class="btn btn-toolbar btn-sm is-active" data-tax-tab="orders">Documentos</button>
             <button type="button" class="btn btn-toolbar btn-sm" data-tax-tab="items">Itens</button>
             <button type="button" class="btn btn-toolbar btn-sm" data-tax-tab="reconciliation">Divergências <span id="badgeDivergences" class="tax-tab-badge" hidden>0</span></button>
           </nav>
@@ -39,13 +39,13 @@
           </div>
           <div class="fields fields-h-6 fields-w-20 fields-font-3">
             <label for="searchInput">Buscar</label>
-            <input id="searchInput" type="search" placeholder="Pedido, cliente, SKU ou descrição..." autocomplete="off" />
+            <input id="searchInput" type="search" placeholder="NF-e, NFC-e, cliente, SKU ou descrição..." autocomplete="off" />
           </div>
 
           <div id="feedbackBox" class="tax-feedback" hidden></div>
 
           <div class="btn-inline btn-gap-2 tax-toolbar__actions">
-            <button id="btnCalculatePeriod" class="btn btn-toolbar btn-tool-icon" type="button" title="Calcular os impostos dos pedidos do período" aria-label="Calcular período"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M8 6.5h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 14.5h.01M12 14.5h.01M16 14.5h.01M8 18h.01M12 18h4"/></svg><span class="btn-tool-label">Calcular período</span></button>
+            <button id="btnCalculatePeriod" class="btn btn-toolbar btn-tool-icon" type="button" title="Calcular os impostos das NF-e emitidas e NFC-e do PDV no período" aria-label="Calcular período"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M8 6.5h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 14.5h.01M12 14.5h.01M16 14.5h.01M8 18h.01M12 18h4"/></svg><span class="btn-tool-label">Calcular período</span></button>
             <button id="btnGeneratePdf" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar PDF" aria-label="Exportar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
             <button id="btnGenerateExcel" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar Excel" aria-label="Exportar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
           </div>
@@ -58,7 +58,7 @@
           <thead>
             <tr>
               <th class="table-sortable tax-col-id" data-sort-column="sales_tax_calc_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Cálculo <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-sortable tax-col-order" data-sort-column="order_number" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Pedido <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable tax-col-order" data-sort-column="order_number" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Documento <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="table-sortable tax-col-date" data-sort-column="issue_date" aria-sort="descending"><button type="button" class="table-sort-button is-sorted" data-sort-button data-sort-direction="desc">Data <span data-sort-icon aria-hidden="true">↓</span></button></th>
               <th class="table-sortable th-left" data-sort-column="customer_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Cliente <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="table-sortable th-right tax-col-money" data-sort-column="net_total" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Venda líquida <span data-sort-icon aria-hidden="true">↕</span></button></th>
@@ -92,7 +92,7 @@
       <!-- RODAPÉ: totais do período -->
       <footer class="table-footer tax-footer">
         <div class="table-footer__info tax-pills">
-          <div class="summary-pill summary-pill--success"><span id="detailCalculationsCount">0</span>&nbsp;pedidos</div>
+          <div class="summary-pill summary-pill--success"><span id="detailCalculationsCount">0</span>&nbsp;documentos</div>
           <div class="summary-pill" title="Venda bruta − desconto">Líquida <b id="cardNetTotal">R$ 0,00</b><span class="tax-wide"> (bruta <b id="cardGrossTotal">R$ 0,00</b> − desc. <b id="cardDiscountTotal">R$ 0,00</b>)</span></div>
           <div class="summary-pill summary-pill--warning" title="ICMS + PIS + COFINS + IPI + FCP">Carga <b id="cardTaxBurdenTotal">R$ 0,00</b></div>
           <div class="summary-pill summary-pill--success">Custo <b id="cardCostTotal">R$ 0,00</b> · Lucro <b id="cardGrossProfitTotal">R$ 0,00</b> · <b id="cardMarginPercent">0,00%</b></div>
@@ -108,7 +108,7 @@
     <div class="modal__dialog">
       <section class="modal__panel modal-width-12" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
         <div class="modal__header modal-header-color-3">
-          <h2 id="orderModalTitle" class="modal__title">Pedido</h2>
+          <h2 id="orderModalTitle" class="modal__title">Documento</h2>
           <button class="modal__close" type="button" data-modal-close aria-label="Fechar" title="Fechar">&times;</button>
         </div>
         <div class="modal__body">
@@ -137,7 +137,7 @@
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/salesTaxCalculation/salesTaxCalculation.js?v=2"></script>
+  <script type="module" src="/public/salesTaxCalculation/salesTaxCalculation.js?v=3"></script>
 </body>
 
 </html>

@@ -1,8 +1,8 @@
 /* ╔════════════════════════════════════════════════════════════════════╗
    ║ salesTaxCalculation.js — Cálculo de Impostos | CONSART ERP (ESM)   ║
-   ║ Abas Pedidos / Itens / Divergências na mesma área da tabela.       ║
+   ║ Abas Documentos / Itens / Divergências na mesma área da tabela.       ║
    ║ Período aplica ao trocar a data; busca filtra ao digitar.          ║
-   ║ Pedido: duplo clique ou botão direito → detalhe em modal.          ║
+   ║ Documento: duplo clique ou botão dir. → detalhe em modal.          ║
    ║ API: /api/sales-tax                                                ║
    ╚════════════════════════════════════════════════════════════════════╝ */
 
@@ -121,7 +121,7 @@ const ITEMS_HEAD = `
 const REC_HEAD = `
   <tr>
     <th class="tax-col-id">ID</th>
-    <th>Pedido / Item</th>
+    <th>Documento</th>
     <th class="th-left">SKU / Divergência</th>
     <th class="th-right">Esperado</th>
     <th class="th-right">Atual</th>
@@ -157,7 +157,7 @@ function recRow(row) {
   return `
     <tr>
       <td>${row.reconciliation_id ?? '-'}</td>
-      <td>${row.order_id ?? '-'}${sub(row.order_item_id ? `item ${row.order_item_id}` : '')}</td>
+      <td>${escapeHtml(recDocument(row))}</td>
       <td class="th-left"><span class="tax-main">${escapeHtml(row.sku || '-')}</span>${sub(escapeHtml(row.divergence_type || ''))}</td>
       <td class="td-right">${money(row.expected_value)}</td>
       <td class="td-right">${money(row.actual_value)}</td>
@@ -165,6 +165,22 @@ function recRow(row) {
       <td><span class="tax-badge ${resolved ? 'tax-badge--resolved' : 'tax-badge--open'}">${resolved ? 'Resolvida' : 'Aberta'}</span></td>
       <td class="th-left" title="${escapeHtml(row.details || '')}">${escapeHtml(row.details || '')}</td>
     </tr>`;
+}
+
+/* Documento da divergência: pelo cálculo (NF-e / NFC-e) ou pedido antigo */
+function recDocument(row) {
+  const calc = state.calculations.find((c) => String(c.sales_tax_calc_id) === String(row.sales_tax_calc_id));
+  if (calc?.document_label) return calc.document_label;
+  if (row.reference_type === 'NFE') return `NF-e #${row.reference_id}`;
+  if (row.reference_type === 'NFCE') return `NFC-e #${row.reference_id}`;
+  return row.order_id != null ? `Pedido ${row.order_id}` : '-';
+}
+
+/* Origem do documento (linha de baixo da coluna Documento) */
+function documentOrigin(row) {
+  if (row.source_type === 'NFCE') return 'PDV';
+  if (row.source_type === 'NFE') return row.order_id != null ? `Pedido ${row.order_id}` : 'NF-e emitida';
+  return 'Pedido (cálculo antigo)';
 }
 
 const emptyRow = (cols, text) => `<tr><td colspan="${cols}" class="tax-empty">${text}</td></tr>`;
@@ -198,7 +214,7 @@ function matches(row, fields) {
 function sortedCalculations() {
   const { column, direction } = state.sort;
   const dir = direction === 'asc' ? 1 : -1;
-  const rows = state.calculations.filter((r) => matches(r, ['order_number', 'order_id', 'customer_name', 'sales_tax_calc_id']));
+  const rows = state.calculations.filter((r) => matches(r, ['order_number', 'document_label', 'order_id', 'customer_name', 'sales_tax_calc_id']));
   return rows.sort((a, b) => {
     const x = a[column]; const y = b[column];
     const nx = Number(x); const ny = Number(y);
@@ -210,13 +226,13 @@ function sortedCalculations() {
 function renderCalculations() {
   const rows = sortedCalculations();
   if (!rows.length) {
-    dom.tbodyCalculations.innerHTML = emptyRow(8, state.calculations.length ? 'Nenhum pedido para esta busca.' : 'Nenhum cálculo no período. Use o ícone Calcular período.');
+    dom.tbodyCalculations.innerHTML = emptyRow(8, state.calculations.length ? 'Nenhum documento para esta busca.' : 'Nenhum cálculo no período. Use o ícone Calcular período.');
     return;
   }
   dom.tbodyCalculations.innerHTML = rows.map((row) => `
-    <tr data-id="${escapeHtml(row.sales_tax_calc_id)}" title="Duplo clique ou botão direito: ver itens e divergências do pedido">
+    <tr data-id="${escapeHtml(row.sales_tax_calc_id)}" title="Duplo clique ou botão direito: ver itens e divergências do documento">
       <td>${escapeHtml(row.sales_tax_calc_id)}</td>
-      <td>${escapeHtml(row.order_number ?? row.order_id ?? '-')}</td>
+      <td><span class="tax-main">${escapeHtml(row.order_number ?? row.order_id ?? '-')}</span>${sub(escapeHtml(documentOrigin(row)))}</td>
       <td>${formatDateBR(row.issue_date)}</td>
       <td class="th-left" title="${escapeHtml(row.customer_name || '')}">${escapeHtml(row.customer_name || '')}</td>
       <td class="td-right">${moneyBR(row.net_total)}</td>
@@ -285,8 +301,15 @@ async function handleCalculatePeriodClick() {
     const { date_from, date_to } = validatePeriod();
     button.disabled = true;
     const result = await calculatePeriod(date_from, date_to);
-    setFeedback(`Período calculado: ${result.orders_found} pedidos, ${result.calculated_count} cálculos gerados.`, 'success');
     await loadPeriod();
+    // mensagem depois do loadPeriod (ele limpa o aviso)
+    const skipped = Array.isArray(result.skipped) ? result.skipped : [];
+    let msg = `Período calculado: ${result.nfe_found ?? 0} NF-e e ${result.nfce_found ?? 0} NFC-e, ${result.calculated_count} cálculos gerados.`;
+    if (skipped.length) {
+      const first = skipped[0];
+      msg += ` ${skipped.length} não calculado(s). Ex.: ${first.document || ''}: ${first.error}`;
+    }
+    setFeedback(msg, skipped.length ? 'error' : 'success');
   } catch (error) {
     console.error(error);
     setFeedback(`Erro ao calcular período: ${error.message}`, 'error');
@@ -310,7 +333,7 @@ async function openOrder(id) {
     clearFeedback();
     const data = await loadCalculationById(id);
     const h = data?.header || {};
-    dom.orderModalTitle.textContent = `Pedido ${h.order_number ?? h.order_id ?? id} · ${formatDateBR(h.issue_date)}${h.customer_name ? ` · ${h.customer_name}` : ''}`;
+    dom.orderModalTitle.textContent = `${h.document_label || `Pedido ${h.order_number ?? h.order_id ?? id}`} · ${formatDateBR(h.issue_date)}${h.customer_name ? ` · ${h.customer_name}` : ''}`;
     dom.orderModalPills.innerHTML = [
       ['Líquida', moneyBR(h.net_total)],
       ['Carga', moneyBR(h.tax_burden_total)],
@@ -322,11 +345,11 @@ async function openOrder(id) {
     const items = data.items || [];
     const rec = data.reconciliation || [];
     dom.tbodyOrderItems.innerHTML = items.length ? items.map(itemRow).join('') : emptyRow(11, 'Nenhum item.');
-    dom.tbodyOrderRec.innerHTML = rec.length ? rec.map(recRow).join('') : emptyRow(8, 'Nenhuma divergência neste pedido.');
+    dom.tbodyOrderRec.innerHTML = rec.length ? rec.map(recRow).join('') : emptyRow(8, 'Nenhuma divergência neste documento.');
     Modal.open('orderModal');
   } catch (error) {
     console.error(error);
-    setFeedback(`Erro ao abrir o pedido: ${error.message}`, 'error');
+    setFeedback(`Erro ao abrir o documento: ${error.message}`, 'error');
   }
 }
 
