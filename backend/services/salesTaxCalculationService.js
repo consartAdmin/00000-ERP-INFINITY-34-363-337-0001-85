@@ -250,9 +250,9 @@ export async function fetchOrderFiscalData(orderId, client = pool) {
       ${ALIAS_ORDERS}.price_id,
       COALESCE(
         NULLIF(to_jsonb(${ALIAS_ORDERS})->>'freight_value', '')::numeric,
-        (SELECT SUM(COALESCE(os.freight_value, 0))
+        (SELECT os.freight_value
            FROM "ordersShipping" os
-          WHERE os.order_id = ${ALIAS_ORDERS}.order_id),
+          WHERE os.order_shipping_id = ${ALIAS_ORDERS}.order_shipping_id),
         0
       ) AS freight_value,
 

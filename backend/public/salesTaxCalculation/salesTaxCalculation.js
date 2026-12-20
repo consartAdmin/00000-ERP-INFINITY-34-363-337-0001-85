@@ -285,8 +285,15 @@ async function handleCalculatePeriodClick() {
     const { date_from, date_to } = validatePeriod();
     button.disabled = true;
     const result = await calculatePeriod(date_from, date_to);
-    setFeedback(`Período calculado: ${result.orders_found} pedidos, ${result.calculated_count} cálculos gerados.`, 'success');
     await loadPeriod();
+    // mensagem depois do loadPeriod (ele limpa o aviso)
+    const skipped = Array.isArray(result.skipped) ? result.skipped : [];
+    let msg = `Período calculado: ${result.orders_found} pedidos, ${result.calculated_count} cálculos gerados.`;
+    if (skipped.length) {
+      const first = skipped[0];
+      msg += ` ${skipped.length} pedido(s) não calculado(s). Ex.: pedido ${first.order_id}: ${first.error}`;
+    }
+    setFeedback(msg, skipped.length ? 'error' : 'success');
   } catch (error) {
     console.error(error);
     setFeedback(`Erro ao calcular período: ${error.message}`, 'error');
