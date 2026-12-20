@@ -12,7 +12,7 @@ import { salesAnalyticsDashboard }
   from './salesAnalytics.js?v=20261108-1';
 
 import { salesTaxesDashboard }
-  from './salesTaxes.js?v=20261220-3';
+  from './salesTaxes.js?v=20261220-4';
 import { taxAssessmentDashboard }
   from './taxAssessment.js?v=20261220-3';
 import { stockLotsExpiryDashboard }

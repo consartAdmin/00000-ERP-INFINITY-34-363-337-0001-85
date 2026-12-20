@@ -39,6 +39,7 @@ import {
     formatNumber,
 } from './taxDashboardShared.js';
 
+import { drawResponsive, waterfallSvg, stackedMonthsSvg, treemapSvg, rateColor, TAX_TONES } from './taxCharts.js?v=20261220-4';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 
 
@@ -154,23 +155,30 @@ export const salesTaxesDashboard = {
                 </div>
               </section>
 
-              <section class="fin2__quad">
+              <section class="fin2__hero">
                 <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Impostos por tipo</h3></header>
-                  <div class="fin2-panel__body tax-panel__scroll" data-tax-list="byTax" aria-label="Impostos por tipo"></div>
+                  <header class="fin2-panel__header">
+                    <h3>Do faturamento ao líquido</h3>
+                    <span class="fin2-panel__hint">quanto cada imposto tira de cada venda</span>
+                  </header>
+                  <div class="fin2-panel__body taxc-box" data-tax-list="byTax" aria-label="Do faturamento ao líquido"></div>
                 </section>
                 <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Para cada R$ 100 vendidos</h3></header>
-                  <div class="fin2-panel__body tax-donut" data-tax-chart="byTaxDonut"></div>
+                  <header class="fin2-panel__header">
+                    <h3>Impostos mês a mês</h3>
+                    <span class="fin2-panel__hint">últimos ${HISTORY_MONTHS} meses · % = carga</span>
+                  </header>
+                  <div class="fin2-panel__body taxc-box" data-tax-chart="history"></div>
                 </section>
-                <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Produtos que mais pagam imposto</h3></header>
-                  <div class="fin2-panel__body tax-panel__scroll" data-tax-list="byProduct" aria-label="Impostos por produto"></div>
-                </section>
-                <section class="fin2-panel">
-                  <header class="fin2-panel__header"><h3>Evolução mensal (${HISTORY_MONTHS} meses)</h3></header>
-                  <div class="fin2-panel__body tax-columns" data-tax-chart="history"></div>
-                </section>
+              </section>
+
+              <section class="fin2-panel fin2-panel--wide">
+                <header class="fin2-panel__header">
+                  <h3>Onde está o imposto · produtos</h3>
+                  <span class="fin2-panel__hint" data-tax-products-legend></span>
+                </header>
+                <div class="fin2-panel__body taxc-box" data-tax-list="byProduct" aria-label="Impostos por produto"></div>
+              </section>
               </section>
 
             </div>
@@ -239,7 +247,7 @@ async function loadSalesTaxes(card) {
     const counted = byTax.filter((tax) => !tax.informative);
 
     // One color per tax, shared by table, donut and monthly chart.
-    const colors = buildColorMap(counted.map((tax) => tax.key));
+    const colors = new Map(counted.map((tax, i) => [tax.key, TAX_TONES[i % TAX_TONES.length]]));
     card._taxColors = colors;
 
     renderTaxTable(card, byTax, summary, colors);
@@ -352,39 +360,27 @@ function renderTaxTable(card, items, summary, colors) {
 
     const counted = items.filter((tax) => !tax.informative).sort((a, b) => Number(b.value) - Number(a.value));
     const informative = items.filter((tax) => tax.informative);
+    const revenue = Number(summary?.coveredRevenue || summary?.totalRevenue || 0);
 
-    if (!items.length) {
-        container.innerHTML = '<div class="analytics-abc-ranking__empty">Sem impostos no período.</div>';
+    if (!counted.length || revenue <= 0) {
+        container.innerHTML = '<div class="fin2-empty">Sem impostos no período.</div>';
         return;
     }
 
-    const max = Math.max(...items.map((tax) => Number(tax.value || 0)), 1);
+    // Até 5 impostos na cascata; o resto vira "Outros".
+    const main = counted.slice(0, 5);
+    const rest = counted.slice(5);
+    const steps = main.map((tax) => ({ label: tax.label, value: Number(tax.value || 0), color: colorFor(colors, tax.key) }));
+    if (rest.length) {
+        steps.push({ label: 'Outros', value: rest.reduce((sum, t) => sum + Number(t.value || 0), 0), color: '#94a3b8' });
+    }
 
-    const bars = hbarsHtml(counted.map((tax) => ({
-        label: tax.label,
-        value: tax.value,
-        color: colorFor(colors, tax.key),
-        valueHtml: `<strong>${moneyBR(tax.value)}</strong> <small>${formatPercentage(tax.rateOverRevenue)} do fat.</small>`,
-        title: `${tax.label} — ${moneyBR(tax.value)} — ${formatPercentage(tax.rateOverRevenue)} do faturamento — ` +
-            `${formatPercentage(tax.percentage, 1)} dos impostos` +
-            (tax.estimated ? ' — estimado pelo Regime Tributário cadastrado' : ''),
-    })), { max });
+    const note = informative.length
+        ? `<p class="taxc-note" title="Valores informativos: não entram no total de impostos.">Reforma tributária (informativo, fora do total): ${informative
+            .map((tax) => `${escapeHtml(cleanInformativeLabel(tax.label))} ${moneyBR(tax.value)}`).join(' · ')}</p>`
+        : '';
 
-    const informativeBars = informative.length ? `
-      <div class="tax-hbars__sub" title="Valores informativos: não entram no total de impostos.">Reforma tributária · informativo, fora do total</div>
-      ${hbarsHtml(informative.map((tax) => ({
-        label: `${cleanInformativeLabel(tax.label)} (${formatPercentage(tax.rateOverRevenue)})`,
-        value: tax.value,
-        color: '#cbd5e1',
-        muted: true,
-        valueHtml: moneyBR(tax.value),
-    })), { max })}` : '';
-
-    container.innerHTML = `
-      ${counted.length ? bars : '<div class="analytics-abc-ranking__empty">Sem impostos somados no período.</div>'}
-      ${counted.length ? `<div class="tax-hbars__total"><span>Total</span><strong>${moneyBR(summary?.totalTaxes)} · ${formatPercentage(summary?.effectiveRate)} do fat.</strong></div>` : ''}
-      ${informativeBars}
-    `;
+    drawResponsive(container, (width) => waterfallSvg(width, { revenue, steps }) + note);
 }
 
 
@@ -444,38 +440,45 @@ function renderProductTable(card, items) {
     const container = card.querySelector('[data-tax-list="byProduct"]');
     if (!container) return;
 
-    if (!items.length) {
-        container.innerHTML = '<div class="analytics-abc-ranking__empty">Sem impostos no período.</div>';
+    const legend = card.querySelector('[data-tax-products-legend]');
+    if (legend) {
+        legend.innerHTML = `área = imposto · cor = carga:
+          <i class="taxc-key" style="background:${rateColor(5)}"></i>até 10%
+          <i class="taxc-key" style="background:${rateColor(15)}"></i>10–20%
+          <i class="taxc-key" style="background:${rateColor(25)}"></i>acima de 20%`;
+    }
+
+    const sorted = [...items].filter((it) => Number(it.value) > 0).sort((a, b) => Number(b.value) - Number(a.value));
+    if (!sorted.length) {
+        container.innerHTML = '<div class="fin2-empty">Sem impostos no período.</div>';
         return;
     }
 
-    const expanded = card.dataset.taxProductsExpanded === 'true';
-    const sorted = [...items].sort((a, b) => Number(b.value) - Number(a.value));
-    const visible = expanded ? sorted : sorted.slice(0, PRODUCT_PREVIEW);
-    const toneColor = { low: '#16a34a', mid: '#d97706', high: '#dc2626' };
+    // 14 maiores + "Outros produtos" para o mapa não virar poeira.
+    const LIMIT = 14;
+    const cells = sorted.slice(0, LIMIT).map((it) => ({
+        label: it.label,
+        value: Number(it.value),
+        rate: Number(it.effectiveRate || 0),
+        color: rateColor(it.effectiveRate),
+        ink: Number(it.effectiveRate || 0) > 10 ? '#fff' : '#3b1d12',
+        title: `${it.label} — impostos ${moneyBR(it.value)} sobre ${moneyBR(it.netTotal)} vendidos — carga ${formatPercentage(it.effectiveRate)}`,
+    }));
+    const others = sorted.slice(LIMIT);
+    if (others.length) {
+        const value = others.reduce((sum, it) => sum + Number(it.value), 0);
+        const sold = others.reduce((sum, it) => sum + Number(it.netTotal || 0), 0);
+        cells.push({
+            label: `Outros ${others.length} produtos`,
+            value,
+            rate: sold > 0 ? (value / sold) * 100 : 0,
+            color: '#cbd5e1',
+            ink: '#334155',
+            title: `Outros ${others.length} produtos — impostos ${moneyBR(value)}`,
+        });
+    }
 
-    container.classList.toggle('is-expanded', expanded);
-    container.innerHTML = `
-      ${hbarsHtml(visible.map((item) => ({
-        label: item.label,
-        value: item.value,
-        color: toneColor[rateTone(item.effectiveRate)],
-        valueHtml: `<strong>${moneyBR(item.value)}</strong> <span class="tax-rate tax-rate--${rateTone(item.effectiveRate)}">${formatPercentage(item.effectiveRate)}</span>`,
-        title: `${item.label} — impostos ${moneyBR(item.value)} sobre ${moneyBR(item.netTotal)} vendidos — carga ${formatPercentage(item.effectiveRate)}`,
-    })))}
-      <div class="tax-table__footer">
-        <span class="tax-rate-legend">Carga:
-          <span class="tax-rate tax-rate--low">até 10%</span>
-          <span class="tax-rate tax-rate--mid">10–20%</span>
-          <span class="tax-rate tax-rate--high">acima de 20%</span>
-        </span>
-        ${items.length > PRODUCT_PREVIEW ? `
-          <button type="button" class="tax-link" data-tax-action="toggleProducts">
-            ${expanded ? 'Ver menos' : `Ver todos (${formatInteger(items.length)})`}
-          </button>` : ''}
-      </div>
-    `;
-
+    drawResponsive(container, (width) => treemapSvg(width, { items: cells }));
     card._taxProducts = items;
 }
 
@@ -528,7 +531,7 @@ function renderHistory(container, months, colors) {
     // Series ordered by the total of the whole window, biggest at the bottom.
     const totals = new Map();
     const labels = new Map();
-    months.forEach((month) => (month.byTax || []).forEach((tax) => {
+    months.forEach((month) => (month.byTax || []).filter((tax) => !tax.informative && !/INFORMATIVO/i.test(tax.label || '')).forEach((tax) => {
         totals.set(tax.key, (totals.get(tax.key) || 0) + Number(tax.value || 0));
         labels.set(tax.key, tax.label);
     }));
@@ -540,27 +543,15 @@ function renderHistory(container, months, colors) {
         values: months.map((month) => Number((month.byTax || []).find((tax) => tax.key === key)?.value || 0)),
     }));
 
-    const monthInfo = months.map((month) => ({ ...month, title: monthTitle(month) }));
+    const monthInfo = months.map((month) => ({ ...month, rate: Number(month.effectiveRate || 0), title: monthTitle(month) }));
     const partial = months.find((month) => month.partial);
-
-    container.innerHTML = `
-      ${monthlyColumnsSvg({
-        months: monthInfo,
-        series,
-        mode: 'stacked',
-        line: {
-            label: 'Carga',
-            color: RATE_LINE_COLOR,
-            values: months.map((month) => Number(month.effectiveRate || 0)),
-            format: (value) => formatPercentage(value),
-        },
-    })}
+    const legend = `
       <ul class="tax-legend tax-legend--inline">
         ${series.map((item) => `<li><i style="background:${item.color}"></i><span class="tax-legend__name">${escapeHtml(item.label)}</span></li>`).join('')}
-        <li><i class="is-line" style="background:${RATE_LINE_COLOR}"></i><span class="tax-legend__name">Carga %</span></li>
-      </ul>
-      ${partial ? `<p class="tax-columns__note">* ${escapeHtml(partial.label)} até ${formatDateBR(partial.endDate)}</p>` : ''}
-    `;
+        ${partial ? `<li class="tax-columns__note">* ${escapeHtml(partial.label)} até ${formatDateBR(partial.endDate)}</li>` : ''}
+      </ul>`;
+
+    drawResponsive(container, (width) => stackedMonthsSvg(width, { months: monthInfo, series }) + legend);
 }
 
 
