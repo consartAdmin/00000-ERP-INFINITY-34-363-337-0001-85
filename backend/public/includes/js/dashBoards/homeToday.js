@@ -106,7 +106,7 @@ export const homeTodayPanel = {
             if (betterDate && alertsRow) {
                 betterDate.classList.remove('is-duo-row');
                 const label = betterDate.querySelector('.dashboard-alert-label');
-                if (label) label.textContent = 'Clientes para contatar';
+                if (label) label.textContent = 'Clientes p/ contatar';
                 alertsRow.append(betterDate);
             }
             previous.remove();
@@ -152,7 +152,7 @@ export const homeTodayPanel = {
         card.classList.remove('is-compact', 'is-today');
         card.classList.add('is-duo-row');
         const label = card.querySelector('.dashboard-alert-label');
-        if (label) label.textContent = 'Para contatar';
+        if (label) label.textContent = 'Clientes p/ contatar';
         slot.replaceWith(card);
         if (alertsRow && !alertsRow.querySelector('.dashboard-alert-card')) alertsRow.hidden = true;
         syncDuo(section);
@@ -265,7 +265,7 @@ function duoHtml() {
           <span class="home-today__label">Clientes</span>
         </div>
         <div class="home-today__slot" data-today-slot="better-date" hidden></div>
-        ${cardHtml({ key: 'late', tone: 'teal', icon: 'late', title: 'Sem comprar', href: URLS.lateCustomers, action: 'Ver clientes' })}
+        ${cardHtml({ key: 'late', tone: 'teal', icon: 'late', title: 'Clientes s/ comprar', href: URLS.lateCustomers, action: 'Ver clientes' })}
       </div>`;
 }
 
