@@ -17,19 +17,19 @@ import pool from '../config/db.js';
 const TABLE_ORDERS = 'orders';
 const ALIAS_ORDERS = 'o';
 
-const TABLE_ORDER_ITEMS = 'orderItems';
+const TABLE_ORDER_ITEMS = 'ordersItems';
 const ALIAS_ORDER_ITEMS = 'oi';
 
 const TABLE_PRODUCTS = 'products';
 const ALIAS_PRODUCTS = 'p';
 
-const TABLE_PRODUCTS_FISCAL = 'productsFiscal';
+const TABLE_PRODUCTS_FISCAL = 'productsFiscalV2';
 const ALIAS_PRODUCTS_FISCAL = 'pf';
 
-const TABLE_FISCAL_CLASSIFICATION = 'fiscalClassification';
+const TABLE_FISCAL_CLASSIFICATION = 'fiscalClassificationV2';
 const ALIAS_FISCAL_CLASSIFICATION = 'fc';
 
-const TABLE_FISCAL_PROFILE = 'fiscalProfile';
+const TABLE_FISCAL_PROFILE = 'fiscalProfileV2';
 const ALIAS_FISCAL_PROFILE = 'fp';
 
 const TABLE_TAX_CALC = 'salesTaxCalculations';
@@ -232,122 +232,69 @@ function computeItemCalculation(row, orderFreight, totalNetItems) {
    ====================================================================== */
 
 export async function fetchOrderFiscalData(orderId, client = pool) {
+  /*
+   * Itens atuais ficam em "ordersItems" (product_code / unit_code, sem custo
+   * gravado) e o cadastro fiscal em productsFiscalV2 → fiscalClassificationV2
+   * → fiscalProfileV2. Os aliases mantêm os nomes que o cálculo já usa
+   * (sku, unit, cost_price_at_sale, icms_rate, ...).
+   * Número e frete do pedido via to_jsonb/ordersShipping para não quebrar
+   * se a coluna não existir no banco.
+   */
   const sql = `
     SELECT
-
-      /* ================================================================
-         ORDERS
-      ================================================================ */
-
       ${ALIAS_ORDERS}.order_id,
-      ${ALIAS_ORDERS}.number,
+      COALESCE(NULLIF(to_jsonb(${ALIAS_ORDERS})->>'number', ''), ${ALIAS_ORDERS}.order_id::text) AS number,
       ${ALIAS_ORDERS}.issue_date,
       ${ALIAS_ORDERS}.customer_id,
       ${ALIAS_ORDERS}.customer_name,
-      ${ALIAS_ORDERS}.freight_value,
       ${ALIAS_ORDERS}.price_id,
-
-
-      /* ================================================================
-         ORDER ITEMS
-      ================================================================ */
+      COALESCE(
+        NULLIF(to_jsonb(${ALIAS_ORDERS})->>'freight_value', '')::numeric,
+        (SELECT SUM(COALESCE(os.freight_value, 0))
+           FROM "ordersShipping" os
+          WHERE os.order_id = ${ALIAS_ORDERS}.order_id),
+        0
+      ) AS freight_value,
 
       ${ALIAS_ORDER_ITEMS}.order_item_id,
-      ${ALIAS_ORDER_ITEMS}.sku,
+      ${ALIAS_ORDER_ITEMS}.product_code AS sku,
       ${ALIAS_ORDER_ITEMS}.description,
       ${ALIAS_ORDER_ITEMS}.quantity,
-      ${ALIAS_ORDER_ITEMS}.unit,
+      ${ALIAS_ORDER_ITEMS}.unit_code AS unit,
       ${ALIAS_ORDER_ITEMS}.unit_price,
       ${ALIAS_ORDER_ITEMS}.discount_value,
-      ${ALIAS_ORDER_ITEMS}.cost_price_at_sale,
+      (${ALIAS_PRODUCTS}.cost_price * COALESCE(NULLIF(${ALIAS_ORDER_ITEMS}.conversion_factor, 0), 1)) AS cost_price_at_sale,
       ${ALIAS_ORDER_ITEMS}.price_id AS order_item_price_id,
-
-
-      /* ================================================================
-         PRODUCTS
-      ================================================================ */
 
       ${ALIAS_PRODUCTS}.product_id,
       ${ALIAS_PRODUCTS}.product_code,
       ${ALIAS_PRODUCTS}.description AS product_description,
       ${ALIAS_PRODUCTS}.cost_price AS product_cost_price,
-      ${ALIAS_PRODUCTS}.products_fiscal_id,
-
-
-      /* ================================================================
-         PRODUCTS FISCAL
-      ================================================================ */
 
       ${ALIAS_PRODUCTS_FISCAL}.products_fiscal_id AS pf_products_fiscal_id,
-      ${ALIAS_PRODUCTS_FISCAL}.fiscal_profile_id,
       ${ALIAS_PRODUCTS_FISCAL}.fiscal_classification_id,
-
-      ${ALIAS_PRODUCTS_FISCAL}.classification_name AS pf_classification_name,
-      ${ALIAS_PRODUCTS_FISCAL}.description_class AS pf_description_class,
-      ${ALIAS_PRODUCTS_FISCAL}.profile_name AS pf_profile_name,
-      ${ALIAS_PRODUCTS_FISCAL}.description_profile AS pf_description_profile,
-
-      ${ALIAS_PRODUCTS_FISCAL}.ncm_code,
-      ${ALIAS_PRODUCTS_FISCAL}.ncm_description AS pf_ncm_description,
-      ${ALIAS_PRODUCTS_FISCAL}.cest_code,
-      ${ALIAS_PRODUCTS_FISCAL}.cest_description AS pf_cest_description,
-
-      ${ALIAS_PRODUCTS_FISCAL}.cfop_exit,
-      ${ALIAS_PRODUCTS_FISCAL}.origin_code,
-
-      ${ALIAS_PRODUCTS_FISCAL}.icms_cst,
-      ${ALIAS_PRODUCTS_FISCAL}.icms_rate,
-      ${ALIAS_PRODUCTS_FISCAL}.aliquota_icms,
-      ${ALIAS_PRODUCTS_FISCAL}.reducao_bc,
-
-      ${ALIAS_PRODUCTS_FISCAL}.pis_cst,
-      ${ALIAS_PRODUCTS_FISCAL}.pis_rate,
-      ${ALIAS_PRODUCTS_FISCAL}.pis_aliquota,
-
-      ${ALIAS_PRODUCTS_FISCAL}.cofins_cst,
-      ${ALIAS_PRODUCTS_FISCAL}.cofins_rate,
-      ${ALIAS_PRODUCTS_FISCAL}.cofins_aliquota,
-
-      ${ALIAS_PRODUCTS_FISCAL}.ipi_cst,
-      ${ALIAS_PRODUCTS_FISCAL}.ipi_aliquota,
-
-      ${ALIAS_PRODUCTS_FISCAL}.aliquota_fcp,
-
-      ${ALIAS_PRODUCTS_FISCAL}.ibpt_nacional,
-      ${ALIAS_PRODUCTS_FISCAL}.ibpt_importado,
-      ${ALIAS_PRODUCTS_FISCAL}.ibpt_estadual,
-      ${ALIAS_PRODUCTS_FISCAL}.ibpt_municipal,
-
-      ${ALIAS_PRODUCTS_FISCAL}.origem_mercadoria,
-
-
-      /* ================================================================
-         FISCAL CLASSIFICATION
-      ================================================================ */
+      ${ALIAS_FISCAL_CLASSIFICATION}.fiscal_profile_id,
 
       ${ALIAS_FISCAL_CLASSIFICATION}.classification_name,
       ${ALIAS_FISCAL_CLASSIFICATION}.description AS fc_description,
-      ${ALIAS_FISCAL_CLASSIFICATION}.ncm_code AS fc_ncm_code,
+      ${ALIAS_FISCAL_CLASSIFICATION}.ncm_code,
       ${ALIAS_FISCAL_CLASSIFICATION}.ncm_description,
-      ${ALIAS_FISCAL_CLASSIFICATION}.cest_code AS fc_cest_code,
+      ${ALIAS_FISCAL_CLASSIFICATION}.cest_code,
       ${ALIAS_FISCAL_CLASSIFICATION}.cest_description,
 
-
-      /* ================================================================
-         FISCAL PROFILE
-      ================================================================ */
-
       ${ALIAS_FISCAL_PROFILE}.profile_name,
-      ${ALIAS_FISCAL_PROFILE}.description_profile,
       ${ALIAS_FISCAL_PROFILE}.description AS fp_description,
-      ${ALIAS_FISCAL_PROFILE}.icms_cst AS fp_icms_cst,
-      ${ALIAS_FISCAL_PROFILE}.icms_rate AS fp_icms_rate,
-      ${ALIAS_FISCAL_PROFILE}.cfop_exit AS fp_cfop_exit,
-      ${ALIAS_FISCAL_PROFILE}.origin_code AS fp_origin_code,
-      ${ALIAS_FISCAL_PROFILE}.pis_cst AS fp_pis_cst,
-      ${ALIAS_FISCAL_PROFILE}.pis_rate AS fp_pis_rate,
-      ${ALIAS_FISCAL_PROFILE}.cofins_cst AS fp_cofins_cst,
-      ${ALIAS_FISCAL_PROFILE}.cofins_rate AS fp_cofins_rate,
+      ${ALIAS_FISCAL_PROFILE}.cfop_exit,
+      ${ALIAS_FISCAL_PROFILE}.origin_code,
+      ${ALIAS_FISCAL_PROFILE}.origin_code AS origem_mercadoria,
+      ${ALIAS_FISCAL_PROFILE}.icms_cst,
+      ${ALIAS_FISCAL_PROFILE}.icms_rate,
+      (100 - COALESCE(${ALIAS_FISCAL_PROFILE}.icms_base_pct, 100)) AS reducao_bc,
+      ${ALIAS_FISCAL_PROFILE}.pis_cst,
+      ${ALIAS_FISCAL_PROFILE}.pis_rate,
+      ${ALIAS_FISCAL_PROFILE}.cofins_cst,
+      ${ALIAS_FISCAL_PROFILE}.cofins_rate,
+      ${ALIAS_FISCAL_PROFILE}.ipi_rate AS ipi_aliquota,
       ${ALIAS_FISCAL_PROFILE}.benefit_code AS fp_benefit_code
 
     FROM "${TABLE_ORDERS}" ${ALIAS_ORDERS}
@@ -355,25 +302,28 @@ export async function fetchOrderFiscalData(orderId, client = pool) {
     JOIN "${TABLE_ORDER_ITEMS}" ${ALIAS_ORDER_ITEMS}
       ON ${ALIAS_ORDER_ITEMS}.order_id = ${ALIAS_ORDERS}.order_id
 
-      LEFT JOIN "${TABLE_PRODUCTS}" ${ALIAS_PRODUCTS}
-      ON TRIM(${ALIAS_PRODUCTS}.product_code) = TRIM(${ALIAS_ORDER_ITEMS}.sku)
+    LEFT JOIN "${TABLE_PRODUCTS}" ${ALIAS_PRODUCTS}
+      ON TRIM(${ALIAS_PRODUCTS}.product_code) = TRIM(${ALIAS_ORDER_ITEMS}.product_code)
 
-      LEFT JOIN "${TABLE_PRODUCTS_FISCAL}" ${ALIAS_PRODUCTS_FISCAL}
-      ON ${ALIAS_PRODUCTS_FISCAL}.products_fiscal_id = ${ALIAS_PRODUCTS}.products_fiscal_id
-      AND COALESCE(${ALIAS_PRODUCTS_FISCAL}.is_active, true) = true
-      AND COALESCE(${ALIAS_PRODUCTS_FISCAL}.is_current, true) = true
+    LEFT JOIN LATERAL (
+      SELECT x.products_fiscal_id, x.fiscal_classification_id
+        FROM "${TABLE_PRODUCTS_FISCAL}" x
+       WHERE TRIM(x.product_code::text) = TRIM(${ALIAS_ORDER_ITEMS}.product_code::text)
+         AND x.is_current = true
+         AND x.is_active = true
+       ORDER BY x.products_fiscal_id DESC
+       LIMIT 1
+    ) ${ALIAS_PRODUCTS_FISCAL} ON true
 
-      LEFT JOIN "${TABLE_FISCAL_CLASSIFICATION}" ${ALIAS_FISCAL_CLASSIFICATION}
-      ON ${ALIAS_FISCAL_CLASSIFICATION}.fiscal_classification_id =
-      ${ALIAS_PRODUCTS_FISCAL}.fiscal_classification_id
+    LEFT JOIN "${TABLE_FISCAL_CLASSIFICATION}" ${ALIAS_FISCAL_CLASSIFICATION}
+      ON ${ALIAS_FISCAL_CLASSIFICATION}.fiscal_classification_id = ${ALIAS_PRODUCTS_FISCAL}.fiscal_classification_id
 
-      LEFT JOIN "${TABLE_FISCAL_PROFILE}" ${ALIAS_FISCAL_PROFILE}
-      ON ${ALIAS_FISCAL_PROFILE}.fiscal_profile_id =
-      ${ALIAS_PRODUCTS_FISCAL}.fiscal_profile_id
+    LEFT JOIN "${TABLE_FISCAL_PROFILE}" ${ALIAS_FISCAL_PROFILE}
+      ON ${ALIAS_FISCAL_PROFILE}.fiscal_profile_id = ${ALIAS_FISCAL_CLASSIFICATION}.fiscal_profile_id
 
-      WHERE ${ALIAS_ORDERS}.order_id = $1
-      ORDER BY ${ALIAS_ORDER_ITEMS}.order_item_id ASC
-      `;
+    WHERE ${ALIAS_ORDERS}.order_id = $1
+    ORDER BY ${ALIAS_ORDER_ITEMS}.order_item_id ASC
+  `;
 
   const { rows } = await client.query(sql, [orderId]);
   return rows;
@@ -1163,10 +1113,18 @@ export async function calculateSalesTaxesByPeriod(dateFrom, dateTo) {
 
   const calculationIds = [];
 
+  const skipped = [];
+
   for (const orderId of orderIds) {
-    const result = await calculateOrderSalesTaxes(orderId);
-    if (result?.sales_tax_calc_id) {
-      calculationIds.push(result.sales_tax_calc_id);
+    try {
+      const result = await calculateOrderSalesTaxes(orderId);
+      if (result?.sales_tax_calc_id) {
+        calculationIds.push(result.sales_tax_calc_id);
+      }
+    } catch (err) {
+      // um pedido sem itens (ou com dado inválido) não derruba o período inteiro
+      console.warn(`[salesTaxCalculation] pedido ${orderId} pulado:`, err.message);
+      skipped.push({ order_id: orderId, error: err.message });
     }
   }
 
@@ -1175,7 +1133,9 @@ export async function calculateSalesTaxesByPeriod(dateFrom, dateTo) {
     date_to: dateTo,
     orders_found: orderIds.length,
     calculated_count: calculationIds.length,
-    calculation_ids: calculationIds
+    calculation_ids: calculationIds,
+    skipped_count: skipped.length,
+    skipped
   };
 }
 
