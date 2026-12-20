@@ -117,6 +117,10 @@ function initDashboardPagination(root, userId, dashboards = []) {
     card.dataset.dashboardPage = getDashboardPageByKey(card.dataset.dashboardKey);
   });
 
+  // Cartão "Clientes para contatar" (dashBoardAlerts.js) mora no cabeçalho do
+  // carrossel; pegamos o nó antes de remover a navegação antiga para reaproveitá-lo.
+  const betterDateCard = document.getElementById('alert-better-date');
+
   root.querySelector('.dashboard-pages-nav')?.remove();
 
   const navigation = document.createElement('nav');
@@ -138,6 +142,14 @@ function initDashboardPagination(root, userId, dashboards = []) {
     <button class="dashboard-page-arrow" type="button" data-dashboard-next aria-label="Próxima página">›</button>
   `;
   root.insertBefore(navigation, grid);
+
+  if (betterDateCard) {
+    const alertsRow = betterDateCard.closest('.dashboard-alerts-row');
+    betterDateCard.classList.add('is-compact');
+    navigation.classList.add('has-alert');
+    navigation.insertBefore(betterDateCard, navigation.querySelector('.dashboard-page-dots'));
+    if (alertsRow && !alertsRow.querySelector('.dashboard-alert-card')) alertsRow.hidden = true;
+  }
 
   const storageKey = `consart.dashboard.activePage.${userId}`;
   let activeIndex = Number(localStorage.getItem(storageKey));
