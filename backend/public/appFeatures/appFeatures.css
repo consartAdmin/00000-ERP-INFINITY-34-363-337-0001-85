@@ -138,3 +138,11 @@
 
 /* destaque rápido quando a opção padrão é copiada para as atribuições */
 .af-edit-table tr.af-row-synced td { background: #fef9c3 !important; transition: background .3s; }
+
+/* padrão Consart: barra única + tabela 100% (cabe de 1440 a 2560) */
+.af-toolbar { align-items: flex-end; width: 100%; flex-wrap: nowrap; }
+.af-toolbar__actions { margin-left: auto; width: auto; }
+.table-layout-integrated .table.table-fixed#afTable { width: 100%; }
+#afTable .af-col-desc { width: auto; }
+.af-hint { font-size: 11.5px; color: #64748b; margin-left: 8px; }
+#afTable .af-col-small { width: 115px; }
