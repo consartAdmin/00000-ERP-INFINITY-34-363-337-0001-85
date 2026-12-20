@@ -12,6 +12,7 @@ import { Modal } from '/public/includes/js/modal.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { state } from './employees.state.js';
 import { initCatalogPicker } from './employees.catalogPicker.js';
+import { notify } from '/public/includes/js/listPage.js';
 
 async function boot() {
   Modal.setup();
@@ -29,12 +30,12 @@ async function boot() {
     },
   });
 
-  await loadEmployees({ q: '', includeInactive: false });
+  await loadEmployees({ q: '', status: 'true' });
   renderDocsTable([]);
   resetDocForm();
 }
 
 boot().catch((e) => {
   console.error(e);
-  alert(`Falha ao iniciar: ${e.message}`);
+  notify(`Falha ao iniciar: ${e.message}`, 'error');
 });

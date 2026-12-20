@@ -7,6 +7,7 @@
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 'use strict';
 
+import { askConfirm } from '/public/includes/js/listPage.js';
 import { el } from './employees.dom.js';
 import { state } from './employees.state.js';
 import { fetchJSON, API_DOCS_BY_EMP, API_DOC_BY_ID, API_SIGN_READ, API_SIGN_UPLOAD, API_CONFIRM, putToSignedUrl } from './employees.api.js';
@@ -190,7 +191,7 @@ export async function saveDocument() {
 }
 
 export async function deleteDocument(documentId) {
-  const ok = confirm('Excluir este documento?');
+  const ok = await askConfirm('Excluir este documento?', 'Excluir documento', 'Excluir');
   if (!ok) return;
 
   await fetchJSON(API_DOC_BY_ID(documentId), { method: 'DELETE' });
