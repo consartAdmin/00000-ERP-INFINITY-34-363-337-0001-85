@@ -117,7 +117,7 @@ export async function generateSalesTaxCalculationPdf(data, outputFilePath) {
     title: 'Cálculos Recentes',
     columns: [
         { label: 'ID', key: 'sales_tax_calc_id', width: 6, align: 'center' },
-        { label: 'Pedido', key: 'order_number', width: 8, align: 'center' },
+        { label: 'Documento', key: 'order_number', width: 8, align: 'center' },
         { label: 'Data', value: row => formatDateBR(row.issue_date), width: 8, align: 'center' },
         { label: 'Cliente', key: 'customer_name', width: 24 },
         { label: 'Venda Líquida', value: row => moneyBR(row.net_total), width: 12, align: 'right' },

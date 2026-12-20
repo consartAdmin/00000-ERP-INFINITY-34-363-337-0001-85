@@ -123,7 +123,7 @@ export async function generateSalesTaxCalculationExcel(data, outputFilePath) {
 
   wsCalc.columns = [
     { header: 'ID', key: 'sales_tax_calc_id', width: 10 },
-    { header: 'Pedido', key: 'order_number', width: 12 },
+    { header: 'Documento', key: 'order_number', width: 12 },
     { header: 'Data', key: 'issue_date', width: 14 },
     { header: 'Cliente', key: 'customer_name', width: 34 },
     { header: 'Venda Líquida', key: 'net_total', width: 16 },
