@@ -6,6 +6,7 @@ import { openCashDocumentTypesModal } from '/public/cashDocumentTypes/cashDocume
 import { openChartAccountsModalSearch } from '/public/modalsSearch/chartAccountsModalSearch.js';
 import * as api from './accountsPayable.api.js';
 import { state } from './accountsPayable.state.js';
+import { PAYABLE_GROUPS } from './accountsPayable.groups.js';
 import { renderAttachments } from './accountsPayable.render.js';
 import { localDateTimeValue, qs, toInputDate, toInt } from './accountsPayable.utils.js';
 
@@ -137,6 +138,18 @@ const editAccountsPayableModalModule = (() => {
     return `${(n / (1024 * 1024)).toFixed(1)} MB`;
   }
 
+  // Opções do Grupo: "Automático (grupo atual)" + os grupos do filtro
+  function groupOverrideOptions(data = {}) {
+    const chosen = String(data.group_override || '').toUpperCase();
+    const autoKey = chosen ? '' : String(data.payable_group || '').toUpperCase();
+    const autoLabel = PAYABLE_GROUPS.find((g) => g.key === autoKey)?.label;
+    const auto = autoLabel ? `Automático (${autoLabel})` : 'Automático';
+    return [`<option value="">${escapeHtml(auto)}</option>`]
+      .concat(PAYABLE_GROUPS.map((g) =>
+        `<option value="${g.key}"${g.key === chosen ? ' selected' : ''}>${escapeHtml(g.label)}</option>`))
+      .join('');
+  }
+
   function buildPayloadFromForm(form) {
     return {
       supplier_id: toInt(form.supplier_id.value),
@@ -149,6 +162,7 @@ const editAccountsPayableModalModule = (() => {
       category_id: toInt(form.category_id.value),
       subcategory_id: toInt(form.subcategory_id.value),
       document_type_id: toInt(form.document_type_id.value),
+      group_override: form.group_override?.value || '',
       document_number: form.document_number.value.trim() || null,
       total_value: toFloat(form.total_value.value),
       amount_paid: toFloat(form.amount_paid.value) ?? 0,
@@ -386,7 +400,7 @@ const editAccountsPayableModalModule = (() => {
 
             <div class="ap-modal-section-title">Classificação Financeira</div>
 
-            <div class="fields-inline fields-gap-3">
+            <div class="fields-inline fields-inline-wrap fields-gap-3">
               <div class="fields fields-h-6 fields-w-20 fields-font-3 ap-chart-account-field">
                 <label for="apmChartAccountDisplay">Conta Contábil</label>
                 <input
@@ -428,6 +442,17 @@ const editAccountsPayableModalModule = (() => {
                   name="subcategory_id"
                 >
                   <option value="">(opcional)</option>
+                </select>
+              </div>
+
+                <div class="fields fields-h-6 fields-w-25 fields-font-3">
+                <label for="apmGroupOverride">Grupo</label>
+                <select
+                  id="apmGroupOverride"
+                  name="group_override"
+                  title="Automático = pela categoria, fornecedor e regras do sistema"
+                >
+                  ${groupOverrideOptions(data)}
                 </select>
               </div>
   

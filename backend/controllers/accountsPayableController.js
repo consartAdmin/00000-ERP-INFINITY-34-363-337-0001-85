@@ -243,6 +243,7 @@ const DEBT_EDITABLE_FIELDS = [
   'category_id',
   'subcategory_id',
   'chart_account_id',
+  'group_override',
   'payment_method_id',
   'notes',
   'attachment_url'
