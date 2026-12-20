@@ -10,11 +10,11 @@
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { Modal } from '/public/includes/js/modal.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 const API_BASE = '/api/email/accounts';
 const MODAL_ID = 'eaModal';
-const COLUMNS = 7;
+const COLUMNS = 6;
 const $ = (selector) => document.querySelector(selector);
 
 const PROVIDER_MODAL_ID = 'epModal';
@@ -241,18 +241,8 @@ function renderTable(rows) {
       <td>${escapeHtml(providerLabel(row.provider))}</td>
       <td>${serverCell(row.smtp_host, row.smtp_port, row.smtp_secure, 'Não configurado')}</td>
       <td>${serverCell(row.imap_host, row.imap_port, row.imap_secure, 'Sem IMAP')}</td>
-      <td>${statusPill(active)}</td>
-      <td>${actionIconsHtml([
-        { action: 'edit', title: 'Editar', attrs: { 'data-action': 'edit' } },
-        active
-          ? { action: 'pause', title: 'Desativar', attrs: { 'data-action': 'toggle' } }
-          : { action: 'play', title: 'Reativar', attrs: { 'data-action': 'toggle' } },
-      ])}</td>`;
-    tr.addEventListener('click', (event) => {
-      const button = event.target.closest('[data-action]');
-      if (button) event.stopPropagation();
-      handleRowAction(button?.dataset.action || 'edit', row);
-    });
+      <td>${statusPill(active)}</td>`;
+    tr.dataset.id = String(row.id);
     body.appendChild(tr);
   });
 }
@@ -267,7 +257,7 @@ function renderFooter() {
   if ($('#apTableInfo')) {
     $('#apTableInfo').textContent = total > pageSize
       ? `${start}–${end} de ${plural(total, 'registro', 'registros')}`
-      : plural(total, 'registro encontrado', 'registros encontrados');
+      : plural(total, 'conta', 'contas');
   }
   if ($('#paginacaoInfo')) $('#paginacaoInfo').textContent = `Página ${page} de ${totalPages}`;
   if ($('#btnPrev')) $('#btnPrev').disabled = page <= 1;
@@ -591,8 +581,26 @@ function handleRowAction(action, row) {
 
 function bindEvents() {
   $('#btnNovo')?.addEventListener('click', openCreate);
-  $('#btnRecarregar')?.addEventListener('click', loadAccounts);
-  $('#btnBuscar')?.addEventListener('click', applyFilters);
+  let searchTimer = null;
+  $('#eaSearch')?.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(applyFilters, 350);
+  });
+  // Botão direito / duplo clique (antes 1 clique em qualquer lugar da linha abria o modal)
+  const rowOf = (tr) => state.allRows.find((r) => String(r.id) === tr.dataset.id);
+  bindRowContextMenu($('#eaBody'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => { const row = rowOf(tr); if (row) openEdit(row); },
+    getItems: (tr) => {
+      const row = rowOf(tr);
+      if (!row) return [];
+      const active = isActive(row);
+      return [
+        { label: 'Editar', icon: 'edit', onSelect: () => handleRowAction('edit', row) },
+        { label: active ? 'Inativar' : 'Reativar', icon: active ? 'pause' : 'play', onSelect: () => handleRowAction('toggle', row) },
+      ];
+    },
+  });
   $('#btnLimparFiltros')?.addEventListener('click', () => { resetFiltersDom(); applyFilters(); });
   $('#btnPrev')?.addEventListener('click', () => { state.page -= 1; refreshView(); });
   $('#btnNext')?.addEventListener('click', () => { state.page += 1; refreshView(); });
