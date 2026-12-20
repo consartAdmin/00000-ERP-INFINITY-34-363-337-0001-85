@@ -12,6 +12,8 @@ import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 import { createExpensesSelection } from './expensesSelection.js';
 import { fillCategoryNameSelect } from '/public/includes/js/cashCategorySelects.js';
+import { askConfirm, notify } from '/public/includes/js/listPage.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 /* ──────────────────────────────────────────────────────────────
    API BASE (compatível com seu padrão)
@@ -38,8 +40,7 @@ const el = {
   fFrom:     document.getElementById('fFrom'),
   fTo:       document.getElementById('fTo'),
 
-  btnFilter:  document.getElementById('btnFilter'),
-  btnClear:   document.getElementById('btnClear'),
+    btnClear:   document.getElementById('btnClear'),
   btnPrev:    document.getElementById('btnPrevious'),
   btnNext:    document.getElementById('btnNext'),
 
@@ -110,7 +111,7 @@ function fmtDateTimeBR(dateStr) {
 }
 
 function setLoadingRow(msg = 'Carregando…') {
-  el.tbBody.innerHTML = `<tr><td colspan="10" class="muted center">${escapeHtml(msg)}</td></tr>`;
+  el.tbBody.innerHTML = `<tr><td colspan="9" class="muted center">${escapeHtml(msg)}</td></tr>`;
 }
 
 function todayStamp() {
@@ -215,14 +216,14 @@ async function load() {
     if (el.btnNext) el.btnNext.disabled = page >= pages;
 
     if (!rows.length) {
-      el.tbBody.innerHTML = `<tr><td colspan="10" class="muted center">Nenhum registro encontrado.</td></tr>`;
+      el.tbBody.innerHTML = `<tr><td colspan="9" class="muted center">Nenhum registro encontrado.</td></tr>`;
       return;
     }
 
     el.tbBody.innerHTML = rows.map(r => {
       const idShort = String(r.id ?? '').slice(0, 10);
       return `
-        <tr>
+        <tr data-row-id="${escapeHtml(r.id)}" title="Duplo clique edita · botão direito: mais ações">
           <td class="table-cell-select">
             <input type="checkbox" class="exp-row-checkbox" data-id="${escapeHtml(r.id)}"
               data-value="${escapeHtml(Number(r.value || 0))}" data-name="${escapeHtml(r.name || '')}"
@@ -239,7 +240,7 @@ async function load() {
           <td class="col-date">${fmtDateBR(r.due_date)}</td>
           <td class="col-date">${fmtDateTimeBR(r.created_at)}</td>
           <td class="col-date">${fmtDateTimeBR(r.updated_at)}</td>
-          <td class="col-actions">
+          <td class="row-actions-cell" style="display:none">
             ${actionIconsHtml([
               { action: 'edit', title: 'Editar', attrs: { 'data-act': 'edit', 'data-id': r.id } },
               { action: 'delete', title: 'Excluir', attrs: { 'data-act': 'delete', 'data-id': r.id } },
@@ -351,7 +352,7 @@ async function onPdfClick() {
       printFallback();
     } else {
       console.error(err);
-      alert(err.message || String(err));
+      notify(err.message || String(err), 'error');
     }
   } finally {
     setBtnBusy(el.btnPdf, false);
@@ -385,7 +386,7 @@ async function onExcelClick() {
     URL.revokeObjectURL(objUrl);
   } catch (err) {
     console.error(err);
-    alert(err.message || String(err));
+    notify(err.message || String(err), 'error');
   } finally {
     setBtnBusy(el.btnExcel, false);
   }
@@ -397,15 +398,15 @@ async function onExcelClick() {
 async function onEdit(id) {
   try {
     const row = await loadOne(id);
-    if (!row) return alert('Registro não encontrado.');
+    if (!row) return notify('Registro não encontrado.');
     expenseModal.openEdit(row, { titleId: id });
   } catch (err) {
-    alert(err.message || String(err));
+    notify(err.message || String(err), 'error');
   }
 }
 
 async function onDeleteQuick(id) {
-  const ok = confirm('Confirma excluir esta despesa?');
+  const ok = await askConfirm('Confirma excluir esta despesa?');
   if (!ok) return;
 
   try {
@@ -413,7 +414,7 @@ async function onDeleteQuick(id) {
     selection.forget([id]);
     await load();
   } catch (err) {
-    alert(err.message || String(err));
+    notify(err.message || String(err), 'error');
   }
 }
 
@@ -423,7 +424,25 @@ async function onDeleteQuick(id) {
 function bindEvents() {
   el.btnNew?.addEventListener('click', () => expenseModal.openCreate());
 
-  el.btnFilter?.addEventListener('click', () => { offset = 0; load(); });
+  // filtros aplicam sozinhos: digitação (350 ms) / Enter
+  let typingTimer = null;
+  [el.fQ, el.fName].forEach((input) => input?.addEventListener('input', () => {
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => { offset = 0; load(); }, 350);
+  }));
+  el.fName?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(typingTimer); offset = 0; load(); }
+  });
+
+  // botão direito / duplo clique na linha
+  bindRowContextMenu(el.tbBody, {
+    rowSelector: 'tr[data-row-id]',
+    onDoubleClick: (tr) => onEdit(tr.dataset.rowId),
+    getItems: (tr) => [
+      { label: 'Editar', icon: 'edit', onSelect: () => onEdit(tr.dataset.rowId) },
+      { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => onDeleteQuick(tr.dataset.rowId) },
+    ],
+  });
 
   el.btnClear?.addEventListener('click', () => {
     el.fQ.value = '';
@@ -449,7 +468,7 @@ function bindEvents() {
   });
 
   el.fQ?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); offset = 0; load(); }
+    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(typingTimer); offset = 0; load(); }
   });
 
   // PDF / Excel
