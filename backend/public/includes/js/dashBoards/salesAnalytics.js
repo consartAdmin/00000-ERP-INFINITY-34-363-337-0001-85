@@ -105,7 +105,7 @@ export const salesAnalyticsDashboard = {
             >
 
               <section class="sales-analytics__period stock-lots-dash__top dash-block__top" aria-label="Filtro por período">
-                <span class="stock-lots-dash__caption dash-block__caption">Faturamento das NF-e emitidas · curva ABC de produtos e clientes</span>
+                <span class="stock-lots-dash__caption dash-block__caption">Faturamento de NF-e, NFC-e, Vendas Diretas e Cupons · curva ABC de produtos e clientes</span>
                 <label class="sales-analytics__period-field">
                   <span>Período</span>
                   <select data-filter="periodMode">
@@ -138,22 +138,22 @@ export const salesAnalyticsDashboard = {
                 <div class="fin2-kpi" style="--k:#2563eb">
                   <span class="fin2-kpi__label">Total faturamento</span>
                   <strong class="fin2-kpi__value" data-field="salesAnalyticsRevenue">R$ 0,00</strong>
-                  <small class="fin2-kpi__hint">NF-e emitidas no período</small>
+                  <small class="fin2-kpi__hint">todas as vendas do período</small>
                 </div>
                 <div class="fin2-kpi" style="--k:#0ea5e9">
                   <span class="fin2-kpi__label">Itens vendidos</span>
                   <strong class="fin2-kpi__value" data-field="salesAnalyticsUnits">0</strong>
-                  <small class="fin2-kpi__hint">quantidade nas notas emitidas</small>
+                  <small class="fin2-kpi__hint">quantidade vendida no período</small>
                 </div>
                 <div class="fin2-kpi" style="--k:#8b5cf6">
-                  <span class="fin2-kpi__label">NF-e emitidas</span>
+                  <span class="fin2-kpi__label">Vendas</span>
                   <strong class="fin2-kpi__value" data-field="salesAnalyticsInvoices">0</strong>
-                  <small class="fin2-kpi__hint">notas válidas no período</small>
+                  <small class="fin2-kpi__hint" data-field="salesAnalyticsKinds">NF-e, NFC-e, diretas e cupons</small>
                 </div>
                 <div class="fin2-kpi" style="--k:#10b981">
                   <span class="fin2-kpi__label">Ticket médio</span>
                   <strong class="fin2-kpi__value" data-field="salesAnalyticsAverageTicket">R$ 0,00</strong>
-                  <small class="fin2-kpi__hint">faturamento ÷ notas emitidas</small>
+                  <small class="fin2-kpi__hint">faturamento ÷ vendas</small>
                 </div>
               </section>
 
@@ -165,6 +165,10 @@ export const salesAnalyticsDashboard = {
                 <section class="fin2-panel neo-panel">
                   <header class="fin2-panel__header"><h3>Curva ABC · clientes</h3></header>
                   <div class="fin2-panel__body" data-neo-abc="customers"></div>
+                </section>
+                <section class="fin2-panel neo-panel">
+                  <header class="fin2-panel__header"><h3>Vendas por tipo</h3></header>
+                  <div class="fin2-panel__body" data-neo-kinds></div>
                 </section>
                 <section class="fin2-panel neo-panel">
                   <header class="fin2-panel__header"><h3 data-neo-trend-title>Faturamento por mês</h3></header>
@@ -235,6 +239,7 @@ async function loadSalesAnalytics(root) {
     );
     renderAbcRings(root.querySelector('[data-neo-abc="products"]'), products, 'produto', 'produtos');
     renderAbcRings(root.querySelector('[data-neo-abc="customers"]'), customers, 'cliente', 'clientes');
+    renderKinds(root, analyticsData?.summary?.byKind || []);
     renderTrend(root, analyticsData?.salesByMonth || [], products);
 
     updatePeriodCaption(root, analyticsData?.filters);
@@ -377,6 +382,7 @@ function updateSummary(
 
     const invoices =
         Number(
+            summary?.totalSales ??
             summary?.totalInvoices ??
             summary?.totalNfe ??
             summary?.totalNfes ??
@@ -1797,3 +1803,52 @@ function renderTrend(root, months, products) {
     host.innerHTML = top.length ? neoHBars(top, { w: 900, bar: 12, gap: 26, label: 'Produtos que mais faturaram' }) : neoEmpty('Sem vendas no período.');
 }
 
+
+// ======================================================================
+// VENDAS POR TIPO (NF-e, NFC-e, Venda Direta, Cupom sem valor fiscal)
+// ======================================================================
+
+const KIND_SHORT = {
+    NFE: ['NF-e', 'NF-e'],
+    NFCE: ['NFC-e', 'NFC-e'],
+    VENDA_DIRETA: ['direta', 'diretas'],
+    CUPOM: ['cupom', 'cupons'],
+};
+
+const KIND_CAPTION = { NFE: 'NF-e', NFCE: 'NFC-e', VENDA_DIRETA: 'Venda Direta', CUPOM: 'Cupom' };
+
+function renderKinds(root, kinds) {
+    const list = Array.isArray(kinds) ? kinds : [];
+    const hint = root.querySelector('[data-field="salesAnalyticsKinds"]');
+    if (hint) {
+        const parts = list.filter((k) => Number(k.count) > 0).map((k) => {
+            const [one, many] = KIND_SHORT[k.kind] || [k.label, k.label];
+            return `${formatInteger(k.count)} ${Number(k.count) === 1 ? one : many}`;
+        });
+        hint.textContent = parts.length ? parts.join(' · ') : 'NF-e, NFC-e, diretas e cupons';
+        hint.title = list.map((k) => `${k.label}: ${formatInteger(k.count)} · ${moneyBR(k.value)}`).join('\n');
+    }
+    const host = root.querySelector('[data-neo-kinds]');
+    if (!host) return;
+    const p = neoPalette();
+    const colors = { NFE: p.blue, NFCE: p.cyan, VENDA_DIRETA: p.violet, CUPOM: p.amber };
+    const items = list.map((k) => ({
+        label: `${k.label} · ${formatInteger(k.count)}`,
+        value: Number(k.value || 0),
+        color: colors[k.kind] || p.blue,
+        caption: KIND_CAPTION[k.kind] || k.label,
+    }));
+    const total = items.reduce((sum, item) => sum + item.value, 0);
+    if (!total) {
+        host.innerHTML = neoEmpty('Sem vendas no período.');
+        return;
+    }
+    const top = items.reduce((a, b) => (b.value > a.value ? b : a));
+    const pctTop = (top.value / total) * 100;
+    host.innerHTML = neoRings(items, {
+        center: `${Math.round(pctTop)}%`,
+        caption: top.caption,
+        total,
+        label: 'Vendas por tipo',
+    }) + neoValueList(items, { total });
+}
