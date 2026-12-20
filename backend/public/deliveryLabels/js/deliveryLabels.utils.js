@@ -4,6 +4,7 @@
 // ╚══════════════════════════════════════════════════════════════╝
 
 import { DELIVERY_STATUS_LABELS } from './deliveryLabels.config.js';
+import { notify } from '/public/includes/js/listPage.js';
 
 export function escapeHtml(value) {
   return String(value ?? '')
@@ -25,7 +26,7 @@ export function toPositiveInteger(value, fallback = 1) {
 
 export function reportError(context, error, userMessage) {
   console.error(`[deliveryLabels] ${context}:`, error);
-  window.alert(`${userMessage}: ${error?.message || 'Erro desconhecido.'}`);
+  void notify(`${escapeHtml(userMessage)}: ${escapeHtml(error?.message || 'Erro desconhecido.')}`, 'error');
 }
 
 export function getField(id) {
@@ -34,7 +35,7 @@ export function getField(id) {
 
 export function getDeliveryLabelsElements() {
   const ids = [
-    'filtroBusca', 'filtroStatus', 'btnBuscar', 'importSource', 'inputOrderId',
+    'filtroBusca', 'filtroStatus', 'importSource', 'inputOrderId',
     'btnBuscarPedido', 'btnImportarPedido', 'btnNovaEtiqueta',
     'btnImprimirSelecionadas', 'tableBody', 'checkTodos', 'apTableInfo',
     'apPageInfo', 'apRowsPerPage', 'btnPreviousPage', 'btnNextPage',

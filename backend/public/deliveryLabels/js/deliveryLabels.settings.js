@@ -3,6 +3,7 @@
 // ║ CONSART ERP | Frontend ESM                                  ║
 // ╚══════════════════════════════════════════════════════════════╝
 
+import { notify } from '/public/includes/js/listPage.js';
 import {
   getLabelSettings,
   previewLabelSettings,
@@ -190,7 +191,7 @@ async function submitSettings(event) {
     const result = await saveLabelSettings(readForm());
     fillForm(result.settings || {});
     closeSettingsModal();
-    window.alert('Configuração da etiqueta salva.');
+    void notify('Configuração da etiqueta salva.', 'success');
   } catch (error) {
     reportError('submitSettings', error, 'Erro ao salvar configuração da etiqueta');
   }
