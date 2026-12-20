@@ -457,6 +457,38 @@ function mountMenuSearch(menuElement) {
 
 let menuBuildStarted = false;
 
+// Itens do menu com `feature` (fora PRODUCT_LOCATIONS, tratada acima) só
+// aparecem com a funcionalidade ligada: OFF, DESLIGADO, *_DISABLED ou
+// desabilitada escondem o link. Sem cadastro ou falha de leitura → mostra
+// (a própria tela avisa se estiver desligada).
+const FEATURES_HANDLED_ELSEWHERE = new Set(['PRODUCT_LOCATIONS']);
+
+async function isAppFeatureOn(code) {
+  try {
+    const res = await fetch(`/api/app-features/${encodeURIComponent(code)}/resolve?_=${Date.now()}`, { credentials: 'include' });
+    if (!res.ok) return true;
+    const feature = (await res.json())?.feature;
+    if (!feature) return true;
+    if (feature.enabled === false) return false;
+    const opt = String(feature.optionCode || '').toUpperCase();
+    return !(opt === 'OFF' || opt === 'DESLIGADO' || opt.endsWith('_DISABLED'));
+  } catch {
+    return true;
+  }
+}
+
+async function hideLinksOfOffFeatures(root) {
+  const links = [...root.querySelectorAll('a[data-feature]')]
+    .filter(a => !FEATURES_HANDLED_ELSEWHERE.has(a.dataset.feature));
+  const codes = [...new Set(links.map(a => a.dataset.feature))];
+  if (!codes.length) return;
+  // esconde já; mostra de volta só o que estiver ligado
+  links.forEach(a => { a.style.display = 'none'; });
+  const states = await Promise.all(codes.map(async code => [code, await isAppFeatureOn(code)]));
+  const on = new Map(states);
+  links.forEach(a => { if (on.get(a.dataset.feature)) a.style.display = ''; });
+}
+
 async function buildMenuPrincipal() {
   if (menuBuildStarted || document.querySelector('.menu-principal')) return;
   menuBuildStarted = true;
@@ -480,6 +512,9 @@ async function buildMenuPrincipal() {
 
   // appFeature PRODUCT_LOCATIONS: LOCATIONS_DISABLED → oculta os links de localização
   initProductLocationsFeature({ root: menu }).catch(() => { });
+
+  // Outras appFeatures ON/OFF (ex.: STOCK_BY_LOCATION): link só aparece ligado
+  hideLinksOfOffFeatures(menu).catch(() => { });
 
   // Dispara somente depois que todos os links existem no DOM.
   try {

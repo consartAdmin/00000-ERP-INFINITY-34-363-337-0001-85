@@ -1,0 +1,133 @@
+<!-- ╔════════════════════════════════════════════════════════════════════╗
+     ║ productsStockLocations.html — Estoque por Localização              ║
+     ║ Quanto tem de cada produto/grade/lote em cada localização.         ║
+     ║ Tabela public."productsStockLocations" (/api/products-stock-       ║
+     ║ locations). Funcionalidade STOCK_BY_LOCATION (nasce desligada).    ║
+     ║ Padrão Consart: filtros + ações numa barra (título no              ║
+     ║ topGradientBar), colunas ordenáveis, duplo clique / botão direito  ║
+     ║ abre o saldo do produto por local. Só classes do style.css.        ║
+     ╚════════════════════════════════════════════════════════════════════╝ -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>ESTOQUE POR LOCALIZAÇÃO | CONSART ERP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png">
+  <link rel="stylesheet" href="/public/includes/css/style.css" />
+</head>
+
+<body class="page consart-theme p-page pw-page--full ph-page--xr">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
+
+    <section class="table-layout-integrated table-max-height-viewport">
+      <!-- FILTROS + AÇÕES (o título vem do topGradientBar) -->
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
+            <label for="fQ">Buscar</label>
+            <input id="fQ" type="search" autocomplete="off" placeholder="Produto, código, lote ou localização..." />
+          </div>
+          <div class="fields fields-h-6 fields-w-12 fields-font-3">
+            <label for="fStore">Local</label>
+            <select id="fStore"><option value="">Todos</option><option value="none">Sem local</option></select>
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="fCorredor">Corredor</label>
+            <select id="fCorredor"><option value="">Todos</option></select>
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="fKind">Tipo</label>
+            <select id="fKind">
+              <option value="">Todos</option>
+              <option value="primary">Principal</option>
+              <option value="other">Outros locais</option>
+              <option value="none">Sem local</option>
+            </select>
+          </div>
+
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnExportPdf" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar PDF" aria-label="Exportar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
+            <button id="btnExportExcel" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar Excel" aria-label="Exportar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
+          </div>
+        </div>
+        <div id="kpis" class="btn-inline btn-gap-2" style="flex-wrap:wrap;margin-top:6px" aria-label="Resumo"></div>
+      </div>
+
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="productsstocklocations.lista2">
+        <table id="locTable" class="table table-fixed table-zebra table-zebra-hover table-sticky-head">
+          <colgroup>
+            <col style="width:28%"><col style="width:7%"><col style="width:11%"><col style="width:9%">
+            <col style="width:31%"><col style="width:7%"><col style="width:7%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="th-left table-sortable" data-sort-column="product" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Produto <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="grade" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Grade <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="lot" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Lote <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="expires" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Validade <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="location" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Localização <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="kind" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Tipo <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="qty" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Quantidade <span data-sort-icon aria-hidden="true">↕</span></button></th>
+            </tr>
+          </thead>
+          <tbody id="locTbody">
+            <tr><td colspan="7" class="text-center text-muted">Carregando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="table-footer">
+        <div class="table-footer__info table-footer__info--totals">
+          <div class="summary-pill summary-pill--success"><span id="tableInfo">0 saldos</span></div>
+          <div class="summary-pill summary-pill--info"><span>Quantidade&nbsp;<b id="tableQty">0</b></span></div>
+          <span class="text-muted" style="color:#64748b;font-size:.78rem">Duplo clique abre o saldo do produto por local · botão direito mostra as ações</span>
+        </div>
+        <div class="table-footer__pagination">
+          <button id="btnPrev" type="button" class="btn btn-toolbar btn-sm">Anterior</button>
+          <span id="pageInfo">Página 1 de 1</span>
+          <button id="btnNext" type="button" class="btn btn-toolbar btn-sm">Próxima</button>
+        </div>
+        <div class="table-footer__page-size">
+          <label for="rowsPerPage">Mostrar</label>
+          <select id="rowsPerPage" class="table-footer__page-size-select">
+            <option value="20">20 linhas</option>
+            <option value="50" selected>50 linhas</option>
+            <option value="100">100 linhas</option>
+            <option value="200">200 linhas</option>
+          </select>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ═══ Modal: saldo do produto por localização ═══ -->
+  <div id="productLocModal" class="modal" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close></div>
+    <div class="modal__dialog">
+      <section class="modal__panel modal-width-8" role="dialog" aria-modal="true" aria-labelledby="productLocTitle">
+        <div class="modal__header modal-header-color-3">
+          <div>
+            <h2 id="productLocTitle" class="modal__title">📍 Saldo por localização</h2>
+            <p class="text-muted" style="color:#64748b;margin:2px 0 0;font-size:.8rem">A soma dos locais é sempre igual ao saldo dos lotes. Sem local informado, a entrada cai no local principal.</p>
+          </div>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">&times;</button>
+        </div>
+        <div class="modal__body">
+          <div id="productLocBody"></div>
+        </div>
+        <div class="modal__footer">
+          <button type="button" class="btn btn-cancel btn-sm" data-modal-close>Fechar</button>
+          <button type="button" class="btn btn-new btn-sm" disabled title="Em breve (Fase 2)"><span>⇄ Transferir entre locais (em breve)</span></button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="/public/includes/js/core.js"></script>
+  <script type="module" src="/public/productsStockLocations/productsStockLocations.js?v=psl-01"></script>
+</body>
+
+</html>
