@@ -10,7 +10,7 @@
 
 import { apiFetch, getAuthToken } from '/public/includes/js/apiFetch.js';
 import { Modal } from '/public/includes/js/modal.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { openSuppliersModalSearch } from '/public/modalsSearch/suppliersModalSearch.js';
 import { openChartAccountsModalSearch } from '/public/modalsSearch/chartAccountsModalSearch.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
@@ -194,7 +194,7 @@ async function loadMonth() {
     renderMonth(json.data);
   } catch (error) {
     console.error('[payrollCharges] month:', error);
-    body.innerHTML = `<tr><td colspan="15" class="pc-empty">Erro ao carregar: ${esc(error.message)}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="14" class="pc-empty">Erro ao carregar: ${esc(error.message)}</td></tr>`;
     $('#pc-month-foot').innerHTML = '';
     $('#pc-month-pills').innerHTML = '';
   }
@@ -217,19 +217,19 @@ function cell(key, value) {
 function renderMonth(data) {
   const body = $('#pc-month-body');
   if (!data.rows.length) {
-    body.innerHTML = '<tr><td colspan="15" class="pc-empty">Nenhum colaborador ativo nesta competência.</td></tr>';
+    body.innerHTML = '<tr><td colspan="14" class="pc-empty">Nenhum colaborador ativo nesta competência.</td></tr>';
   } else {
     body.innerHTML = data.rows.map((row) => `
       <tr class="${row.warnings.length ? 'pc-row--warn' : ''}">
-        <td>${esc(row.full_name)}${row.days < 30 ? ` <span class="pc-days">(${row.days} dias)</span>` : ''}
+        <td class="pc-col-name"><span class="pc-name">${esc(row.full_name)}${row.days < 30 ? ` <span class="pc-days">(${row.days} dias)</span>` : ''}</span>
+          <span class="pc-role">${esc(row.position || '—')}</span>
           ${row.warnings.map((w) => `<span class="pc-warn">⚠ ${esc(w)}</span>`).join('')}</td>
-        <td>${esc(row.position || '—')}</td>
         ${MONTH_COLS.map((key) => cell(key, row[key])).join('')}
       </tr>`).join('');
   }
 
   $('#pc-month-foot').innerHTML = `
-    <tr><td>Total (${data.rows.length})</td><td></td>${MONTH_COLS.map((key) => cell(key, data.totals[key])).join('')}</tr>`;
+    <tr><td>Total (${data.rows.length})</td>${MONTH_COLS.map((key) => cell(key, data.totals[key])).join('')}</tr>`;
 
   const g = data.guides;
   $('#pc-month-pills').innerHTML = [
@@ -422,7 +422,7 @@ async function loadSaved() {
     const reasons = state.options?.reasons || {};
     const list = json.data || [];
     body.innerHTML = list.length ? list.map((t) => `
-      <tr>
+      <tr data-id="${t.id}" data-status="${esc(t.status)}">
         <td>${t.id}</td>
         <td>${esc(t.employee_name)}</td>
         <td>${dateBR(t.termination_date)}</td>
@@ -431,15 +431,10 @@ async function loadSaved() {
         <td class="num">${money(t.cost_total)}</td>
         <td><span class="pc-status ${t.status === 'CONFIRMADA' ? 'pc-status--ok' : ''}">${t.status === 'CONFIRMADA' ? 'Confirmada' : 'Simulação'}</span></td>
         <td>${dateTimeBR(t.created_at)}${t.created_by_name ? ` • ${esc(t.created_by_name)}` : ''}</td>
-        <td>${actionIconsHtml([
-          { action: 'view', title: 'Abrir', attrs: { 'data-act': 'open', 'data-id': t.id } },
-          { action: 'document', title: 'Gerar PDF', attrs: { 'data-act': 'pdf', 'data-id': t.id } },
-          ...(t.status === 'CONFIRMADA' ? [] : [{ action: 'delete', title: 'Excluir', attrs: { 'data-act': 'delete', 'data-id': t.id } }]),
-        ])}</td>
       </tr>`).join('')
-      : '<tr><td colspan="9" class="pc-empty">Nenhuma simulação salva.</td></tr>';
+      : '<tr><td colspan="8" class="pc-empty">Nenhuma simulação salva.</td></tr>';
   } catch (error) {
-    body.innerHTML = `<tr><td colspan="9" class="pc-empty">Erro ao carregar: ${esc(error.message)}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="8" class="pc-empty">Erro ao carregar: ${esc(error.message)}</td></tr>`;
   }
 }
 
@@ -467,13 +462,24 @@ async function openSaved(id) {
   }
 }
 
-async function onSavedClick(event) {
-  const button = event.target.closest('[data-act]');
-  if (!button) return;
-  const id = button.dataset.id;
-  if (button.dataset.act === 'open') return openSaved(id);
-  if (button.dataset.act === 'pdf') return download(`${API}/terminations/${id}/pdf`, {}, `rescisao-${id}.pdf`);
-  if (button.dataset.act === 'delete') {
+// Simulações salvas: ações no botão direito (Abrir, PDF, Excluir) + duplo clique abre
+function bindSavedMenu() {
+  bindRowContextMenu($('#pc-saved-body'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => openSaved(tr.dataset.id),
+    getItems: (tr) => [
+      { label: 'Abrir', icon: 'view', onSelect: () => savedAction('open', tr.dataset.id) },
+      { label: 'Gerar PDF', icon: 'document', onSelect: () => savedAction('pdf', tr.dataset.id) },
+      tr.dataset.status === 'CONFIRMADA' ? null
+        : { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => savedAction('delete', tr.dataset.id) },
+    ],
+  });
+}
+
+async function savedAction(act, id) {
+  if (act === 'open') return openSaved(id);
+  if (act === 'pdf') return download(`${API}/terminations/${id}/pdf`, {}, `rescisao-${id}.pdf`);
+  if (act === 'delete') {
     if (!(await ask(`Excluir a simulação nº ${id}?`, { title: 'Excluir simulação', okText: 'Excluir' }))) return;
     try {
       await apiFetch(`${API}/terminations/${id}`, { method: 'DELETE' });
@@ -845,7 +851,7 @@ function bind() {
   $('#pc-btn-save').addEventListener('click', saveSimulation);
   $('#pc-btn-confirm').addEventListener('click', confirmDismissal);
   $('#pc-btn-term-pdf').addEventListener('click', termPdf);
-  $('#pc-saved-body').addEventListener('click', onSavedClick);
+  bindSavedMenu();
 
   $('#pc-btn-tables').addEventListener('click', openTablesModal);
   $('#pc-btn-accounts').addEventListener('click', openAccountsModal);

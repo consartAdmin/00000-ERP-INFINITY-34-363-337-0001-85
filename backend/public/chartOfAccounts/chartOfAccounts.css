@@ -200,7 +200,11 @@ body {
 .coa-col-parent { width: 200px; }
 .coa-col-posting { width: 120px; }
 .coa-col-status { width: 100px; }
-.coa-col-actions { width: 180px; }
+.coa-col-description { width: auto; }
+
+/* barra única: filtros + ícone Nova conta à direita */
+.coa-toolbar { align-items: flex-end; }
+.coa-toolbar__actions { margin-left: auto; width: auto; }
 
 /* CELLS */
 .coa-code {

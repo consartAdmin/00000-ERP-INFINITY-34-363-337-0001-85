@@ -14,54 +14,39 @@
   <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png" />
   <link rel="stylesheet" href="/public/includes/css/style.css" />
   <link rel="stylesheet" href="/public/includes/css/modals.css" />
-  <link rel="stylesheet" href="/public/enterprise/enterprise.css" />
+  <link rel="stylesheet" href="/public/enterprise/enterprise.css?v=2" />
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <div class="header">
-      <div>
-        <h1>Empresas cadastradas</h1>
-        <p>Consulte as empresas do ERP e edite os dados diretamente pela listagem.</p>
-      </div>
-    </div>
 
-    <section class="table-layout-integrated table-max-height-700">
+    <section class="table-layout-integrated table-max-height-viewport">
 
       <!-- FILTER AREA -->
       <div class="table-layout-integrated__filter">
 
-        <div class="fields-inline fields-gap-3">
-          <div class="fields fields-w-30 fields-h-6">
-            <label for="searchInput">Pesquisar</label>
+        <div class="fields-inline fields-gap-3 enterprise-toolbar">
+          <div class="fields fields-w-30 fields-h-6 fields-font-3">
+            <label for="searchInput">Buscar</label>
             <input id="searchInput" type="search" autocomplete="off"
-              placeholder="Razão social, fantasia, CNPJ, cidade..." />
+              placeholder="Razão social, fantasia, CNPJ (com ou sem pontos), cidade..." />
           </div>
-
-          <div class="fields fields-w-15 fields-h-6">
-            <label for="filterActive">Status</label>
+          <div class="fields fields-w-6 fields-h-6 fields-font-3">
+            <label for="filterActive">Situação</label>
             <select id="filterActive">
-              <option value="">Todos</option>
-              <option value="true">Ativos</option>
-              <option value="false">Inativos</option>
+              <option value="true" selected>Ativas</option>
+              <option value="false">Inativas</option>
+              <option value="">Todas</option>
             </select>
           </div>
-
-          <div class="enterprise-field button-field">
-            <label aria-hidden="true">&nbsp;</label>
-            <button id="btnSearch" class="btn btn-search btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Filtrar</span></button>
-          </div>
-
-          <div class="enterprise-field button-field">
-            <label aria-hidden="true">&nbsp;</label>
-            <button id="btnNewEnterprise" class="btn btn-new btn-sm" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova empresa</span></button>
+          <div class="btn-inline btn-gap-2 enterprise-toolbar__actions">
+            <button id="btnNewEnterprise" class="btn btn-new btn-tool-icon" type="button" title="Nova empresa" aria-label="Nova empresa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova empresa</span></button>
           </div>
         </div>
       </div>
-
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="enterprise.enterprisetablebody">
-        <table class="table table-zebra table-zebra-hover table-sticky-head">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="enterprise.lista2">
+        <table id="enterpriseTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
               <th>ID</th>
@@ -70,50 +55,23 @@
               <th>CNPJ</th>
               <th>Cidade</th>
               <th>UF</th>
-              <th>Status</th>
-              <th class="enterprise-col-actions">Ações</th>
+              <th>Situação</th>
             </tr>
           </thead>
           <tbody id="enterpriseTableBody">
             <tr>
-              <td colspan="8" class="enterprise-empty">Carregando empresas...</td>
+              <td colspan="7" class="enterprise-empty">Carregando empresas...</td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <footer class="table-footer">
-
         <div class="table-footer__info">
           <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
-            <span id="apTableInfo">0 Registros </span>
+            <span id="enterpriseResultInfo">0 empresas</span>
           </div>
-
-          <div class="table-footer__pagination">
-            <button type="button" id="btnPreviousPage" class="btn btn-clean btn-sm">
-              Anterior
-            </button>
-
-            <span id="apPageInfo">Página 1 de 1</span>
-
-            <button type="button" id="btnNextPage" class="btn btn-new btn-sm">
-              Próxima
-            </button>
-          </div>
-
-          <div class="table-footer__page-size">
-            <label for="apRowsPerPage">Mostrar</label>
-
-            <select id="apRowsPerPage" class="table-footer__page-size-select" name="rowsPerPage">
-              <option value="10">10 linhas</option>
-              <option value="20">20 linhas</option>
-              <option value="30">30 linhas</option>
-              <option value="50" selected>50 linhas</option>
-              <option value="100">100 linhas</option>
-            </select>
-          </div>
-
-
+        </div>
       </footer>
 
     </section>
@@ -426,7 +384,7 @@
   <script type="module" src="/public/includes/js/core.js"></script>
 
 
-  <script type="module" src="/public/enterprise/js/enterprise.init.js"></script>
+  <script type="module" src="/public/enterprise/js/enterprise.init.js?v=2"></script>
 </body>
 
 </html>

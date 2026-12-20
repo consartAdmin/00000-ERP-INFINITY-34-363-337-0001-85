@@ -101,3 +101,10 @@
 .rps-filters-badge[hidden] {
   display: none;
 }
+
+/* barra única: Buscar + Estoque + ícones à direita */
+.rps-toolbar { align-items: flex-end; width: 100%; }
+.rps-toolbar__actions { margin-left: auto; width: auto; }
+#btnFiltros { position: relative; }
+#btnFiltros .rps-filters-badge { position: absolute; top: -6px; right: -6px; }
+#statusArea { align-self: flex-end; font-size: 12px; color: #64748b; padding-bottom: 6px; }

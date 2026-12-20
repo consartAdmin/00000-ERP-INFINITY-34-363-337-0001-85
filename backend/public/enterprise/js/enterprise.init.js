@@ -17,25 +17,37 @@ import { bindEnterpriseFormMasks, getEnterpriseFormElement, updateEnterpriseLogo
 import { setupEnterpriseModal } from './enterprise.modal.js';
 import { $ } from './enterprise.utils.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 function bindListEvents() {
-  $(SELECTORS.btnSearch)?.addEventListener('click', loadEnterprises);
   $(SELECTORS.btnNewEnterprise)?.addEventListener('click', newEnterprise);
 
+  // busca ao digitar (350 ms) ou Enter; Situação filtra ao trocar
+  let searchTimer = null;
+  $(SELECTORS.searchInput)?.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(loadEnterprises, 350);
+  });
   $(SELECTORS.searchInput)?.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
+    clearTimeout(searchTimer);
     loadEnterprises();
   });
 
   $(SELECTORS.filterActive)?.addEventListener('change', loadEnterprises);
 
-  $(SELECTORS.tableBody)?.addEventListener('click', (event) => {
-    const editButton = event.target.closest('[data-enterprise-action="edit"]');
-    if (!editButton) return;
-
-    editEnterpriseById(editButton.dataset.enterpriseId);
-  });
+  // sem coluna Ações: duplo clique ou botão direito → Editar
+  const tbody = $(SELECTORS.tableBody);
+  if (tbody) {
+    bindRowContextMenu(tbody, {
+      rowSelector: 'tr[data-enterprise-id]',
+      onDoubleClick: (tr) => editEnterpriseById(tr.dataset.enterpriseId),
+      getItems: (tr) => [
+        { label: 'Editar', icon: 'edit', onSelect: () => editEnterpriseById(tr.dataset.enterpriseId) },
+      ],
+    });
+  }
 }
 
 function bindFormEvents() {

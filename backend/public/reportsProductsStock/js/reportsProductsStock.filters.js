@@ -25,7 +25,7 @@ export function clearFiltersUI() {
     els.selSubgrupo.innerHTML = '<option value="">Todos</option>';
   }
   if (els.selMarca) els.selMarca.value = '';
-  if (els.chkOnlyStock) els.chkOnlyStock.checked = false;
+  if (els.chkOnlyStock) els.chkOnlyStock.value = '';
   if (els.selAtivo) els.selAtivo.value = '1';
   if (els.numCustoMin) els.numCustoMin.value = '';
   if (els.numCustoMax) els.numCustoMax.value = '';
@@ -111,7 +111,7 @@ export function bindFilters(loadFn) {
   }
 
   els.chkOnlyStock?.addEventListener('change', () => {
-    state.only_stock = !!els.chkOnlyStock.checked;
+    state.only_stock = els.chkOnlyStock.value === '1';
     state.page = 1;
     loadFn();
   });

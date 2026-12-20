@@ -11,52 +11,25 @@
   --pc-text: #111827;
 }
 
-/* ── Cabeçalho integrado (título + abas + ações, no card da tabela) ── */
+/* ── Barra única: abas + filtros do mês + ícones ─────────────────── */
 .pc-toolbar {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  align-items: flex-end;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
-.pc-toolbar__title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-right: 8px;
-}
-
-.pc-toolbar__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  font-size: 18px;
-}
-
-.pc-toolbar__title h1 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 800;
-  color: var(--pc-text);
-  line-height: 1.2;
-}
-
-.pc-toolbar__title p {
-  margin: 0;
-  font-size: 11px;
-  color: var(--pc-muted);
-}
+.pc-toolbar .pc-tabs { align-self: flex-end; padding-bottom: 2px; }
+.pc-month-filters { flex: 1 1 auto; width: auto; flex-wrap: nowrap; }
 
 .pc-toolbar > .pc-toolbar__actions {
   flex: 0 0 auto;
   width: auto;
   margin-left: auto;
+  align-self: flex-end;
 }
+
+.page-payroll[data-pc-view="termination"] .pc-toolbar > .pc-toolbar__actions { margin-left: auto; }
 
 /* ── Abas ─────────────────────────────────────────────────────────── */
 .pc-tabs {
@@ -85,12 +58,19 @@
   font-size: 12px;
 }
 
-.pc-month-table .pc-col-name { width: 190px; }
-.pc-month-table .pc-col-role { width: 150px; }
-.pc-month-table .pc-col-dep { width: 48px; }
+/* cabe sem rolagem lateral de 1440 px: tabela 100%, Cargo sob o nome, títulos quebram */
+.table-layout-integrated .table.pc-month-table.table-fixed { width: 100%; }
+.table.table-fixed.pc-month-table thead th { white-space: normal; line-height: 1.15; vertical-align: middle; }
+.pc-month-table th, .pc-month-table td { padding-left: 6px; padding-right: 6px; }
+.pc-month-table th.num { text-align: right; }
+.pc-month-table th.pc-col-name { width: clamp(190px, 15vw, 320px); }
+.pc-month-table .pc-col-dep { width: 52px; }
+.pc-saved h4 small { font-weight: 500; margin: 0; }
+.pc-month-table td.pc-col-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-month-table .pc-name { display: block; overflow: hidden; text-overflow: ellipsis; }
+.pc-month-table .pc-role { display: block; font-size: 10.5px; color: var(--pc-muted); }
 
-.pc-month-table td:first-child,
-.pc-month-table td:nth-child(2) {
+.pc-month-table td:first-child {
   text-align: left;
 }
 

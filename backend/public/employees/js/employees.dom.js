@@ -8,8 +8,7 @@ import { qs } from './employees.utils.js';
 export const el = {
   // left list
   employeesSearch: qs('#employeesSearch'),
-  btnSearchEmployees: qs('#btnSearchEmployees'),
-  employeesShowInactive: qs('#employeesShowInactive'),
+  employeesStatus: qs('#employeesStatus'),
   btnNewEmployee: qs('#btnNewEmployee'),
   btnReports: qs('#btnReports'),
   employeesTableBody: qs('#employeesTableBody'),

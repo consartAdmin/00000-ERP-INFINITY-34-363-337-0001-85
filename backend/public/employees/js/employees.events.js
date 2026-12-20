@@ -9,6 +9,10 @@ import { openEmployeeModal, setModalTab } from './employees.view.js';
 import { resetDocForm, saveDocument, loadEmployeeDocs, openDocSmart, downloadDocSmart, loadDocByIdToForm, deleteDocument } from './employees.docs.js';
 import { openReportsModal, generateReport } from './employees.reports.js';
 import { loadEmployees, selectEmployee, clearSelection, saveEmployee, softInactivateSelected, hardDeleteSelected } from './employees.core.js';
+import { notify } from '/public/includes/js/listPage.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+
+const fail = (e) => notify(e?.message || String(e), 'error');
 
 export function bindEvents() {
   // abas internas do modal
@@ -19,34 +23,39 @@ export function bindEvents() {
 
   // fechar o modal (X, Cancelar, Esc, fundo) descarta alterações não salvas
   el.employeeModal.addEventListener('modal:close', () => {
-    clearSelection().catch(e => alert(e.message));
+    clearSelection().catch(fail);
   });
 
   // search (sempre volta para a página 1)
   const doSearch = async () => {
     await loadEmployees({
       q: el.employeesSearch.value.trim(),
-      includeInactive: el.employeesShowInactive.checked,
+      status: el.employeesStatus.value,
       page: 1,
     });
   };
 
-  el.btnSearchEmployees.addEventListener('click', () => doSearch().catch(e => alert(e.message)));
-  el.employeesSearch.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Enter') { ev.preventDefault(); doSearch().catch(e => alert(e.message)); }
+  // busca ao digitar (350 ms) ou Enter; Situação filtra ao trocar
+  let searchTimer = null;
+  el.employeesSearch.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => doSearch().catch(fail), 350);
   });
-  el.employeesShowInactive.addEventListener('change', () => doSearch().catch(e => alert(e.message)));
+  el.employeesSearch.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') { ev.preventDefault(); clearTimeout(searchTimer); doSearch().catch(fail); }
+  });
+  el.employeesStatus.addEventListener('change', () => doSearch().catch(fail));
 
   // pagination
   el.btnPreviousPage.addEventListener('click', () => {
-    if (state.page > 1) loadEmployees({ page: state.page - 1 }).catch(e => alert(e.message));
+    if (state.page > 1) loadEmployees({ page: state.page - 1 }).catch(fail);
   });
   el.btnNextPage.addEventListener('click', () => {
-    loadEmployees({ page: state.page + 1 }).catch(e => alert(e.message));
+    loadEmployees({ page: state.page + 1 }).catch(fail);
   });
   el.empRowsPerPage.addEventListener('change', () => {
     state.pageSize = Number(el.empRowsPerPage.value) || 50;
-    loadEmployees({ page: 1 }).catch(e => alert(e.message));
+    loadEmployees({ page: 1 }).catch(fail);
   });
 
   // new
@@ -56,40 +65,54 @@ export function bindEvents() {
   });
 
   // relatórios
-  el.btnReports.addEventListener('click', () => openReportsModal().catch(e => alert(e.message)));
+  el.btnReports.addEventListener('click', () => openReportsModal().catch(fail));
   el.reportsForm.addEventListener('submit', (ev) => {
     ev.preventDefault();
     generateReport();
   });
 
-  // table click (linha/✏️ abre o modal; 📄 abre direto na aba Documentos)
-  el.employeesTableBody.addEventListener('click', async (ev) => {
-    const tr = ev.target.closest('tr[data-id]');
-    if (!tr) return;
-
-    const id = tr.getAttribute('data-id');
-    const btnDocs = ev.target.closest('.js-viewdocs');
-
+  // lista: duplo clique abre; botão direito = Editar, Documentos, Inativar, Excluir
+  const openRow = async (tr, tab = 'dados') => {
     try {
-      await selectEmployee(id);
-      openEmployeeModal(btnDocs ? 'docs' : 'dados');
+      await selectEmployee(tr.dataset.id);
+      openEmployeeModal(tab);
     } catch (e) {
-      alert(e.message);
+      fail(e);
     }
+  };
+  const withRow = (tr, fn) => async () => {
+    try {
+      await selectEmployee(tr.dataset.id);
+      await fn();
+    } catch (e) {
+      fail(e);
+    }
+  };
+  bindRowContextMenu(el.employeesTableBody, {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => openRow(tr),
+    getItems: (tr) => [
+      { label: 'Editar', icon: 'edit', onSelect: () => openRow(tr) },
+      { label: 'Documentos', icon: 'document', onSelect: () => openRow(tr, 'docs') },
+      tr.dataset.active === '1'
+        ? { label: 'Inativar', icon: 'toggle', onSelect: withRow(tr, softInactivateSelected) }
+        : null,
+      { label: 'Excluir', icon: 'delete', danger: true, onSelect: withRow(tr, hardDeleteSelected) },
+    ],
   });
 
   // form submit
   el.form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    try { await saveEmployee(); } catch (e) { alert(e.message); }
+    try { await saveEmployee(); } catch (e) { fail(e); }
   });
 
   // inactivate/hard delete
   el.btnInactivateEmployee.addEventListener('click', async () => {
-    try { await softInactivateSelected(); } catch (e) { alert(e.message); }
+    try { await softInactivateSelected(); } catch (e) { fail(e); }
   });
   el.btnHardDeleteEmployee.addEventListener('click', async () => {
-    try { await hardDeleteSelected(); } catch (e) { alert(e.message); }
+    try { await hardDeleteSelected(); } catch (e) { fail(e); }
   });
 
   // docs reload
@@ -98,7 +121,7 @@ export function bindEvents() {
       if (!state.selectedId) return;
       await loadEmployeeDocs(state.selectedId);
     } catch (e) {
-      alert(e.message);
+      fail(e);
     }
   });
 
@@ -111,7 +134,7 @@ export function bindEvents() {
   // doc form submit
   el.docForm.addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    try { await saveDocument(); } catch (e) { alert(e.message); }
+    try { await saveDocument(); } catch (e) { fail(e); }
   });
 
   // doc clear
@@ -154,7 +177,7 @@ export function bindEvents() {
         return;
       }
     } catch (e) {
-      alert(e.message);
+      fail(e);
     }
   });
 }

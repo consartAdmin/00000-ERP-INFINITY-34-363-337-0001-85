@@ -6,6 +6,7 @@
 import { el } from './employees.dom.js';
 import { state } from './employees.state.js';
 import { escapeHtml, fmtDateBR, toBool } from './employees.utils.js';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
 export function totalPages() {
   return Math.max(1, Math.ceil((state.total || 0) / state.pageSize));
@@ -16,7 +17,7 @@ export function renderPagination() {
   const total = state.total || 0;
 
   el.empTableInfo.textContent =
-    `${total} ${total === 1 ? 'Registro' : 'Registros'}${state.includeInactive ? ' (com inativos)' : ''}`;
+    `${total} ${total === 1 ? 'Registro' : 'Registros'}${state.status === '' ? ' (ativos e inativos)' : state.status === 'false' ? ' inativos' : ''}`;
   el.empPageInfo.textContent = `Página ${state.page} de ${pages}`;
 
   el.btnPreviousPage.disabled = state.page <= 1;
@@ -43,7 +44,7 @@ export function renderEmployeesTable() {
 
   if (!rows.length) {
     el.employeesTableBody.innerHTML = `
-      <tr><td colspan="8" class="emp-empty">Nenhum colaborador encontrado.</td></tr>
+      <tr><td colspan="7" class="emp-empty">Nenhum colaborador encontrado.</td></tr>
     `;
     renderPagination();
     return;
@@ -53,20 +54,14 @@ export function renderEmployeesTable() {
     const id = escapeHtml(r.employee_id);
     const selected = (Number(r.employee_id) === Number(state.selectedId)) ? 'emp-row--selected' : '';
     return `
-      <tr class="${selected}" data-id="${id}">
+      <tr class="${selected}" data-id="${id}" data-active="${toBool(r.active) ? 1 : 0}">
         <td>${id}</td>
         <td>${escapeHtml(r.full_name)}</td>
-        <td>${escapeHtml(r.cpf)}</td>
+        <td>${escapeHtml(displayCpfCnpj(r.cpf))}</td>
         <td>${escapeHtml(r.department)}</td>
         <td>${escapeHtml(r.position)}</td>
         <td>${fmtDateBR(r.admission_date)}</td>
         <td>${pill(r.active)}</td>
-        <td>
-          <div class="emp-table-actions">
-            <button type="button" class="btn btn-toolbar btn-sm js-edit" data-id="${id}" title="Editar">✏️</button>
-            <button type="button" class="btn btn-toolbar btn-sm js-viewdocs" data-id="${id}" title="Documentos">📄</button>
-          </div>
-        </td>
       </tr>
     `;
   }).join('');

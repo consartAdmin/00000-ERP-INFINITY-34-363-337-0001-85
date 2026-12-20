@@ -33,7 +33,6 @@ const DOM_IDS = [
   'fSeller',
   'fActive',
   'fDate',
-  'btnSearch',
   'btnClear',
   'btnNew',
   'btnExportPdf',

@@ -4,7 +4,6 @@
 
 'use strict';
 
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 import { dom } from './priceCommissions.config.js';
 import { state } from './priceCommissions.state.js';
 import {
@@ -14,7 +13,7 @@ import {
   formatDateBR
 } from './priceCommissions.utils.js';
 
-const COLSPAN = 9;
+const COLSPAN = 8;
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
@@ -49,7 +48,7 @@ export function renderPriceCommissions() {
   dom.tbody.innerHTML = state.rows.map((row) => {
     const id = escapeHtml(row.commission_id);
     return `
-    <tr data-id="${id}" title="Clique para editar">
+    <tr data-id="${id}" title="Duplo clique para editar · botão direito: mais ações">
       <td>${id}</td>
       <td class="td-left">${escapeHtml(row.price_name ?? row.price_id)}</td>
       <td class="td-left">${escapeHtml(row.seller_name ?? row.seller_id)}</td>
@@ -58,11 +57,6 @@ export function renderPriceCommissions() {
       <td>${escapeHtml(formatDateBR(row.valid_from) || '—')}</td>
       <td>${row.valid_to ? escapeHtml(formatDateBR(row.valid_to)) : 'Sem data final'}</td>
       <td>${statusPill(row.active)}</td>
-      <td>${actionIconsHtml([
-        { action: 'edit', title: 'Editar', attrs: { 'data-action': 'edit', 'data-id': row.commission_id } },
-        { action: 'copy', title: 'Duplicar (nova vigência)', attrs: { 'data-action': 'copy', 'data-id': row.commission_id } },
-        { action: 'delete', title: 'Excluir', attrs: { 'data-action': 'delete', 'data-id': row.commission_id } }
-      ])}</td>
     </tr>`;
   }).join('');
 }

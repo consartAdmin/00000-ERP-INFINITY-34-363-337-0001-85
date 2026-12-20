@@ -8,7 +8,8 @@ export const state = {
   selectedId: null,
   docs: [],
   lastQuery: '',
-  includeInactive: false,
+  // Situação: 'true' = ativos | 'false' = inativos | '' = todos
+  status: 'true',
 
   // paginação (server-side: limit/offset)
   page: 1,

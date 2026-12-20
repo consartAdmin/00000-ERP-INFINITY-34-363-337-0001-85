@@ -19,63 +19,55 @@
   <link rel="stylesheet" href="/public/includes/css/style.css" />
   <link rel="stylesheet" href="/public/modalsSearch/suppliersModalSearch.css" />
   <link rel="stylesheet" href="/public/modalsSearch/chartAccountsModalSearch.css" />
-  <link rel="stylesheet" href="/public/payrollCharges/payrollCharges.css?v=4" />
+  <link rel="stylesheet" href="/public/payrollCharges/payrollCharges.css?v=5" />
 </head>
 
 <body class="consart-theme page-payroll p-page pw-page--full ph-page--xr" data-pc-view="month">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
     <!-- ╭──────────────────────────────────────────────╮
-         │ CABEÇALHO INTEGRADO (título + abas + ações)   │
+         │ BARRA ÚNICA (abas + filtros + ícones)          │
          │ + filtros da aba ativa, tudo no card da tabela │
          │ ⚠ usar <div>, não <header> (topGradientBar)   │
          ╰──────────────────────────────────────────────╯ -->
-    <section class="table-layout-integrated pc-layout">
+    <section class="table-layout-integrated table-max-height-viewport pc-layout">
       <div class="table-layout-integrated__filter">
         <div class="pc-toolbar">
-          <div class="pc-toolbar__title">
-            <span class="pc-toolbar__icon" aria-hidden="true">🧾</span>
-            <div>
-              <h1>Encargos e Rescisões</h1>
-              <p>Impostos e encargos da folha do mês e simulação de rescisão dos colaboradores</p>
-            </div>
-          </div>
-
           <nav class="pc-tabs" aria-label="Abas">
             <button type="button" class="btn btn-toolbar btn-sm is-active" data-pc-tab="month">📅 Encargos do mês</button>
             <button type="button" class="btn btn-toolbar btn-sm" data-pc-tab="termination">🧾 Rescisão</button>
           </nav>
 
+          <!-- Filtros — Encargos do mês (ao trocar já recalcula) -->
+          <div class="fields-inline pc-view pc-view--month pc-month-filters">
+            <div class="fields fields-w-12 fields-h-6">
+              <label for="pc-competence">Competência</label>
+              <input type="month" id="pc-competence" />
+            </div>
+            <div class="fields fields-w-15 fields-h-6">
+              <label for="pc-department">Departamento</label>
+              <select id="pc-department"><option value="">Todos</option></select>
+            </div>
+            <div class="fields fields-w-20 fields-h-6">
+              <label for="pc-regime">Regime da empresa</label>
+              <select id="pc-regime"></select>
+            </div>
+            <div class="fields fields-w-8 fields-h-6">
+              <label for="pc-rat">RAT × FAP (%)</label>
+              <input type="number" id="pc-rat" step="0.01" min="0" />
+            </div>
+            <div class="fields fields-w-8 fields-h-6">
+              <label for="pc-third">Terceiros (%)</label>
+              <input type="number" id="pc-third" step="0.01" min="0" />
+            </div>
+          </div>
+
           <div class="btn-inline btn-gap-4 pc-toolbar__actions">
-            <button id="pc-btn-payables" class="btn btn-toolbar btn-sm pc-btn-payables" type="button">💳 Gerar contas a pagar</button>
-            <button id="pc-btn-accounts" class="btn btn-toolbar btn-sm" type="button">🔗 Plano de Contas</button>
-            <button id="pc-btn-tables" class="btn btn-toolbar btn-sm" type="button">⚙ Tabelas INSS / IRRF / Alíquotas</button>
+            <button id="pc-btn-payables" class="btn btn-toolbar btn-tool-icon pc-btn-payables" type="button" title="Gerar contas a pagar (guias e salários)" aria-label="Gerar contas a pagar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/><path d="M6.5 15h4"/></svg><span class="btn-tool-label">Gerar contas a pagar</span></button>
+            <button id="pc-btn-accounts" class="btn btn-toolbar btn-tool-icon" type="button" title="Vínculo com o Plano de Contas" aria-label="Plano de Contas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span class="btn-tool-label">Plano de Contas</span></button>
+            <button id="pc-btn-tables" class="btn btn-toolbar btn-tool-icon" type="button" title="Tabelas INSS / IRRF / Alíquotas" aria-label="Tabelas INSS / IRRF / Alíquotas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg><span class="btn-tool-label">Tabelas INSS / IRRF</span></button>
             <button id="pc-btn-excel" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar Excel" aria-label="Exportar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
             <button id="pc-btn-pdf" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar PDF" aria-label="Exportar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
-          </div>
-        </div>
-
-        <!-- Filtros — Encargos do mês -->
-        <div class="fields-inline fields-inline-wrap pc-view pc-view--month">
-          <div class="fields fields-w-12 fields-h-6">
-            <label for="pc-competence">Competência</label>
-            <input type="month" id="pc-competence" />
-          </div>
-          <div class="fields fields-w-15 fields-h-6">
-            <label for="pc-department">Departamento</label>
-            <select id="pc-department"><option value="">Todos</option></select>
-          </div>
-          <div class="fields fields-w-20 fields-h-6">
-            <label for="pc-regime">Regime da empresa</label>
-            <select id="pc-regime"></select>
-          </div>
-          <div class="fields fields-w-8 fields-h-6">
-            <label for="pc-rat">RAT × FAP (%)</label>
-            <input type="number" id="pc-rat" step="0.01" min="0" />
-          </div>
-          <div class="fields fields-w-8 fields-h-6">
-            <label for="pc-third">Terceiros (%)</label>
-            <input type="number" id="pc-third" step="0.01" min="0" />
           </div>
         </div>
 
@@ -124,12 +116,11 @@
       <!-- ╭──────────────────────────────────────────────╮
            │ ABA — ENCARGOS DO MÊS                        │
            ╰──────────────────────────────────────────────╯ -->
-      <div class="table-scroll table-scroll--flex pc-view pc-view--month">
+      <div class="table-scroll table-height-flex pc-view pc-view--month" data-table-settings="payrollcharges.lista2">
         <table class="table table-fixed table-zebra table-zebra-hover table-sticky-head pc-month-table" aria-label="Encargos do mês">
           <thead>
             <tr>
-              <th class="pc-col-name">Colaborador</th>
-              <th class="pc-col-role">Cargo</th>
+              <th class="pc-col-name">Colaborador / Cargo</th>
               <th class="num">Salário</th>
               <th class="num pc-col-dep">Dep.</th>
               <th class="num">INSS (desc.)</th>
@@ -146,7 +137,7 @@
             </tr>
           </thead>
           <tbody id="pc-month-body">
-            <tr><td colspan="15" class="pc-empty">Carregando...</td></tr>
+            <tr><td colspan="14" class="pc-empty">Carregando...</td></tr>
           </tbody>
           <tfoot id="pc-month-foot"></tfoot>
         </table>
@@ -194,7 +185,7 @@
         </div>
 
         <div class="pc-card pc-saved">
-          <h4>Simulações salvas</h4>
+          <h4>Simulações salvas <small class="pc-note">· botão direito: Abrir, PDF, Excluir · duplo clique abre</small></h4>
           <div class="table-scroll">
             <table class="table table-zebra table-zebra-hover" aria-label="Simulações salvas">
               <thead>
@@ -205,9 +196,8 @@
                   <th>Motivo</th>
                   <th class="num">Líquido</th>
                   <th class="num">Custo total</th>
-                  <th>Status</th>
+                  <th>Situação</th>
                   <th>Salva em</th>
-                  <th>Ações</th>
                 </tr>
               </thead>
               <tbody id="pc-saved-body"></tbody>
@@ -422,7 +412,7 @@
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/payrollCharges/payrollCharges.js?v=4"></script>
+  <script type="module" src="/public/payrollCharges/payrollCharges.js?v=5"></script>
 </body>
 
 </html>

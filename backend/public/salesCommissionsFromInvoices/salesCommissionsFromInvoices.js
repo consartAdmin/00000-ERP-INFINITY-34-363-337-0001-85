@@ -32,10 +32,8 @@ const els = {
 
     btnGenerate: $('btnGenerate'),
     btnRecalc: $('btnRecalc'),
-    btnRefresh: $('btnRefresh'),
     btnPdf: $('btnPdf'),
     btnExcel: $('btnExcel'),
-    btnSearch: $('btnSearch'),
     btnClear: $('btnClear'),
     btnPrev: $('btnPrev'),
     btnNext: $('btnNext'),
@@ -81,7 +79,7 @@ function openSellerSearch() {
             els.salesperson.value = name || id || '';
 
             state.offset = 0;
-            loadItems();
+            refreshAll();
         },
         opts: {
             title: '🔎 Buscar Vendedor',
@@ -189,30 +187,32 @@ function renderRows() {
     if (!state.rows.length) {
         els.tableBody.innerHTML = `
       <tr>
-        <td colspan="14" class="empty-row">Nenhuma comissão encontrada.</td>
+        <td colspan="9" class="empty-row">Nenhuma comissão encontrada.</td>
       </tr>
     `;
         return;
     }
 
-    els.tableBody.innerHTML = state.rows.map((r) => `
+    // 14 colunas → 9 (NF-e/Pedido sob a Data, SKU sob o Produto, Tipo + %/Fixo em "Regra"): cabe sem rolar de lado
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    els.tableBody.innerHTML = state.rows.map((r) => {
+        const pedido = r.order_id ? `Pedido ${esc(r.order_id)}` : (r.budget_id ? `Orç. ${esc(r.budget_id)}` : '');
+        const regra = String(r.commission_type || '').toUpperCase() === 'FIXED'
+            ? (r.fixed_value ? money(r.fixed_value) : '-')
+            : (r.percent_value ? `${number(r.percent_value, 2)}%` : '-');
+        return `
     <tr>
-      <td>${dateBR(r.issue_date)}</td>
-      <td>${r.invoice_id || '-'}</td>
-      <td>${r.order_id || (r.budget_id ? `Orç. ${r.budget_id}` : '-')}</td>
-      <td>${r.customer_name || '-'}</td>
-      <td>${r.seller_name || r.seller_id || '-'}</td>
-      <td>${r.sku || '-'}</td>
-      <td>${r.product_code || r.product_id || '-'}</td>
-      <td>${r.price_table_name || r.price_id || '-'}</td>
+      <td><span class="sci-main">${dateBR(r.issue_date)} · NF ${esc(r.invoice_id || '-')}</span>${pedido ? `<span class="sci-sub">${pedido}</span>` : ''}</td>
+      <td title="${esc(r.customer_name)}">${esc(r.customer_name || '-')}</td>
+      <td title="${esc(r.seller_name)}">${esc(r.seller_name || r.seller_id || '-')}</td>
+      <td title="${esc(r.product_code || r.product_id)}"><span class="sci-main">${esc(r.product_code || r.product_id || '-')}</span>${r.sku ? `<span class="sci-sub">SKU ${esc(r.sku)}</span>` : ''}</td>
+      <td title="${esc(r.price_table_name)}">${esc(r.price_table_name || r.price_id || '-')}</td>
       <td class="text-right">${number(r.quantity, 3)}</td>
       <td class="text-right">${money(r.item_total)}</td>
-      <td><span class="sci-badge">${commissionTypeLabel(r.commission_type) || '-'}</span></td>
-      <td class="text-right">${r.percent_value ? number(r.percent_value, 4) : '-'}</td>
-      <td class="text-right">${r.fixed_value ? money(r.fixed_value) : '-'}</td>
+      <td title="${esc(commissionTypeLabel(r.commission_type))}">${String(r.commission_type || '').toUpperCase() === 'FIXED' ? `<span class="sci-badge">FIXO</span> ` : ''}<span class="sci-rule">${regra}</span></td>
       <td class="text-right"><strong>${money(r.item_commission)}</strong></td>
-    </tr>
-  `).join('');
+    </tr>`;
+    }).join('');
 }
 
 function renderPagination() {
@@ -261,7 +261,7 @@ async function loadItems() {
         els.statusText.textContent = 'Erro ao carregar.';
         els.tableBody.innerHTML = `
       <tr>
-        <td colspan="14" class="empty-row">${err.message}</td>
+        <td colspan="9" class="empty-row">${err.message}</td>
       </tr>
     `;
     }
@@ -372,7 +372,7 @@ function clearFilters() {
     els.priceName.value = '';
 
     state.offset = 0;
-    loadItems();
+    refreshAll();
 }
 
 function bindEvents() {
@@ -388,7 +388,6 @@ function bindEvents() {
 
     els.btnGenerate.addEventListener('click', generateCommissions);
     els.btnRecalc.addEventListener('click', recalcCommissions);
-    els.btnRefresh.addEventListener('click', refreshAll);
     els.btnPdf.addEventListener('click', generatePdf);
     els.btnExcel.addEventListener('click', exportExcel);
 
