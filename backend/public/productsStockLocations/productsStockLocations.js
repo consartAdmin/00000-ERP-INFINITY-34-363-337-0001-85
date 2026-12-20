@@ -3,6 +3,8 @@
 // ║ API: /api/products-stock-locations (STOCK_BY_LOCATION)               ║
 // ║ Filtros (busca, local, corredor, tipo), sortableTable, paginação,    ║
 // ║ PDF/Excel, duplo clique/botão direito abre o saldo do produto.       ║
+// ║ Fase 2: checkbox + "Transferir selecionados" (um destino LOC-),     ║
+// ║ botão direito "Transferir deste local", botão no modal do produto.  ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
@@ -13,6 +15,9 @@ import {
   esc, fmtDate, fmtQty, kindPill,
   fetchProductStockLocations, renderProductStockLocations,
 } from '/public/includes/js/stockByLocationProduct.js?v=psl-01';
+import {
+  describeTransfer, openBatchTransferModal, openTransferModal,
+} from '/public/includes/js/stockLocationTransfer.js?v=psl-02';
 
 const API = '/api/products-stock-locations';
 const $ = (id) => document.getElementById(id);
@@ -22,12 +27,14 @@ const state = {
   orderBy: 'product', orderDir: 'asc',
   page: 1, pageSize: 50, total: 0,
   rows: [],
+  selected: new Map(), // stock_location_id → linha
+  modalCode: '',
 };
 
 function notify(message, variant = 'error') {
   showCenterModal({
     variant,
-    title: variant === 'error' ? 'Erro' : 'Atenção',
+    title: { error: 'Erro', success: 'Transferido' }[variant] || 'Atenção',
     message,
     timeoutMs: null,
     buttons: [{ label: 'OK', variant: 'ok' }],
@@ -47,7 +54,7 @@ function params(extra = {}) {
 }
 
 function renderDisabled(message) {
-  $('locTbody').innerHTML = `<tr><td colspan="7" class="text-center" style="padding:24px">
+  $('locTbody').innerHTML = `<tr><td colspan="8" class="text-center" style="padding:24px">
     ${esc(message)}<br><a href="/public/appFeatures/appFeatures.html">Abrir Funcionalidades</a></td></tr>`;
   $('kpis').innerHTML = '<span class="summary-pill summary-pill--warning"><span>Funcionalidade STOCK_BY_LOCATION desligada</span></span>';
   $('tableInfo').textContent = '0 saldos';
@@ -69,7 +76,8 @@ function renderKpis(data) {
 function renderRows() {
   const tbody = $('locTbody');
   if (!state.rows.length) {
-    tbody.innerHTML = '<tr><td colspan="7" class="text-center">Nenhum saldo encontrado com os filtros escolhidos.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center">Nenhum saldo encontrado com os filtros escolhidos.</td></tr>';
+    syncSelectionUi();
     return;
   }
   let prev = null;
@@ -77,7 +85,9 @@ function renderRows() {
     const same = r.product_code === prev;
     prev = r.product_code;
     const prod = `${esc(r.product_code)} · ${esc(r.product_description || '')}`;
-    return `<tr data-index="${i}" data-code="${esc(r.product_code)}">
+    const checked = state.selected.has(String(r.stock_location_id)) ? ' checked' : '';
+    return `<tr data-index="${i}" data-code="${esc(r.product_code)}" data-sl="${esc(r.stock_location_id)}">
+      <td><input type="checkbox" class="row-check" data-index="${i}" aria-label="Selecionar"${checked} /></td>
       <td class="td-left" title="${prod}"${same ? ' style="opacity:.55"' : ''}>${prod}</td>
       <td>${esc(r.grade_name || '—')}</td>
       <td>${esc(r.lot_code || '—')}</td>
@@ -87,6 +97,35 @@ function renderRows() {
       <td><b>${fmtQty(r.qty_on_hand)}</b></td>
     </tr>`;
   }).join('');
+  syncSelectionUi();
+}
+
+function syncSelectionUi() {
+  const n = state.selected.size;
+  const btn = $('btnTransferSelected');
+  btn.disabled = n === 0;
+  btn.querySelector('span').textContent = n ? `⇄ Transferir selecionados (${n})` : '⇄ Transferir selecionados';
+  const boxes = [...$('locTbody').querySelectorAll('.row-check')];
+  $('chkAll').checked = boxes.length > 0 && boxes.every((b) => b.checked);
+}
+
+function toggleRow(index, on) {
+  const r = state.rows[index];
+  if (!r) return;
+  const key = String(r.stock_location_id);
+  if (on) state.selected.set(key, r);
+  else state.selected.delete(key);
+}
+
+function afterTransfer(result) {
+  state.selected.clear();
+  notify(describeTransfer(result), 'success');
+  load();
+  if (state.modalCode && $('productLocModal').classList.contains('is-open')) openProduct(state.modalCode);
+}
+
+function transferFrom(row) {
+  openTransferModal(row.product_code, { stockLocationId: row.stock_location_id, onDone: afterTransfer });
 }
 
 function renderFooter(data) {
@@ -112,7 +151,7 @@ async function load() {
     renderFooter(data);
   } catch (err) {
     console.error('[productsStockLocations]', err);
-    $('locTbody').innerHTML = `<tr><td colspan="7" class="text-center">Erro ao carregar: ${esc(err.message)}</td></tr>`;
+    $('locTbody').innerHTML = `<tr><td colspan="8" class="text-center">Erro ao carregar: ${esc(err.message)}</td></tr>`;
   }
   return undefined;
 }
@@ -131,6 +170,7 @@ async function loadFilters() {
 
 async function openProduct(code) {
   if (!code) return;
+  state.modalCode = code;
   $('productLocTitle').textContent = `📍 Saldo por localização · ${code}`;
   $('productLocBody').innerHTML = '<p>Carregando…</p>';
   Modal.open('productLocModal');
@@ -205,12 +245,35 @@ function init() {
     onSort: ({ column, direction }) => { state.orderBy = column; state.orderDir = direction; reload(); },
   });
 
+  $('locTbody').addEventListener('change', (e) => {
+    const box = e.target.closest('.row-check');
+    if (!box) return;
+    toggleRow(Number(box.dataset.index), box.checked);
+    syncSelectionUi();
+  });
+  $('chkAll').addEventListener('change', (e) => {
+    $('locTbody').querySelectorAll('.row-check').forEach((b) => {
+      b.checked = e.target.checked;
+      toggleRow(Number(b.dataset.index), b.checked);
+    });
+    syncSelectionUi();
+  });
+  $('btnTransferSelected').addEventListener('click', () => {
+    if (!state.selected.size) return;
+    openBatchTransferModal([...state.selected.values()], { onDone: afterTransfer });
+  });
+  $('btnProductTransfer').addEventListener('click', () => {
+    if (state.modalCode) openTransferModal(state.modalCode, { onDone: afterTransfer });
+  });
+
   bindRowContextMenu($('locTbody'), {
     onDoubleClick: (tr) => openProduct(tr.dataset.code),
     getItems: (tr) => {
       const code = tr.dataset.code;
       if (!code) return [];
+      const row = state.rows[Number(tr.dataset.index)];
       return [
+        { label: 'Transferir deste local', icon: 'sync', onSelect: () => transferFrom(row) },
         { label: 'Ver saldo do produto por local', icon: 'view', onSelect: () => openProduct(code) },
         { label: 'Abrir Edição de Produtos', icon: 'edit', onSelect: () => window.open(`/public/editProducts/editProducts.html?product_code=${encodeURIComponent(code)}`, '_blank') },
       ];

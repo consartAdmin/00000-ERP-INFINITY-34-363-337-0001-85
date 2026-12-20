@@ -17,6 +17,7 @@ const API_BASE = '';
 let scanner = null;
 let scannerRunning = false;
 let currentProduct = null;
+let scanTarget = null; // aba Transferir: quem recebe a próxima leitura da câmera
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -684,6 +685,12 @@ async function openScanner() {
         if (!code) return;
 
         await closeScanner();
+        const target = scanTarget;
+        scanTarget = null;
+        if (target) {
+          target(code);
+          return;
+        }
         await handleSearchValue(code);
       },
       () => {}
@@ -722,10 +729,17 @@ function bindEvents() {
   dom.btnCreateInventory?.addEventListener('click', createInventoryToday);
 
   dom.btnOpenScanner?.addEventListener('click', openScanner);
-  dom.btnCloseScanner?.addEventListener('click', closeScanner);
+  dom.btnCloseScanner?.addEventListener('click', () => {
+    scanTarget = null;
+    closeScanner();
+  });
 
   dom.btnManualCode?.addEventListener('click', async () => {
     await closeScanner();
+    if (scanTarget) {
+      scanTarget = null;
+      return;
+    }
 
     if (currentProduct?.product_code) {
       dom.locationBarcodeInput?.focus();
@@ -766,6 +780,12 @@ function bindEvents() {
     }
   });
 }
+
+// Aba Transferir (inventoryMobileTransfer.js) usa a mesma câmera.
+window.inventoryMobileScan = (callback) => {
+  scanTarget = typeof callback === 'function' ? callback : null;
+  openScanner();
+};
 
 document.addEventListener('DOMContentLoaded', async () => {
   bindEvents();
