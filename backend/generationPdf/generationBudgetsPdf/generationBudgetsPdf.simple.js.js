@@ -1128,8 +1128,12 @@ function drawSummary(doc, budget, calculatedSubtotal, totalQty, y) {
 
     const installments = installmentsOf(budget);
 
+    // Venda Direta: valor recebido e troco embaixo do total.
+    const received = number(budget?.direct_sale_received);
+    const showChange = received > 0 && received >= number(totals.total);
+
     const boxHeight = Math.max(
-        100,
+        showChange ? 136 : 100,
         100 + Math.max(0, installments.length - 1) * 13
     );
 
@@ -1225,7 +1229,11 @@ function drawSummary(doc, budget, calculatedSubtotal, totalQty, y) {
             budgetPdfLabels(budget).total,
             `R$ ${money(totals.total)}`,
             true
-        ]
+        ],
+        ...(showChange ? [
+            ['Valor recebido', `R$ ${money(received)}`, false],
+            ['TROCO', `R$ ${money(received - number(totals.total))}`, true]
+        ] : [])
     ];
 
     rows.forEach(([label, value, bold], index) => {

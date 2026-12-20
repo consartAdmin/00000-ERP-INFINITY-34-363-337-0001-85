@@ -103,11 +103,49 @@ function paymentsSummaryHtml() {
     .join('');
 }
 
-async function postDirectSale(id) {
+// "200,00" / "1.234,56" / "200.5" → número (0 se vazio/inválido)
+function parseMoneyBR(value) {
+  let s = String(value ?? '').trim().replace(/[^\d,.-]/g, '');
+  if (!s) return 0;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  const n = Number(s);
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+}
+
+// Valor recebido digitado no modal (0 = sem troco)
+function readReceived() {
+  return parseMoneyBR(document.getElementById('dsReceived')?.value);
+}
+
+function bindChangeField(total) {
+  const input = document.getElementById('dsReceived');
+  const out = document.getElementById('dsChange');
+  if (!input || !out) return;
+  const update = () => {
+    const received = readReceived();
+    if (!received) {
+      out.textContent = '—';
+      out.classList.remove('is-short');
+      return;
+    }
+    const change = Math.round((received - total) * 100) / 100;
+    out.textContent = change >= 0 ? brl(change) : `faltam ${brl(-change)}`;
+    out.classList.toggle('is-short', change < 0);
+  };
+  input.addEventListener('input', update);
+  input.addEventListener('blur', () => {
+    const v = readReceived();
+    if (v) input.value = v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    update();
+  });
+  update();
+}
+
+async function postDirectSale(id, received = 0) {
   const out = await fetchSafe(ROUTES.directSale(id), {
     method: 'POST',
     headers: authHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ confirm: true }),
+    body: JSON.stringify({ confirm: true, ...(received > 0 ? { received } : {}) }),
   });
 
   if (!out.ok) {
@@ -144,16 +182,35 @@ export async function finishDirectSale() {
         <tr><td>Itens</td><td><b>${items}</b></td></tr>
         <tr><td>Total</td><td><b>${brl(total)}</b></td></tr>
       </table>
+      <div class="direct-sale-change">
+        <div class="fields fields-h-6 fields-font-3">
+          <label for="dsReceived">Valor recebido (R$)</label>
+          <input id="dsReceived" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00">
+        </div>
+        <div class="direct-sale-change__troco"><small>Troco</small><b id="dsChange">—</b></div>
+      </div>
       <p class="direct-sale-confirm__label">O sistema vai:</p>
       <ul>
         <li>Baixar o estoque dos itens</li>
         <li>Gerar contas a receber pelas formas de pagamento:</li>
         <ul>${paymentsSummaryHtml()}</ul>
         <li>Marcar o orçamento como <b>VENDA DIRETA</b> (não pode mais ser alterado, virar pedido nem emitir NF-e)</li>
-        <li>Imprimir o comprovante <b>sem valor fiscal</b></li>
+        <li>Imprimir o comprovante <b>sem valor fiscal</b> (com valor recebido e troco)</li>
       </ul>
-      <p class="direct-sale-confirm__hint">Alterações não salvas não entram na venda nem na prévia. "Imprimir prévia" gera o ticket marcado como PRÉVIA sem finalizar.</p>
+      <p class="direct-sale-confirm__hint">Valor recebido é opcional: em branco, o ticket sai sem troco. Alterações não salvas não entram na venda nem na prévia. "Imprimir prévia" gera o ticket marcado como PRÉVIA sem finalizar.</p>
     </div>`;
+
+  setTimeout(() => bindChangeField(total), 0);
+
+  const shortOfTotal = () => {
+    const received = readReceived();
+    if (received > 0 && received < total) {
+      toast.warn('Venda Direta', `Valor recebido menor que o total (${brl(total)}).`);
+      document.getElementById('dsReceived')?.focus();
+      return true;
+    }
+    return false;
+  };
 
   const result = await showCenterModal({
     variant: 'warning',
@@ -168,16 +225,18 @@ export async function finishDirectSale() {
         className: 'cm-btn',
         keepOpen: true,
         action: async () => {
+          if (shortOfTotal()) return;
           const actions = await import('./budgets.actions.js');
-          await actions.openDirectSaleTicketPreview(id);
+          await actions.openDirectSaleTicketPreview(id, { received: readReceived() });
         },
       },
       {
         label: 'Confirmar Venda Direta',
         variant: 'primary',
         action: async () => {
+          if (shortOfTotal()) throw new Error('Valor recebido menor que o total.');
           try {
-            const out = await postDirectSale(id);
+            const out = await postDirectSale(id, readReceived());
             return out ? { done: true, out } : { done: false };
           } catch (error) {
             toast.error('Venda Direta', error?.message || 'Falha ao finalizar.');
