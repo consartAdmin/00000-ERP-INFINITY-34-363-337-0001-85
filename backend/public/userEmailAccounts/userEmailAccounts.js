@@ -11,13 +11,13 @@
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { Modal } from '/public/includes/js/modal.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 const API_LINKS = '/api/user-email-accounts';
 const API_USERS = '/api/users';
 const API_EMAIL_ACCOUNTS = '/api/email/accounts';
 const MODAL_ID = 'ueModal';
-const COLUMNS = 8;
+const COLUMNS = 7;
 const $ = (selector) => document.querySelector(selector);
 
 const state = {
@@ -263,16 +263,8 @@ function renderTable(rows) {
       <td>${defaultPill(toBool(row.is_default, false))}</td>
       <td>${yesNoPill(toBool(row.can_read, true))}</td>
       <td>${yesNoPill(toBool(row.can_send, true))}</td>
-      <td>${escapeHtml(formatDateTime(row.created_at))}</td>
-      <td>${actionIconsHtml([
-        { action: 'edit', title: 'Editar', attrs: { 'data-action': 'edit' } },
-        { action: 'delete', title: 'Excluir', attrs: { 'data-action': 'delete' } },
-      ])}</td>`;
-    tr.addEventListener('click', (event) => {
-      const button = event.target.closest('[data-action]');
-      if (button) event.stopPropagation();
-      handleRowAction(button?.dataset.action || 'edit', row);
-    });
+      <td>${escapeHtml(formatDateTime(row.created_at))}</td>`;
+    tr.dataset.id = String(row.id);
     body.appendChild(tr);
   });
 }
@@ -287,7 +279,7 @@ function renderFooter() {
   if ($('#apTableInfo')) {
     $('#apTableInfo').textContent = total > pageSize
       ? `${start}–${end} de ${plural(total, 'vínculo', 'vínculos')}`
-      : plural(total, 'vínculo encontrado', 'vínculos encontrados');
+      : plural(total, 'vínculo', 'vínculos');
   }
   if ($('#paginacaoInfo')) $('#paginacaoInfo').textContent = `Página ${page} de ${totalPages}`;
   if ($('#btnPrev')) $('#btnPrev').disabled = page <= 1;
@@ -298,11 +290,11 @@ function renderFooter() {
   const withDefault = new Set(allRows.filter((row) => toBool(row.is_default, false)).map((row) => String(row.user_id)));
   const noDefault = [...users].filter((id) => !withDefault.has(id)).length;
 
-  if ($('#sumUsers')) $('#sumUsers').textContent = plural(users.size, 'usuário vinculado', 'usuários vinculados');
+  if ($('#sumUsers')) $('#sumUsers').textContent = plural(users.size, 'usuário', 'usuários');
   if ($('#sumAccounts')) $('#sumAccounts').textContent = plural(accounts.size, 'conta em uso', 'contas em uso');
   const sumNoDefault = $('#sumNoDefault');
   if (sumNoDefault) {
-    sumNoDefault.textContent = plural(noDefault, 'usuário sem conta padrão', 'usuários sem conta padrão');
+    sumNoDefault.textContent = plural(noDefault, 'sem padrão', 'sem padrão');
     sumNoDefault.style.display = noDefault ? '' : 'none';
   }
 }
@@ -491,8 +483,25 @@ function applyFilters() {
 
 function bindEvents() {
   $('#btnNovo')?.addEventListener('click', openCreate);
-  $('#btnRecarregar')?.addEventListener('click', async () => { await loadLookups(); await loadLinks(); });
-  $('#btnBuscar')?.addEventListener('click', applyFilters);
+  let searchTimer = null;
+  $('#ueSearch')?.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(applyFilters, 350);
+  });
+  // Botão direito / duplo clique (antes 1 clique em qualquer lugar da linha abria o modal)
+  const rowOf = (tr) => state.allRows.find((r) => String(r.id) === tr.dataset.id);
+  bindRowContextMenu($('#ueBody'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => { const row = rowOf(tr); if (row) handleRowAction('edit', row); },
+    getItems: (tr) => {
+      const row = rowOf(tr);
+      if (!row) return [];
+      return [
+        { label: 'Editar', icon: 'edit', onSelect: () => handleRowAction('edit', row) },
+        { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => handleRowAction('delete', row) },
+      ];
+    },
+  });
   $('#btnLimparFiltros')?.addEventListener('click', () => { resetFiltersDom(); applyFilters(); });
   $('#btnPrev')?.addEventListener('click', () => { state.page -= 1; refreshView(); });
   $('#btnNext')?.addEventListener('click', () => { state.page += 1; refreshView(); });
