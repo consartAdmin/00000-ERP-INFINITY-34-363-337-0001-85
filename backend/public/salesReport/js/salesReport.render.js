@@ -132,8 +132,4 @@ export function updateCostModeUI() {
 export function setLoading(isLoading) {
   state.loading = Boolean(isLoading);
   if (dom.root) dom.root.dataset.loading = String(state.loading);
-  if (dom.btnApply) {
-    dom.btnApply.disabled = state.loading;
-    dom.btnApply.textContent = state.loading ? 'Carregando...' : '🔍 Aplicar filtros';
-  }
 }

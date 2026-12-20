@@ -51,7 +51,17 @@
 
     .page-sales-report #tab-panel-product table {
       width: 100%;
-      min-width: 1280px;
+      min-width: 100%;
+    }
+    /* Por produto cabe em 1440 px sem rolar de lado: cabeçalho quebra linha e descrição corta com reticências */
+    .page-sales-report #tab-panel-product th,
+    .page-sales-report #tab-panel-product th .table-sort-button {
+      white-space: normal;
+    }
+    .page-sales-report #tab-panel-product td:nth-child(2) {
+      max-width: clamp(180px, 18vw, 520px);
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .page-sales-report th,
@@ -61,6 +71,19 @@
 
     .page-sales-report .tab-panel[hidden] {
       display: none !important;
+    }
+    /* Responsivo: a aba ativa ocupa a altura livre da tela */
+    .page-sales-report .table-max-height-viewport > .tabs {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    .page-sales-report .tab-panel.is-active {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
     }
 
     /* Título com ícone SVG de linha (mesmo estilo dos actionIcons) */
@@ -119,14 +142,9 @@
     <!-- ╔══════════════════════════════════════════════════════════════╗
          ║ FILTROS                                                     ║
          ╚══════════════════════════════════════════════════════════════╝ -->
-    <section class="table-layout-integrated" aria-labelledby="sales-filters-title">
+    <section class="table-layout-integrated table-max-height-viewport" aria-label="Relatório de vendas">
       <div class="tabs">
       <div class="table-layout-integrated__filter">
-        <h2 class="sr-section-title sr-title-icon" id="sales-filters-title">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5Z"/></svg>
-          Filtros
-        </h2>
-
         <div class="fields fields-inline fields-gap-3">
           <div class="fields fields-w-20 fields-h-6 fields-font-3">
             <date-range-field id="filter-date-range" class="drf-width-3 drf-height-3" label="Emissão" locale="pt-BR"
@@ -160,13 +178,7 @@
             </select>
           </div>
 
-          <button id="btn-apply-filters" class="btn btn-search btn-sm" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar</span>
-          </button>
-
-          <button id="btn-reset-filters" class="btn btn-toolbar btn-sm" type="button">
-            ♻️ Limpar
-          </button>
+          <button id="btn-reset-filters" class="btn btn-clean btn-tool-icon btn-tool-icon--field" type="button" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
 
           <div class="btn-inline report-export-actions">
             <button id="btn-export-pdf" class="btn btn-toolbar btn-tool-icon" type="button" title="Gerar PDF" aria-label="Gerar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Gerar PDF</span></button>
@@ -196,7 +208,7 @@
         <!-- ABA: POR DIA -->
         <div class="tab-panel is-active" id="tab-panel-day" role="tabpanel" data-panel="day" aria-labelledby="tab-day"
           tabindex="0">
-          <div class="table-scroll table-height-300 table-row-h-28" data-table-settings="salesreport.tbody-by-day">
+          <div class="table-scroll table-height-flex table-row-h-28" data-table-settings="salesreport.dia2">
             <table id="table-by-day" class="table table-zebra table-zebra-hover table-sticky-head">
               <thead>
                 <tr>
@@ -214,7 +226,7 @@
               <tbody id="tbody-by-day">
                 <tr>
                   <td colspan="4" class="sr-table-empty">
-                    Nenhum dado carregado. Aplique um filtro para visualizar.
+                    Carregando…
                   </td>
                 </tr>
               </tbody>
@@ -225,7 +237,7 @@
         <!-- ABA: POR CLIENTE -->
         <div class="tab-panel" id="tab-panel-customer" role="tabpanel" data-panel="customer"
           aria-labelledby="tab-customer" tabindex="0" hidden>
-          <div class="table-scroll table-height-300 table-row-h-28" data-table-settings="salesreport.tbody-by-customer">
+          <div class="table-scroll table-height-flex table-row-h-28" data-table-settings="salesreport.cliente2">
             <table id="table-by-customer" class="table table-zebra table-zebra-hover table-sticky-head">
               <thead>
                 <tr>
@@ -243,7 +255,7 @@
               <tbody id="tbody-by-customer">
                 <tr>
                   <td colspan="4" class="sr-table-empty">
-                    Nenhum dado carregado. Aplique um filtro para visualizar.
+                    Carregando…
                   </td>
                 </tr>
               </tbody>
@@ -254,7 +266,7 @@
         <!-- ABA: POR PRODUTO -->
         <div class="tab-panel" id="tab-panel-product" role="tabpanel" data-panel="product" aria-labelledby="tab-product"
           tabindex="0" hidden>
-          <div class="table-scroll table-height-300 table-row-h-28" data-table-settings="salesreport.tbody-by-product">
+          <div class="table-scroll table-height-flex table-row-h-28" data-table-settings="salesreport.produto2">
             <table id="table-by-product" class="table table-zebra table-zebra-hover table-sticky-head">
               <thead>
                 <tr>
@@ -284,7 +296,7 @@
               <tbody id="tbody-by-product">
                 <tr>
                   <td colspan="10" class="sr-table-empty">
-                    Nenhum dado carregado. Aplique um filtro para visualizar.
+                    Carregando…
                   </td>
                 </tr>
               </tbody>
@@ -397,7 +409,7 @@
   <script type="module" src="/public/includes/js/date-range-field.js"></script>
 
   <!-- Relatório de Vendas (ESM) -->
-  <script type="module" src="/public/salesReport/js/salesReport.init.js"></script>
+  <script type="module" src="/public/salesReport/js/salesReport.init.js?v=2"></script>
 </body>
 
 </html>
