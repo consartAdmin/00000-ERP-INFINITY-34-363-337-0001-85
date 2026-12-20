@@ -23,7 +23,7 @@
 }
 
 #includeDashBoard .neo-row--fin    { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr); }
-#includeDashBoard .neo-row--sales  { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
+#includeDashBoard .neo-row--sales  { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr); }
 #includeDashBoard .neo-row--taxes  { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1.3fr); }
 #includeDashBoard .neo-row--assess { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.6fr); }
 #includeDashBoard .neo-row--stock  { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
@@ -892,7 +892,6 @@
   }
 
   #includeDashBoard .neo-row--fin > :first-child,
-  #includeDashBoard .neo-row--sales > :last-child,
   #includeDashBoard .neo-row--taxes > :nth-child(2),
   #includeDashBoard .neo-row--assess > :last-child {
     grid-column: 1 / -1;
@@ -1182,5 +1181,20 @@
 
   #includeDashBoard .dashboard-pages-nav.is-rail .dashboard-page-gear {
     margin: 0 0 0 4px;
+  }
+}
+
+/* ====================================================================
+   VENDAS: 4 painéis (ABC produtos, ABC clientes, Vendas por tipo, tendência)
+   Até 1800px: 3 anéis na linha e a tendência embaixo, em toda a largura.
+==================================================================== */
+
+@media (max-width: 1800px) and (min-width: 1281px) {
+  #includeDashBoard .neo-row--sales {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #includeDashBoard .neo-row--sales > :last-child {
+    grid-column: 1 / -1;
   }
 }

@@ -143,6 +143,18 @@ export async function loadSalesAnalytics({
                     summary?.topProduct ||
                     '—'
                 ),
+
+            // Todas as vendas: NF-e + NFC-e + Venda Direta + Cupom sem valor fiscal
+            totalSales:
+                Number(
+                    summary?.totalSales ||
+                    0
+                ),
+
+            byKind:
+                Array.isArray(summary?.byKind)
+                    ? summary.byKind
+                    : [],
         },
 
 

@@ -9,7 +9,7 @@
 // ======================================================================
 
 import { salesAnalyticsDashboard }
-  from './salesAnalytics.js?v=20261220-6';
+  from './salesAnalytics.js?v=20261220-9';
 
 import { salesTaxesDashboard }
   from './salesTaxes.js?v=20261220-6';

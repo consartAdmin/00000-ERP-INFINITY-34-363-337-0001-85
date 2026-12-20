@@ -31,6 +31,13 @@ export const TB_PRODUCT_GROUPS =
 export const TB_CUSTOMERS =
     'public."customers"';
 
+// PDV Consart Starter (NFC-e e Cupom sem valor fiscal)
+export const TB_PDV_SALES =
+    'public."pdvSales"';
+
+export const TB_PDV_SALES_ITEMS =
+    'public."pdvSalesItems"';
+
 
 // ======================================================================
 // NF-E STATUSES THAT MUST NOT COUNT AS SALES
