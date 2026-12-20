@@ -84,10 +84,17 @@ const DASHBOARD_PAGES = Object.freeze([
   },
   {
     id: 'taxes',
-    title: 'Impostos e Apuração',
-    description: 'Impostos sobre vendas e apuração débito × crédito (saldo a recolher e IRPJ/CSLL)',
+    title: 'Impostos',
+    description: 'Impostos sobre as vendas: por tipo, por produto e evolução mensal',
     keys: new Set([
       'sales-taxes',
+    ]),
+  },
+  {
+    id: 'assessment',
+    title: 'Apuração',
+    description: 'Débito × crédito dos impostos, saldo a recolher e resultado estimado (IRPJ/CSLL)',
+    keys: new Set([
       'tax-assessment',
     ]),
   },
