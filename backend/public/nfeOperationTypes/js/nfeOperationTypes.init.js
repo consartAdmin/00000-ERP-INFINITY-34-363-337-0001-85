@@ -9,6 +9,7 @@
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { Modal } from '/public/includes/js/modal.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import * as api from './nfeOperationTypes.api.js';
 import { renderFooter, renderMessage, renderTable } from './nfeOperationTypes.render.js';
 
@@ -309,10 +310,30 @@ async function exportOperations(format, button) {
 
 function bindEvents() {
   $('#btnNovo')?.addEventListener('click', () => openForm(null));
-  $('#btnRecarregar')?.addEventListener('click', loadOperations);
   $('#btnExportPdf')?.addEventListener('click', (event) => exportOperations('pdf', event.currentTarget));
   $('#btnExportExcel')?.addEventListener('click', (event) => exportOperations('xlsx', event.currentTarget));
-  $('#btnBuscar')?.addEventListener('click', applyFilters);
+  let searchTimer = null;
+  $('#opSearch')?.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(applyFilters, 350);
+  });
+  // Botão direito / duplo clique (antes 1 clique em qualquer ponto da linha abria o modal)
+  const rowOf = (tr) => state.allRows.find((r) => String(r.operation_type_id) === tr.dataset.id);
+  bindRowContextMenu($('#opBody'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => { const row = rowOf(tr); if (row) handleRowAction('edit', row); },
+    getItems: (tr) => {
+      const row = rowOf(tr);
+      if (!row) return [];
+      const active = row.active !== false;
+      return [
+        { label: 'Editar', icon: 'edit', onSelect: () => handleRowAction('edit', row) },
+        { label: 'Duplicar', icon: 'copy', onSelect: () => handleRowAction('copy', row) },
+        { label: active ? 'Inativar' : 'Reativar', icon: active ? 'pause' : 'play', onSelect: () => handleRowAction('toggle', row) },
+        { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => handleRowAction('delete', row) },
+      ];
+    },
+  });
   $('#btnLimparFiltros')?.addEventListener('click', () => { resetFiltersDom(); applyFilters(); });
   $('#btnPrev')?.addEventListener('click', () => { state.page -= 1; refreshView(); });
   $('#btnNext')?.addEventListener('click', () => { state.page += 1; refreshView(); });

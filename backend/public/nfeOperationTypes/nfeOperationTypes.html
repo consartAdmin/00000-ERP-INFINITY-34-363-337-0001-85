@@ -4,7 +4,7 @@
      ║                                                                            ║
      ║ Padrão CONSART (mesmo da Classificação Fiscal):                            ║
      ║  - Lista: table-layout-integrated + sortableTable + table-footer           ║
-     ║  - Ações: actionIcons.js · Avisos/confirmações: centerAlertModal.js        ║
+     ║  - Ações: botão direito · Avisos/confirmações: centerAlertModal.js        ║
      ║  - Cadastro/edição: modals.css + modal.js                                  ║
      ║ API: /api/nfe-operation-types                                              ║
      ╚════════════════════════════════════════════════════════════════════════════╝ -->
@@ -25,13 +25,13 @@
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="table-layout-integrated table-max-height-700">
+    <section class="table-layout-integrated table-max-height-viewport">
 
       <!-- FILTROS + AÇÕES (div, não <header>: topGradientBar injeta o título) -->
       <div class="table-layout-integrated__filter">
-        <div class="fields-inline fields-inline-wrap fields-gap-3">
+        <div class="fields-inline fields-gap-3" style="flex-wrap:nowrap;align-items:flex-end;width:100%">
 
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+          <div class="fields fields-h-6 fields-w-30 fields-font-3">
             <label for="opSearch">Buscar</label>
             <input id="opSearch" type="search" placeholder="Código, nome, natureza ou CFOP..." autocomplete="off">
           </div>
@@ -55,7 +55,7 @@
           </div>
 
           <div class="fields fields-h-6 fields-w-8 fields-font-3">
-            <label for="opFilterActive">Status</label>
+            <label for="opFilterActive">Situação</label>
             <select id="opFilterActive">
               <option value="true" selected>Ativas</option>
               <option value="false">Inativas</option>
@@ -63,20 +63,18 @@
             </select>
           </div>
 
-          <button id="btnBuscar" type="button" class="btn btn-filter btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Aplicar Filtros</span></button>
-          <button id="btnLimparFiltros" type="button" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
-
           <div class="btn-inline btn-gap-2 btn-position-right">
-            <button id="btnExportPdf" type="button" class="btn btn-toolbar btn-tool-icon" title="Exportar PDF (segue os filtros)" aria-label="Exportar PDF (segue os filtros)"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
-            <button id="btnExportExcel" type="button" class="btn btn-toolbar btn-tool-icon" title="Exportar Excel (segue os filtros)" aria-label="Exportar Excel (segue os filtros)"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
-            <button id="btnNovo" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova operação</span></button>
-            <button id="btnRecarregar" type="button" class="btn btn-load btn-sm" title="Recarregar" aria-label="Recarregar" style="width:var(--btn-sm-height);min-width:var(--btn-sm-height);padding:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+
+            <button id="btnLimparFiltros" type="button" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
+            <button id="btnExportPdf" type="button" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Exportar PDF (segue os filtros)" aria-label="Exportar PDF (segue os filtros)"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
+            <button id="btnExportExcel" type="button" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Exportar Excel (segue os filtros)" aria-label="Exportar Excel (segue os filtros)"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
+            <button id="btnNovo" type="button" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Nova operação" aria-label="Nova operação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova operação</span></button>
           </div>
         </div>
       </div>
 
       <!-- LISTA -->
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="nfeoperationtypes.opbody">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="nfeoperationtypes.lista2">
         <table id="opTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
@@ -87,8 +85,7 @@
               <th class="table-col-w-4 table-sortable" data-sort-column="cfop_interstate" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>CFOP interestadual <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="table-col-w-3 table-sortable" data-sort-column="generates_receivable" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Gera receber <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="table-col-w-3 table-sortable" data-sort-column="moves_stock" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Mov. estoque <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-3 table-sortable" data-sort-column="active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-col-w-4">Ações</th>
+              <th class="table-col-w-3 table-sortable" data-sort-column="active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
           <tbody id="opBody"></tbody>
@@ -97,12 +94,12 @@
 
       <!-- RODAPÉ PADRÃO -->
       <footer class="table-footer">
-        <div class="table-footer__info">
-          <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
+        <div class="table-footer__info" style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;white-space:nowrap">
+          <div class="summary-pill summary-pill--success">
             <span id="apTableInfo">0 registros encontrados</span>
           </div>
 
-          <div class="summary summary--center summary-gap-8">
+          <div class="summary summary-gap-8" style="flex-wrap:nowrap">
             <div class="summary-pill summary-pill--primary" id="sumActive">0 ativas</div>
             <div class="summary-pill summary-pill--danger" id="sumInactive">0 inativas</div>
             <div class="summary-pill summary-pill--warning" id="sumMissingCfop" style="display:none">0 sem CFOP</div>
@@ -162,7 +159,7 @@
             </div>
 
             <div class="fields fields-h-6 fields-w-full fields-font-3">
-              <label for="opEnabled">Status</label>
+              <label for="opEnabled">Situação</label>
               <select id="opEnabled">
                 <option value="true" selected>Ativa</option>
                 <option value="false">Inativa</option>
@@ -227,7 +224,7 @@
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/nfeOperationTypes/js/nfeOperationTypes.init.js?v=2"></script>
+  <script type="module" src="/public/nfeOperationTypes/js/nfeOperationTypes.init.js?v=5"></script>
 </body>
 
 </html>
