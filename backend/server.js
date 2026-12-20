@@ -32,6 +32,7 @@ import { ensureSessionTimeOutConfigTable } from './controllers/sessionTimeOutCon
 import { ensureBudgetCustomerOrderColumn } from './repositories/budgets/budgetsSchema.repository.js';
 import { ensureBudgetItemCustomerOrderFeature } from './services/budgetItemCustomerOrderSetting.js';
 import { ensureCustomersExcelImportFeature } from './services/customersExcelImportSetting.js';
+import { ensureDirectSaleFeature } from './services/directSaleSetting.js';
 import { queueErrorEmail, sendErrorEmail } from "./errorEmailReporter.js";
 
 import jwt from "jsonwebtoken";
@@ -1749,6 +1750,8 @@ async function runStartupJobs() {
       { name: "ensureBudgetItemCustomerOrderFeature", fn: () => ensureBudgetItemCustomerOrderFeature() },
       // Funcionalidade CUSTOMERS_EXCEL_IMPORT (botão Importar Excel na Lista de Clientes), criada DESLIGADA
       { name: "ensureCustomersExcelImportFeature", fn: () => ensureCustomersExcelImportFeature() },
+      // Funcionalidade BUDGET_DIRECT_SALE (botão Venda Direta do orçamento), criada LIGADA
+      { name: "ensureDirectSaleFeature", fn: () => ensureDirectSaleFeature() },
       // Primeiro: cria "productsFamilies", products.product_family_id e products.is_promotional (usadas no RETURNING de produtos)
       { name: "ensureProductsFamiliesTable", fn: () => ensureProductsFamiliesTable() },
       // Coluna productsBarCode.inbound_standard (unidade "Entrada NF-e" da Nota de Entrada), lida em todo SELECT de unidades
