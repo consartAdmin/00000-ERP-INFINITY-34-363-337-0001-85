@@ -29,6 +29,7 @@ import {
   applyFactorOverCurrentPrice,
   onTabelaChange,
 } from './budgets.items.js';
+import { isPriceTableEditable, fillEditablePriceTableSelect } from './budgets.priceTableMode.js';
 import { setPrintEnabled, saveBudget, openPdf, transformToOrder, copyBudget } from './budgets.actions.js';
 import { setupObsModal } from './budgets.modals.js';
 import { applyDirectSaleUI, bindDirectSaleButton } from './budgets.directSale.js';
@@ -1551,6 +1552,8 @@ export function hydrateEditor(b) {
 
   if (!state.editing.header.price_id && b.customer_id) {
     loadCustomerPriceTable(b.customer_id, { silent: true });
+  } else if (isPriceTableEditable()) {
+    fillEditablePriceTableSelect();
   }
 
   state.editing.items = (b.items || []).map((it) => ({

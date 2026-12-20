@@ -4,6 +4,7 @@ import {
   state,
   budgetSettings,
 } from './budgets.core.js';
+import { normalizePriceTableMode, applyPriceTableModeUI } from './budgets.priceTableMode.js';
 
 import {
   authHeaders,
@@ -129,6 +130,8 @@ async function fillDefaultSelects() {
 }
 
 function applySettingsToEditor() {
+  applyPriceTableModeUI();
+
   const unitPrice = $('#valor');
 
   if (unitPrice) {
@@ -238,6 +241,11 @@ function fillModal() {
       normalizeSeparationPdfFormat(
         budgetSettings.separation_pdf_format
       );
+  }
+
+  const priceTableMode = $('#settingPriceTableMode');
+  if (priceTableMode) {
+    priceTableMode.value = normalizePriceTableMode(budgetSettings.price_table_mode);
   }
 
   const budgetPdfOrientation = $('#settingBudgetPdfOrientation');
@@ -376,6 +384,9 @@ export async function loadBudgetSettings() {
     budget_pdf_orientation:
       data.budget_pdf_orientation === 'landscape' ? 'landscape' : 'portrait',
 
+    price_table_mode:
+      normalizePriceTableMode(data.price_table_mode),
+
     can_manage:
       !!data.can_manage,
   });
@@ -457,6 +468,9 @@ async function saveSettings() {
 
     budget_pdf_orientation:
       $('#settingBudgetPdfOrientation')?.value === 'landscape' ? 'landscape' : 'portrait',
+
+    price_table_mode:
+      normalizePriceTableMode($('#settingPriceTableMode')?.value),
   };
 
   const out = await fetchSafe(
