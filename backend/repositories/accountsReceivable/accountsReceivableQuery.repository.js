@@ -165,6 +165,7 @@ export async function listAccountsReceivable({
     params.push(selectedToDate);
   }
 
+  const searchDigits = String(search || '').replace(/\D/g, '');
   if (search) {
     where.push(`
       (
@@ -176,10 +177,16 @@ export async function listAccountsReceivable({
         OR (asa.raw->>'invoiceNumber') ILIKE $${idx}
         OR (asa.asaas_payment_id) ILIKE $${idx}
         OR ${accountBankExpression} ILIKE $${idx}
+        ${searchDigits.length >= 3 ? `OR REGEXP_REPLACE(COALESCE(c.tax_id, ''), '\\D', '', 'g') LIKE $${idx + 1}` : ''}
       )
     `);
     params.push(`%${search}%`);
     idx++;
+    // CNPJ/CPF do cliente digitado com ou sem máscara
+    if (searchDigits.length >= 3) {
+      params.push(`%${searchDigits}%`);
+      idx++;
+    }
   }
 
   const fromAndJoins = `
@@ -207,6 +214,7 @@ export async function listAccountsReceivable({
       asa.asaas_customer_id AS asaas_customer_id,
 
       COALESCE(c.trade_name, asa.asaas_customer_name, asa.asaas_customer_id) AS customer_name,
+      c.tax_id AS customer_tax_id,
 
       ar.bank_account_id,
       ${accountBankExpression} AS account_bank,

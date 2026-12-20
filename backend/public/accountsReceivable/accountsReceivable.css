@@ -255,3 +255,12 @@ a.ar-files__name:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* Lista: CNPJ/CPF do cliente embaixo do nome */
+.ar-customer-doc { color: #64748b; font-size: 11px; }
+
+/* Lista: larguras fixas pelo <colgroup> e a tabela cabe na tela (1440 a 2560) sem rolagem lateral;
+   o que sobra de espaço vai para o Cliente. Texto longo termina em reticências (title mostra tudo). */
+.table-layout-integrated .table.table-fixed.ar-list-table { width: 100%; }
+.ar-list-table col.ar-col-customer-w { width: auto; }
+.ar-list-table col.ar-col-bank-w { width: clamp(145px, 10vw, 260px); }

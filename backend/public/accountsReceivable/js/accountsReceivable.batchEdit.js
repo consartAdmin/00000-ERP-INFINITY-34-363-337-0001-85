@@ -48,7 +48,9 @@ export function refreshSelectionUi() {
   const button = $('#btnBatchEdit');
   if (button) {
     button.disabled = total === 0;
-    button.textContent = `✏️ Editar em lote (${total})`;
+    const label = button.querySelector('.btn-tool-label');
+    if (label) label.textContent = `Editar em lote (${total})`; else button.textContent = `Editar em lote (${total})`;
+    button.title = `Editar os títulos marcados (${total})`;
   }
 }
 

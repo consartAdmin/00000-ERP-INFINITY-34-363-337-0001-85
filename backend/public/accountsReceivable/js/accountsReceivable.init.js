@@ -24,6 +24,7 @@ import { initCashDocumentTypeSelects } from './accountsReceivable.documentTypes.
 import { bindChartAccountPickers } from './accountsReceivable.chartAccountPicker.js';
 import { initBankAccountSelects } from './accountsReceivable.bankAccounts.js';
 import { enhanceBrDateTime } from '/public/includes/js/brDateTimeInput.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 // Datas em dd/mm/aaaa (o input nativo segue o idioma do navegador)
 const BR_DATE_FIELDS = [
@@ -159,6 +160,20 @@ async function initializeAccountsReceivable() {
         orderDirection: direction,
       });
     },
+  });
+
+  // botão direito / duplo clique na linha (as ações ficam nos botões escondidos da linha)
+  const clickHidden = (tr, act) => tr.querySelector(`.row-actions-cell [data-act="${act}"]`)?.click();
+  const has = (tr, act) => !!tr.querySelector(`.row-actions-cell [data-act="${act}"]`);
+  bindRowContextMenu($('#tableBody'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => clickHidden(tr, 'edit'),
+    getItems: (tr) => [
+      { label: 'Editar', icon: 'edit', onSelect: () => clickHidden(tr, 'edit') },
+      has(tr, 'receive') ? { label: 'Receber', icon: 'payment', onSelect: () => clickHidden(tr, 'receive') } : null,
+      has(tr, 'boleto') ? { label: 'Abrir boleto', icon: 'document', onSelect: () => clickHidden(tr, 'boleto') } : null,
+      has(tr, 'cancel-boleto') ? { label: 'Cancelar boleto', icon: 'cancel', danger: true, onSelect: () => clickHidden(tr, 'cancel-boleto') } : null,
+    ],
   });
 
   loadAccounts();

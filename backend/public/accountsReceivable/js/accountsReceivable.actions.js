@@ -556,9 +556,14 @@ export async function syncWithAsaas() {
   if (confirmed !== true) return;
 
   const button = $('#btnSyncAsaas');
-  const oldText = button?.textContent;
+  // botão em ícone: guarda o HTML (svg + rótulo) e só troca o rótulo enquanto sincroniza
+  const oldHtml = button?.innerHTML;
   try {
-    if (button) { button.disabled = true; button.textContent = 'Sincronizando...'; }
+    if (button) {
+      button.disabled = true;
+      const label = button.querySelector('.btn-tool-label');
+      if (label) label.textContent = 'Sincronizando...';
+    }
 
     const progress = openSyncProgressModal();
     const result = await syncAsaasStream((event) => {
@@ -571,7 +576,7 @@ export async function syncWithAsaas() {
   } catch (error) {
     showCenterModal({ variant: 'error', title: 'Erro ao sincronizar com Asaas', message: error.message || 'Falha ao comunicar com a API do Asaas.' });
   } finally {
-    if (button) { button.disabled = false; button.textContent = oldText; }
+    if (button) { button.disabled = false; button.innerHTML = oldHtml; }
   }
 }
 

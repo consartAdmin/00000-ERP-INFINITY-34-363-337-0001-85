@@ -106,6 +106,16 @@ export function bindFilters() {
     }
   );
 
+  // filtros aplicam sozinhos: digitação (350 ms) e troca de select/período
+  let typingTimer = null;
+  $('#filterSearch')?.addEventListener('input', () => {
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => applyFilters(), 350);
+  });
+  for (const id of ['filterStatus', 'filterBankAccount', 'filterDateType']) {
+    $(`#${id}`)?.addEventListener('change', () => applyFilters());
+  }
+
   $('#btnClearFilters')?.addEventListener(
     'click',
     clearFilters
@@ -115,6 +125,7 @@ export function bindFilters() {
     'range-change',
     (event) => {
       syncDateRange(event);
+      applyFilters();
     }
   );
 

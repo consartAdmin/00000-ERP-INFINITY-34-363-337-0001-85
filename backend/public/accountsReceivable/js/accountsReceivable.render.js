@@ -13,6 +13,8 @@ import {
   state
 } from './accountsReceivable.state.js';
 
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
+
 /* ==========================================================================
    BOLETO
 ============================================================================ */
@@ -107,7 +109,7 @@ export function renderTable(items, handlers) {
     const row = tbody.insertRow();
     const cell = row.insertCell();
 
-    cell.colSpan = 14;
+    cell.colSpan = 12;
     cell.textContent =
       'Nenhum registro encontrado para o filtro atual.';
 
@@ -162,6 +164,7 @@ export function renderTable(items, handlers) {
       document.createElement('tr');
 
     row.dataset.id = id;
+    row.title = 'Duplo clique edita · botão direito: mais ações';
 
     if (boletoLink) {
       row.dataset.boletoUrl = boletoLink;
@@ -185,9 +188,6 @@ export function renderTable(items, handlers) {
         ${item.account_id ?? item.id ?? ''}
       </td>
 
-      <td>
-        ${customerId}
-      </td>
 
       <td class="ar-col-customer"></td>
 
@@ -223,7 +223,7 @@ export function renderTable(items, handlers) {
         ${moneyBR(balance)}
       </td>
 
-      <td class="ar-col-actions">
+      <td class="row-actions-cell" style="display:none">
         <div class="menu-botoes ar-actions">
 
             <button
@@ -295,6 +295,17 @@ export function renderTable(items, handlers) {
 
       // Exibe o nome completo quando o mouse fica sobre a célula.
       customerCell.title = customerName;
+
+      // CNPJ/CPF do cliente com máscara, embaixo do nome
+      // (o ID do cliente, que tinha coluna própria, vai junto)
+      const docText = [customerId ? `#${customerId}` : '', item.customer_tax_id ? displayCpfCnpj(item.customer_tax_id) : '']
+        .filter(Boolean).join(' · ');
+      if (docText) {
+        const doc = document.createElement('small');
+        doc.className = 'ar-customer-doc';
+        doc.textContent = docText;
+        customerCell.append(document.createElement('br'), doc);
+      }
     }
 
     const bankCell =
