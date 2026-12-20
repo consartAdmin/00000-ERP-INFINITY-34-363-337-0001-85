@@ -11,72 +11,52 @@
   <link rel="icon" type="image/png" href="/public/imagens/brasaoConsartInfinity.png" />
   <title>USUÁRIOS | CONSART ERP</title>
   <link rel="stylesheet" href="/public/includes/css/style.css" />
-  <link rel="stylesheet" href="/public/users/users.css" />
+  <link rel="stylesheet" href="/public/users/users.css?v=2" />
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
-    <section class="table-layout-integrated">
+    <section class="table-layout-integrated table-max-height-viewport">
       <div class="table-layout-integrated__filter">
-        <div class="fields-inline fields-gap-3">
-          <div class="fields fields-h-6 fields-w-40 fields-font-3">
-            <h1 style="display:inline-flex; align-items:center; gap:8px;">
-              <!-- Ícone de linha no mesmo traço dos actionIcons -->
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#174a7e" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-              </svg>
-              Usuários do Sistema
-            </h1>
-            <p class="users-subtitle">Gerencie contas de acesso, níveis de permissão e status de ativação.</p>
+        <div class="fields-inline fields-gap-3 users-toolbar">
+          <div class="fields fields-h-6 fields-w-30 fields-font-3">
+            <label for="filtroBusca">Buscar</label>
+            <input type="search" id="filtroBusca" placeholder="Nome ou e-mail..." autocomplete="off" />
           </div>
-          <div class="fields-inline fields-gap-3">
-            <div class="fields fields-h-6 fields-w-20 fields-font-3">
-              <label for="filtroBusca">Buscar</label>
-              <input type="text" id="filtroBusca" placeholder="Nome ou e-mail..." />
-            </div>
-            <div class="fields fields-h-6 fields-w-12 fields-font-3">
-              <label for="filtroAccessLevel">Nível de acesso</label>
-              <select id="filtroAccessLevel">
-                <option value="">Todos</option>
-                <option value="Admin">Admin</option>
-                <option value="User">User</option>
-                <option value="Viewer">Viewer</option>
-              </select>
-            </div>
-            <div class="fields fields-h-6 fields-w-12 fields-font-3">
-              <label for="filtroAtivo">Ativo</label>
-              <select id="filtroAtivo">
-                <option value="">Todos</option>
-                <option value="true">Ativos</option>
-                <option value="false">Inativos</option>
-              </select>
-            </div>
-            <div class="btn-inline btn-gap-3">
-              <button type="button" id="btnAplicarFiltros" class="btn btn-search btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></svg><span>Filtrar</span></button>
-              <button type="button" id="btnLimparFiltros" class="btn btn-clean btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
-              <button type="button" id="btnNovoUsuario" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo Usuário</span></button>
-            </div>
+          <div class="fields fields-h-6 fields-w-12 fields-font-3">
+            <label for="filtroAccessLevel">Nível de acesso</label>
+            <select id="filtroAccessLevel">
+              <option value="">Todos</option>
+              <option value="Admin">Admin</option>
+              <option value="User">User</option>
+              <option value="Viewer">Viewer</option>
+            </select>
           </div>
-        </div>
-        <div class="row between center">
-          <h2>Lista de Usuários</h2>
-          <span id="usersResumo" class="users-resumo">0 usuário(s)</span>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="filtroAtivo">Situação</label>
+            <select id="filtroAtivo">
+              <option value="true" selected>Ativos</option>
+              <option value="false">Inativos</option>
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="btn-inline btn-gap-2 users-toolbar__actions">
+            <button type="button" id="btnLimparFiltros" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
+            <button type="button" id="btnNovoUsuario" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Novo usuário" aria-label="Novo usuário"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo usuário</span></button>
+          </div>
         </div>
       </div>
 
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="users.tablebody">
-        <table class="table users-table table-zebra table-zebra-hover table-sticky-head">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="users.lista2">
+        <table id="usersTable" class="table table-fixed table-zebra table-zebra-hover table-sticky-head users-table">
           <thead>
             <tr>
-              <th data-sort="user_id">ID</th>
-              <th data-sort="name">Nome</th>
-              <th data-sort="email">E-mail</th>
-              <th data-sort="access_level">Nível</th>
-              <th data-sort="is_active">Ativo</th>
-              <th data-sort="created_at">Criado em</th>
-              <th class="col-acoes">Ações</th>
+              <th class="table-sortable users-col-id" data-sort-column="user_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-left" data-sort-column="name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Nome <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-left" data-sort-column="email" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>E-mail <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable users-col-level" data-sort-column="access_level" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Nível <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable users-col-status" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable users-col-date" data-sort-column="created_at" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Criado em <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
           <tbody id="tableBody"></tbody>
@@ -85,22 +65,18 @@
 
       <footer class="table-footer">
         <div class="table-footer__info">
-          <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
-            <span id="apTableInfo">Página 1 de 1</span>
-          </div>
+          <div class="summary-pill summary-pill--success"><span id="usersResumo">0 usuários</span></div>
         </div>
         <div class="table-footer__pagination">
           <button type="button" id="btnPreviousPage" class="btn btn-clean btn-sm">Anterior</button>
-          <span id="apPageInfo">Página 1 de 1</span>
+          <span id="apTableInfo">Página 1 de 1</span>
           <button type="button" id="btnNextPage" class="btn btn-new btn-sm">Próxima</button>
         </div>
         <div class="table-footer__page-size">
           <label for="apRowsPerPage">Mostrar</label>
           <select id="apRowsPerPage" class="table-footer__page-size-select" name="rowsPerPage">
-            <option value="10" selected>10 linhas</option>
             <option value="20">20 linhas</option>
-            <option value="30">30 linhas</option>
-            <option value="50">50 linhas</option>
+            <option value="50" selected>50 linhas</option>
             <option value="100">100 linhas</option>
           </select>
         </div>
@@ -160,7 +136,7 @@
             </div>
 
             <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
-              <label for="usuarioAtivo">Status</label>
+              <label for="usuarioAtivo">Situação</label>
               <select id="usuarioAtivo">
                 <option value="true">Ativo</option>
                 <option value="false">Inativo</option>
@@ -183,7 +159,7 @@
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/users/js/userModules.init.js?v=2"></script>
+  <script type="module" src="/public/users/js/userModules.init.js?v=3"></script>
 </body>
 
 </html>

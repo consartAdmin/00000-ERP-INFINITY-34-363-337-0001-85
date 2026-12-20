@@ -1,3 +1,5 @@
+import { notify } from '/public/includes/js/listPage.js';
+
 (() => {
   'use strict';
   const app = (window.userModules = window.userModules || {});
@@ -14,8 +16,9 @@
     return `${dia}/${mes}/${ano} ${hh}:${mm}`;
   }
 
+  // antes só ia para o console (o usuário não via sucesso nem erro)
   function showToast(msg, tipo = 'info') {
-    console.log(`[${tipo.toUpperCase()}]`, msg);
+    notify(msg, ['success', 'error', 'warning'].includes(tipo) ? tipo : 'info');
   }
 
   app.utils = { formatDate, showToast };

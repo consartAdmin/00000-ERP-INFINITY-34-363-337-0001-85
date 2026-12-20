@@ -4,6 +4,8 @@
 // ║ DESCRIPTION: Imports modules, maps DOM elements and registers events ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import './userModules.config.js';
 import './userModules.state.js';
 import './userModules.utils.js';
@@ -36,7 +38,8 @@ import './userModules.form.js';
       filtroAtivo: document.getElementById('filtroAtivo'),
 
       // Filter buttons
-      btnAplicar: document.getElementById('btnAplicarFiltros'),
+      rowsPerPage: document.getElementById('apRowsPerPage'),
+      table: document.getElementById('usersTable'),
       btnLimpar: document.getElementById('btnLimparFiltros'),
 
       // Pagination
@@ -91,15 +94,24 @@ import './userModules.form.js';
   function registrarEventosFiltros() {
     const e = app.state.elements;
 
-    e.btnAplicar.addEventListener('click', () => {
+    // busca ao digitar (350 ms) e selects ao trocar — sem botão Filtrar
+    let timer = null;
+    const recarregar = () => {
       app.state.paginaAtual = 1;
       app.actions.carregarUsuarios();
+    };
+    e.filtroBusca.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(recarregar, 350);
     });
+    e.filtroAccessLevel.addEventListener('change', recarregar);
+    e.filtroAtivo.addEventListener('change', recarregar);
+    e.rowsPerPage.addEventListener('change', recarregar);
 
     e.btnLimpar.addEventListener('click', () => {
       e.filtroBusca.value = '';
       e.filtroAccessLevel.value = '';
-      e.filtroAtivo.value = '';
+      e.filtroAtivo.value = 'true';
 
       app.state.paginaAtual = 1;
       app.actions.carregarUsuarios();
@@ -141,28 +153,29 @@ import './userModules.form.js';
   // ╚══════════════════════════════════════════════════════════════════╝
 
   function registrarEventosOrdenacao() {
-    document
-      .querySelectorAll('.users-table th[data-sort]')
-      .forEach((th) => {
-        th.addEventListener('click', () => {
-          const coluna = th.getAttribute('data-sort');
+    createSortableTable({
+      table: app.state.elements.table,
+      defaultColumn: app.state.ordenacao.sort,
+      defaultDirection: app.state.ordenacao.dir,
+      onSort: ({ column, direction }) => {
+        app.state.ordenacao = { sort: column, dir: direction };
+        app.state.paginaAtual = 1;
+        app.actions.carregarUsuarios();
+      },
+    });
 
-          if (!coluna) return;
-
-          if (app.state.ordenacao.sort === coluna) {
-            app.state.ordenacao.dir =
-              app.state.ordenacao.dir === 'asc'
-                ? 'desc'
-                : 'asc';
-          } else {
-            app.state.ordenacao.sort = coluna;
-            app.state.ordenacao.dir = 'asc';
-          }
-
-          app.state.paginaAtual = 1;
-          app.actions.carregarUsuarios();
-        });
-      });
+    // sem coluna Ações: botão direito + duplo clique
+    bindRowContextMenu(app.state.elements.tbody, {
+      rowSelector: 'tr[data-id]',
+      onDoubleClick: (tr) => app.modal.abrirEdicao(app.state.rows[tr.dataset.id]),
+      getItems: (tr) => {
+        const user = app.state.rows[tr.dataset.id];
+        return [
+          { label: 'Editar', icon: 'edit', onSelect: () => app.modal.abrirEdicao(user) },
+          { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => app.actions.excluirUsuario(user.user_id, user.name) },
+        ];
+      },
+    });
   }
 
   // ╔══════════════════════════════════════════════════════════════════╗
