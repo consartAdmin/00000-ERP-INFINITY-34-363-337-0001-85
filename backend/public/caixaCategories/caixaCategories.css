@@ -183,3 +183,12 @@
     max-width: 100%;
   }
 }
+/* Padrão Consart: título do painel + busca e ícones na mesma linha */
+.cc-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 52px;
+}
