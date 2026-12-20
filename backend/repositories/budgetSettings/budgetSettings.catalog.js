@@ -21,6 +21,9 @@ export const SEPARATION_PDF_FORMATS = Object.freeze(['A4', 'BOBINA_80']);
 export const BUDGET_PDF_ORIENTATIONS = Object.freeze(['portrait', 'landscape']);
 // Tabela de preços do cliente no orçamento: só o vínculo (travado), vínculo editável ou manual.
 export const PRICE_TABLE_MODES = Object.freeze(['LINK_ONLY', 'LINK_EDITABLE', 'MANUAL']);
+// Origem da comissão dos vendedores (Comissões por NF-e): Cadastro de Comissões,
+// cadastro do vendedor ou Cadastro de Comissões com o vendedor como reserva.
+export const COMMISSION_SOURCES = Object.freeze(['PRICE_COMMISSIONS', 'SELLER', 'PRICE_THEN_SELLER']);
 
 export const MAX_DISCOUNT_PERCENT_RANGE = Object.freeze({ min: 0, max: 100 });
 
@@ -133,6 +136,14 @@ export const COLUMNS = Object.freeze({
         default: 'LINK_ONLY',
         enum: PRICE_TABLE_MODES,
     }),
+    // Origem da comissão dos vendedores (Comissões por NF-e).
+    commission_source: Object.freeze({
+        type: 'character varying',
+        maxLength: 20,
+        nullable: false,
+        default: 'PRICE_COMMISSIONS',
+        enum: COMMISSION_SOURCES,
+    }),
     // Financeiro por operação: plano de contas, tipo de documento e banco dos
     // títulos do Contas a Receber (Venda Direta, NF-e padrão e por operação).
     receivable_by_operation: Object.freeze({
@@ -163,6 +174,7 @@ export const DEFAULTS = Object.freeze({
     direct_sale_print_settings: {},
     budget_pdf_orientation: 'portrait',
     price_table_mode: 'LINK_ONLY',
+    commission_source: 'PRICE_COMMISSIONS',
     receivable_by_operation: {},
 });
 
@@ -210,6 +222,7 @@ CREATE TABLE IF NOT EXISTS public."budgetSettings" (
   direct_sale_print_settings jsonb NOT NULL DEFAULT '{}'::jsonb,
   budget_pdf_orientation character varying(20) NOT NULL DEFAULT 'portrait'::character varying,
   price_table_mode character varying(20) NOT NULL DEFAULT 'LINK_ONLY'::character varying,
+  commission_source character varying(20) NOT NULL DEFAULT 'PRICE_COMMISSIONS'::character varying,
   receivable_by_operation jsonb NOT NULL DEFAULT '{}'::jsonb,
   CONSTRAINT "budgetSettings_pkey" PRIMARY KEY (setting_id),
   CONSTRAINT "budgetSettings_max_discount_percent_check"
@@ -243,6 +256,8 @@ export const MIGRATIONS = Object.freeze([
        ADD COLUMN IF NOT EXISTS price_table_mode character varying(20) NOT NULL DEFAULT 'LINK_ONLY'`,
     `ALTER TABLE public."budgetSettings"
        ADD COLUMN IF NOT EXISTS receivable_by_operation jsonb NOT NULL DEFAULT '{}'::jsonb`,
+    `ALTER TABLE public."budgetSettings"
+       ADD COLUMN IF NOT EXISTS commission_source character varying(20) NOT NULL DEFAULT 'PRICE_COMMISSIONS'`,
 ]);
 
 export default {
@@ -252,6 +267,7 @@ export default {
     SEPARATION_PDF_FORMATS,
     BUDGET_PDF_ORIENTATIONS,
     PRICE_TABLE_MODES,
+    COMMISSION_SOURCES,
     MAX_DISCOUNT_PERCENT_RANGE,
     UPDATED_BY_MAX_LENGTH,
     COLUMNS,

@@ -9,7 +9,7 @@ import {
   normalizeDirectSalePrintSettings,
 } from '../../services/directSaleTicketSettings.js';
 import { normalizeReceivableByOperation } from '../../services/receivableOperationDefaults.js';
-import { normalizeMode, normalizeSeparationPdfFormat, normalizeOptionalId, normalizeBudgetPdfOrientation, normalizePriceTableMode } from './budgetSettings.sanitizers.js';
+import { normalizeMode, normalizeSeparationPdfFormat, normalizeOptionalId, normalizeBudgetPdfOrientation, normalizePriceTableMode, normalizeCommissionSource } from './budgetSettings.sanitizers.js';
 
 export function normalizeRow(row) {
   if (!row) return null;
@@ -34,6 +34,7 @@ export function normalizeRow(row) {
     direct_sale_print_settings: normalizeDirectSalePrintSettings(row.direct_sale_print_settings),
     budget_pdf_orientation: normalizeBudgetPdfOrientation(row.budget_pdf_orientation),
     price_table_mode: normalizePriceTableMode(row.price_table_mode),
+    commission_source: normalizeCommissionSource(row.commission_source),
     receivable_by_operation: normalizeReceivableByOperation(row.receivable_by_operation),
   };
 }

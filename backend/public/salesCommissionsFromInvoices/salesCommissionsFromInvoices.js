@@ -183,6 +183,10 @@ function setLoading(text = 'Carregando...') {
 const COMMISSION_TYPE_LABELS = { PERCENT: 'PERCENTUAL', FIXED: 'FIXO' };
 const commissionTypeLabel = (t) => COMMISSION_TYPE_LABELS[String(t || '').toUpperCase()] || t || '';
 
+// Origem da comissão (Parâmetros globais do orçamento).
+const COMMISSION_SOURCE_LABELS = { PRICE_COMMISSIONS: 'Cadastro de Comissões', SELLER: 'Vendedor' };
+const sourceLabel = (s) => COMMISSION_SOURCE_LABELS[String(s || '').toUpperCase()] || '';
+
 function renderRows() {
     if (!state.rows.length) {
         els.tableBody.innerHTML = `
@@ -209,7 +213,7 @@ function renderRows() {
       <td title="${esc(r.price_table_name)}">${esc(r.price_table_name || r.price_id || '-')}</td>
       <td class="text-right">${number(r.quantity, 3)}</td>
       <td class="text-right">${money(r.item_total)}</td>
-      <td title="${esc(commissionTypeLabel(r.commission_type))}">${String(r.commission_type || '').toUpperCase() === 'FIXED' ? `<span class="sci-badge">FIXO</span> ` : ''}<span class="sci-rule">${regra}</span></td>
+      <td title="${esc(commissionTypeLabel(r.commission_type))}">${String(r.commission_type || '').toUpperCase() === 'FIXED' ? `<span class="sci-badge">FIXO</span> ` : ''}<span class="sci-rule">${regra}</span>${sourceLabel(r.commission_source) ? `<span class="sci-sub sci-source">${sourceLabel(r.commission_source)}</span>` : ''}</td>
       <td class="text-right"><strong>${money(r.item_commission)}</strong></td>
     </tr>`;
     }).join('');

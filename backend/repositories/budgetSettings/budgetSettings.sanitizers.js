@@ -8,6 +8,7 @@ import {
   SEPARATION_PDF_FORMATS,
   BUDGET_PDF_ORIENTATIONS,
   PRICE_TABLE_MODES,
+  COMMISSION_SOURCES,
   MAX_DISCOUNT_PERCENT_RANGE,
   UPDATED_BY_MAX_LENGTH,
   DEFAULTS,
@@ -129,6 +130,28 @@ export function resolvePriceTableMode(settings, current) {
     throw httpError(
       `Modo da tabela de preços inválido. Use: ${PRICE_TABLE_MODES.join(', ')}.`,
       'INVALID_PRICE_TABLE_MODE',
+    );
+  }
+  return v;
+}
+
+// Origem da comissão: PRICE_COMMISSIONS (padrão), SELLER ou PRICE_THEN_SELLER.
+export function normalizeCommissionSource(value) {
+  const v = String(value || '').trim().toUpperCase();
+  return COMMISSION_SOURCES.includes(v) ? v : DEFAULTS.commission_source;
+}
+
+// Ausente mantém o valor atual; enviado precisa ser uma das origens válidas.
+export function resolveCommissionSource(settings, current) {
+  const raw = settings.commission_source;
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    return normalizeCommissionSource(current.commission_source);
+  }
+  const v = String(raw).trim().toUpperCase();
+  if (!COMMISSION_SOURCES.includes(v)) {
+    throw httpError(
+      `Origem da comissão inválida. Use: ${COMMISSION_SOURCES.join(', ')}.`,
+      'INVALID_COMMISSION_SOURCE',
     );
   }
   return v;

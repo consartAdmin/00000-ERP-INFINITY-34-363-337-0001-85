@@ -5,6 +5,13 @@ import {
   budgetSettings,
 } from './budgets.core.js';
 import { normalizePriceTableMode, applyPriceTableModeUI } from './budgets.priceTableMode.js';
+
+// Origem da comissão dos vendedores (Comissões por NF-e).
+const COMMISSION_SOURCES = ['PRICE_COMMISSIONS', 'SELLER', 'PRICE_THEN_SELLER'];
+function normalizeCommissionSource(value) {
+  const v = String(value || '').trim().toUpperCase();
+  return COMMISSION_SOURCES.includes(v) ? v : 'PRICE_COMMISSIONS';
+}
 import {
   initReceivableByOperation,
   resetReceivableByOperationDraft,
@@ -249,6 +256,11 @@ function fillModal() {
       );
   }
 
+  const commissionSource = $('#settingCommissionSource');
+  if (commissionSource) {
+    commissionSource.value = normalizeCommissionSource(budgetSettings.commission_source);
+  }
+
   const priceTableMode = $('#settingPriceTableMode');
   if (priceTableMode) {
     priceTableMode.value = normalizePriceTableMode(budgetSettings.price_table_mode);
@@ -394,6 +406,9 @@ export async function loadBudgetSettings() {
     price_table_mode:
       normalizePriceTableMode(data.price_table_mode),
 
+    commission_source:
+      normalizeCommissionSource(data.commission_source),
+
     receivable_by_operation:
       normalizeReceivableByOperation(data.receivable_by_operation),
 
@@ -481,6 +496,9 @@ async function saveSettings() {
 
     price_table_mode:
       normalizePriceTableMode($('#settingPriceTableMode')?.value),
+
+    commission_source:
+      normalizeCommissionSource($('#settingCommissionSource')?.value),
 
     receivable_by_operation:
       getReceivableByOperationPayload(),
