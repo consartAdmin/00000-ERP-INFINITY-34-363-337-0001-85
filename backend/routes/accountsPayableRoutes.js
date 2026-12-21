@@ -17,6 +17,7 @@ import {
   payDebtAccountsPayable,
   syncDebtsAccountsPayable,
   deleteAccountsPayableBatch,
+  updateAccountsPayableDigitableLine,
   getAccountsPayableAttachments,
   createAccountsPayableFromNfeEntry,
   signAccountsPayableAttachmentUpload,
@@ -50,6 +51,7 @@ router.get('/upload/accounts-payable/diag', diagAccountsPayableUpload);
 router.get('/accounts-payable/:id', getAccountsPayable);
 router.put('/accounts-payable/:id', updateAccountsPayable);
 router.delete('/accounts-payable/:id', deleteAccountsPayable);
+router.put('/accounts-payable/:id/digitable-line', updateAccountsPayableDigitableLine);
 router.post('/accounts-payable/:id/pay', payAccountsPayable);
 router.post('/accounts-payable/:id/pay-debt', payDebtAccountsPayable);
 

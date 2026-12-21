@@ -6,6 +6,13 @@
 import { TB_FULL } from './accountsPayable.constants.js';
 import { q, toNumber } from './accountsPayable.utils.js';
 import { normalizeGroupKey } from './accountsPayable.groups.js';
+import { onlyDigits } from '../../utils/boletoCode.js';
+
+/** Linha digitável só com dígitos ('' / inválida = null) */
+export function normalizeDigitableLine(value) {
+  const d = onlyDigits(value);
+  return d.length >= 44 && d.length <= 48 ? d : null;
+}
 
 export async function create(payload) {
   const {
@@ -52,6 +59,7 @@ export async function create(payload) {
       chart_account_id,
       document_type_id,
       group_override,
+      digitable_line,
       created_at,
       updated_at
     ) VALUES (
@@ -62,6 +70,7 @@ export async function create(payload) {
       -- sem tipo informado, usa o padrão do fornecedor
       COALESCE($19::integer, (SELECT s.document_type_id FROM public.suppliers s WHERE s.supplier_id = $1::integer)),
       $20,
+      $21,
       NOW(), NOW()
     )
     RETURNING *
@@ -87,7 +96,8 @@ export async function create(payload) {
     source_id ?? null,
     chart_account_id || null,
     Number(document_type_id) > 0 ? Number(document_type_id) : null,
-    normalizeGroupKey(payload?.group_override)
+    normalizeGroupKey(payload?.group_override),
+    normalizeDigitableLine(payload?.digitable_line)
   ];
 
   const res = await q(sql, params);
@@ -136,6 +146,7 @@ export async function update(id, payload) {
       chart_account_id  = CASE WHEN $17::boolean THEN $18::integer ELSE chart_account_id END,
       document_type_id  = CASE WHEN $19::boolean THEN $20::integer ELSE document_type_id END,
       group_override    = CASE WHEN $21::boolean THEN $22::varchar ELSE group_override END,
+      digitable_line    = CASE WHEN $23::boolean THEN $24::varchar ELSE digitable_line END,
       updated_at        = NOW()
     WHERE id = $16
     RETURNING *
@@ -165,12 +176,24 @@ export async function update(id, payload) {
     Number(document_type_id) > 0 ? Number(document_type_id) : null,
     // grupo só muda quando o payload traz o campo ('' = volta ao automático)
     Object.prototype.hasOwnProperty.call(payload || {}, 'group_override'),
-    normalizeGroupKey(payload?.group_override)
+    normalizeGroupKey(payload?.group_override),
+    // linha digitável só muda quando o payload traz o campo
+    Object.prototype.hasOwnProperty.call(payload || {}, 'digitable_line'),
+    normalizeDigitableLine(payload?.digitable_line)
   ];
 
   const res = await q(sql, params);
   if (!res.rowCount) return null;
   return res.rows[0];
+}
+
+/** Grava só a linha digitável (app Financeiro lê o código de barras pela câmera) */
+export async function setDigitableLine(id, value) {
+  const res = await q(
+    `UPDATE ${TB_FULL} SET digitable_line = $1, updated_at = NOW() WHERE id = $2 RETURNING *`,
+    [normalizeDigitableLine(value), id]
+  );
+  return res.rows[0] || null;
 }
 
 export async function remove(id) {

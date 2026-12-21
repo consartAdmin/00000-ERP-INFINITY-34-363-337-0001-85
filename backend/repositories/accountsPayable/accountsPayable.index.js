@@ -5,7 +5,7 @@
 
 import { ensureTable } from './accountsPayableSchema.repository.js';
 import { list, getById, getBySource } from './accountsPayableQuery.repository.js';
-import { create, update, remove } from './accountsPayableMutation.repository.js';
+import { create, update, remove, setDigitableLine } from './accountsPayableMutation.repository.js';
 import { pay } from './accountsPayablePay.repository.js';
 import {
   listAttachments,
@@ -25,6 +25,7 @@ export {
   create,
   update,
   remove,
+  setDigitableLine,
   pay,
   listAttachments,
   getAttachmentById,
@@ -44,6 +45,7 @@ export default {
   create,
   update,
   remove,
+  setDigitableLine,
   pay,
   listAttachments,
   getAttachmentById,
