@@ -112,7 +112,10 @@ export async function syncReceivableCashMovement(executor, accountId, {
       ${effectiveBankAccountIdSql('ar', 'asa')} AS effective_bank_account_id,
       dt.name AS document_type_name,
       asa.raw AS asaas_raw,
-      (asa.id IS NOT NULL) AS is_asaas
+      (asa.id IS NOT NULL) AS is_asaas,
+      -- título importado do Excel já recebido (histórico do sistema antigo):
+      -- não gera ENTRADA no Caixa. to_jsonb não quebra se a coluna não existir.
+      COALESCE((to_jsonb(ar)->>'excel_import_paid')::boolean, FALSE) AS excel_import_paid
     FROM ${TB} ar
     LEFT JOIN ${TB_CUSTOMERS} c ON c.customer_id = ar.customer_id
     LEFT JOIN ${TB_BANK_ACCOUNTS} ba ON ba.id = ar.bank_account_id
@@ -147,6 +150,10 @@ export async function syncReceivableCashMovement(executor, accountId, {
 
   // Estorno / cancelamento: desativa, mantendo o histórico
   if (!isReceivedStatus(account.status)) {
+    // Histórico importado estornado: um novo recebimento já vai para o Caixa
+    if (account.excel_import_paid) {
+      await executor.query(`UPDATE ${TB} SET excel_import_paid = FALSE WHERE id = $1`, [account.id]);
+    }
     await deactivateReceivableFee(executor, account.id);
     if (existing?.is_active) {
       await executor.query(
@@ -157,6 +164,10 @@ export async function syncReceivableCashMovement(executor, accountId, {
     }
     return { action: 'none' };
   }
+
+  // Recebido no sistema antigo (importado do Excel): o Caixa começa pelo
+  // saldo de abertura, sem ENTRADA para o histórico
+  if (account.excel_import_paid && !existing) return { action: 'skipped-imported-history' };
 
   // Asaas RECEIVED_IN_CASH chega com amount_paid = 0 → usa o valor da conta
   const total = money(Number(account.amount_paid) > 0 ? account.amount_paid : account.value);

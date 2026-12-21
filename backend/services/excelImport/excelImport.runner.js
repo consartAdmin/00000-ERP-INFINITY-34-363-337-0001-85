@@ -73,19 +73,37 @@ export async function run(type, buffer, { updateExisting = false, user = null, f
   const result = { batch_id: batchId, created: 0, updated: 0, skipped: 0, errors: 0, failed: [] };
   const track = (entity, key, label) => addCreated(batchId, entity, key, label);
 
-  if (typeof def.beforeRun === 'function') await def.beforeRun(rows, { ctx, track, updateExisting });
+  if (typeof def.beforeRun === 'function') {
+    try {
+      await def.beforeRun(rows, { ctx, track, updateExisting, batchId, user, fileName });
+    } catch (e) {
+      // nada das linhas foi gravado: fecha o lote (o que já foi criado pode ser desfeito)
+      result.errors = rows.length;
+      await finishBatch(batchId, result);
+      throw e;
+    }
+  }
 
   for (const r of rows) {
     if (r.status === 'error') { result.errors += 1; continue; }
     if (r.status === 'exists' && !updateExisting) { result.skipped += 1; continue; }
     try {
-      const action = await def.importRow(r, { ctx, track, updateExisting });
+      const action = await def.importRow(r, { ctx, track, updateExisting, batchId, user });
       if (action === 'updated') result.updated += 1;
       else if (action === 'skipped') result.skipped += 1;
       else result.created += 1;
     } catch (e) {
       result.errors += 1;
       result.failed.push({ line: r.line, label: r.label || '', error: e?.message || String(e) });
+    }
+  }
+
+  if (typeof def.afterRun === 'function') {
+    try {
+      const extra = await def.afterRun(rows, { ctx, track, batchId, result });
+      if (extra) Object.assign(result, extra);
+    } catch (e) {
+      result.failed.push({ line: 0, label: 'Finalização', error: e?.message || String(e) });
     }
   }
 

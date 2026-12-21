@@ -34,6 +34,7 @@ import { ensureBudgetCustomerOrderColumn } from './repositories/budgets/budgetsS
 import { ensureBudgetItemCustomerOrderFeature } from './services/budgetItemCustomerOrderSetting.js';
 import { ensureCustomersExcelImportFeature } from './services/customersExcelImportSetting.js';
 import { ensureImplantationImportFeature } from './services/excelImport/excelImport.feature.js';
+import { ensureFinanceImportColumns } from './services/excelImport/types/_finance.js';
 import { ensureDirectSaleFeature } from './services/directSaleSetting.js';
 import { bootStockByLocation } from './services/stockByLocationSetting.js';
 import { runMenuEstoquePorLocalizacao20261220 } from './services/oneTime/menuEstoquePorLocalizacao20261220.js';
@@ -1768,6 +1769,8 @@ async function runStartupJobs() {
       { name: "ensureCustomersExcelImportFeature", fn: () => ensureCustomersExcelImportFeature() },
       // Funcionalidade IMPLANTACAO_EXCEL_IMPORT (liga/desliga TODAS as importações do Excel + tela Implantação), criada DESLIGADA
       { name: "ensureImplantationImportFeature", fn: () => ensureImplantationImportFeature() },
+      // Contas a Receber/Pagar importados do Excel: lote + "já pago na importação" (sem ENTRADA no Caixa)
+      { name: "ensureFinanceImportColumns", fn: () => ensureFinanceImportColumns() },
       // Funcionalidade BUDGET_DIRECT_SALE (botão Venda Direta do orçamento), criada LIGADA
       { name: "ensureDirectSaleFeature", fn: () => ensureDirectSaleFeature() },
       // Saldo por localização: cria STOCK_BY_LOCATION (OFF); ligada → tabela/gatilhos + conferência

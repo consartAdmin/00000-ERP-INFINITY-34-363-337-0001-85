@@ -58,6 +58,7 @@
               <button id="btnImportInventoryXls" type="button" class="btn btn-toolbar btn-tool-icon" title="Importar contagem (.xls/.xlsx)" aria-label="Importar contagem (.xls/.xlsx)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg><span class="btn-tool-label">Importar contagem (.xls/.xlsx)</span></button>
               <input id="inputImportInventoryXls" type="file" accept=".xls,.xlsx" hidden>
               <button id="btnDownloadInventoryTemplate" type="button" class="btn btn-toolbar btn-tool-icon" title="Baixar modelo CSV" aria-label="Baixar modelo CSV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><span class="btn-tool-label">Baixar modelo CSV</span></button>
+              <button id="btnImportExcel" type="button" class="btn btn-toolbar btn-tool-icon" title="Importar estoque inicial do Excel (implantação)" aria-label="Importar estoque inicial do Excel" style="display:none"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><path d="M12 18v-7"/><path d="m9 14 3-3 3 3"/></svg><span class="btn-tool-label">Importar Excel</span></button>
               <button id="btnNewInventory" type="button" class="btn btn-new btn-tool-icon" title="Novo inventário" aria-label="Novo inventário"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo inventário</span></button>
             </div>
           </div>
@@ -595,6 +596,10 @@
   <script type="module">import { initProductLocationsFeature } from "/public/includes/js/productLocationsFeature.js"; initProductLocationsFeature();</script>
   <!-- Importador XLS + download do modelo CSV -->
   <script type="module" src="/public/inventory/inventoryImportXls.js?v=dock-01"></script>
+  <script type="module">
+    import { mountExcelImportButton } from '/public/includes/js/excelImportModal.js';
+    mountExcelImportButton({ type: 'stock', button: '#btnImportExcel', onDone: () => window.location.reload() });
+  </script>
 </body>
 
 </html>
