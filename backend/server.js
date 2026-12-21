@@ -21,6 +21,7 @@ import { runMenuPromocoes20261209 } from './services/oneTime/menuPromocoes202612
 import { runMenuProdutosIndustrializados20261216 } from './services/oneTime/menuProdutosIndustrializados20261216.js';
 import { runMenuCompras20261218 } from './services/oneTime/menuCompras20261218.js';
 import { runMenuTiposDocumento20261220 } from './services/oneTime/menuTiposDocumento20261220.js';
+import { runMenuImplantacao20261221 } from './services/oneTime/menuImplantacao20261221.js';
 import { runMenuAsaasConciliar20261220 } from './services/oneTime/menuAsaasConciliar20261220.js';
 import { ensurePurchasingBoot } from './controllers/purchasingController.js';
 import { ensureProductsCompositionTable, recalculateCompositeCosts } from './services/productComposition.js';
@@ -32,6 +33,7 @@ import { ensureSessionTimeOutConfigTable } from './controllers/sessionTimeOutCon
 import { ensureBudgetCustomerOrderColumn } from './repositories/budgets/budgetsSchema.repository.js';
 import { ensureBudgetItemCustomerOrderFeature } from './services/budgetItemCustomerOrderSetting.js';
 import { ensureCustomersExcelImportFeature } from './services/customersExcelImportSetting.js';
+import { ensureImplantationImportFeature } from './services/excelImport/excelImport.feature.js';
 import { ensureDirectSaleFeature } from './services/directSaleSetting.js';
 import { bootStockByLocation } from './services/stockByLocationSetting.js';
 import { runMenuEstoquePorLocalizacao20261220 } from './services/oneTime/menuEstoquePorLocalizacao20261220.js';
@@ -912,6 +914,8 @@ app.use('/api/budgets-shipping', budgetsShippingRoutes);
 // ║ 🚦 Rotas — Customers (Clientes em inglês)                        ║
 // ╚══════════════════════════════════════════════════════════════════╝
 import customersRoutes from './routes/customersRoutes.js';
+import excelImportRoutes from './routes/excelImportRoutes.js';
+app.use('/api/excel-import', excelImportRoutes);
 app.use('/api/customers', customersRoutes);;
 
 // ╔══════════════════════════════════════════════════════════════════╗
@@ -1762,6 +1766,8 @@ async function runStartupJobs() {
       { name: "ensureBudgetItemCustomerOrderFeature", fn: () => ensureBudgetItemCustomerOrderFeature() },
       // Funcionalidade CUSTOMERS_EXCEL_IMPORT (botão Importar Excel na Lista de Clientes), criada DESLIGADA
       { name: "ensureCustomersExcelImportFeature", fn: () => ensureCustomersExcelImportFeature() },
+      // Funcionalidade IMPLANTACAO_EXCEL_IMPORT (liga/desliga TODAS as importações do Excel + tela Implantação), criada DESLIGADA
+      { name: "ensureImplantationImportFeature", fn: () => ensureImplantationImportFeature() },
       // Funcionalidade BUDGET_DIRECT_SALE (botão Venda Direta do orçamento), criada LIGADA
       { name: "ensureDirectSaleFeature", fn: () => ensureDirectSaleFeature() },
       // Saldo por localização: cria STOCK_BY_LOCATION (OFF); ligada → tabela/gatilhos + conferência
@@ -1796,6 +1802,8 @@ async function runStartupJobs() {
       { name: "menuCompras20261218", fn: async () => console.log("[boot] menuCompras20261218:", JSON.stringify(await runMenuCompras20261218())) },
       // Menu: Financeiro > Tipos de Documento (tela public/cashDocumentTypes)
       { name: "menuTiposDocumento20261220", fn: async () => console.log("[boot] menuTiposDocumento20261220:", JSON.stringify(await runMenuTiposDocumento20261220())) },
+      // Link "📥 Implantação" (importar do Excel) no menu Configurações, uma vez
+      { name: "menuImplantacao20261221", fn: async () => console.log("[boot] menuImplantacao20261221:", JSON.stringify(await runMenuImplantacao20261221())) },
       // Menu: Financeiro > Pagamentos Asaas a conciliar (tela public/asaasBills)
       { name: "menuAsaasConciliar20261220", fn: async () => console.log("[boot] menuAsaasConciliar20261220:", JSON.stringify(await runMenuAsaasConciliar20261220())) },
       // Menu: Estoque por Localização (depois de Estoque por Lote; só aparece com STOCK_BY_LOCATION ligada)

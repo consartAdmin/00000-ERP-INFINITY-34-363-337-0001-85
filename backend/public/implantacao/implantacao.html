@@ -1,0 +1,75 @@
+<!-- ╔════════════════════════════════════════════════════════════════════╗
+     ║ implantacao.html — Implantação: importar do sistema antigo        ║
+     ║ Lista as importações do Excel na ordem certa (um cadastro usa o    ║
+     ║ outro), modelo/exemplo para baixar, botão Importar e as últimas    ║
+     ║ importações (lotes) com Desfazer no botão direito.                 ║
+     ║ Liberada pela funcionalidade IMPLANTACAO_EXCEL_IMPORT.             ║
+     ╚════════════════════════════════════════════════════════════════════╝ -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>IMPLANTAÇÃO | CONSART ERP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png">
+  <link rel="stylesheet" href="/public/includes/css/style.css" />
+</head>
+
+<body class="page consart-theme p-page pw-page--full ph-page--xr">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
+
+    <div id="impOff" class="modal-section" style="display:none">
+      <div class="summary-pill summary-pill--warning">Importação do Excel desligada</div>
+      <p class="muted" style="margin:8px 0 0">Ligue a funcionalidade <b>IMPLANTACAO_EXCEL_IMPORT</b> em Configurações &gt; Funcionalidades durante a implantação e desligue depois. Os modelos já podem ser baixados.</p>
+    </div>
+
+    <section class="table-layout-integrated">
+      <div class="table-scroll">
+        <table class="table table-fixed table-zebra table-zebra-hover table-sticky-head" style="width:100%">
+          <thead>
+            <tr>
+              <th class="table-col-w-2">#</th>
+              <th class="table-col-w-8 th-left">Importação</th>
+              <th class="th-left">O que entra</th>
+              <th class="table-col-w-7">Última importação</th>
+              <th class="table-col-w-10">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="typesBody">
+            <tr><td colspan="5" class="text-center text-muted">Carregando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <h4 class="section__title" style="margin:14px 0 6px">Últimas importações <span class="muted" style="font-weight:400">(botão direito na linha para desfazer)</span></h4>
+    <section class="table-layout-integrated">
+      <div class="table-scroll" style="max-height:38vh">
+        <table class="table table-fixed table-zebra table-zebra-hover table-sticky-head" style="width:100%">
+          <thead>
+            <tr>
+              <th class="table-col-w-3">Lote</th>
+              <th class="table-col-w-6">Data</th>
+              <th class="table-col-w-6 th-left">Importação</th>
+              <th class="table-col-w-10 th-left">Arquivo</th>
+              <th class="table-col-w-6 th-left">Usuário</th>
+              <th class="table-col-w-3">Novos</th>
+              <th class="table-col-w-3">Atualizados</th>
+              <th class="table-col-w-3">Erros</th>
+              <th class="table-col-w-5">Situação</th>
+            </tr>
+          </thead>
+          <tbody id="batchesBody">
+            <tr><td colspan="9" class="text-center text-muted">Carregando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/public/includes/js/core.js"></script>
+  <script type="module" src="/public/implantacao/js/implantacao.js"></script>
+</body>
+
+</html>

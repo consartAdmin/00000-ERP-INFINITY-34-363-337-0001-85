@@ -11,6 +11,7 @@
 
 import { resolveFeature } from "../repositories/appFeatures/appFeaturesResolve.repository.js";
 import { saveFeatureFull } from "../repositories/appFeatures/appFeaturesAdmin.repository.js";
+import { isImplantationImportOn } from "./excelImport/excelImport.feature.js";
 
 export const CUSTOMERS_EXCEL_IMPORT_FEATURE = "CUSTOMERS_EXCEL_IMPORT";
 
@@ -40,8 +41,13 @@ export async function ensureCustomersExcelImportFeature() {
   return { ok: true, created: true };
 }
 
-/** true quando CUSTOMERS_EXCEL_IMPORT = ON (falha de leitura = desligado). */
+/**
+ * true quando IMPLANTACAO_EXCEL_IMPORT = ON (liga todas as importações da
+ * implantação) ou, por compatibilidade, CUSTOMERS_EXCEL_IMPORT = ON.
+ * Falha de leitura = desligado.
+ */
 export async function isCustomersExcelImportOn() {
+  if (await isImplantationImportOn()) return true;
   try {
     const feature = await resolveFeature({ featureCode: CUSTOMERS_EXCEL_IMPORT_FEATURE });
     return Boolean(feature?.enabled)
