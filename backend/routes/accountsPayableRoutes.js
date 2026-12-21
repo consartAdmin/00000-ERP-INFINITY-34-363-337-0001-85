@@ -28,6 +28,7 @@ import {
   deleteAccountsPayableAttachment,
   diagAccountsPayableUpload
 } from '../controllers/accountsPayableController.js';
+import { nfeLookup, nfeRequestXml, createPayablesFromNfeKey } from '../controllers/nfePayablesController.js';
 
 const router = Router();
 
@@ -48,6 +49,11 @@ router.get('/upload/accounts-payable/anexo/sign-read', signReadAccountsPayableAt
 router.get('/upload/accounts-payable/diag', diagAccountsPayableUpload);
 
 // Conta e pagamento.
+// App Financeiro: contas a pagar pela DANFE (antes de /:id)
+router.get('/accounts-payable/nfe-lookup/:key', nfeLookup);
+router.post('/accounts-payable/nfe-lookup/:key/request-xml', nfeRequestXml);
+router.post('/accounts-payable/from-nfe-key', createPayablesFromNfeKey);
+
 router.get('/accounts-payable/:id', getAccountsPayable);
 router.put('/accounts-payable/:id', updateAccountsPayable);
 router.delete('/accounts-payable/:id', deleteAccountsPayable);
