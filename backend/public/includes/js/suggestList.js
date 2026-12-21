@@ -36,6 +36,8 @@ export function initSuggestList(o) {
   input.dataset.suggestList = '1';
 
   const MIN_CHARS = o.minChars ?? 2;
+  // zoom da página (html{zoom}): rect/innerWidth vêm em px reais
+  const zoom = () => Number(window.CONSART_UI_ZOOM) || 1;
 
   const fixed = !!o.fixed;
   const host = input.closest('.fields') || input.parentElement;
@@ -50,11 +52,19 @@ export function initSuggestList(o) {
 
   // Lista fixa: posiciona embaixo do campo (ou em cima, se não couber).
   function place() {
+    if (typeof o.width === 'function') {
+      const w = o.width();
+      if (w) box.style.width = `${w}px`;
+    }
     if (!fixed) return;
-    const r = input.getBoundingClientRect();
-    const w = Math.min(box.offsetWidth || 640, window.innerWidth - 16);
-    box.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - w - 8))}px`;
-    const below = window.innerHeight - r.bottom - 8;
+    const z = zoom();
+    const rr = input.getBoundingClientRect();
+    const r = { left: rr.left / z, top: rr.top / z, bottom: rr.bottom / z };
+    const vw = window.innerWidth / z;
+    const vh = window.innerHeight / z;
+    const w = Math.min(box.offsetWidth || 640, vw - 16);
+    box.style.left = `${Math.max(8, Math.min(r.left, vw - w - 8))}px`;
+    const below = vh - r.bottom - 8;
     const h = box.offsetHeight;
     if (h > below && r.top > below) {
       box.style.top = `${Math.max(8, r.top - h - 2)}px`;
@@ -125,9 +135,10 @@ export function initSuggestList(o) {
       footer = `<button type="button" class="suggest-list__more">${label}</button>`;
     }
 
-    box.innerHTML = `
-      <div class="suggest-list__head">${o.head.map((h) => `<span>${esc(h)}</span>`).join('')}</div>
-      <div class="suggest-list__list">${html}</div>${footer}`;
+    const head = (o.head || []).length
+      ? `<div class="suggest-list__head">${o.head.map((h) => `<span>${esc(h)}</span>`).join('')}</div>`
+      : '';
+    box.innerHTML = `${head}<div class="suggest-list__list">${html}</div>${footer}`;
     open();
     setActive(0);
   }
@@ -164,7 +175,7 @@ export function initSuggestList(o) {
       close();
       return;
     }
-    timer = setTimeout(() => load(q), 250);
+    timer = setTimeout(() => load(q), o.delay ?? 250);
   });
 
   input.addEventListener('focus', () => {
@@ -172,11 +183,21 @@ export function initSuggestList(o) {
     if (q.length >= MIN_CHARS && !o.isPicked?.() && rows.length && q === lastQuery) render();
   });
 
+  // openOnClick: clicar no campo (ou ↓ com a lista fechada) mostra as opções
+  if (o.openOnClick) {
+    input.addEventListener('mousedown', () => {
+      if (input.disabled || input.readOnly) return;
+      if (isOpen()) { close(); return; }
+      load(input.value.trim());
+    });
+  }
+
   // capture: roda antes de qualquer outro Enter ligado ao campo
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      if (!isOpen() && rows.length) render();
+      if (!isOpen() && o.openOnClick) load(input.value.trim());
+      else if (!isOpen() && rows.length) render();
       else setActive(active + 1);
       return;
     }
@@ -187,7 +208,8 @@ export function initSuggestList(o) {
       return;
     }
     if (e.key === 'Escape') {
-      if (isOpen()) { e.preventDefault(); close(); }
+      // fecha só a lista (não o modal onde o campo está)
+      if (isOpen()) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); close(); }
       return;
     }
     if (e.key === 'Tab') { close(); return; }
@@ -223,6 +245,8 @@ export function initSuggestList(o) {
   });
 
   input.addEventListener('blur', () => setTimeout(close, 120));
+
+  return { close, isOpen, reload: () => load(input.value.trim()) };
 
   if (fixed) {
     // rolou a tabela/modal ou mudou o tamanho da janela: a lista acompanha o campo

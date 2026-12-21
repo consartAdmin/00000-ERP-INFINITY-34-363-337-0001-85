@@ -180,3 +180,70 @@
 .suggest-list__more:hover {
   background: #eef3fb;
 }
+
+/* =========================================================
+   CAMPOS DE BUSCA PADRÃO (searchFields.js)
+   Lista suspensa de cadastro → campo de digitar com lista
+========================================================= */
+.suggest-list.suggest-list--fixed {
+  z-index: 100000;
+}
+
+.suggest-list--select {
+  width: 320px;
+}
+
+.suggest-list--select .suggest-list__item {
+  grid-template-columns: 1fr;
+  min-height: 28px;
+}
+
+.suggest-list--select .suggest-list__list {
+  max-height: 300px;
+}
+
+.suggest-list--two {
+  width: 520px;
+}
+
+.suggest-list--two .suggest-list__head,
+.suggest-list--two .suggest-list__item {
+  grid-template-columns: 1fr 160px;
+}
+
+.suggest-list--two-code {
+  width: 560px;
+}
+
+.suggest-list--two-code .suggest-list__head,
+.suggest-list--two-code .suggest-list__item {
+  grid-template-columns: 120px 1fr;
+}
+
+.suggest-list--product-link {
+  width: 680px;
+}
+
+/* o <select> continua no formulário, só não aparece */
+select.search-select__native {
+  position: absolute !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 1px !important;
+  min-width: 0 !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+}
+
+input.search-select__input {
+  padding-right: 24px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235b6b80' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 12px 12px;
+  text-overflow: ellipsis;
+}
