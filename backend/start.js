@@ -52,6 +52,7 @@ export function envDoProjeto(p, origem = process.env) {
   }
 
   for (const q of PROJETOS) delete env[q.urlVar];
+  delete env.DEMO_INFINITY_URL; // só o Infinity encaminha /demo-infinity
   env.PORT = String(p.porta);
   env.APP_BASE_PATH = p.basePath;
   // 4 processos no mesmo contêiner: limita o heap dos projetos extras

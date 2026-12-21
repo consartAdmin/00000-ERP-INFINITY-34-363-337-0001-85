@@ -7,6 +7,7 @@
 // LOGISTICA_DEMO_URL=https://consart-logistics-demo-....run.app
 // PRODNEX_URL=https://prodnex-....run.app  → /prodnex (mesmo esquema)
 // CONSART_URL=https://<serviço consart>....run.app  → /consart
+// DEMO_INFINITY_URL=https://erp-demo-....run.app  → /demo-infinity (demonstração)
 // Vazio → desligado (o ERP segue igual).
 //
 // Encaminha para o app de logística:
@@ -24,7 +25,7 @@ const HOP_BY_HOP = new Set([
   "te", "trailer", "transfer-encoding", "upgrade", "host",
 ]);
 
-// Prefixos de todos os projetos ligados (/logistica-demo, /prodnex, /consart)
+// Prefixos de todos os projetos ligados (/logistica-demo, /prodnex, /consart, /demo-infinity)
 const PREFIXES = new Set();
 
 function hasPrefix(p, PREFIX) {

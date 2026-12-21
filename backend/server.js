@@ -324,6 +324,9 @@ app.use(logisticaDemoProxy());
 app.use(logisticaDemoProxy(process.env.PRODNEX_URL, "/prodnex"));
 // /consart → CONSART ERP (backend-consart/, banco próprio; CONSART_URL vazio = desligado)
 app.use(logisticaDemoProxy(process.env.CONSART_URL, "/consart"));
+// /demo-infinity → ERP Infinity DEMONSTRAÇÃO (serviço erp-demo, repositório ERP-INFINITY-DEMO,
+// rodando com APP_BASE_PATH=/demo-infinity; DEMO_INFINITY_URL vazio = desligado)
+app.use(logisticaDemoProxy(process.env.DEMO_INFINITY_URL, "/demo-infinity"));
 
 // Caminho base (APP_BASE_PATH=/bh3supplys → erp.consart.com.br/bh3supplys, via ERP-CONSART-GATEWAY):
 // tira o prefixo e reescreve links. Fica depois dos encaminhamentos acima, para /prodnex,
