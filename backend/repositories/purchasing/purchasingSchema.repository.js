@@ -16,6 +16,7 @@
 // ║ (INSERT ... ON CONFLICT DO NOTHING, source = 'COMPRA').              ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { nextDocumentNumber } from '../../services/documentNumbering/documentNumbering.service.js';
 import pool from '../../config/db.js';
 
 export const TB = Object.freeze({
@@ -210,17 +211,12 @@ export async function getOptionalColumns() {
   return optionalCols;
 }
 
-/* ── numeração AAAA/NNNN (dentro de transação, com trava) ── */
+/* ── numeração (⚙ Numeração; padrão AAAA/NNNN) — dentro de transação, com trava ── */
 export async function nextNumber(client, table, column, lockId) {
   await client.query('SELECT pg_advisory_xact_lock($1)', [lockId]);
-  const year = new Date().getFullYear();
-  const { rows } = await client.query(
-    `SELECT COALESCE(MAX(NULLIF(split_part(${column}, '/', 2), '')::int), 0) + 1 AS next
-       FROM ${table}
-      WHERE ${column} LIKE $1`,
-    [`${year}/%`],
-  );
-  return `${year}/${String(rows[0].next).padStart(4, '0')}`;
+  // ⚙ Numeração (prefixo + próximo número). Sem ⚙ salva = formato antigo AAAA/0001.
+  const key = column === 'quotation_number' ? 'PURCHASE_QUOTATIONS' : 'PURCHASE_ORDERS';
+  return nextDocumentNumber(key, { client });
 }
 
 export default { TB, ensurePurchasingSchema, getOptionalColumns, nextNumber };

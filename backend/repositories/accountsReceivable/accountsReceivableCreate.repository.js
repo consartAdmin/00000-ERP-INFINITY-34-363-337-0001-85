@@ -8,6 +8,7 @@ import { isAsaasCustomerId, normalizeErpCustomerId, normalizeBankAccountId } fro
 import { persistenceDiagnostic, isReceivedStatus } from './accountsReceivable.utils.js';
 import { runPersistenceQuery, withTransaction } from './accountsReceivableDb.repository.js';
 import { syncReceivableCashMovement } from './accountsReceivableCashMovement.repository.js';
+import { nextDocumentNumber } from '../../services/documentNumbering/documentNumbering.service.js';
 
 // -------------------------------------------------------------------
 // CREATE / UPDATE
@@ -124,6 +125,11 @@ export async function createAccount(payload) {
   ];
 
   return withTransaction(async (client) => {
+    // ⚙ Numeração: Nº do documento em branco (e sem NF-e) → próximo número
+    if (!String(document_number ?? '').trim() && !String(invoice_number ?? '').trim()) {
+      const generated = await nextDocumentNumber('ACCOUNTS_RECEIVABLE', { client });
+      if (generated) params[8] = generated;
+    }
     const rows = await runPersistenceQuery('CREATE', sql, params, {
       receivedKeys: Object.keys(payload).sort(),
       requested: persistenceDiagnostic(payload),

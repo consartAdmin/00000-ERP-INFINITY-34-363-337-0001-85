@@ -9,6 +9,7 @@
 // ║   (Configurações > E-mail); sem vínculo usa DEFAULT_EMAIL_ACCOUNT_ID ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { getDisplayFormats, formatSerialSync } from '../services/documentNumbering/documentNumbering.service.js';
 import pool from '../config/db.js';
 import enterpriseApi from '../repositories/enterprise/enterprise.index.js';
 import { sendMailByAccount } from '../services/email/sendMailByAccount.js';
@@ -138,7 +139,7 @@ async function companyName() {
 }
 
 function buildDefaults(info, company) {
-  const number = info.budget_id;
+  const number = info.display_number || info.budget_id;
   const customer = safe(info.customer_name) || 'Cliente';
   const signature = company || 'Equipe comercial';
 
@@ -172,6 +173,8 @@ export async function getBudgetEmailDefaults(req, res) {
     }
 
     const info = await loadBudgetEmailInfo(budgetId);
+
+    if (info) info.display_number = formatSerialSync(await getDisplayFormats(), 'BUDGETS', info.budget_id);
     if (!info) {
       return res.status(404).json({ ok: false, error: 'Orçamento não encontrado.' });
     }
@@ -212,6 +215,8 @@ export async function sendBudgetEmail(req, res) {
     }
 
     const info = await loadBudgetEmailInfo(budgetId);
+
+    if (info) info.display_number = formatSerialSync(await getDisplayFormats(), 'BUDGETS', info.budget_id);
     if (!info) {
       return res.status(404).json({ ok: false, error: 'Orçamento não encontrado.' });
     }

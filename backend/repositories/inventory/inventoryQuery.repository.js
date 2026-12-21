@@ -19,7 +19,7 @@ export async function list({ search, status, limit = 50, offset = 0 }) {
     const like = `%${search}%`;
     params.push(like);
     const idx = params.length;
-    where.push(`(inv.code ILIKE $${idx} OR inv.description ILIKE $${idx})`);
+    where.push(`(inv.code ILIKE $${idx} OR inv.description ILIKE $${idx} OR inv.inventory_id::text = btrim($${idx}, '%'))`);
   }
 
   if (status) {

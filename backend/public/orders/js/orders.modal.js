@@ -2,6 +2,7 @@
 'use strict';
 
 import { ROUTES } from './orders.config.js';
+import { formatDocNumber, loadDocNumberFormats } from '/public/includes/js/documentNumbering.js';
 import { state } from './orders.state.js';
 import { fmtMoney, dlog, dsafeStringify, toast } from './orders.utils.js';
 import { getOrderPayments } from './orders.api.js';
@@ -39,7 +40,8 @@ export async function openOrderDetailsModal(id) {
   }
 
   if (title) {
-    title.textContent = `Detalhes do Pedido #${id}`;
+    title.textContent = `Detalhes do Pedido ${formatDocNumber('ORDERS', id)}`;
+    loadDocNumberFormats().then(() => { title.textContent = `Detalhes do Pedido ${formatDocNumber('ORDERS', id)}`; });
   }
 
   showOrderDetailsMessage(body, 'Carregando detalhes do pedido...', 'loading');

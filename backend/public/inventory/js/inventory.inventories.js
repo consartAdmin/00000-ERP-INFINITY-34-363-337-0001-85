@@ -140,6 +140,7 @@ function sortInventoryRows(rows) {
     if (column === 'cost_total') return Number(inv.cost_total) || 0;
     if (column === 'notes') return getInventoryNotes(inv) || '';
     if (column === 'type') return inventoryTypeLabel(inv.type) || '';
+    if (column === 'inventory_id') return Number(inv.inventory_id) || 0;
     return String(inv[column] ?? '');
   };
   return [...rows].sort((a, b) => {
@@ -166,7 +167,7 @@ export function renderInventoryTable(els, inventories, onPick) {
   state.inventoryKeyboardIndex = -1;
 
   if (!inventories.length) {
-    tbody.innerHTML = '<tr><td colspan="7" class="table-empty-state">Nenhum inventário encontrado.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="table-empty-state">Nenhum inventário encontrado.</td></tr>';
     refreshSelectionUi();
     return;
   }
@@ -195,6 +196,7 @@ export function renderInventoryTable(els, inventories, onPick) {
 
     tr.innerHTML = `
       ${selectCellHtml(inv)}
+      <td><b>${escapeHtml(inv.display_number || inv.inventory_id)}</b></td>
       <td class="td-left">${escapeHtml(inv.code)}</td>
       ${costTotalCell(inv)}
       <td class="td-left">${escapeHtml(notesText)}</td>
@@ -266,7 +268,7 @@ export function fillInventoryForm(els, inv) {
 
   const title = document.getElementById('inventoryEditTitle');
   const statusEl = document.getElementById('inventoryEditStatus');
-  if (title) title.textContent = inv.inventory_id ? `Inventário: ${inv.code || `#${inv.inventory_id}`}` : 'Novo inventário';
+  if (title) title.textContent = inv.inventory_id ? `Inventário ${inv.display_number || inv.inventory_id}: ${inv.code || ''}` : 'Novo inventário';
   if (statusEl) statusEl.innerHTML = inv.inventory_id ? inventoryStatusPill(inv.status) : '';
   const logsBtn = document.getElementById('tabLogsBtn');
   if (logsBtn) logsBtn.disabled = !inv.inventory_id;

@@ -4,6 +4,7 @@
 // ║ - Listagem NF-e baseada na tabela orders (/api/nfes...)              ║
 // ║ - Relatório PDF de pedidos (/api/orders/report/pdf)                  ║
 // ╚══════════════════════════════════════════════════════════════════════╝
+import { decorateDisplayNumber, stripDisplayPrefix } from '../services/documentNumbering/documentNumbering.service.js';
 import pool from '../config/db.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -172,7 +173,7 @@ export async function searchOrders(req, res) {
     } = req.query;
 
     const out = await ordersApi.search({
-      q,
+      q: await stripDisplayPrefix('ORDERS', q),
       limit: Number(limit) || 20,
       offset: Number(offset) || 0,
       status: status ?? undefined, // 👉 aqui é status do PEDIDO
@@ -184,6 +185,7 @@ export async function searchOrders(req, res) {
     if (!out?.ok) {
       return res.status(400).json(out);
     }
+    await decorateDisplayNumber(out.rows, 'ORDERS', 'order_id');
     return res.json(out);
   } catch (err) {
     reportOrdersError('[searchOrders] EXC:', err);
@@ -201,7 +203,7 @@ export async function listOrders(req, res) {
     // ✅ Se veio termo, vira busca (igual /search)
     if (String(q || '').trim()) {
       const out = await ordersApi.search({
-        q,
+        q: await stripDisplayPrefix('ORDERS', q),
         limit: Number(limit) || 20,
         offset: Number(offset) || 0,
         status: status ?? undefined,
@@ -209,6 +211,7 @@ export async function listOrders(req, res) {
         dateTo: dateTo ?? undefined,
       });
       if (!out?.ok) return res.status(400).json(out);
+      await decorateDisplayNumber(out.rows, 'ORDERS', 'order_id');
       return res.json(out);
     }
 
@@ -219,6 +222,7 @@ export async function listOrders(req, res) {
     });
 
     if (!out?.ok) return res.status(400).json(out);
+    await decorateDisplayNumber(out.rows, 'ORDERS', 'order_id');
     return res.json(out);
   } catch (err) {
     reportOrdersError('[listOrders] EXC:', err);
@@ -325,6 +329,9 @@ export async function getOrderById(req, res) {
     } catch (e) {
       reportOrdersError('[getOrderById] WARN frete/obs:', e);
     }
+
+    // Número de exibição com prefixo (⚙ Numeração); order_id não muda
+    if (out.header) await decorateDisplayNumber(out.header, 'ORDERS', 'order_id');
 
     return res.json(out);
   } catch (err) {
