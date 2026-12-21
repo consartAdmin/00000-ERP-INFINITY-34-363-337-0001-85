@@ -25,6 +25,7 @@ import { bindChartAccountPickers } from './accountsReceivable.chartAccountPicker
 import { initBankAccountSelects } from './accountsReceivable.bankAccounts.js';
 import { enhanceBrDateTime } from '/public/includes/js/brDateTimeInput.js';
 import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { bindPixLink, openPixLinkModal } from './accountsReceivable.pixLink.js';
 
 // Datas em dd/mm/aaaa (o input nativo segue o idioma do navegador)
 const BR_DATE_FIELDS = [
@@ -113,6 +114,7 @@ async function initializeAccountsReceivable() {
   bindForm(loadAccounts);
   bindReceiveModal(loadAccounts);
   bindBatchEdit(() => loadAccounts());
+  bindPixLink({ reload: () => loadAccounts() });
   bindFilters();
 
   $('#btnSyncAsaas')?.addEventListener(
@@ -171,6 +173,7 @@ async function initializeAccountsReceivable() {
     getItems: (tr) => [
       { label: 'Editar', icon: 'edit', onSelect: () => clickHidden(tr, 'edit') },
       has(tr, 'receive') ? { label: 'Receber', icon: 'payment', onSelect: () => clickHidden(tr, 'receive') } : null,
+      has(tr, 'receive') ? { label: 'Vincular PIX recebido…', icon: 'link', onSelect: () => openPixLinkModal(tr.dataset.id) } : null,
       has(tr, 'boleto') ? { label: 'Abrir boleto', icon: 'document', onSelect: () => clickHidden(tr, 'boleto') } : null,
       has(tr, 'cancel-boleto') ? { label: 'Cancelar boleto', icon: 'cancel', danger: true, onSelect: () => clickHidden(tr, 'cancel-boleto') } : null,
     ],

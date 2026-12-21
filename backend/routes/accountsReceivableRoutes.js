@@ -40,6 +40,8 @@ router.post('/sync-asaas', ctrl.syncAsaasHandler);
 router.get('/asaas-link-candidates', ctrl.asaasLinkCandidates);
 router.post('/asaas-link', ctrl.asaasLink);
 router.post('/batch-update', ctrl.batchUpdate);
+router.get('/pix-to-link', ctrl.pixToLink);
+router.post('/pix-to-link/ignore', ctrl.pixIgnore);
 
 /* ------------------------------------------------------------------
    BOLETO
@@ -62,6 +64,13 @@ router.put('/:id', ctrl.update);
 ------------------------------------------------------------------ */
 
 router.post('/:id/receive', ctrl.receive);
+
+/* ------------------------------------------------------------------
+   PIX NO LUGAR DO BOLETO
+------------------------------------------------------------------ */
+
+router.get('/:id/pix-candidates', ctrl.pixCandidates);
+router.post('/:id/link-pix', ctrl.linkPix);
 
 /* ------------------------------------------------------------------
    ANEXOS (bucket do projeto)

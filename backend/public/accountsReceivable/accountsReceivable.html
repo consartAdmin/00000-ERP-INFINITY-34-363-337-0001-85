@@ -128,6 +128,29 @@
       border: 1px solid #0b63ce; background: #fff; color: #0b63ce; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
     }
     .ar-sync-link-btn:hover { background: #eff6ff; }
+    /* PIX pago no lugar do boleto (accountsReceivable.pixLink.js) */
+    .ar-pix-toolbar-btn { position: relative; }
+    .ar-pix-badge {
+      position: absolute; top: -6px; right: -6px; min-width: 18px; padding: 1px 5px;
+      border-radius: 999px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 700; line-height: 16px;
+    }
+    .ar-pix-badge[hidden] { display: none; }
+    .ar-pix-hint { font-size: 12px; color: #4b5563; text-align: left; margin: 6px 0; }
+    .ar-pix-warn { font-size: 12px; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 6px 10px; text-align: left; }
+    .ar-pix-muted { color: #6b7280; font-size: 11.5px; }
+    .ar-pix-table-wrap { max-height: 32vh; }
+    .ar-pix-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 12px; text-align: left; font-size: 12.5px; }
+    .ar-pix-section { display: block; margin-bottom: 6px; color: #111827; }
+    .ar-pix-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .ar-pix-fields label, .ar-pix-ask { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: #374151; text-align: left; }
+    .ar-pix-input { width: 100%; min-width: 0; box-sizing: border-box; height: 30px; padding: 0 8px; border: 1px solid #d1d5db; border-radius: 6px; font: inherit; font-size: 13px; }
+    .ar-pix-input[readonly] { background: #f3f4f6; }
+    .ar-pix-steps { margin: 0; padding-left: 18px; line-height: 1.55; }
+    .ar-pix-actions { white-space: nowrap; }
+    .ar-pix-btn-soft { border-color: #d1d5db; color: #374151; }
+    .center-modal.ar-pix-list-modal { width: min(1100px, calc(100% - 32px)); }
+    @media (max-width: 720px) { .ar-pix-grid, .ar-pix-fields { grid-template-columns: 1fr; } }
+
     .ar-link-payment { border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 12px; background: #f8fafc; font-size: 12px; text-align: left; margin-bottom: 8px; }
     .ar-link-hint { font-size: 12px; color: #475569; text-align: left; margin: 0 0 8px; text-transform: none; }
     .ar-link-match { color: #166534; white-space: nowrap; }
@@ -190,6 +213,8 @@
             </div>
 
             <div class="btn-inline btn-position-right">
+              <button type="button" id="btnPixToLink" class="btn btn-toolbar btn-tool-icon ar-pix-toolbar-btn" title="PIX recebidos sem título (cliente pagou por PIX no lugar do boleto)" aria-label="PIX a vincular"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span class="btn-tool-label">PIX a vincular</span><span id="arPixBadge" class="ar-pix-badge" hidden>0</span></button>
+
               <button type="button" id="btnSyncAsaas" class="btn btn-toolbar btn-tool-icon" title="Sincronizar cobranças do Asaas" aria-label="Sincronizar Asaas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/></svg><span class="btn-tool-label">Sincronizar Asaas</span></button>
 
               <button type="button" id="btnBatchEdit" class="btn btn-toolbar btn-tool-icon" disabled title="Editar os títulos marcados na tabela" aria-label="Editar em lote"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m14 6 4 4"/></svg><span class="btn-tool-label">Editar em lote (0)</span></button>
@@ -925,7 +950,7 @@
   <script type="module" src="/public/includes/js/core.js"></script>
 
   <!-- JS do módulo -->
-  <script type="module" src="./js/accountsReceivable.init.js?v=20261220-situacao"></script>
+  <script type="module" src="./js/accountsReceivable.init.js?v=20261221-pix"></script>
 
 </body>
 
