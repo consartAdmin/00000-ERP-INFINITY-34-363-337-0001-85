@@ -23,11 +23,13 @@ const columns = [
 
 async function prepare({ main }) {
   await ensureFinanceImportColumns();
-  const [suppliers, existing, lk] = await Promise.all([
+  const [suppliers, existing, lk, apCols] = await Promise.all([
     safeRows(`SELECT supplier_id AS id, name, regexp_replace(COALESCE(tax_id, ''), '\\D+', '', 'g') AS doc FROM public."suppliers"`),
     safeRows(`SELECT supplier_id, document_number, due_date::date::text AS due_date, total_value FROM public."accountsPayable"`),
     financeLookups(),
+    safeRows(`SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'accountsPayable'`),
   ]);
+  const cols = new Set(apCols.map((c) => c.column_name));
   const byDoc = new Map(suppliers.filter((s) => s.doc).map((s) => [s.doc, s]));
   const byId = new Map(suppliers.map((s) => [String(s.id), s]));
   const byName = new Map();
@@ -95,30 +97,38 @@ async function prepare({ main }) {
       },
     };
   });
-  return { rows, ctx: {}, extraSummary: finSummary(rows) };
+  return {
+    rows,
+    ctx: { hasDocType: cols.has('document_type_id'), hasLine: cols.has('digitable_line') },
+    extraSummary: finSummary(rows),
+  };
 }
 
-async function importRow(r, { track, batchId }) {
+async function importRow(r, { ctx, track, batchId }) {
   const f = r.src.fin;
   const notes = [f.notes, f.fine || f.interest ? `Multa ${f.fine.toFixed(2)} · Juros ${f.interest.toFixed(2)} (sistema antigo)` : '']
     .filter(Boolean).join('\n') || null;
+  const fields = [
+    ['supplier_id', r.src.supplierId], ['invoice_number', f.invoice_number], ['issue_date', f.issue_date],
+    ['due_date', f.due_date], ['payment_date', f.payment_date], ['payment_method_id', f.payment_method_id],
+    ['description', f.description], ['document_number', f.document_number], ['total_value', f.value],
+    ['amount_paid', f.paid], ['status', f.status], ['notes', notes], ['chart_account_id', f.chart_account_id],
+    ['excel_import_batch_id', batchId], ['excel_import_paid', f.status === 'PAID'],
+  ];
+  if (ctx.hasLine) fields.push(['digitable_line', f.digitable_line]);
+  const params = fields.map(([, v]) => v);
+  const names = fields.map(([k]) => k);
+  const ph = fields.map((_, i) => `$${i + 1}`);
+  if (ctx.hasDocType) {
+    // sem tipo informado, usa o padrão do fornecedor (como no cadastro manual)
+    params.push(f.document_type_id);
+    names.push('document_type_id');
+    ph.push(`COALESCE($${params.length}::integer, (SELECT s.document_type_id FROM public.suppliers s WHERE s.supplier_id = $1::integer))`);
+  }
   const { rows } = await pool.query(
-    `INSERT INTO public."accountsPayable" (
-       supplier_id, invoice_number, issue_date, due_date, payment_date, payment_method_id,
-       description, document_number, total_value, amount_paid, status, notes,
-       chart_account_id, document_type_id, digitable_line,
-       excel_import_batch_id, excel_import_paid, created_at, updated_at
-     ) VALUES (
-       $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-       COALESCE($14::integer, (SELECT s.document_type_id FROM public.suppliers s WHERE s.supplier_id = $1::integer)),
-       $15, $16, $17, NOW(), NOW()
-     ) RETURNING id`,
-    [
-      r.src.supplierId, f.invoice_number, f.issue_date, f.due_date, f.payment_date, f.payment_method_id,
-      f.description, f.document_number, f.value, f.paid, f.status, notes,
-      f.chart_account_id, f.document_type_id, f.digitable_line,
-      batchId, f.status === 'PAID',
-    ],
+    `INSERT INTO public."accountsPayable" (${names.join(', ')}, created_at, updated_at)
+     VALUES (${ph.join(', ')}, NOW(), NOW()) RETURNING id`,
+    params,
   );
   await track('payable', rows[0].id, r.label);
   return 'created';
