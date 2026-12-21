@@ -16,6 +16,13 @@
   // Ensure
   router.get('/units/ensure', ensure);
 
+  // :id só numérico (ex.: /api/units/units.html vinha de link relativo errado
+  // e virava "invalid input syntax for type integer: NaN" no banco)
+  router.param('id', (_req, res, next, id) => {
+    if (/^\d+$/.test(String(id))) return next();
+    return res.status(404).json({ ok: false, error: 'Unidade não encontrada.' });
+  });
+
   // CRUD
   router.get   ('/units',           list);
   // Exportar PDF/Excel (antes de /:id) — ?format=pdf|xlsx&q=&onlyActive=

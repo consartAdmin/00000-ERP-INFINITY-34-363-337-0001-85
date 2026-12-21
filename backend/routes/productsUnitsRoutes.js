@@ -130,4 +130,18 @@ aliases(
   remove
 );
 
+// A tabela productsUnits não existe mais (unidades do produto ficam em
+// productsBarCode → /api/barcodes). Chamada antiga responde 410 em vez de 500
+// (o 500 disparava o alerta HTTP_ERROR por e-mail).
+router.use((err, _req, res, next) => {
+  if (/productsUnits" não possui coluna/.test(String(err?.message || ''))) {
+    return res.status(410).json({
+      ok: false,
+      code: 'PRODUCTS_UNITS_REMOVED',
+      error: 'Rota antiga: as unidades do produto ficam em /api/barcodes.',
+    });
+  }
+  return next(err);
+});
+
 export default router;
