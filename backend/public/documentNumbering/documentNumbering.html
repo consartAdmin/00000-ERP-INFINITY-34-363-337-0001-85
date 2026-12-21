@@ -1,0 +1,52 @@
+<!-- ╔════════════════════════════════════════════════════════════════════╗
+     ║ documentNumbering.html — Numeração dos documentos                 ║
+     ║ Prefixo (nomenclatura) e próximo número de cada módulo, num lugar ║
+     ║ só (implantação: continuar a numeração do sistema antigo).        ║
+     ║ A mesma ⚙ abre pela tela de cada módulo.                          ║
+     ║ API: /api/document-numbering                                      ║
+     ╚════════════════════════════════════════════════════════════════════╝ -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>NUMERAÇÃO DOS DOCUMENTOS | CONSART ERP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png">
+  <link rel="stylesheet" href="/public/includes/css/style.css" />
+</head>
+
+<body class="page consart-theme p-page pw-page--full ph-page--xr">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
+
+    <section class="table-layout-integrated">
+      <div class="table-scroll">
+        <table class="table table-fixed table-zebra table-zebra-hover table-sticky-head" style="width:100%">
+          <thead>
+            <tr>
+              <th class="table-col-w-8 th-left">Módulo</th>
+              <th class="table-col-w-5">Prefixo</th>
+              <th class="table-col-w-4">Dígitos</th>
+              <th class="table-col-w-7">Último usado</th>
+              <th class="table-col-w-7">Próximo sai como</th>
+              <th class="table-col-w-5">Situação</th>
+              <th class="table-col-w-3"></th>
+            </tr>
+          </thead>
+          <tbody id="dnBody">
+            <tr><td colspan="7" class="text-center text-muted">Carregando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <p class="muted" style="margin:10px 2px; font-size:.85rem; color:#64748b;">
+      Duplo clique ou ⚙ na linha para alterar. O sistema nunca aceita um número que já existe: o próximo é sempre maior que o último usado.
+      NF-e e NFC-e seguem a série e a numeração da SEFAZ (tela de Séries) e não entram aqui.
+    </p>
+  </main>
+
+  <script type="module" src="/public/includes/js/core.js"></script>
+  <script type="module" src="/public/documentNumbering/js/documentNumbering.page.js"></script>
+</body>
+
+</html>

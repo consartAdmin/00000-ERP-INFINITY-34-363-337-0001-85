@@ -12,6 +12,7 @@
 // ║ Docs: docs/modules/whatsapp/README.md                                ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { getDisplayFormats, formatSerialSync } from '../services/documentNumbering/documentNumbering.service.js';
 import pool from '../config/db.js';
 import enterpriseApi from '../repositories/enterprise/enterprise.index.js';
 import { buildBudgetPdfAttachment } from './budgetsController.js';
@@ -99,7 +100,7 @@ async function companyName() {
 export function buildTemplateParams(info, company) {
   return [
     safe(info.customer_name) || 'cliente',
-    String(info.budget_id),
+    String(info.display_number || info.budget_id),
     fmtMoney(info.total_amount),
     company || 'nossa equipe',
   ];
@@ -117,7 +118,7 @@ function buildDefaultCaption(info, company) {
   const customer = safe(info.customer_name) || 'cliente';
   return [
     `Olá, ${customer}!`,
-    `Segue o orçamento nº ${info.budget_id}, no valor de ${fmtMoney(info.total_amount)}.`,
+    `Segue o orçamento nº ${info.display_number || info.budget_id}, no valor de ${fmtMoney(info.total_amount)}.`,
     'Ficamos à disposição para qualquer dúvida.',
     company ? `\n${company}` : '',
   ].join('\n').trim();
@@ -131,6 +132,8 @@ export async function getBudgetWhatsappDefaults(req, res) {
     }
 
     const info = await loadBudgetWhatsappInfo(budgetId);
+
+    if (info) info.display_number = formatSerialSync(await getDisplayFormats(), 'BUDGETS', info.budget_id);
     if (!info) {
       return res.status(404).json({ ok: false, error: 'Orçamento não encontrado.' });
     }

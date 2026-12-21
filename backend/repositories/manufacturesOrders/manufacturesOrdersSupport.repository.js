@@ -3,21 +3,15 @@
 // ║ recálculo do total e resolução do produto via productsStock        ║
 // ╚════════════════════════════════════════════════════════════════════╝
 
+import { nextDocumentNumber } from '../../services/documentNumbering/documentNumbering.service.js';
 import pool from '../../config/db.js';
 import productsStockApi from '../productsStock/productsStock.manager.js';
 import { TB_ORDERS, TB_ITEMS } from './manufacturesOrders.constants.js';
 
 export async function generateOrderNumber(client) {
-  const year = new Date().getFullYear();
-
-  const { rows } = await client.query(`
-    SELECT COUNT(*)::int + 1 AS next_number
-    FROM ${TB_ORDERS}
-    WHERE EXTRACT(YEAR FROM created_at) = $1
-  `, [year]);
-
-  const seq = String(rows[0]?.next_number || 1).padStart(5, '0');
-  return `MF-${year}-${seq}`;
+  // ⚙ Numeração (prefixo + próximo número). Sem ⚙ salva = MF-AAAA-00001,
+  // agora pelo maior número usado (antes COUNT+1 podia repetir número).
+  return nextDocumentNumber('MANUFACTURES_ORDERS', { client });
 }
 
 export async function recalcTotal(client, manufactureOrderId) {

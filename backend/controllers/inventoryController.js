@@ -10,6 +10,7 @@
 
 'use strict';
 
+import { decorateDisplayNumber, stripDisplayPrefix } from '../services/documentNumbering/documentNumbering.service.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import XLSX from 'xlsx';
@@ -378,12 +379,14 @@ export async function list(req, res, next) {
     const { search, status, limit, offset } = req.query;
 
     const data = await svc.list({
-      search,
+      // "INV-0012" na busca encontra o inventário 12 (⚙ Numeração)
+      search: search ? await stripDisplayPrefix('INVENTORY', search) : search,
       status,
       limit: limit != null ? Number(limit) : undefined,
       offset: offset != null ? Number(offset) : undefined,
     });
 
+    await decorateDisplayNumber(data?.rows, 'INVENTORY', 'inventory_id');
     return res.json(data);
   } catch (err) {
     return next(err);
@@ -402,6 +405,7 @@ export async function getById(req, res, next) {
       return res.status(404).json({ ok: false, error: 'Inventory not found' });
     }
 
+    await decorateDisplayNumber(inv, 'INVENTORY', 'inventory_id');
     return res.json(inv);
   } catch (err) {
     return next(err);

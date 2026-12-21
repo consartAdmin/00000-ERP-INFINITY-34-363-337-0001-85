@@ -7,6 +7,7 @@ import { TB_FULL } from './accountsPayable.constants.js';
 import { q, toNumber } from './accountsPayable.utils.js';
 import { normalizeGroupKey } from './accountsPayable.groups.js';
 import { onlyDigits } from '../../utils/boletoCode.js';
+import { nextDocumentNumber } from '../../services/documentNumbering/documentNumbering.service.js';
 
 /** Linha digitável só com dígitos ('' / inválida = null) */
 export function normalizeDigitableLine(value) {
@@ -99,6 +100,12 @@ export async function create(payload) {
     normalizeGroupKey(payload?.group_override),
     normalizeDigitableLine(payload?.digitable_line)
   ];
+
+  // ⚙ Numeração: Nº do documento em branco (e sem NF-e) → próximo número
+  if (!String(document_number ?? '').trim() && !String(invoice_number ?? '').trim()) {
+    const generated = await nextDocumentNumber('ACCOUNTS_PAYABLE');
+    if (generated) params[9] = generated;
+  }
 
   const res = await q(sql, params);
   return res.rows[0];

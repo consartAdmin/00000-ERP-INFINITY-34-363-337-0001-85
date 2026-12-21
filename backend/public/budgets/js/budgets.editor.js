@@ -1,3 +1,4 @@
+import { formatDocNumber, loadDocNumberFormats } from '/public/includes/js/documentNumbering.js';
 // ╔══════════════════════════════════════════════════════════════╗
 // ║ budgets.editor.js — Editor (tabs, binds, open/close, hydrate) ║
 // ║ + Auto-import Vendedor via /api/me/seller (login)             ║
@@ -1324,10 +1325,19 @@ export async function openEditor(id) {
     state.selectedId
   );
 
-  $('#editorTitle') &&
-    ($('#editorTitle').textContent = id
-      ? `Editar orçamento #${id}`
-      : 'Novo orçamento');
+  if ($('#editorTitle')) {
+    $('#editorTitle').textContent = id
+      ? `Editar orçamento ${formatDocNumber('BUDGETS', id)}`
+      : 'Novo orçamento';
+    // Prefixo da ⚙ Numeração (formatos carregam uma vez por página)
+    if (id) {
+      loadDocNumberFormats().then(() => {
+        if (String(state.selectedId) === String(id) && $('#editorTitle')) {
+          $('#editorTitle').textContent = `Editar orçamento ${formatDocNumber('BUDGETS', id)}`;
+        }
+      });
+    }
+  }
 
   state.editing = {
     header: {

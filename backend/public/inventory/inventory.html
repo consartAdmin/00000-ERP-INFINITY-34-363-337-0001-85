@@ -58,16 +58,18 @@
               <button id="btnImportInventoryXls" type="button" class="btn btn-toolbar btn-tool-icon" title="Importar contagem (.xls/.xlsx)" aria-label="Importar contagem (.xls/.xlsx)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg><span class="btn-tool-label">Importar contagem (.xls/.xlsx)</span></button>
               <input id="inputImportInventoryXls" type="file" accept=".xls,.xlsx" hidden>
               <button id="btnDownloadInventoryTemplate" type="button" class="btn btn-toolbar btn-tool-icon" title="Baixar modelo CSV" aria-label="Baixar modelo CSV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><span class="btn-tool-label">Baixar modelo CSV</span></button>
+              <button id="btnDocNumbering" type="button" class="btn btn-toolbar btn-tool-icon" title="Numeração: prefixo e próximo número" aria-label="Numeração"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="btn-tool-label">Numeração</span></button>
               <button id="btnNewInventory" type="button" class="btn btn-new btn-tool-icon" title="Novo inventário" aria-label="Novo inventário"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo inventário</span></button>
             </div>
           </div>
         </div>
 
-        <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="inventory.lista2">
+        <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="inventory.lista3">
           <table id="inventoryTable" class="table table-zebra table-zebra-hover table-sticky-head">
             <thead>
               <tr>
                 <th class="table-col-select"><input id="inventorySelectPage" type="checkbox" title="Marcar todos os abertos da página"></th>
+                <th class="table-col-w-4 table-sortable" data-sort-column="inventory_id" aria-sort="none" title="Número do inventário (⚙ Numeração)"><button type="button" class="table-sort-button" data-sort-button>Nº <span data-sort-icon aria-hidden="true">↕</span></button></th>
                 <th class="th-left table-sortable" data-sort-column="code" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Descrição <span data-sort-icon aria-hidden="true">↕</span></button></th>
                 <th title="Soma de Total × Custo unitário dos itens (custo atual do cadastro do produto)" class="table-col-w-5 col-number table-sortable" data-sort-column="cost_total" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Custo total <span data-sort-icon aria-hidden="true">↕</span></button></th>
                 <th class="th-left table-sortable" data-sort-column="notes" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Observações <span data-sort-icon aria-hidden="true">↕</span></button></th>
@@ -595,6 +597,11 @@
   <script type="module">import { initProductLocationsFeature } from "/public/includes/js/productLocationsFeature.js"; initProductLocationsFeature();</script>
   <!-- Importador XLS + download do modelo CSV -->
   <script type="module" src="/public/inventory/inventoryImportXls.js?v=dock-01"></script>
+  <!-- ⚙ Numeração: prefixo + próximo número (public/includes/js/documentNumbering.js) -->
+  <script type="module">
+    import { mountDocumentNumberingButton } from '/public/includes/js/documentNumbering.js';
+    mountDocumentNumberingButton('#btnDocNumbering', 'INVENTORY');
+  </script>
 </body>
 
 </html>

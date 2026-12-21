@@ -249,7 +249,8 @@ function renderListPedidos() {
 
   for (const o of state.list) {
     const id = o.order_id ?? o.id ?? o.number ?? '';
-    const numero = o.number ?? o.order_number ?? o.numero ?? id;
+    // display_number = número com prefixo da ⚙ Numeração (ex.: PED-000913)
+    const numero = o.display_number ?? o.number ?? o.order_number ?? o.numero ?? id;
 
     const data = formatDateCell(
       o.issue_date ?? o.created_at ?? ''

@@ -10,6 +10,7 @@
 // ║ ✅ DEBUG: snapshot completo de override_stock/override_token        ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { decorateDisplayNumber, stripDisplayPrefix, getDisplayFormats, formatSerialSync } from '../services/documentNumbering/documentNumbering.service.js';
 import { isDirectSaleOn } from '../services/directSaleSetting.js';
 import pool from '../config/db.js';
 import budgetsApi from '../repositories/budgets/budgets.index.js';
@@ -905,6 +906,8 @@ async function fetchBudgetByIdData(id) {
 
   if (header.id == null && header.budget_id != null) header.id = header.budget_id;
   if (header.budget_id == null && header.id != null) header.budget_id = header.id;
+  // Número de exibição com prefixo (⚙ Numeração); o id continua o mesmo
+  header.display_number = formatSerialSync(await getDisplayFormats(), 'BUDGETS', header.budget_id);
 
   const needName = !header.customer_name;
   const needDoc = !header.customer_tax_id;
@@ -1088,7 +1091,8 @@ export async function searchBudgets(req, res) {
         : 'desc';
 
     const payload = {
-      q: String(q || ''),
+      // "ORC-001875" na busca encontra o orçamento 1875 (⚙ Numeração)
+      q: await stripDisplayPrefix('BUDGETS', String(q || '')),
 
       limit:
         Math.max(
@@ -1127,6 +1131,8 @@ export async function searchBudgets(req, res) {
       await budgetsApi.search(
         payload
       );
+
+    if (out?.ok) await decorateDisplayNumber(out.rows, 'BUDGETS', 'budget_id');
 
     if (!out?.ok) {
       console.error(
@@ -1173,6 +1179,7 @@ export async function listBudgets(req, res) {
       console.error('[budgets.list] out not ok:', out);
       return res.status(500).json(out);
     }
+    await decorateDisplayNumber(out.rows, 'BUDGETS', 'budget_id');
 
     return res.json(out);
   } catch (err) {
@@ -1630,6 +1637,7 @@ async function loadBudgetPdfContext(id) {
   if (!baseBudget) return null;
 
   const budget = await attachPaymentsToBudget(baseBudget);
+  if (budget && budget.display_number && budget.number == null) budget.number = budget.display_number;
   const enterprise = await enterpriseApi.findActive();
   const company = mapEnterpriseToPdfCompany(enterprise);
 
