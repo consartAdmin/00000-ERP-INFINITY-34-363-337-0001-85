@@ -206,6 +206,23 @@ async function upsertFromAsaasPayment(payment, { targetAccountId = null } = {}) 
   const { rows: bridgeRows } = await pool.query(qBridge, [asaas_payment_id]);
   let arId = bridgeRows[0]?.accounts_receivable_id || null;
 
+  // Título pago por um PIX vinculado (PIX no lugar do boleto): o boleto
+  // cancelado não pode reabrir nem mudar o título. Só guarda o raw.
+  if (arId) {
+    const { rows: linkRows } = await pool.query(
+      `SELECT to_jsonb(ar)->>'pix_link_source' AS pix_link_source FROM ${TB} ar WHERE ar.id = $1`,
+      [arId],
+    );
+    const pixLink = String(linkRows[0]?.pix_link_source || '');
+    if (pixLink && !pixLink.startsWith('MERGED:')) {
+      await pool.query(
+        `UPDATE ${TB_BRIDGE} SET last_status = $2, raw = $3, updated_at = now() WHERE asaas_payment_id = $1`,
+        [asaas_payment_id, asaas_status || null, JSON.stringify(payment)],
+      );
+      return { arId, linkedExisting: false };
+    }
+  }
+
   const mappedStatus = mapStatusFromAsaas(asaas_status);
   const desc = description || `Asaas ${asaas_payment_id}`;
   const val = Number(value || 0);

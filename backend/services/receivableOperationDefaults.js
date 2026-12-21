@@ -10,12 +10,18 @@
 // {
 //   direct_sale: { chart_account_id, document_type_id, bank_account_id },
 //   nfe_default: { chart_account_id, document_type_id, bank_account_id },
-//   operations: { "<operation_type_id>": { chart_account_id, document_type_id, bank_account_id } }
+//   operations: { "<operation_type_id>": { chart_account_id, document_type_id, bank_account_id } },
+//   financial: { fines_interest, asaas_fee }   // ids do plano de contas
 // }
+//
+// financial: contas próprias para o que entra/sai junto com o recebimento
+// (multa e juros recebidos, tarifa do Asaas). O Caixa e
+// o relatório do Caixa usam essas contas em vez da conta da venda.
 
 import pool from '../config/db.js';
 
 const FIELDS = Object.freeze(['chart_account_id', 'document_type_id', 'bank_account_id']);
+export const FINANCIAL_KEYS = Object.freeze(['fines_interest', 'asaas_fee']);
 
 export const DIRECT_SALE_LABEL = 'Venda Direta';
 
@@ -56,10 +62,15 @@ export function normalizeReceivableByOperation(value) {
     if (hasAny(normalized)) operations[String(id)] = normalized;
   }
 
+  const financialSrc = src.financial && typeof src.financial === 'object' ? src.financial : {};
+  const financial = {};
+  for (const key of FINANCIAL_KEYS) financial[key] = optionalId(financialSrc[key]);
+
   return {
     direct_sale: normalizeEntry(src.direct_sale),
     nfe_default: normalizeEntry(src.nfe_default),
     operations,
+    financial,
   };
 }
 
@@ -139,7 +150,43 @@ export async function applyReceivableOperationDefaults(client, arId, {
   }
 }
 
+/**
+ * Contas do plano para multa/juros, desconto e tarifa do Asaas, com o nome
+ * para o relatório. Nunca lança: sem configuração, devolve tudo null.
+ */
+export async function loadReceivableFinancialAccounts(executor = pool) {
+  const empty = { fines_interest: null, asaas_fee: null };
+  try {
+    const { financial } = normalizeReceivableByOperation(await loadConfig());
+    const ids = FINANCIAL_KEYS.map((key) => financial[key]).filter(Boolean);
+    if (!ids.length) return empty;
+    const { rows } = await executor.query(
+      `SELECT * FROM public."chartOfAccounts" WHERE id = ANY($1::bigint[])`,
+      [ids],
+    );
+    const byId = new Map(rows.map((row) => [Number(row.id), row]));
+    const out = { ...empty };
+    for (const key of FINANCIAL_KEYS) {
+      const row = byId.get(Number(financial[key]));
+      if (!row) continue;
+      const code = String(row.code || row.account_code || '').trim();
+      const name = String(row.description || row.name || '').trim();
+      out[key] = {
+        id: Number(row.id),
+        // label = como o relatório do Caixa mostra o plano (só a descrição)
+        label: name || code || `Conta #${row.id}`,
+        name: [code, name].filter(Boolean).join(' ') || `Conta #${row.id}`,
+      };
+    }
+    return out;
+  } catch (error) {
+    console.warn('[RECEIVABLE DEFAULTS] contas financeiras indisponíveis:', error?.message || error);
+    return empty;
+  }
+}
+
 export default {
+  loadReceivableFinancialAccounts,
   normalizeReceivableByOperation,
   resolveReceivableDefaults,
   applyReceivableOperationDefaults,

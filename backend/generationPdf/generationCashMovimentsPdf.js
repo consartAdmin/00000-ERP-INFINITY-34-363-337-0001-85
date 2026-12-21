@@ -11,6 +11,7 @@ import path from 'node:path';
 import moment from 'moment';
 import { fileURLToPath } from 'node:url';
 import enterpriseApi from '../repositories/enterprise/enterprise.index.js';
+import { loadReceivableFinancialAccounts } from '../services/receivableOperationDefaults.js';
 import {
   C, SERIES, PAGE,
   createThemedDoc, drawFullHeader, drawCompactHeader, drawFooters, drawKpis,
@@ -161,6 +162,10 @@ export async function generateCaixaPdf(payload = {}, options = {}) {
   let totalTransferencias = 0;
   let comAnexo = 0;
   const totaisPorPlanoContas = {};
+  // Multa e juros de recebimentos: conta própria (⚙ Financeiro por operação)
+  // no dashboard, em vez de somar na conta da venda
+  const financialAccounts = await loadReceivableFinancialAccounts();
+  const finesAccountName = financialAccounts.fines_interest?.label || null;
 
   const lines = rows.map((r) => {
     const valor = Number(r.valor || 0);
@@ -181,7 +186,11 @@ export async function generateCaixaPdf(payload = {}, options = {}) {
       totalEncargos += encargos;
       if (isSaida(r)) totalSaidas += total;
       else totalEntradas += total;
-      totaisPorPlanoContas[planoContas] = (totaisPorPlanoContas[planoContas] || 0) + total;
+      const encargosRecebidos = !isSaida(r) && finesAccountName ? multa + juros : 0;
+      if (encargosRecebidos > 0) {
+        totaisPorPlanoContas[finesAccountName] = (totaisPorPlanoContas[finesAccountName] || 0) + encargosRecebidos;
+      }
+      totaisPorPlanoContas[planoContas] = (totaisPorPlanoContas[planoContas] || 0) + total - encargosRecebidos;
     }
 
     return { r, valor, multa, juros, encargos, total, planoContas };

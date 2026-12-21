@@ -40,6 +40,12 @@ import {
 } from '../repositories/accountsReceivable/accountsReceivable.index.js';
 
 import { getBoletoPdf } from '../repositories/asaas/asaas.index.js';
+import {
+  listPixToLink,
+  listPixCandidatesForReceivable,
+  linkPixToReceivable,
+  ignorePix,
+} from '../repositories/accountsReceivable/accountsReceivablePixLink.repository.js';
 import { generateAccountsReceivablePdf } from '../generationPdf/generationAccountsReceivablePdf.js';
 
 import { buildAccountsReceivableWorkbook } from '../generationPdf/generationAccountsReceivableExcel.js';
@@ -373,6 +379,65 @@ export async function asaasLink(req, res) {
     }
     console.error('[ACCOUNTS-RECEIVABLE/ASAAS-LINK]', err);
     return res.status(500).json({ ok: false, error: friendlySyncError(err) });
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* PIX NO LUGAR DO BOLETO                                             */
+/* ------------------------------------------------------------------ */
+
+function pixError(res, err, tag) {
+  if (err?.status && err.status < 600 && err.status !== 500) {
+    return res.status(err.status).json({ ok: false, error: err.message });
+  }
+  console.error(`[ACCOUNTS-RECEIVABLE/${tag}]`, err);
+  return res.status(500).json({ ok: false, error: err?.message || 'Falha ao processar o PIX.' });
+}
+
+// GET /api/accounts-receivable/pix-to-link?days=60
+export async function pixToLink(req, res) {
+  try {
+    const data = await listPixToLink({ days: req.query?.days });
+    return res.json({ ok: true, ...data });
+  } catch (err) {
+    return pixError(res, err, 'PIX-TO-LINK');
+  }
+}
+
+// POST /api/accounts-receivable/pix-to-link/ignore { source, ref }
+export async function pixIgnore(req, res) {
+  try {
+    return res.json(await ignorePix(req.body || {}));
+  } catch (err) {
+    return pixError(res, err, 'PIX-IGNORE');
+  }
+}
+
+// GET /api/accounts-receivable/:id/pix-candidates
+export async function pixCandidates(req, res) {
+  try {
+    const data = await listPixCandidatesForReceivable(req.params.id, { days: req.query?.days });
+    return res.json({ ok: true, ...data });
+  } catch (err) {
+    return pixError(res, err, 'PIX-CANDIDATES');
+  }
+}
+
+// POST /api/accounts-receivable/:id/link-pix { source, ref, fine, interest }
+export async function linkPix(req, res) {
+  try {
+    const body = req.body || {};
+    const result = await linkPixToReceivable({
+      accountsReceivableId: req.params.id,
+      source: body.source,
+      ref: body.ref,
+      fine: body.fine,
+      interest: body.interest,
+      userName: req.user?.name || req.user?.username || null,
+    });
+    return res.json(result);
+  } catch (err) {
+    return pixError(res, err, 'LINK-PIX');
   }
 }
 

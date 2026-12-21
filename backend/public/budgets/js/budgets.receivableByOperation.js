@@ -13,6 +13,12 @@ import { loadActiveBankAccounts, getBankAccountLabel } from './budgets.bankAccou
 
 const FIELDS = ['chart_account_id', 'document_type_id', 'bank_account_id'];
 
+// Contas do plano para o que vem junto com o recebimento
+const FINANCIAL_ROWS = [
+  { key: 'fines_interest', title: 'Multa e juros recebidos', subtitle: 'Boleto ou PIX pago com atraso' },
+  { key: 'asaas_fee', title: 'Tarifa do Asaas', subtitle: 'Sai do Caixa junto com cada recebimento' },
+];
+
 let draft = null;
 let lists = null;
 
@@ -38,10 +44,13 @@ export function normalizeReceivableByOperation(value) {
     const norm = normalizeEntry(entry);
     if (id && FIELDS.some((f) => norm[f] != null)) operations[String(id)] = norm;
   }
+  const financial = {};
+  for (const { key } of FINANCIAL_ROWS) financial[key] = optionalId(src.financial?.[key]);
   return {
     direct_sale: normalizeEntry(src.direct_sale),
     nfe_default: normalizeEntry(src.nfe_default),
     operations,
+    financial,
   };
 }
 
@@ -173,6 +182,26 @@ function renderTable() {
   }
 }
 
+function renderFinancialTable() {
+  const body = $('#finOpFinancialBody');
+  if (!body) return;
+  body.replaceChildren();
+  for (const row of FINANCIAL_ROWS) {
+    const tr = document.createElement('tr');
+    const tdOp = document.createElement('td');
+    tdOp.className = 'fin-op-name';
+    const strong = document.createElement('strong');
+    strong.textContent = row.title;
+    const small = document.createElement('small');
+    small.textContent = row.subtitle;
+    tdOp.append(strong, small);
+    const td = document.createElement('td');
+    td.append(buildSelect('chart_account_id', draft.financial?.[row.key] ?? null, '(conta da venda)', `fin:${row.key}`));
+    tr.append(tdOp, td);
+    body.append(tr);
+  }
+}
+
 function readTable() {
   const next = normalizeReceivableByOperation(draft);
   document.querySelectorAll('#finOpBody select[data-field]').forEach((select) => {
@@ -185,6 +214,10 @@ function readTable() {
       next.operations[id] = { ...normalizeEntry(next.operations[id]), [field]: value };
     }
   });
+  document.querySelectorAll('#finOpFinancialBody select[data-field]').forEach((select) => {
+    const key = String(select.dataset.row || '').slice(4);
+    if (key) next.financial[key] = optionalId(select.value);
+  });
   return normalizeReceivableByOperation(next);
 }
 
@@ -192,7 +225,8 @@ function countConfigured(cfg) {
   const has = (e) => FIELDS.some((f) => e?.[f] != null);
   return (has(cfg.direct_sale) ? 1 : 0)
     + (has(cfg.nfe_default) ? 1 : 0)
-    + Object.values(cfg.operations).filter(has).length;
+    + Object.values(cfg.operations).filter(has).length
+    + Object.values(cfg.financial || {}).filter((v) => v != null).length;
 }
 
 export function updateReceivableByOperationSummary() {
@@ -238,6 +272,7 @@ export function initReceivableByOperation() {
       return;
     }
     renderTable();
+    renderFinancialTable();
     show(true);
   });
 
