@@ -293,7 +293,7 @@ const editAccountsPayableModalModule = (() => {
                   <div class="fields fields-h-6 fields-font-3">
                     <label for="apmDocumentNumber">Nº Documento</label>
                     <input type="text" id="apmDocumentNumber" name="document_number"
-                      value="${safeStr(data.document_number)}" placeholder="Ex: boleto, NF, duplicata..." />
+                      value="${safeStr(data.document_number)}" placeholder="Em branco: número da ⚙ Numeração (se ligada)" />
                   </div>
 
                   <div class="fields fields-h-6 fields-font-3 apm-span-full">

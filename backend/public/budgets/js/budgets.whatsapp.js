@@ -1,3 +1,4 @@
+import { formatDocNumber } from '/public/includes/js/documentNumbering.js';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ budgets.whatsapp.js — Enviar orçamento (PDF) pelo WhatsApp           ║
 // ║ CONSART ERP | Frontend (ESM)                                        ║
@@ -204,12 +205,12 @@ export async function openBudgetWhatsappModal(id) {
   currentDefaults = data;
 
   modal.querySelector('#budgetWhatsappSubtitle').textContent =
-    `Orçamento nº ${budgetId}. O PDF vai junto.`;
+    `Orçamento nº ${formatDocNumber('BUDGETS', budgetId)}. O PDF vai junto.`;
   modal.querySelector('#budgetWhatsappCustomer').value = data.customer_name || '';
   modal.querySelector('#budgetWhatsappTo').value = data.phone || '';
   modal.querySelector('#budgetWhatsappMode').value = 'template';
   modal.querySelector('#budgetWhatsappAttachment').textContent =
-    `📎 ${budgetId}${data.customer_name ? ` - ${data.customer_name}` : ''}.pdf`;
+    `📎 ${formatDocNumber('BUDGETS', budgetId)}${data.customer_name ? ` - ${data.customer_name}` : ''}.pdf`;
 
   const history = Array.isArray(data.history) ? data.history : [];
   modal.querySelector('#budgetWhatsappHistory').textContent = history.length

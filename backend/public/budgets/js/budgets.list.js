@@ -1,3 +1,6 @@
+import { formatDocNumber, loadDocNumberFormats } from '/public/includes/js/documentNumbering.js';
+
+void loadDocNumberFormats();
 // ╔══════════════════════════════════════════════════════════════╗
 // ║ budgets.list.js — Listagem (filtros, fetch, render)         ║
 // ║ CONSART ERP                                                 ║
@@ -74,7 +77,7 @@ async function deleteBudgetFromList(budgetId, statusRaw = '') {
   const confirmed = await showCenterModal({
     variant: 'warning',
     title: 'Excluir orçamento',
-    message: `Deseja realmente excluir o orçamento <b>#${id}</b>?<br><br>Esta operação não poderá ser desfeita.`,
+    message: `Deseja realmente excluir o orçamento <b>${formatDocNumber('BUDGETS', id)}</b>?<br><br>Esta operação não poderá ser desfeita.`,
     okText: 'Sim, excluir',
     closeText: 'Cancelar',
   });
@@ -392,7 +395,8 @@ export function renderList() {
   for (const b of state.list) {
     const id = b.id ?? b.budget_id ?? b.budget_number ?? b.number ?? null;
 
-    const number = b.number ?? b.budget_number ?? b.id ?? b.budget_id ?? '';
+    // display_number = número com prefixo da ⚙ Numeração (ex.: ORC-001875)
+    const number = b.display_number ?? b.number ?? b.budget_number ?? b.id ?? b.budget_id ?? '';
     const data = String(b.issue_date || b.created_at || '').slice(0, 10);
     const cli = b.customer_name || b.nome_razao_social || '';
 

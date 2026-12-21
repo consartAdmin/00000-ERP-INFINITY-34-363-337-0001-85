@@ -51,6 +51,7 @@
             <a href="../purchaseQuotations/purchaseQuotations.html" class="btn btn-toolbar btn-tool-icon" title="Cotações de compra" aria-label="Cotações de compra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h8M9 17h5"/></svg><span class="btn-tool-label">Cotações de compra</span></a>
             <button id="btnExportPdf" type="button" class="btn btn-toolbar btn-tool-icon" title="Exportar PDF (segue os filtros)" aria-label="Exportar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
             <button id="btnExportExcel" type="button" class="btn btn-toolbar btn-tool-icon" title="Exportar Excel (segue os filtros)" aria-label="Exportar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
+            <button id="btnDocNumbering" type="button" class="btn btn-toolbar btn-tool-icon" title="Numeração: prefixo e próximo número" aria-label="Numeração"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="btn-tool-label">Numeração</span></button>
             <button id="btnNova" type="button" class="btn btn-new btn-tool-icon" title="Nova ordem (sem cotação)" aria-label="Nova ordem (sem cotação)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova ordem (sem cotação)</span></button>
           </div>
         </div>
@@ -199,6 +200,11 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
   <script type="module" src="/public/purchaseOrders/js/purchaseOrders.js?v=2"></script>
+  <!-- ⚙ Numeração: prefixo + próximo número (public/includes/js/documentNumbering.js) -->
+  <script type="module">
+    import { mountDocumentNumberingButton } from '/public/includes/js/documentNumbering.js';
+    mountDocumentNumberingButton('#btnDocNumbering', 'PURCHASE_ORDERS');
+  </script>
 </body>
 
 </html>

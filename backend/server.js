@@ -22,6 +22,7 @@ import { runMenuProdutosIndustrializados20261216 } from './services/oneTime/menu
 import { runMenuCompras20261218 } from './services/oneTime/menuCompras20261218.js';
 import { runMenuTiposDocumento20261220 } from './services/oneTime/menuTiposDocumento20261220.js';
 import { runMenuImplantacao20261221 } from './services/oneTime/menuImplantacao20261221.js';
+import { runMenuNumeracao20261221 } from './services/oneTime/menuNumeracao20261221.js';
 import { runMenuAsaasConciliar20261220 } from './services/oneTime/menuAsaasConciliar20261220.js';
 import { ensurePurchasingBoot } from './controllers/purchasingController.js';
 import { ensureProductsCompositionTable, recalculateCompositeCosts } from './services/productComposition.js';
@@ -917,6 +918,8 @@ app.use('/api/budgets-shipping', budgetsShippingRoutes);
 import customersRoutes from './routes/customersRoutes.js';
 import excelImportRoutes from './routes/excelImportRoutes.js';
 app.use('/api/excel-import', excelImportRoutes);
+import documentNumberingRoutes from './routes/documentNumberingRoutes.js';
+app.use('/api/document-numbering', documentNumberingRoutes);
 app.use('/api/customers', customersRoutes);;
 
 // ╔══════════════════════════════════════════════════════════════════╗
@@ -1807,6 +1810,8 @@ async function runStartupJobs() {
       { name: "menuTiposDocumento20261220", fn: async () => console.log("[boot] menuTiposDocumento20261220:", JSON.stringify(await runMenuTiposDocumento20261220())) },
       // Link "📥 Implantação" (importar do Excel) no menu Configurações, uma vez
       { name: "menuImplantacao20261221", fn: async () => console.log("[boot] menuImplantacao20261221:", JSON.stringify(await runMenuImplantacao20261221())) },
+      // Link "🔢 Numeração dos documentos" (próximo número + prefixo) no menu Configurações, uma vez
+      { name: "menuNumeracao20261221", fn: async () => console.log("[boot] menuNumeracao20261221:", JSON.stringify(await runMenuNumeracao20261221())) },
       // Menu: Financeiro > Pagamentos Asaas a conciliar (tela public/asaasBills)
       { name: "menuAsaasConciliar20261220", fn: async () => console.log("[boot] menuAsaasConciliar20261220:", JSON.stringify(await runMenuAsaasConciliar20261220())) },
       // Menu: Estoque por Localização (depois de Estoque por Lote; só aparece com STOCK_BY_LOCATION ligada)

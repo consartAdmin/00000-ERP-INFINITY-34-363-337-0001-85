@@ -47,6 +47,7 @@
           <div class="btn-inline btn-gap-2 btn-position-right">
             <button id="btnLimpar" type="button" class="btn btn-toolbar btn-tool-icon" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
             <a href="../purchaseOrders/purchaseOrders.html" class="btn btn-toolbar btn-tool-icon" title="Ordens de compra" aria-label="Ordens de compra"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11.5l2-8H6.2"/></svg><span class="btn-tool-label">Ordens de compra</span></a>
+            <button id="btnDocNumbering" type="button" class="btn btn-toolbar btn-tool-icon" title="Numeração: prefixo e próximo número" aria-label="Numeração"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="btn-tool-label">Numeração</span></button>
             <button id="btnNova" type="button" class="btn btn-new btn-tool-icon" title="Nova cotação" aria-label="Nova cotação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova cotação</span></button>
           </div>
         </div>
@@ -101,6 +102,11 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
   <script type="module" src="/public/purchaseQuotations/js/purchaseQuotations.list.js?v=2"></script>
+  <!-- ⚙ Numeração: prefixo + próximo número (public/includes/js/documentNumbering.js) -->
+  <script type="module">
+    import { mountDocumentNumberingButton } from '/public/includes/js/documentNumbering.js';
+    mountDocumentNumberingButton('#btnDocNumbering', 'PURCHASE_QUOTATIONS');
+  </script>
 </body>
 
 </html>

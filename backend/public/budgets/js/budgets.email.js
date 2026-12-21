@@ -1,3 +1,4 @@
+import { formatDocNumber } from '/public/includes/js/documentNumbering.js';
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ budgets.email.js — Enviar orçamento (PDF) por e-mail ao cliente      ║
 // ║ CONSART ERP | Frontend (ESM)                                        ║
@@ -171,12 +172,12 @@ export async function openBudgetEmailModal(id) {
   currentBudgetId = budgetId;
 
   modal.querySelector('#budgetEmailSubtitle').textContent =
-    `Orçamento nº ${budgetId}. O PDF vai anexado.`;
+    `Orçamento nº ${formatDocNumber('BUDGETS', budgetId)}. O PDF vai anexado.`;
   modal.querySelector('#budgetEmailCustomer').value = data.customer_name || '';
   modal.querySelector('#budgetEmailTo').value = data.to || '';
   modal.querySelector('#budgetEmailSubject').value = data.subject || '';
   modal.querySelector('#budgetEmailMessage').value = data.message || '';
-  modal.querySelector('#budgetEmailAttachment').textContent = `📎 ${budgetId}${data.customer_name ? ` - ${data.customer_name}` : ""}.pdf`;
+  modal.querySelector('#budgetEmailAttachment').textContent = `📎 ${formatDocNumber('BUDGETS', budgetId)}${data.customer_name ? ` - ${data.customer_name}` : ""}.pdf`;
 
   const select = modal.querySelector('#budgetEmailAccount');
   const accounts = Array.isArray(data.accounts) ? data.accounts : [];

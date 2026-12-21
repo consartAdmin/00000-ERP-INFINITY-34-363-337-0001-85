@@ -1,3 +1,4 @@
+import { openDocumentNumberingModal, loadDocNumberFormats } from '/public/includes/js/documentNumbering.js';
 import {
   $,
   ROUTES,
@@ -290,6 +291,8 @@ async function openModal() {
   }
 
   fillModal();
+  initNumberingSetting();
+  void refreshNumberingPreview();
   sepDraft = null;
   vdDraft = null;
   resetReceivableByOperationDraft();
@@ -305,6 +308,35 @@ async function openModal() {
 
   $('#budgetSettingsModal')
     ?.classList.remove('hidden');
+}
+
+// ⚙ Numeração dos orçamentos: mostra o próximo número e abre o modal comum
+async function refreshNumberingPreview() {
+  const el = $('#settingNumberingPreview');
+  if (!el) return;
+  try {
+    const res = await fetch('/api/document-numbering/BUDGETS', { credentials: 'include', cache: 'no-store' });
+    const data = await res.json();
+    el.textContent = res.ok && data?.data?.preview ? data.data.preview : '—';
+  } catch {
+    el.textContent = '—';
+  }
+}
+
+function initNumberingSetting() {
+  const btn = $('#btnBudgetNumbering');
+  if (!btn || btn.dataset.bound) return;
+  btn.dataset.bound = '1';
+  btn.addEventListener('click', (event) => {
+    event.preventDefault();
+    openDocumentNumberingModal('BUDGETS', {
+      onSaved: async () => {
+        await refreshNumberingPreview();
+        await loadDocNumberFormats({ refresh: true });
+        document.dispatchEvent(new CustomEvent('budgets:numbering-changed'));
+      },
+    });
+  });
 }
 
 function closeModal() {
