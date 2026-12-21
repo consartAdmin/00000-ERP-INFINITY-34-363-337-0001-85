@@ -6,6 +6,8 @@
 
 'use strict';
 
+import { takeSearchPreselect } from '/public/includes/js/searchPreselect.js';
+
 const CUSTOMERS_MODAL_STYLE_ID = 'customers-modal-search-styles';
 
 function ensureCustomersModalStyles() {
@@ -226,6 +228,16 @@ function ensureCustomersModalStyles() {
 }
 
 export function openCustomersModalSearch({ apiBase = '', onPick, onCreateNew } = {}) {
+  // escolhido na lista ao digitar (searchFields.js): devolve sem abrir a janela
+  const preselected = takeSearchPreselect('customer');
+  if (preselected) {
+    onPick?.({
+      ...preselected,
+      trade_name: preselected.trade_name ?? preselected.fantasy_name ?? preselected.name ?? '',
+      legal_name: preselected.legal_name ?? preselected.company_name ?? preselected.corporate_name ?? '',
+    });
+    return;
+  }
   ensureCustomersModalStyles();
   const previousModal = document.getElementById('cms-overlay');
   if (previousModal) {

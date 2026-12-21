@@ -5,6 +5,7 @@
 // ║ (.modal > backdrop + dialog > panel com header / body / footer).     ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { takeSearchPreselect } from '/public/includes/js/searchPreselect.js';
 import { Modal } from '/public/includes/js/modal.js';
 
 const LAYER_ID = 'sellers-modal-layer-consart';
@@ -49,6 +50,12 @@ function pickDoc(s) {
 }
 
 export function openSellersModalSearch({ apiBase = '', onPick, opts = {}, headers = {} } = {}) {
+  // escolhido na lista ao digitar (searchFields.js): devolve sem abrir a janela
+  const preselected = takeSearchPreselect('seller');
+  if (preselected) {
+    if (typeof onPick === 'function') onPick(preselected);
+    return;
+  }
   const base = String(apiBase || '').trim().replace(/\/$/, '') || window.location.origin;
 
   const cfg = {

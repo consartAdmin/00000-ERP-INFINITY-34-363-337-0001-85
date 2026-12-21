@@ -12,6 +12,8 @@
 
 'use strict';
 
+import { takeSearchPreselect } from '/public/includes/js/searchPreselect.js';
+
 import {
   QUICK_CREATE_MODAL_ID,
   openFiscalClassificationQuickCreate,
@@ -230,6 +232,13 @@ export function openFiscalClassificationModal({
   onClose,
 } = {}) {
   apiBase = normalizeApiBase(apiBase);
+
+  // escolhido na lista ao digitar (searchFields.js): devolve sem abrir a janela
+  const preselected = normalizeClassification(takeSearchPreselect('fiscalClassification'));
+  if (preselected) {
+    if (typeof onPick === 'function') onPick(preselected);
+    return;
+  }
 
   /*
    * Garante apenas uma instância do modal.
