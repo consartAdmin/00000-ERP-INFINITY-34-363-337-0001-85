@@ -89,6 +89,7 @@
           </button>
 
           <div class="btn-inline btn-gap-3 btn-position-right">
+            <button id="btnImportExcel" type="button" class="btn btn-toolbar btn-icon-only products-tool-btn" title="Importar produtos do Excel (implantação)" aria-label="Importar produtos do Excel" style="display:none"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><path d="M12 18v-7"/><path d="m9 14 3-3 3 3"/></svg></button>
             <button type="button" id="btnNovoProduto" class="btn btn-new btn-icon-only products-tool-btn" title="Criar novo produto" aria-label="Criar novo produto"
               onclick="window.location.href='/public/createProduct/createProduct.html'">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8.5V7.6a1 1 0 0 0-.55-.9l-8-4a1 1 0 0 0-.9 0l-8 4A1 1 0 0 0 3 7.6v8.8a1 1 0 0 0 .55.9l8 4a1 1 0 0 0 .9 0l1.55-.78"/><path d="M3.3 7 12 11.4 20.7 7"/><path d="M12 21.5V11.4"/><path d="M19 15v6M16 18h6"/></svg>
@@ -177,6 +178,11 @@
 
   <script type="module" src="/public/products/js/products.init.js"></script>
 
+  <script type="module">
+    // Botão Importar Excel (implantação): só com IMPLANTACAO_EXCEL_IMPORT = ON
+    import { mountExcelImportButton } from '/public/includes/js/excelImportModal.js';
+    mountExcelImportButton({ type: 'products', button: '#btnImportExcel', onDone: () => window.location.reload() });
+  </script>
 </body>
 
 </html>

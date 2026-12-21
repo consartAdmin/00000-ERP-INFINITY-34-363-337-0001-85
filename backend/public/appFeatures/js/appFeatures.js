@@ -273,6 +273,23 @@ const FEATURE_FILES = Object.freeze({
       { label: 'Exemplo preenchido', url: '/api/customers/import/example', filename: 'exemplo-importar-clientes.xlsx' },
     ],
   },
+  IMPLANTACAO_EXCEL_IMPORT: {
+    hint: 'Planilhas de cada importação da implantação (tela Configurações > Implantação ou botão Importar Excel de cada cadastro). Os exemplos têm dados fictícios para teste.',
+    files: [
+      { label: 'Modelo clientes', url: '/api/customers/import/template', filename: 'modelo-importar-clientes.xlsx' },
+      { label: 'Exemplo clientes', url: '/api/customers/import/example', filename: 'exemplo-importar-clientes.xlsx' },
+      { label: 'Modelo fornecedores', url: '/api/excel-import/suppliers/template', filename: 'modelo-importar-fornecedores.xlsx' },
+      { label: 'Exemplo fornecedores', url: '/api/excel-import/suppliers/example', filename: 'exemplo-importar-fornecedores.xlsx' },
+      { label: 'Modelo fabricantes', url: '/api/excel-import/manufacturers/template', filename: 'modelo-importar-fabricantes.xlsx' },
+      { label: 'Exemplo fabricantes', url: '/api/excel-import/manufacturers/example', filename: 'exemplo-importar-fabricantes.xlsx' },
+      { label: 'Modelo produtos', url: '/api/excel-import/products/template', filename: 'modelo-importar-produtos.xlsx' },
+      { label: 'Exemplo produtos', url: '/api/excel-import/products/example', filename: 'exemplo-importar-produtos.xlsx' },
+      { label: 'Modelo preços', url: '/api/excel-import/prices/template', filename: 'modelo-importar-precos.xlsx' },
+      { label: 'Exemplo preços', url: '/api/excel-import/prices/example', filename: 'exemplo-importar-precos.xlsx' },
+      { label: 'Modelo transportadoras', url: '/api/excel-import/transporters/template', filename: 'modelo-importar-transportadoras.xlsx' },
+      { label: 'Exemplo transportadoras', url: '/api/excel-import/transporters/example', filename: 'exemplo-importar-transportadoras.xlsx' },
+    ],
+  },
 });
 
 const DOWNLOAD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>';

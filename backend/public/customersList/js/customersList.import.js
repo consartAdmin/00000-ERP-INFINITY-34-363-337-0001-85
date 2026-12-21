@@ -3,7 +3,7 @@
 // ║ MODULE: Customers List — Importar Excel (implantação)               ║
 // ║ CONSART ERP                                                         ║
 // ║ Botão #btnImport só aparece com a funcionalidade                    ║
-// ║ CUSTOMERS_EXCEL_IMPORT = ON (tela Funcionalidades).                 ║
+// ║ IMPLANTACAO_EXCEL_IMPORT (ou CUSTOMERS_EXCEL_IMPORT) = ON.          ║
 // ║ Fluxo: modelo .xlsx → escolher arquivo → Analisar (pré-visualização ║
 // ║ sem gravar) → Importar. Modal no padrão modals.css, criado aqui     ║
 // ║ para servir customersList e customersListConsart.                   ║
@@ -15,7 +15,7 @@ import { API_BASE } from './customersList.config.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 
 const URLS = Object.freeze({
-  feature: `${API_BASE}/api/app-features/CUSTOMERS_EXCEL_IMPORT/resolve`,
+  status: `${API_BASE}/api/customers/import/status`,
   template: `${API_BASE}/api/customers/import/template`,
   preview: `${API_BASE}/api/customers/import/preview`,
   run: `${API_BASE}/api/customers/import`,
@@ -51,18 +51,16 @@ const imp = {
 ────────────────────────────────────────────────────────── */
 
 async function isImportEnabled() {
+  // Liberado por IMPLANTACAO_EXCEL_IMPORT (todas as importações) ou CUSTOMERS_EXCEL_IMPORT
   try {
-    const res = await fetch(`${URLS.feature}?_=${Date.now()}`, {
+    const res = await fetch(`${URLS.status}?_=${Date.now()}`, {
       credentials: 'include',
       cache: 'no-store',
       headers: { Accept: 'application/json' },
     });
     if (!res.ok) return false;
     const json = await res.json().catch(() => ({}));
-    const feature = json?.feature ?? json?.data?.feature ?? null;
-    return Boolean(feature)
-      && feature.enabled !== false
-      && String(feature.optionCode ?? feature.option_code ?? 'OFF').toUpperCase() === 'ON';
+    return json?.enabled === true;
   } catch {
     return false;
   }
