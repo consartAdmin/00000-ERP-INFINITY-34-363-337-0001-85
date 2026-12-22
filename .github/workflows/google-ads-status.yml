@@ -1,0 +1,32 @@
+# Relatório só de leitura do Google Ads e dos leads das landing pages no CRM.
+# Roda a mesma sincronização do botão "Sincronizar" do ERP e lista os cards.
+# Não altera anúncios. Rode em Actions > "Status Google Ads".
+name: Status Google Ads
+
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: Data inicial (AAAA-MM-DD)
+        default: '2026-12-08'
+  push:
+    branches: [claude/project-thread-bc63fb]
+    paths: [.github/scripts/google-ads-status.mjs, .github/workflows/google-ads-status.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Google Ads e leads no CRM
+        env:
+          ENV_CONTENT: ${{ secrets.ENV_FILE_CONSART }}
+          SINCE: ${{ inputs.since || '2026-12-08' }}
+        run: node .github/scripts/google-ads-status.mjs
