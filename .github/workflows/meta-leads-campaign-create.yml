@@ -1,0 +1,35 @@
+# Cria a campanha "Projecto 02 - Formulário" (Cadastros) TODA PAUSADA,
+# espelhando os conjuntos ativos da "Projecto 01 - WhatsApp" com o formulário
+# instantâneo "Consart - Nome, CNPJ e Ramo". Não ativa nada; rodar de novo
+# só completa o que faltar.
+name: Criar campanha Meta de formulário (pausada)
+
+on:
+  workflow_dispatch:
+    inputs:
+      form_id:
+        description: "Id do formulário instantâneo (vazio = Consart - Nome, CNPJ e Ramo)"
+        type: string
+        default: ""
+  push:
+    branches: [claude/project-thread-q10gaw]
+    paths: [.github/scripts/meta-leads-campaign-create.mjs]
+
+permissions:
+  contents: read
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Criar campanha pausada
+        env:
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          META_AD_ACCOUNT_ID: ${{ secrets.META_AD_ACCOUNT_ID }}
+          FORM_ID: ${{ inputs.form_id }}
+        run: node .github/scripts/meta-leads-campaign-create.mjs
