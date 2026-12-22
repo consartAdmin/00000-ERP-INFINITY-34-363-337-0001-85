@@ -27,11 +27,17 @@ const STATUS = {
   PENDING: ['Aguardando', ''],
 };
 
+const authToken = () => localStorage.getItem('token') || localStorage.getItem('auth_token') || '';
+
 async function request(url, options = {}) {
   const res = await fetch(url, {
     credentials: 'include',
     ...options,
-    headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: {
+      Accept: 'application/json',
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(authToken() ? { Authorization: `Bearer ${authToken()}` } : {}),
+    },
   });
   const text = await res.text();
   let data = {};

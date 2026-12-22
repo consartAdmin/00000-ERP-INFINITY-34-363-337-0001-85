@@ -390,7 +390,10 @@ export async function registerWebhook({ url, email }) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email || '')) throw new Error('Informe um e-mail válido para os avisos de falha.');
 
   const settings = await repo.getSettings();
-  const token = settings.webhook_token || `whsec_${crypto.randomBytes(32).toString('hex')}`;
+  // Enquanto nenhum aviso chegou (painel ainda não cadastrado), gera um código novo a cada clique.
+  // Depois do primeiro aviso, mantém o código para não quebrar o aviso já cadastrado.
+  const keep = settings.webhook_token && (settings.webhook_id || settings.last_webhook_at);
+  const token = keep ? settings.webhook_token : `whsec_${crypto.randomBytes(32).toString('hex')}`;
   const body = {
     name: 'ERP Infinity - Contas a Pagar (Pague Contas)',
     url,
@@ -428,7 +431,10 @@ export async function registerWebhook({ url, email }) {
 export async function prepareManualWebhook({ url, email }) {
   if (!/^https:\/\//i.test(url || '')) throw new Error('A URL do aviso precisa começar com https://');
   const settings = await repo.getSettings();
-  const token = settings.webhook_token || `whsec_${crypto.randomBytes(32).toString('hex')}`;
+  // Enquanto nenhum aviso chegou (painel ainda não cadastrado), gera um código novo a cada clique.
+  // Depois do primeiro aviso, mantém o código para não quebrar o aviso já cadastrado.
+  const keep = settings.webhook_token && (settings.webhook_id || settings.last_webhook_at);
+  const token = keep ? settings.webhook_token : `whsec_${crypto.randomBytes(32).toString('hex')}`;
   const saved = await repo.updateSettings({
     webhook_url: url,
     webhook_email: email || settings.webhook_email || null,

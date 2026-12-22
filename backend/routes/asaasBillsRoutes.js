@@ -17,11 +17,15 @@ import {
   registerAsaasBillWebhook,
   prepareManualAsaasBillWebhook,
 } from '../controllers/asaasBillsController.js';
+import { requireAuth } from '../middleware/authMiddleware.js';
 
 const router = Router();
 
 // Aviso do Asaas (eventos BILL_*), validado pelo header asaas-access-token
 router.post('/webhooks/asaas/bills', asaasBillWebhook);
+
+// Telas do ERP: só com login (o ⚙ mostra o token do aviso)
+router.use('/asaas-bills', requireAuth);
 
 router.get('/asaas-bills/summary', asaasBillsSummary);
 router.get('/asaas-bills/titles', searchAsaasBillTitles);
