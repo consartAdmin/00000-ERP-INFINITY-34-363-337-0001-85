@@ -12,7 +12,7 @@ if (!secret) { console.error('JWT_SECRET não encontrado no ENV_FILE_CONSART'); 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const now = Math.floor(Date.now() / 1000);
 const head = b64({ alg: 'HS256', typ: 'JWT' });
-const body = b64({ user_id: 1, id: 1, sub: 1, name: 'relatorio-google-ads', iat: now, exp: now + 300 });
+const body = b64({ user_id: 1, id: 1, sub: 1, name: 'relatorio-google-ads', access_level: 'admin', iat: now, exp: now + 300 });
 const token = `${head}.${body}.${crypto.createHmac('sha256', secret).update(`${head}.${body}`).digest('base64url')}`;
 
 const BASE = 'https://erp.consart.com.br/consart/api';
@@ -35,7 +35,7 @@ else console.log('chaves:', Object.keys(rows[0]).join(','));
 rows.sort((a, b) => String(a.entry_date || a.date).localeCompare(String(b.entry_date || b.date)));
 for (const r of rows) console.log([String(r.entry_date || r.date).slice(0, 10), r.campaign_name, r.impressions, r.clicks, r.spend ?? r.cost, r.leads, r.conversations].join(' | '));
 
-const deals = await call('/crm/deals?limit=1000&pageSize=1000');
+const deals = await call('/crm/deals?limit=400');
 const all = arr(deals.json);
 console.log('== CRM HTTP', deals.status, 'cards lidos', all.length);
 if (!all.length) console.log(JSON.stringify(deals.json || deals.text).slice(0, 500));
