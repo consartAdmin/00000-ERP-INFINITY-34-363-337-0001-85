@@ -328,11 +328,19 @@ const settingsModal = bindModal($('abSettingsModal'), {
   closeButtons: [...$('abSettingsModal').querySelectorAll('[data-ab-close]')],
 });
 
+const fmtDateTime = (v) => (v ? new Date(v).toLocaleString('pt-BR') : '');
+
 function renderWebhookStatus() {
   const s = state.settings || {};
-  $('abSetWebhookStatus').textContent = s.webhook_active
-    ? `✅ Aviso ativo no Asaas (${s.webhook_url}).`
-    : '⚠ Aviso ainda não ativado: sem ele, use "Buscar no Asaas" para trazer os pagamentos.';
+  let text = '⚠ Aviso ainda não ativado: sem ele, use "Buscar no Asaas" para trazer os pagamentos.';
+  if (s.webhook_active && s.webhook_manual && !s.webhook_id) {
+    text = s.last_webhook_at
+      ? `✅ Aviso cadastrado no painel do Asaas. Último aviso recebido em ${fmtDateTime(s.last_webhook_at)}.`
+      : '🕓 Aviso preparado para o painel do Asaas: aguardando o primeiro aviso (aparece quando um boleto for pago).';
+  } else if (s.webhook_active) {
+    text = `✅ Aviso ativo no Asaas (${s.webhook_url}).`;
+  }
+  $('abSetWebhookStatus').textContent = text;
 }
 
 $('btnAbSettings').addEventListener('click', async () => {
@@ -348,6 +356,7 @@ $('btnAbSettings').addEventListener('click', async () => {
   $('abSetAuto').checked = s.auto_pay !== false;
   $('abSetUrl').value = s.webhook_url || s.suggested_webhook_url || '';
   $('abSetEmail').value = s.webhook_email || '';
+  $('abManualBox').hidden = true;
   renderWebhookStatus();
   settingsModal.open($('abSetBank'));
 });
@@ -388,6 +397,42 @@ $('btnAbRegister').addEventListener('click', async () => {
   } finally {
     btn.disabled = false;
   }
+});
+
+/* Chave sem permissão de criar o aviso: cadastro à mão no painel do Asaas */
+$('btnAbManual').addEventListener('click', async () => {
+  const btn = $('btnAbManual');
+  btn.disabled = true;
+  try {
+    const r = await request('/api/asaas-bills/webhook/manual', {
+      method: 'POST',
+      body: JSON.stringify({ url: $('abSetUrl').value.trim(), email: $('abSetEmail').value.trim() }),
+    });
+    state.settings = { ...state.settings, ...r.data };
+    $('abManualUrl').value = r.manual?.url || '';
+    $('abManualToken').value = r.manual?.token || '';
+    $('abManualEvents').textContent = (r.manual?.events || []).join(', ');
+    $('abManualBox').hidden = false;
+    renderWebhookStatus();
+    await loadSettings();
+  } catch (err) {
+    notify(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('abSettingsModal').addEventListener('click', async (ev) => {
+  const btn = ev.target.closest('[data-ab-copy]');
+  if (!btn) return;
+  const input = $(btn.dataset.abCopy);
+  try {
+    await navigator.clipboard.writeText(input.value);
+  } catch {
+    input.select();
+    document.execCommand('copy');
+  }
+  notify('Copiado.', 'success');
 });
 
 /* ------------------------------------------------------------------ */

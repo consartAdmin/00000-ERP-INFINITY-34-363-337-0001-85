@@ -221,10 +221,38 @@
               </div>
               <div class="fields fields-h-5 fields-w-full fields-font-3">
                 <label>&nbsp;</label>
-                <button type="button" id="btnAbRegister" class="btn btn-new btn-sm">Ativar aviso no Asaas</button>
+                <div class="row center" style="gap:6px; justify-content:flex-start;">
+                  <button type="button" id="btnAbRegister" class="btn btn-new btn-sm">Ativar aviso no Asaas</button>
+                  <button type="button" id="btnAbManual" class="btn btn-secondary btn-sm" title="Para chave de API sem permissão de criar o aviso">Cadastrar no painel do Asaas</button>
+                </div>
               </div>
             </div>
             <div id="abSetWebhookStatus" class="muted" style="font-size:.85rem; margin-top:6px;"></div>
+
+            <div id="abManualBox" hidden style="margin-top:10px;">
+              <ol style="margin:0 0 8px 18px; font-size:.85rem; line-height:1.5;">
+                <li>No Asaas, abra <b>Integrações → Webhooks → Adicionar</b> (ou Configurações da conta → Integrações).</li>
+                <li>Nome: <b>ERP Contas a Pagar</b>. Ative o webhook e a fila de sincronização. Versão da API: <b>v3</b>. Envio: <b>Sequencial</b>.</li>
+                <li>Cole a <b>URL</b> e o <b>Token de autenticação</b> abaixo e informe o e-mail de falhas.</li>
+                <li>Em eventos, marque os de <b>Pague Contas</b>: <span id="abManualEvents"></span>. Salve.</li>
+              </ol>
+              <div class="modal-form-grid modal-form-grid--2">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                  <label for="abManualUrl">URL do webhook</label>
+                  <div class="row center" style="gap:6px;">
+                    <input id="abManualUrl" type="text" readonly style="flex:1;" />
+                    <button type="button" class="btn btn-secondary btn-sm" data-ab-copy="abManualUrl">Copiar</button>
+                  </div>
+                </div>
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                  <label for="abManualToken">Token de autenticação</label>
+                  <div class="row center" style="gap:6px;">
+                    <input id="abManualToken" type="text" readonly style="flex:1; font-family:monospace;" />
+                    <button type="button" class="btn btn-secondary btn-sm" data-ab-copy="abManualToken">Copiar</button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -237,7 +265,7 @@
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/asaasBills/asaasBills.js?v=ab-01"></script>
+  <script type="module" src="/public/asaasBills/asaasBills.js?v=ab-02"></script>
 </body>
 
 </html>

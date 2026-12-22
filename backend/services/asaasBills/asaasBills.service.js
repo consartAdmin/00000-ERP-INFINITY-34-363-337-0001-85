@@ -420,6 +420,31 @@ export async function registerWebhook({ url, email }) {
   });
 }
 
+/**
+ * Aviso cadastrado à mão no painel do Asaas (Integrações > Webhooks), para
+ * chaves de API sem permissão de criar webhook. Gera o código de segurança
+ * que o usuário cola no campo "Token de autenticação" do painel.
+ */
+export async function prepareManualWebhook({ url, email }) {
+  if (!/^https:\/\//i.test(url || '')) throw new Error('A URL do aviso precisa começar com https://');
+  const settings = await repo.getSettings();
+  const token = settings.webhook_token || `whsec_${crypto.randomBytes(32).toString('hex')}`;
+  const saved = await repo.updateSettings({
+    webhook_url: url,
+    webhook_email: email || settings.webhook_email || null,
+    webhook_token: token,
+    webhook_manual: true,
+  });
+  return { settings: saved, token };
+}
+
+/** Marca a hora do último aviso válido recebido (mostra que o painel está certo). */
+export async function touchWebhook() {
+  await repo.updateSettings({ last_webhook_at: new Date() }).catch(() => {});
+}
+
+export const WEBHOOK_EVENTS = ['BILL_PAID', 'BILL_FAILED', 'BILL_CANCELLED', 'BILL_REFUNDED', 'BILL_BANK_PROCESSING'];
+
 export function isValidWebhookToken(settings, headerToken) {
   const expected = settings?.webhook_token || process.env.ASAAS_WEBHOOK_TOKEN || '';
   if (!expected || !headerToken) return false;
@@ -439,4 +464,7 @@ export default {
   syncFromAsaas,
   registerWebhook,
   isValidWebhookToken,
+  prepareManualWebhook,
+  touchWebhook,
+  WEBHOOK_EVENTS,
 };

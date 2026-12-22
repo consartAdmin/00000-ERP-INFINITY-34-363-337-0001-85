@@ -71,6 +71,9 @@ export function ensureAsaasBillsTables() {
         CONSTRAINT asaas_bill_settings_single CHECK (id = 1)
       )
     `);
+    // aviso cadastrado à mão no painel do Asaas (chave sem permissão de criar webhook)
+    await q(`ALTER TABLE ${TB_SETTINGS} ADD COLUMN IF NOT EXISTS webhook_manual boolean NOT NULL DEFAULT false`);
+    await q(`ALTER TABLE ${TB_SETTINGS} ADD COLUMN IF NOT EXISTS last_webhook_at timestamp without time zone`);
     await q(`INSERT INTO ${TB_SETTINGS} (id) VALUES (1) ON CONFLICT (id) DO NOTHING`);
   })().catch((err) => {
     ensured = null;
@@ -109,6 +112,7 @@ export async function updateSettings(patch = {}) {
   const allowed = [
     'bank_account_id', 'category_id', 'subcategory_id', 'auto_pay',
     'webhook_id', 'webhook_url', 'webhook_email', 'webhook_token', 'last_sync_at',
+    'webhook_manual', 'last_webhook_at',
   ];
   const sets = [];
   const params = [];

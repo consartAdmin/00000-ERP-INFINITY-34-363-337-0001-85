@@ -36,10 +36,12 @@ function userName(req) {
   }
 }
 
-function fail(res, err, fallback) {
+function fail(res, err, fallback, { noPermission } = {}) {
   const status = err?.statusCode || err?.response?.status || 500;
   const asaasMsg = err?.response?.data?.errors?.map((e) => e.description).join(' ');
-  const message = asaasMsg || err?.message || fallback;
+  // chave sem permissão (ex.: "não possui permissão para realizar operações de saque via API")
+  const denied = /permiss/i.test(asaasMsg || '') || status === 403;
+  const message = (denied && noPermission) || asaasMsg || err?.message || fallback;
   console.error('[asaasBills]', fallback, err?.response?.data || err);
   return res.status(status >= 400 && status < 600 ? status : 500).json({ ok: false, error: message, message });
 }
@@ -58,6 +60,7 @@ export async function asaasBillWebhook(req, res) {
       return res.status(401).json({ ok: false, error: 'Token inválido' });
     }
     const body = req.body || {};
+    service.touchWebhook();
     const bill = body.bill;
     if (!bill?.id) return res.json({ ok: true, ignored: 'sem bill' });
 
@@ -139,7 +142,10 @@ export async function syncAsaasBills(req, res) {
     const result = await service.syncFromAsaas({ days });
     res.json({ ok: true, ...result });
   } catch (err) {
-    fail(res, err, 'Erro ao buscar pagamentos no Asaas');
+    fail(res, err, 'Erro ao buscar pagamentos no Asaas', {
+      noPermission: 'O "Buscar no Asaas" precisa que a chave da API do Asaas tenha permissão de saque. '
+        + 'Não é preciso: com o aviso ativo (⚙ Configurar) os boletos pagos chegam sozinhos.',
+    });
   }
 }
 
@@ -153,7 +159,9 @@ function publicSettings(s = {}) {
     webhook_id: s.webhook_id ?? null,
     webhook_url: s.webhook_url ?? null,
     webhook_email: s.webhook_email ?? null,
-    webhook_active: !!(s.webhook_id && s.webhook_token),
+    webhook_active: !!(s.webhook_token && (s.webhook_id || s.webhook_manual)),
+    webhook_manual: !!s.webhook_manual,
+    last_webhook_at: s.last_webhook_at ?? null,
     last_sync_at: s.last_sync_at ?? null,
   };
 }
@@ -195,6 +203,25 @@ export async function registerAsaasBillWebhook(req, res) {
     const s = await service.registerWebhook({ url, email });
     res.json({ ok: true, data: publicSettings(s) });
   } catch (err) {
-    fail(res, err, 'Erro ao criar o aviso no Asaas');
+    fail(res, err, 'Erro ao criar o aviso no Asaas', {
+      noPermission: 'A chave da API do Asaas não pode criar o aviso. '
+        + 'Use "Cadastrar no painel do Asaas" e copie a URL e o código para o painel.',
+    });
+  }
+}
+
+/** Aviso cadastrado à mão no painel do Asaas: devolve URL, código e eventos para copiar. */
+export async function prepareManualAsaasBillWebhook(req, res) {
+  try {
+    const url = String(req.body?.url || suggestedWebhookUrl(req)).trim();
+    const email = String(req.body?.email || '').trim();
+    const { settings, token } = await service.prepareManualWebhook({ url, email });
+    res.json({
+      ok: true,
+      data: publicSettings(settings),
+      manual: { url, token, events: service.WEBHOOK_EVENTS },
+    });
+  } catch (err) {
+    fail(res, err, 'Erro ao preparar o aviso');
   }
 }

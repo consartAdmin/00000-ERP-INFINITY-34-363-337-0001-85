@@ -15,6 +15,7 @@ import {
   getAsaasBillSettings,
   updateAsaasBillSettings,
   registerAsaasBillWebhook,
+  prepareManualAsaasBillWebhook,
 } from '../controllers/asaasBillsController.js';
 
 const router = Router();
@@ -27,6 +28,7 @@ router.get('/asaas-bills/titles', searchAsaasBillTitles);
 router.get('/asaas-bills/settings', getAsaasBillSettings);
 router.put('/asaas-bills/settings', updateAsaasBillSettings);
 router.post('/asaas-bills/webhook/register', registerAsaasBillWebhook);
+router.post('/asaas-bills/webhook/manual', prepareManualAsaasBillWebhook);
 router.post('/asaas-bills/sync', syncAsaasBills);
 router.get('/asaas-bills', listAsaasBills);
 router.post('/asaas-bills/:id/link', linkAsaasBill);
