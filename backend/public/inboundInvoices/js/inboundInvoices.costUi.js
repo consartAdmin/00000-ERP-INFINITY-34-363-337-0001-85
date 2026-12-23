@@ -18,7 +18,7 @@ import {
   normalizeDifalMode,
   normalizeUf,
   ufFromAccessKey,
-} from './inboundInvoices.cost.js?v=20261220-difal-1';
+} from './inboundInvoices.cost.js?v=20261223-operacao-1';
 
 const BRL = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -122,6 +122,11 @@ export function initCostUi({ core, ROUTES, state, refs }) {
       console.warn('[INBOUND][COST_SETTINGS][LOAD]', err);
     }
     if (f.apportion && !f.apportion.dataset.touched) f.apportion.value = state.costSettings.cte_apportion;
+    // Nota nova aberta antes dos parâmetros chegarem: assume a operação padrão
+    const opSelect = document.getElementById('operation_code');
+    state.actions.refreshOperationSelect?.(
+      opSelect?.value || (refs.fldId?.value ? '' : state.costSettings.default_operation)
+    );
     refreshCosts();
   }
 
@@ -135,6 +140,8 @@ export function initCostUi({ core, ROUTES, state, refs }) {
 
   function openSettings() {
     fillSettingsForm();
+    state.actions.showSettingsTab?.('operations');
+    state.actions.renderOperationsSettings?.();
     if (f.companyUfHint) {
       f.companyUfHint.textContent = state.companyUfAuto
         ? `Automática = ${state.companyUfAuto} (UF da empresa no cadastro de Empresas).`
@@ -152,6 +159,10 @@ export function initCostUi({ core, ROUTES, state, refs }) {
     f.settingsModal.querySelectorAll('[data-cost-setting]').forEach((el) => {
       next[el.dataset.costSetting] = el.type === 'checkbox' ? el.checked : el.value;
     });
+    // Operações de entrada (aba 1); sem a tabela carregada, mantém as salvas
+    const ops = state.actions.readOperationsSettings?.() || {};
+    next.operations = ops.operations ?? state.costSettings.operations;
+    next.default_operation = ops.default_operation ?? state.costSettings.default_operation;
     f.btnSaveSettings.disabled = true;
     try {
       const r = await fetch(`${API}/cost-settings`, {
@@ -163,8 +174,9 @@ export function initCostUi({ core, ROUTES, state, refs }) {
       if (!r.ok) throw new Error(j?.error || j?.message || 'Falha ao salvar os parâmetros.');
       state.costSettings = normalizeCostSettings(j?.settings || next);
       closeSettings();
+      state.actions.refreshOperationSelect?.();
       refreshCosts();
-      core.toast.success('Parâmetros salvos', 'Composição do custo atualizada.');
+      core.toast.success('Parâmetros salvos', 'Operações de entrada e composição do custo atualizadas.');
     } catch (err) {
       core.toast.error('Erro', err?.message || 'Falha ao salvar os parâmetros.');
     } finally {
@@ -204,6 +216,8 @@ export function initCostUi({ core, ROUTES, state, refs }) {
     }
     if (f.difalMode) f.difalMode.value = 'CALC';
     if (f.difalGuide) f.difalGuide.value = '';
+    // Nota nova: operação padrão da engrenagem
+    state.actions.setInvoiceOperation?.('');
     showInfo('');
     hidePopover();
   }
@@ -232,6 +246,8 @@ export function initCostUi({ core, ROUTES, state, refs }) {
       const v = Number(row.difal_guide_value || 0);
       f.difalGuide.value = v > 0 ? v.toFixed(2) : '';
     }
+    // Operação gravada na nota (nota antiga sem operação = padrão)
+    state.actions.setInvoiceOperation?.(row.operation_code);
     showInfo('');
     refreshCosts();
   }
@@ -248,6 +264,8 @@ export function initCostUi({ core, ROUTES, state, refs }) {
       manual_other_expenses: Math.max(0, Number(String(f.other?.value || '0').replace(',', '.')) || 0),
       difal_mode: normalizeDifalMode(f.difalMode?.value),
       difal_guide_value: Math.max(0, Number(String(f.difalGuide?.value || '0').replace(',', '.')) || 0),
+      // Operação de entrada → plano de contas, categoria, grupo... do Contas a Pagar
+      operation_code: state.actions.getInvoiceOperation?.(),
     };
   }
 

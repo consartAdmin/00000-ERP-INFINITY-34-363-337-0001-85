@@ -73,6 +73,8 @@ import {
   normalizeDifalMode,
   ufFromAccessKey,
 } from '../public/inboundInvoices/js/inboundInvoices.cost.js';
+import { applyInboundOperationSafe } from '../services/inboundOperationPayables.js';
+import { normalizeOperationCode } from '../public/inboundInvoices/js/inboundInvoices.operations.js';
 import {
   applyInboundInvoiceToPurchaseOrders,
   removeInboundReceipts,
@@ -2839,6 +2841,11 @@ export async function autoImportFromDfeCtrl(req, res) {
       userCtx: req.user || null,
     });
 
+    // Operação padrão da engrenagem → plano de contas, grupo... dos títulos gerados
+    if (createdData?.invoice?.inbound_id) {
+      await applyInboundOperationSafe(createdData.invoice.inbound_id);
+    }
+
     logInbound('INFO', '[AUTO_IMPORT][DONE]', {
       traceId,
       accessKey,
@@ -2989,7 +2996,9 @@ export async function createInvoiceCtrl(req, res) {
     console.log('[INBOUND][CREATE][PAYLOAD]', payload);
 
     const row = await createInvoice(payload);
-    return created(res, row);
+    // Grava a operação padrão da engrenagem na nota nova
+    const op = row?.inbound_id ? await applyInboundOperationSafe(row.inbound_id) : null;
+    return created(res, op?.operation ? { ...row, operation_code: op.operation } : row);
   } catch (err) {
     return boom(res, err);
   }
@@ -3013,6 +3022,7 @@ function normalizeCteHeaderPayload(body = {}) {
     out.manual_other_expenses = Math.max(0, toNumOrZero(body.manual_other_expenses));
   }
   if (body.difal_mode !== undefined) out.difal_mode = normalizeDifalMode(body.difal_mode);
+  if (body.operation_code !== undefined) out.operation_code = normalizeOperationCode(body.operation_code) || null;
   if (body.difal_guide_value !== undefined) {
     const v = Math.max(0, toNumOrZero(body.difal_guide_value));
     out.difal_guide_value = v > 0 ? v : null;
@@ -3128,6 +3138,12 @@ export async function updateInvoiceCtrl(req, res) {
     });
 
     const invoiceRow = await updateInvoice(id, payload);
+
+    // Operação trocada (ou nota antiga sem operação): leva plano de contas,
+    // categoria, grupo... para os títulos já gerados no Contas a Pagar.
+    if (body.operation_code !== undefined) {
+      await applyInboundOperationSafe(id, { previousCode: existing.operation_code ?? null });
+    }
 
     let itemsSync = null;
 
@@ -3776,6 +3792,9 @@ export async function createInstallmentCtrl(req, res) {
           accounts_payable_id: Number(payableId),
         });
       }
+
+      // Plano de contas, categoria, grupo e tipo de documento da operação da nota
+      await applyInboundOperationSafe(invoiceId);
     } catch (err) {
       if (isUniqueViolation(err)) {
         console.warn('[INBOUND→AP] já existe:', {

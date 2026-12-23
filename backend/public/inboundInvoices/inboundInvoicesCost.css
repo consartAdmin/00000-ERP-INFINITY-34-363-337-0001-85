@@ -121,8 +121,8 @@ th.cost-col {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 7px;
-  padding: 9px 12px;
+  margin-bottom: 5px;
+  padding: 6px 12px;
   border: 1px solid #dbe4ee;
   border-radius: 8px;
   background: #f8fafc;
@@ -148,10 +148,101 @@ th.cost-col {
   font-size: .72rem;
 }
 
-.cost-settings-body {
-  max-height: calc(calc(100vh / var(--ui-zoom, 1)) - 230px);
-  overflow-y: auto;
+/* ── Modal Parâmetros (engrenagem): padrão modals.css, cabeçalho amarelo ── */
+/* acima do menu superior (z-index 1000/2001), que cobria o topo do modal */
+#costSettingsModal { --modal-z-index: 6000; }
+
+/* altura menor: no máximo 680px e sempre com folga em cima e embaixo */
+#costSettingsModal .inbound-settings-panel {
+  height: auto;
+  max-height: min(680px, calc(calc(100vh / var(--ui-zoom, 1)) - 140px));
 }
+
+#costSettingsModal .modal__header,
+#costSettingsModal .modal__footer { padding-top: 10px; padding-bottom: 10px; }
+
+.inbound-settings-subtitle {
+  margin: 2px 0 0;
+  color: #64748b;
+  font-size: .8rem;
+}
+
+.inbound-settings-tabs .tab-list {
+  justify-content: flex-start;
+  padding: 8px 20px 0;
+  background: #fffdf2;
+}
+
+.inbound-settings-body { padding-top: 10px; padding-bottom: 12px; }
+
+/* ── Operações de entrada → Contas a Pagar ───────────────────────── */
+.inbound-op-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.inbound-op-help {
+  flex: 1 1 auto;
+  margin: 0;
+  color: #64748b;
+  font-size: .75rem;
+  line-height: 1.35;
+}
+
+.inbound-op-table-wrap {
+  max-height: min(330px, calc(calc(100vh / var(--ui-zoom, 1)) - 420px));
+  min-height: 140px;
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.inbound-op-table { width: 100%; font-size: 12.5px; }
+.inbound-op-table th { white-space: nowrap; }
+.inbound-op-table td { padding: 5px 6px; vertical-align: middle; }
+.inbound-op-table select,
+.inbound-op-table input[type="text"] {
+  width: 100%;
+  height: 30px;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12.5px;
+}
+.inbound-op-table input[type="checkbox"] { width: 18px; height: 18px; }
+.inbound-op-col-name { width: 18%; }
+.inbound-op-col-cat { width: 13%; }
+.inbound-op-col-group { width: 13%; }
+.inbound-op-col-doc { width: 12%; }
+.inbound-op-col-active { width: 48px; }
+.inbound-op-col-actions { width: 36px; }
+.inbound-op-table tr.is-off td { color: #94a3b8; }
+.inbound-op-table tr.is-off select,
+.inbound-op-table tr.is-off input[type="text"] { background: #f8fafc; color: #94a3b8; }
+.inbound-op-table tr.is-default .inbound-op-name::after {
+  content: 'padrão';
+  display: inline-block;
+  margin-top: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #a16207;
+  font-size: 10px;
+  font-weight: 700;
+}
+.inbound-op-name { display: grid; gap: 2px; justify-items: start; }
+
+.inbound-op-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 10px;
+}
+.inbound-op-actions .setting-note { flex: 1 1 auto; }
 
 /* ── DIFAL (compra de outro estado) ─────────────────────────────── */
 #difalBox[hidden] { display: none !important; }
