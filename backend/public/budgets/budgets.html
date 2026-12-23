@@ -678,36 +678,31 @@
     </div>
     </div>
 
+    </header>
     <!-- ======================= MODAL DE PAGAMENTOS ======================= -->
-    <div id="budgetPaymentsModalBackdrop" class="budget-payments-modal-backdrop hidden" aria-hidden="true">
-    </div>
+    <div id="budgetPaymentsModal" class="modal budget-payments-modal hidden" aria-hidden="true">
+      <div id="budgetPaymentsModalBackdrop" class="modal__backdrop hidden" aria-hidden="true"></div>
 
-    <div id="budgetPaymentsModal" class="budget-payments-modal hidden" role="dialog" aria-modal="true"
-      aria-labelledby="budgetPaymentsModalTitle">
-      <div class="budget-payments-modal__card">
-        <div class="budget-payments-modal__header">
-          <div>
-            <h3 id="budgetPaymentsModalTitle" class="budget-payments-modal__title">
-              Pagamentos do Orçamento
-            </h3>
-            <p class="budget-payments-modal__subtitle">
-              Divida o pagamento em múltiplas formas e visualize as parcelas geradas.
-            </p>
-          </div>
+      <div class="modal__dialog">
+        <section class="modal__panel modal-width-13 budget-payments-modal__card" role="dialog" aria-modal="true"
+          aria-labelledby="budgetPaymentsModalTitle" tabindex="-1">
+          <header class="modal__header modal-header-color-3">
+            <div>
+              <h2 id="budgetPaymentsModalTitle" class="modal__title">Pagamentos do Orçamento</h2>
+              <p class="modal__subtitle">Divida o pagamento em múltiplas formas e visualize as parcelas geradas.</p>
+            </div>
+            <button type="button" class="modal__close" id="btnClosePaymentsModal"
+              title="Fechar" aria-label="Fechar">&times;</button>
+          </header>
 
-          <button type="button" id="btnClosePaymentsModal" class="btn btn-toolbar btn-sm">
-            ✖
-          </button>
-        </div>
-
-        <div class="budget-payments-modal__body">
+        <div class="modal__body budget-payments-modal__body">
           <div class="budget-payments-toolbar">
             <button type="button" id="btnAddPaymentLine" class="btn btn-new btn-sm">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Adicionar Pagamento</span>
             </button>
 
             <button type="button" id="btnRegenerateInstallments" class="btn btn-toolbar btn-sm">
-              🔄 Regenerar Parcelas
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>Regenerar Parcelas</span>
             </button>
           </div>
 
@@ -768,18 +763,17 @@
           </div>
         </div>
 
-        <div class="budget-payments-modal__footer">
-          <button type="button" id="btnApplyPaymentsModal" class="btn btn-toolbar btn-sm">
-            ✅ Aplicar
-          </button>
-
-          <button type="button" id="btnCancelPaymentsModal" class="btn btn-toolbar btn-sm">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Fechar</span>
-          </button>
-        </div>
+          <footer class="modal__footer modal-footer-color-3">
+            <button type="button" id="btnCancelPaymentsModal" class="btn btn-cancel btn-sm">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Fechar</span>
+            </button>
+            <button type="button" id="btnApplyPaymentsModal" class="btn btn-save btn-sm">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Aplicar</span>
+            </button>
+          </footer>
+        </section>
       </div>
     </div>
-    </header>
     <!-- ======================= MODAL DESCONTO GERAL ======================= -->
     <div id="globalDiscountModal" class="modal global-discount-modal" aria-hidden="true">
       <div class="modal__backdrop" data-modal-close></div>
