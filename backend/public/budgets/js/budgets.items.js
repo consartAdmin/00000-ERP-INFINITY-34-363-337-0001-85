@@ -3182,6 +3182,10 @@ export function recalcTotals() {
   }
 
   import('./budgets.payments.js')
-    .then((m) => m.updatePaymentsSummaryUI?.())
+    .then((m) => {
+      // Uma forma de pagamento: o Valor acompanha o total a cada produto inserido.
+      m.syncSinglePaymentToBudgetTotal?.();
+      m.updatePaymentsSummaryUI?.();
+    })
     .catch(() => { });
 }

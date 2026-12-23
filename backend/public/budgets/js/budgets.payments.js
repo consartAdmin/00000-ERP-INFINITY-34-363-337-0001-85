@@ -900,6 +900,72 @@ export function hydratePaymentsFromPayload(rows = []) {
 }
 
 /* ──────────────────────────────────────────────────────────────
+   Pagamento único acompanha o total do orçamento
+   ----------------------------------------------------------------
+   Quando o orçamento tem UMA forma de pagamento, o Valor dela segue
+   o Total do orçamento a cada produto inserido/alterado/removido
+   (e frete/desconto). Com 2+ formas (pagamento dividido) nada muda:
+   a divisão é do usuário. Parcelas já pagas também não são mexidas.
+────────────────────────────────────────────────────────────── */
+function hasPaidInstallments() {
+    const list = Array.isArray(state.editing?.payment_installments)
+        ? state.editing.payment_installments
+        : [];
+
+    return list.some((it) => {
+        const status = String(it?.status || '').trim().toUpperCase();
+        return toNumber(it?.paid_amount, 0) > 0 ||
+            ['PAGO', 'PAGA', 'PAID', 'RECEBIDO', 'RECEBIDA', 'LIQUIDADO', 'LIQUIDADA'].includes(status);
+    });
+}
+
+export function syncSinglePaymentToBudgetTotal() {
+    if (!state.editing) return false;
+    ensureEditingShape();
+
+    const payments = state.editing.payments;
+    if (payments.length !== 1) return false;
+    if (hasPaidInstallments()) return false;
+
+    const total = getExpectedBudgetTotal();
+    if (!(total > 0)) return false;
+
+    const row = payments[0];
+    if (round2(row.amount) === total) return false;
+
+    row.amount = total;
+
+    // Parcelas na tela: redistribui o novo total mantendo quantidade e vencimentos.
+    const installments = Array.isArray(state.editing.payment_installments)
+        ? state.editing.payment_installments
+        : [];
+
+    if (installments.length) {
+        const n = installments.length;
+        const cents = Math.round(total * 100);
+        const base = Math.floor(cents / n);
+        installments
+            .slice()
+            .sort((a, b) => Number(a.installment_number || 0) - Number(b.installment_number || 0))
+            .forEach((it, i) => {
+                const c = i === n - 1 ? cents - base * (n - 1) : base;
+                it.amount = round2(c / 100);
+            });
+    }
+
+    // Modal aberto: atualiza o campo Valor e a tabela de parcelas.
+    const amountEl = document.querySelector('.js-budget-payment-amount[data-index="0"]');
+    if (amountEl && document.activeElement !== amountEl) {
+        amountEl.value = String(total);
+    }
+    if (getInstallmentsBody()) {
+        renderBudgetPaymentInstallments().catch(() => { });
+    }
+
+    return true;
+}
+
+/* ──────────────────────────────────────────────────────────────
    Summary + legacy sync
 ────────────────────────────────────────────────────────────── */
 export function updatePaymentsSummaryUI() {
@@ -1739,6 +1805,7 @@ export default {
     getBudgetPaymentsPayload,
     hydratePaymentsFromPayload,
     updatePaymentsSummaryUI,
+    syncSinglePaymentToBudgetTotal,
     syncLegacyPaymentControls,
     validatePaymentsBeforeSave,
     validateBudgetPaymentsTotalRemote,
