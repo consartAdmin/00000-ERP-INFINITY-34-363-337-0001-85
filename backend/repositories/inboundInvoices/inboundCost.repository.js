@@ -28,6 +28,8 @@ export const CTE_HEADER_COLUMNS = Object.freeze([
   // DIFAL da compra de outro estado: CALC | GUIDE (valor da guia) | NONE
   'difal_mode',
   'difal_guide_value',
+  // Operação de entrada (engrenagem): plano de contas, grupo... do Contas a Pagar
+  'operation_code',
 ]);
 
 /**
@@ -81,7 +83,8 @@ export function ensureCostColumns() {
       ADD COLUMN IF NOT EXISTS cte_apportion VARCHAR(10),
       ADD COLUMN IF NOT EXISTS manual_other_expenses NUMERIC(15,2) DEFAULT 0,
       ADD COLUMN IF NOT EXISTS difal_mode VARCHAR(10),
-      ADD COLUMN IF NOT EXISTS difal_guide_value NUMERIC(15,2)`);
+      ADD COLUMN IF NOT EXISTS difal_guide_value NUMERIC(15,2),
+      ADD COLUMN IF NOT EXISTS operation_code VARCHAR(30)`);
 
     await q(`ALTER TABLE ${TB_III}
       ADD COLUMN IF NOT EXISTS cte_freight_share NUMERIC(15,4),

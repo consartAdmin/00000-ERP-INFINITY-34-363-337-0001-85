@@ -21,6 +21,11 @@
    Custo unitário (unidade da nota) = custo total ÷ quantidade.
    O backend ainda divide pelo fator da unidade para chegar à unidade base. */
 
+import {
+  normalizeInboundOperations,
+  normalizeDefaultOperation,
+} from './inboundInvoices.operations.js';
+
 export const COST_APPORTION_VALUE = 'VALUE';
 export const COST_APPORTION_QUANTITY = 'QUANTITY';
 
@@ -101,6 +106,9 @@ export function normalizeCostSettings(raw = {}) {
     : DIFAL_METHOD_DOUBLE;
   const fcp = num(src.difal_fcp_rate);
   out.difal_fcp_rate = fcp > 0 && fcp < 100 ? fcp : 0;
+  // Operações de entrada → plano de contas, categoria, grupo... do Contas a Pagar
+  out.operations = normalizeInboundOperations(src.operations);
+  out.default_operation = normalizeDefaultOperation(src.default_operation, out.operations);
   return out;
 }
 

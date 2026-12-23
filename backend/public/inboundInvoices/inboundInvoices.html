@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="/public/includes/css/dateRangeField.css" />
   <link rel="stylesheet" href="/public/includes/css/modals.css" />
   <link rel="stylesheet" href="./inboundInvoicesDfeModal.css" />
-  <link rel="stylesheet" href="./inboundInvoicesCost.css?v=20261220-difal-1" />
+  <link rel="stylesheet" href="./inboundInvoicesCost.css?v=20261223-operacao-1" />
   <link rel="stylesheet" href="./inboundInvoicesFiscal.css?v=20261219-fiscal-1" />
 
   <style>
@@ -138,8 +138,8 @@
 
           <div class="btn-inline btn-gap-2 btn-position-right">
             <button id="btnCostSettings" class="btn btn-toolbar btn-tool-icon" type="button"
-              title="Composição do custo: o que entra no preço de custo quando a nota é lançada"
-              aria-label="Composição do custo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="btn-tool-label">Composição do custo</span></button>
+              title="Parâmetros: operações de entrada (plano de contas, grupo do Contas a Pagar) e composição do custo"
+              aria-label="Parâmetros das Entradas Fiscais"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="btn-tool-label">Parâmetros</span></button>
 
             <button id="btnImportFromDfe" class="btn btn-toolbar btn-tool-icon" type="button"
               title="Importar do DF-e: XML direto da caixa de entrada DF-e"
@@ -273,6 +273,11 @@
                     <div class="fields fields-h-5 fields-w-10 fields-font-3">
                       <label for="entry_date">Entrada</label>
                       <input id="entry_date" type="date" />
+                    </div>
+
+                    <div class="fields fields-h-5 fields-w-14 fields-font-3" title="Operação de entrada: define plano de contas, categoria e grupo das Contas a Pagar desta nota (engrenagem da lista).">
+                      <label for="operation_code">Operação</label>
+                      <select id="operation_code"></select>
                     </div>
 
                     <div class="fields fields-h-5 fields-w-7 fields-font-3">
@@ -510,59 +515,110 @@
   </main>
 
   <!-- ============================================================= -->
-  <!-- MODAL — COMPOSIÇÃO DO CUSTO DE ENTRADA                         -->
+  <!-- MODAL — PARÂMETROS DAS ENTRADAS FISCAIS (engrenagem)           -->
+  <!-- Aba 1: operações de entrada → Contas a Pagar                    -->
+  <!-- Aba 2: composição do custo de entrada                           -->
+  <!-- Estrutura padrão de /public/includes/css/modals.css + tab.css   -->
   <!-- ============================================================= -->
-  <div class="modal is-open" id="costSettingsModal" role="dialog" aria-modal="true"
+  <div class="modal is-open inbound-settings-modal" id="costSettingsModal" role="dialog" aria-modal="true"
     aria-labelledby="costSettingsTitle" hidden>
     <div class="modal__backdrop" data-close-cost-settings aria-hidden="true"></div>
     <div class="modal__dialog">
-      <section class="modal__panel modal-width-5">
-        <header class="modal__header">
+      <section class="modal__panel modal-width-10 inbound-settings-panel">
+        <header class="modal__header modal-header-color-7">
           <div>
-            <h2 id="costSettingsTitle" class="modal__title">⚙️ Composição do custo de entrada</h2>
-            <p>O que entra no preço de custo quando a nota é lançada.</p>
+            <h2 id="costSettingsTitle" class="modal__title">⚙️ Parâmetros das Entradas Fiscais</h2>
+            <p class="inbound-settings-subtitle">Operações de entrada (plano de contas, categoria e grupo do Contas a Pagar) e composição do custo.</p>
           </div>
-          <button type="button" class="modal__close" data-close-cost-settings aria-label="Fechar">✕</button>
+          <button type="button" class="modal__close" data-close-cost-settings aria-label="Fechar">&times;</button>
         </header>
 
-        <div class="modal__body cost-settings-body">
-          <label class="setting-row"><span><strong>Abater desconto do item</strong><small>Desconto da NF-e (vDesc) reduz o custo.</small></span><input type="checkbox" data-cost-setting="subtract_discount" /></label>
-          <label class="setting-row"><span><strong>Somar frete da NF-e</strong><small>Frete destacado no item da nota (vFrete).</small></span><input type="checkbox" data-cost-setting="add_item_freight" /></label>
-          <label class="setting-row"><span><strong>Somar seguro</strong><small>Seguro destacado no item (vSeg).</small></span><input type="checkbox" data-cost-setting="add_insurance" /></label>
-          <label class="setting-row"><span><strong>Somar outras despesas acessórias</strong><small>vOutro do item.</small></span><input type="checkbox" data-cost-setting="add_other_expenses" /></label>
-          <label class="setting-row"><span><strong>Somar IPI</strong><small>IPI cobrado pelo fornecedor (vIPI).</small></span><input type="checkbox" data-cost-setting="add_ipi" /></label>
-          <label class="setting-row"><span><strong>Somar ICMS-ST</strong><small>Só o ST cobrado nesta nota (CST 10/30/70/90, CSOSN 201/202/203/900). ST retido anteriormente (CST 60/CSOSN 500) não soma, já está no preço.</small></span><input type="checkbox" data-cost-setting="add_icms_st" /></label>
-          <label class="setting-row"><span><strong>Somar FCP-ST</strong><small>Fundo de combate à pobreza do ST (vFCPST).</small></span><input type="checkbox" data-cost-setting="add_fcp_st" /></label>
-          <label class="setting-row"><span><strong>Somar frete do CT-e (rateado)</strong><small>Frete pago à transportadora, informado ou importado do XML do CT-e.</small></span><input type="checkbox" data-cost-setting="add_cte_freight" /></label>
-          <label class="setting-row"><span><strong>Rateio padrão do frete CT-e</strong><small>Pode ser trocado em cada nota.</small></span>
-            <select data-cost-setting="cte_apportion">
-              <option value="VALUE">Por valor dos produtos</option>
-              <option value="QUANTITY">Por quantidade</option>
-            </select>
-          </label>
-          <div class="setting-group">🧾 DIFAL — compras de outro estado</div>
-          <label class="setting-row setting-row--difal"><span><strong>Somar DIFAL no custo</strong><small>Quando o fornecedor é de outro estado (UF lida da chave da NF-e) e o item não tem ST cobrado nem ST retido (CST 60/CSOSN 500).</small></span><input type="checkbox" data-cost-setting="add_difal" /></label>
-          <label class="setting-row setting-row--difal setting-row--sub"><span><strong>UF da empresa</strong><small id="costCompanyUfHint">Automática = UF da empresa no cadastro de Empresas.</small></span>
-            <select data-cost-setting="company_uf"><option value="">Automática</option><option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option><option value="AM">AM</option><option value="BA">BA</option><option value="CE">CE</option><option value="DF">DF</option><option value="ES">ES</option><option value="GO">GO</option><option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option><option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option><option value="PR">PR</option><option value="PE">PE</option><option value="PI">PI</option><option value="RJ">RJ</option><option value="RN">RN</option><option value="RS">RS</option><option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option><option value="SP">SP</option><option value="SE">SE</option><option value="TO">TO</option></select>
-          </label>
-          <label class="setting-row setting-row--difal setting-row--sub"><span><strong>Alíquota interna padrão (%)</strong><small>Usada quando o produto não tem alíquota de ICMS no cadastro fiscal (perfil fiscal).</small></span><input type="number" min="1" max="99" step="0.01" class="text-right setting-num" data-cost-setting="difal_internal_rate" /></label>
-          <label class="setting-row setting-row--difal setting-row--sub"><span><strong>Forma de cálculo</strong><small>Base dupla = "por dentro" (padrão de MG). Base única = valor × (interna − interestadual).</small></span>
-            <select data-cost-setting="difal_method">
-              <option value="DOUBLE">Base dupla (por dentro)</option>
-              <option value="SINGLE">Base única</option>
-            </select>
-          </label>
-          <label class="setting-row setting-row--difal setting-row--sub"><span><strong>Somar IPI e frete na base</strong><small>Base = produtos − desconto + frete + seguro + outras + IPI.</small></span><input type="checkbox" data-cost-setting="difal_base_extras" /></label>
-          <label class="setting-row setting-row--difal setting-row--sub"><span><strong>Somar FCP do destino (%)</strong><small>Só se a sua contabilidade cobrar FCP nesses produtos.</small></span>
-            <span class="setting-inline"><input type="number" min="0" max="10" step="0.01" class="text-right setting-num" data-cost-setting="difal_fcp_rate" /><input type="checkbox" data-cost-setting="add_difal_fcp" /></span>
-          </label>
-          <div class="setting-note">DIFAL: alíquota interestadual do item no XML (4%, 7% ou 12%). Se o XML não traz (fornecedor do Simples), usa 4% para origem importada e 12% ou 7% conforme as UFs. Em cada nota dá para trocar pelo valor da guia paga ou não somar.</div>
-          <div class="setting-note">ICMS, PIS e COFINS próprios não são abatidos do custo (Simples Nacional, sem crédito). Custo unitário = custo total do item ÷ quantidade ÷ fator da unidade.</div>
+        <div class="tabs inbound-settings-tabs">
+          <div class="tab-list" role="tablist" aria-label="Parâmetros das Entradas Fiscais">
+            <button type="button" class="tab is-active" role="tab" aria-selected="true" data-settings-tab="operations">💼 Operações de entrada</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" data-settings-tab="cost">🧮 Composição do custo</button>
+          </div>
         </div>
 
-        <footer class="modal__footer">
-          <button type="button" class="btn btn-toolbar btn-sm" data-close-cost-settings>Cancelar</button>
-          <button type="button" id="btnSaveCostSettings" class="btn btn-new btn-sm">Salvar</button>
+        <div class="modal__body inbound-settings-body">
+
+          <!-- Aba: operações de entrada -->
+          <div class="tab-panel is-active" role="tabpanel" data-settings-panel="operations">
+            <div class="inbound-op-head">
+              <div class="fields fields-h-5 fields-w-25 fields-font-3">
+                <label for="inboundOpDefault">Operação padrão das notas novas</label>
+                <select id="inboundOpDefault"></select>
+              </div>
+              <p class="inbound-op-help">Cada nota tem o campo <b>Operação</b>. Ao gerar as parcelas, o título no Contas a Pagar já nasce com o plano de contas, a categoria, a subcategoria, o grupo e o tipo de documento da operação. Trocar a operação da nota atualiza os títulos em aberto.</p>
+            </div>
+
+            <div class="table-scroll inbound-op-table-wrap">
+              <table class="table table-zebra table-sticky-head inbound-op-table">
+                <thead>
+                  <tr>
+                    <th class="inbound-op-col-name">Operação</th>
+                    <th>Plano de contas</th>
+                    <th class="inbound-op-col-cat">Categoria</th>
+                    <th class="inbound-op-col-cat">Subcategoria</th>
+                    <th class="inbound-op-col-group">Grupo</th>
+                    <th class="inbound-op-col-doc">Tipo de documento</th>
+                    <th class="inbound-op-col-active text-center">Ativa</th>
+                    <th class="inbound-op-col-actions"></th>
+                  </tr>
+                </thead>
+                <tbody id="inboundOpBody"></tbody>
+              </table>
+            </div>
+
+            <div class="inbound-op-actions">
+              <button type="button" id="btnAddInboundOp" class="btn btn-toolbar btn-sm">＋ Nova operação</button>
+              <div class="setting-note">Campo vazio = não preenche (o título fica como hoje). O tipo de documento do cadastro do fornecedor tem prioridade. O que for trocado à mão no Contas a Pagar não é sobrescrito.</div>
+            </div>
+          </div>
+
+          <!-- Aba: composição do custo -->
+          <div class="tab-panel cost-settings-body" role="tabpanel" data-settings-panel="cost">
+
+              <label class="setting-row"><span><strong>Abater desconto do item</strong><small>Desconto da NF-e (vDesc) reduz o custo.</small></span><input type="checkbox" data-cost-setting="subtract_discount" /></label>
+              <label class="setting-row"><span><strong>Somar frete da NF-e</strong><small>Frete destacado no item da nota (vFrete).</small></span><input type="checkbox" data-cost-setting="add_item_freight" /></label>
+              <label class="setting-row"><span><strong>Somar seguro</strong><small>Seguro destacado no item (vSeg).</small></span><input type="checkbox" data-cost-setting="add_insurance" /></label>
+              <label class="setting-row"><span><strong>Somar outras despesas acessórias</strong><small>vOutro do item.</small></span><input type="checkbox" data-cost-setting="add_other_expenses" /></label>
+              <label class="setting-row"><span><strong>Somar IPI</strong><small>IPI cobrado pelo fornecedor (vIPI).</small></span><input type="checkbox" data-cost-setting="add_ipi" /></label>
+              <label class="setting-row"><span><strong>Somar ICMS-ST</strong><small>Só o ST cobrado nesta nota (CST 10/30/70/90, CSOSN 201/202/203/900). ST retido anteriormente (CST 60/CSOSN 500) não soma, já está no preço.</small></span><input type="checkbox" data-cost-setting="add_icms_st" /></label>
+              <label class="setting-row"><span><strong>Somar FCP-ST</strong><small>Fundo de combate à pobreza do ST (vFCPST).</small></span><input type="checkbox" data-cost-setting="add_fcp_st" /></label>
+              <label class="setting-row"><span><strong>Somar frete do CT-e (rateado)</strong><small>Frete pago à transportadora, informado ou importado do XML do CT-e.</small></span><input type="checkbox" data-cost-setting="add_cte_freight" /></label>
+              <label class="setting-row"><span><strong>Rateio padrão do frete CT-e</strong><small>Pode ser trocado em cada nota.</small></span>
+                <select data-cost-setting="cte_apportion">
+                  <option value="VALUE">Por valor dos produtos</option>
+                  <option value="QUANTITY">Por quantidade</option>
+                </select>
+              </label>
+              <div class="setting-group">🧾 DIFAL — compras de outro estado</div>
+              <label class="setting-row setting-row--difal"><span><strong>Somar DIFAL no custo</strong><small>Quando o fornecedor é de outro estado (UF lida da chave da NF-e) e o item não tem ST cobrado nem ST retido (CST 60/CSOSN 500).</small></span><input type="checkbox" data-cost-setting="add_difal" /></label>
+              <label class="setting-row setting-row--difal setting-row--sub"><span><strong>UF da empresa</strong><small id="costCompanyUfHint">Automática = UF da empresa no cadastro de Empresas.</small></span>
+                <select data-cost-setting="company_uf"><option value="">Automática</option><option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option><option value="AM">AM</option><option value="BA">BA</option><option value="CE">CE</option><option value="DF">DF</option><option value="ES">ES</option><option value="GO">GO</option><option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option><option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option><option value="PR">PR</option><option value="PE">PE</option><option value="PI">PI</option><option value="RJ">RJ</option><option value="RN">RN</option><option value="RS">RS</option><option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option><option value="SP">SP</option><option value="SE">SE</option><option value="TO">TO</option></select>
+              </label>
+              <label class="setting-row setting-row--difal setting-row--sub"><span><strong>Alíquota interna padrão (%)</strong><small>Usada quando o produto não tem alíquota de ICMS no cadastro fiscal (perfil fiscal).</small></span><input type="number" min="1" max="99" step="0.01" class="text-right setting-num" data-cost-setting="difal_internal_rate" /></label>
+              <label class="setting-row setting-row--difal setting-row--sub"><span><strong>Forma de cálculo</strong><small>Base dupla = "por dentro" (padrão de MG). Base única = valor × (interna − interestadual).</small></span>
+                <select data-cost-setting="difal_method">
+                  <option value="DOUBLE">Base dupla (por dentro)</option>
+                  <option value="SINGLE">Base única</option>
+                </select>
+              </label>
+              <label class="setting-row setting-row--difal setting-row--sub"><span><strong>Somar IPI e frete na base</strong><small>Base = produtos − desconto + frete + seguro + outras + IPI.</small></span><input type="checkbox" data-cost-setting="difal_base_extras" /></label>
+              <label class="setting-row setting-row--difal setting-row--sub"><span><strong>Somar FCP do destino (%)</strong><small>Só se a sua contabilidade cobrar FCP nesses produtos.</small></span>
+                <span class="setting-inline"><input type="number" min="0" max="10" step="0.01" class="text-right setting-num" data-cost-setting="difal_fcp_rate" /><input type="checkbox" data-cost-setting="add_difal_fcp" /></span>
+              </label>
+              <div class="setting-note">DIFAL: alíquota interestadual do item no XML (4%, 7% ou 12%). Se o XML não traz (fornecedor do Simples), usa 4% para origem importada e 12% ou 7% conforme as UFs. Em cada nota dá para trocar pelo valor da guia paga ou não somar.</div>
+              <div class="setting-note">ICMS, PIS e COFINS próprios não são abatidos do custo (Simples Nacional, sem crédito). Custo unitário = custo total do item ÷ quantidade ÷ fator da unidade.</div>
+          </div>
+        </div>
+
+        <footer class="modal__footer modal-footer-color-7">
+          <button type="button" class="btn btn-cancel btn-sm" data-close-cost-settings>Cancelar</button>
+          <button type="button" id="btnSaveCostSettings" class="btn btn-save btn-sm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span>
+          </button>
         </footer>
       </section>
     </div>
@@ -1222,7 +1278,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="./js/inboundInvoices.init.js?v=20261220-difal-1"></script>
+  <script type="module" src="./js/inboundInvoices.init.js?v=20261223-operacao-1"></script>
 </body>
 
 </html>

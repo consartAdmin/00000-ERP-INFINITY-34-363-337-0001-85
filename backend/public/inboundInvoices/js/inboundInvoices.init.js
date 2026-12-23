@@ -27,7 +27,8 @@ import { initLmRef } from './inboundInvoices.lmRef.js?v=20261219-vincular-todos-
 import { initSave } from './inboundInvoices.validation.js?v=20261219-ncm-1';
 import { loadUnits } from './inboundInvoices.api.js';
 import { initInboundStockMode } from './inboundInvoices.stock.js';
-import { initCostUi } from './inboundInvoices.costUi.js?v=20261220-difal-1';
+import { initCostUi } from './inboundInvoices.costUi.js?v=20261223-operacao-1';
+import { initOperationsUi } from './inboundInvoices.operationsUi.js?v=20261223-operacao-1';
 
 const SORTABLE_COLUMNS = Object.freeze([
   'id',
@@ -180,6 +181,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     initForm({ core, ROUTES, state, refs, switchTab });
+    initOperationsUi({ core, state });
     initCostUi({ core, ROUTES, state, refs });
     initLinkProduct({ core, ROUTES, state, refs });
     initQuickProduct({ core, ROUTES, state, refs });
