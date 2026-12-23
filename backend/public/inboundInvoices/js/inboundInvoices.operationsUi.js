@@ -45,6 +45,7 @@ export function initOperationsUi({ core, state }) {
   const defaultSelect = $('#inboundOpDefault');
   const invoiceSelect = $('#operation_code');
   const btnAdd = $('#btnAddInboundOp');
+  const hasDocColumn = !!modal?.querySelector('.inbound-op-col-doc');
 
   let lists = null;
   let newRowSeq = 0;
@@ -177,9 +178,9 @@ export function initOperationsUi({ core, state }) {
     const tdGroup = document.createElement('td');
     tdGroup.append(makeSelect('payable_group', lists.payable_group, op.payable_group, '(automático)'));
 
-    // Tipo de documento
-    const tdDoc = document.createElement('td');
-    tdDoc.append(makeSelect('document_type_id', lists.document_type_id, op.document_type_id));
+    // Tipo de documento (só onde o Contas a Pagar tem a coluna; a tabela traz o <th>)
+    const tdDoc = hasDocColumn ? document.createElement('td') : null;
+    tdDoc?.append(makeSelect('document_type_id', lists.document_type_id, op.document_type_id));
 
     // Ativa
     const tdActive = document.createElement('td');
@@ -213,7 +214,7 @@ export function initOperationsUi({ core, state }) {
 
     name.addEventListener('input', () => refreshDefaultSelect());
 
-    tr.append(tdName, tdChart, tdCat, tdSub, tdGroup, tdDoc, tdActive, tdActions);
+    tr.append(...[tdName, tdChart, tdCat, tdSub, tdGroup, tdDoc, tdActive, tdActions].filter(Boolean));
     return tr;
   }
 
@@ -268,7 +269,7 @@ export function initOperationsUi({ core, state }) {
     if (!body) return;
     body.replaceChildren();
     const tr = document.createElement('tr');
-    tr.innerHTML = '<td colspan="8" class="text-center">Carregando cadastros…</td>';
+    tr.innerHTML = `<td colspan="${hasDocColumn ? 8 : 7}" class="text-center">Carregando cadastros…</td>`;
     body.append(tr);
     try {
       await loadLists(); // recarrega sempre: cadastros podem ter mudado

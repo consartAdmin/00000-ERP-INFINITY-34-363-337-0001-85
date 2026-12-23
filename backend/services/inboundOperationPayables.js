@@ -30,6 +30,20 @@ const FIELD_MAP = [
   { column: 'group_override', key: 'payable_group', cast: 'varchar' },
 ];
 
+// Colunas do Contas a Pagar que existem neste banco (a Demo não tem document_type_id)
+let apColumnsPromise = null;
+function getPayableColumns() {
+  apColumnsPromise ??= pool.query(
+    `SELECT column_name FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'accountsPayable'`
+  ).then((r) => new Set(r.rows.map((row) => row.column_name)))
+    .catch((err) => {
+      apColumnsPromise = null;
+      throw err;
+    });
+  return apColumnsPromise;
+}
+
 /**
  * Aplica a operação da nota aos títulos do Contas a Pagar das parcelas.
  * Nota sem operação gravada recebe a operação padrão dos parâmetros.
@@ -66,9 +80,11 @@ export async function applyInboundOperationToPayables(inboundId, { previousCode 
   const prev = prevCode && prevCode !== code ? findOperation(settings, prevCode) : null;
   if (!op && !prev) return { operation: code || null, updated: 0 };
 
+  const apColumns = await getPayableColumns();
   const params = [id];
   const sets = [];
   for (const { column, key, cast } of FIELD_MAP) {
+    if (!apColumns.has(column)) continue;
     const next = op?.[key] ?? null;
     const old = prev?.[key] ?? null;
     if (next == null && old == null) continue;
