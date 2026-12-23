@@ -25,116 +25,6 @@
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <!-- MODAL: NOVA INUTILIZAÇÃO -->
-    <div id="modalNovaInutilizacao" class="modal modal-width-10" aria-hidden="true">
-      <div class="modal__backdrop" data-modal-inutilizacao-close></div>
-
-      <div class="modal__dialog">
-        <section class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="modalNovaInutilizacaoTitle">
-          <header class="modal__header modal-header-color-3">
-            <h2 id="modalNovaInutilizacaoTitle" class="modal__title">
-              Nova inutilização
-            </h2>
-
-            <button class="modal__close" type="button" aria-label="Fechar modal" title="Fechar"
-              data-modal-inutilizacao-close>
-              &times;
-            </button>
-          </header>
-
-          <form id="formInutilizacao" autocomplete="off">
-            <div class="modal__body">
-              <div class="fields-inline fields-gap-3">
-                <div class="fields fields-h-6 fields-w-20 fields-font-3">
-                  <label for="companyCnpj">CNPJ da empresa</label>
-                  <input id="companyCnpj" name="companyCnpj" type="text" inputmode="numeric" maxlength="18"
-                    placeholder="00.000.000/0000-00" />
-                </div>
-
-                <div class="fields fields-h-6 fields-w-10 fields-font-3">
-                  <label for="model">Modelo</label>
-                  <select id="model" name="model">
-                    <option value="55" selected>55 - NF-e</option>
-                    <option value="65">65 - NFC-e</option>
-                  </select>
-                </div>
-
-                <div class="fields fields-h-6 fields-w-5 fields-font-3">
-                  <label for="serie">Série</label>
-                  <input id="serie" name="serie" type="number" min="0" step="1" placeholder="1" required />
-                </div>
-
-                <div class="fields fields-h-6 fields-w-20 fields-font-3">
-                  <label for="numberStart">Número inicial</label>
-                  <input id="numberStart" name="numberStart" type="number" min="1" step="1" placeholder="100"
-                    required />
-                </div>
-
-                <div class="fields fields-h-6 fields-w-10 fields-font-3">
-                  <label for="numberEnd">Número final</label>
-                  <input id="numberEnd" name="numberEnd" type="number" min="1" step="1" placeholder="120" required />
-                </div>
-
-                <div class="fields fields-h-6 fields-w-5 fields-font-3">
-                  <label for="year">Ano</label>
-                  <input id="year" name="year" type="number" min="2000" max="2999" step="1" placeholder="2026"
-                    required />
-                </div>
-              </div>
-
-
-              <div class="modal-field--span-full">
-                <div class="fields fields-font-3">
-                  <label for="justification">Justificativa</label>
-                  <textarea id="justification" name="justification"
-                    class="textarea textarea-border-1 textarea-radius-4 textarea-h-3 textarea-w-20 textarea-resize-vertical"
-                    minlength="15" required
-                    placeholder="Informe o motivo da inutilização da numeração fiscal..."></textarea>
-
-                  <div class="fields-inline fields-gap-3">
-                    <span id="justificationCounter">0 caracteres</span>
-                    <span>Mínimo exigido: 15</span>
-                  </div>
-                </div>
-
-                <div class="modal-field--span-full">
-                  <div class="fields-inline fields-gap-3">
-                    <div class="summary-pill summary-pill-success">
-                      <div><strong>Faixa:</strong> <span id="summaryRange">—</span></div>
-                    </div>
-
-                    <div class="summary-pill summary-pill-success">
-                      <div><strong>Total de números:</strong> <span id="summaryTotal">0</span></div>
-                    </div>
-
-                    <div class="summary-pill summary-pill-success">
-                      <div><strong>Status previsto:</strong> <span>PENDING → Provider → SEFAZ</span></div>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-            </div>
-      </div>
-
-      <footer class="modal__footer">
-        <button id="btnLimparForm" class="btn btn-secondary btn-sm" type="button">
-          Limpar formulário
-        </button>
-
-        <button class="btn btn-secondary btn-sm" type="button" data-modal-inutilizacao-close>
-          Cancelar
-        </button>
-
-        <button id="btnSubmit" class="btn btn-new btn-sm" type="submit">
-          Enviar inutilização
-        </button>
-      </footer>
-      </form>
-      </section>
-    </div>
-    </div>
-
     <!-- FILTERS -->
     <section class="table-layout-integrated table-max-height-viewport">
       <form id="formFiltros" class="table-layout-integrated__filter" autocomplete="off" onsubmit="return false">
@@ -255,6 +145,102 @@
     </section>
   </main>
 
+  <!-- MODAL: NOVA INUTILIZAÇÃO (padrão Consart: modals.css + modal.js) -->
+  <div class="modal modal-width-7 modal-header-color-7 modal-footer-color-2" id="modalNovaInutilizacao" role="dialog"
+    aria-modal="true" aria-labelledby="modalNovaInutilizacaoTitle" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="modalNovaInutilizacaoTitle">Nova inutilização</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
+
+        <form id="formInutilizacao" class="modal__body modal-section" autocomplete="off" novalidate>
+          <div class="modal-form-grid modal-form-grid--6 fields-value-bold">
+
+            <!-- EMPRESA (preenchida pelo sistema) -->
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>Empresa</h4>
+              <small id="companyEnvironment"></small>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="companyCnpj">CNPJ</label>
+              <input id="companyCnpj" name="companyCnpj" type="text" inputmode="numeric" maxlength="18" readonly
+                placeholder="Carregando..." />
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-3">
+              <label for="companyName">Razão social</label>
+              <input id="companyName" type="text" readonly tabindex="-1" />
+            </div>
+
+            <div class="modal-divider modal-divider--soft modal-field--span-full"></div>
+
+            <!-- NUMERAÇÃO -->
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>Numeração</h4>
+              <small id="lastNumberInfo"></small>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="model">Modelo *</label>
+              <select id="model" name="model">
+                <option value="55" selected>55 - NF-e</option>
+                <option value="65">65 - NFC-e</option>
+              </select>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="serie">Série *</label>
+              <input id="serie" name="serie" type="number" min="0" max="999" step="1" required />
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="year">Ano *</label>
+              <input id="year" name="year" type="number" min="2000" max="2999" step="1" required />
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="numberStart">Nº inicial *</label>
+              <input id="numberStart" name="numberStart" type="number" min="1" step="1" required />
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="numberEnd">Nº final *</label>
+              <input id="numberEnd" name="numberEnd" type="number" min="1" step="1" required />
+            </div>
+
+            <div class="modal-divider modal-divider--soft modal-field--span-full"></div>
+
+            <!-- JUSTIFICATIVA -->
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>Justificativa *</h4>
+              <small id="justificationCounter">0 de 255 caracteres (mínimo 15)</small>
+            </div>
+
+            <div class="fields fields-w-full fields-font-3 modal-field--span-full">
+              <textarea id="justification" name="justification" rows="3" minlength="15" maxlength="255" required
+                aria-label="Justificativa" placeholder="Informe o motivo da inutilização da numeração fiscal..."></textarea>
+            </div>
+
+            <div class="fields-inline fields-gap-3 modal-field--span-full">
+              <div class="summary-pill summary-pill--success" style="border:1px solid #e2e8f0"><strong>Faixa:</strong>&nbsp;<span id="summaryRange">—</span></div>
+              <div class="summary-pill summary-pill--success" style="border:1px solid #e2e8f0"><strong>Total de números:</strong>&nbsp;<span id="summaryTotal">0</span></div>
+            </div>
+          </div>
+        </form>
+
+        <footer class="modal__footer">
+          <button id="btnLimparForm" type="button" class="btn btn-toolbar btn-sm btn-position-left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span></button>
+          <button type="button" class="btn btn-cancel btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
+          <button id="btnSubmit" type="submit" form="formInutilizacao" class="btn btn-save btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Finalizar inutilização</span></button>
+        </footer>
+      </section>
+    </div>
+  </div>
+
   <!-- MODAL: DETALHES DA INUTILIZAÇÃO (botão direito / duplo clique) -->
   <div id="modalDetalhes" class="modal modal-header-color-3 modal-footer-color-2" aria-hidden="true">
     <div class="modal__backdrop" data-modal-detalhes-close></div>
@@ -274,7 +260,7 @@
     </div>
   </div>
 
-  <script type="module" src="/public/nfeInutilizarEvents/js/nfeInutilizarEvents.init.js?v=2"></script>
+  <script type="module" src="/public/nfeInutilizarEvents/js/nfeInutilizarEvents.init.js?v=3"></script>
 
 </body>
 

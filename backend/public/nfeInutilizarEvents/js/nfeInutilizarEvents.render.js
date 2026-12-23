@@ -55,9 +55,8 @@ export function setSubmitLoading(el, loading) {
 
   if (!el?.btnSubmit) return;
   el.btnSubmit.disabled = state.submitting;
-  el.btnSubmit.textContent = state.submitting
-    ? 'Enviando...'
-    : 'Enviar inutilização';
+  const label = el.btnSubmit.querySelector('span') || el.btnSubmit;
+  label.textContent = state.submitting ? 'Enviando...' : 'Finalizar inutilização';
 }
 
 export function setRefreshLoading(el, loading) {

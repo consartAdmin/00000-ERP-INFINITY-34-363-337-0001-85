@@ -4,7 +4,8 @@
 // ║ CONSART ERP                                                         ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
-import { DEFAULTS } from './nfeInutilizarEvents.config.js';
+import { DEFAULTS, RULES } from './nfeInutilizarEvents.config.js';
+import { state } from './nfeInutilizarEvents.state.js';
 import {
   formatCnpj,
   onlyDigits,
@@ -80,7 +81,7 @@ export function updateJustificationCounter(el) {
   if (!el.justificationCounter || !el.justification) return;
 
   const total = (el.justification.value || '').length;
-  el.justificationCounter.textContent = `${total} caracteres`;
+  el.justificationCounter.textContent = `${total} de ${RULES.MAX_JUSTIFICATION} caracteres (mínimo ${RULES.MIN_JUSTIFICATION})`;
 }
 
 /* =======================================================================
@@ -92,8 +93,54 @@ export function applyDefaultYear(el) {
   }
 }
 
+/** Texto do certificado digital instalado na API Consart. */
+function certificateText(certificate) {
+  if (!certificate) return 'Certificado digital não encontrado';
+  const date = certificate.validTo ? new Date(certificate.validTo).toLocaleDateString('pt-BR') : '';
+  if (certificate.expired) return `Certificado digital VENCIDO em ${date}`;
+  return `Certificado digital válido até ${date}`;
+}
+
+/** Último número emitido na série escolhida (só referência, não preenche a faixa). */
+export function updateLastNumber(el) {
+  if (!el.lastNumberInfo) return;
+  const last = state.emitente?.models?.[el.model?.value]?.lastNumbers?.[String(toInt(el.serie?.value, -1))];
+  el.lastNumberInfo.textContent = last ? `Último número emitido na série: ${last}` : '';
+}
+
+/** Série padrão do modelo na API; não troca a série que o usuário digitou. */
+export function applySerie(el, { force = false } = {}) {
+  const serie = state.emitente?.models?.[el.model?.value]?.serie;
+  const untouched = !el.serie?.value || el.serie.value === el.serie.dataset.auto;
+
+  if (el.serie && serie != null && (force || untouched)) {
+    el.serie.value = String(serie);
+    el.serie.dataset.auto = String(serie);
+  }
+  updateLastNumber(el);
+}
+
+/** CNPJ/razão social vêm do sistema; só libera a digitação se não der para obter o CNPJ. */
+export function applyEmitente(el) {
+  const { cnpj, name, environment, certificate, models } = state.emitente || {};
+
+  if (el.companyCnpj) {
+    el.companyCnpj.value = formatCnpj(cnpj);
+    el.companyCnpj.readOnly = Boolean(cnpj);
+    el.companyCnpj.placeholder = '00.000.000/0000-00';
+  }
+  if (el.companyName) el.companyName.value = name || '';
+  if (el.companyEnvironment) {
+    const ambiente = { producao: 'Produção', homologacao: 'Homologação (teste)' }[environment];
+    // Sem "models" a API não respondeu: não dá para afirmar nada do certificado
+    el.companyEnvironment.textContent = models ? `${certificateText(certificate)} • Ambiente: ${ambiente}` : '';
+  }
+  applySerie(el);
+}
+
 export function resetForm(el) {
   el.formInutilizacao?.reset();
+  applyEmitente(el);
 
   applyDefaultYear(el);
   updateSummary(el);

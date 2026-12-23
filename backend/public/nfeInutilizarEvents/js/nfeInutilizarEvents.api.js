@@ -44,6 +44,11 @@ export function listInutilizacoes(params = new URLSearchParams()) {
   return fetchJson(qs ? `${API_BASE}?${qs}` : API_BASE);
 }
 
+/** Empresa emitente: { cnpj, name, environment, certificate, models: { 55|65: { serie, lastNumbers } } } */
+export function getEmitente() {
+  return fetchJson(`${API_BASE}/emitente`);
+}
+
 export function getInutilizacaoById(id) {
   return fetchJson(`${API_BASE}/${id}`);
 }

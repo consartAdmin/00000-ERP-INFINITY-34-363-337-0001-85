@@ -12,7 +12,7 @@ const digits = (value) => String(value ?? '').replace(/\D/g, '');
 const ALREADY_VOIDED = /\b(206|256|563)\b/;
 
 /**
- * @param {{ justification: string, year: number, serie: number, numberStart: number, numberEnd: number, companyCnpj?: string }} payload
+ * @param {{ model?: '55'|'65', justification: string, year: number, serie: number, numberStart: number, numberEnd: number, companyCnpj?: string }} payload
  * @returns {Promise<{ success: true, status: number, data: object } | { success: false, status: number, error: any }>}
  */
 export async function inutilizarNumeracao(payload = {}) {
@@ -22,7 +22,9 @@ export async function inutilizarNumeracao(payload = {}) {
     return { success: false, status: 400, error: 'A justificativa deve conter ao menos 15 caracteres.' };
   }
 
-  const res = await request('POST', '/v1/number-voids', {
+  // Cada modelo tem a sua numeração: NFC-e (65) usa a rota própria da API
+  const path = String(payload.model || '55').trim() === '65' ? '/v1/nfce/number-voids' : '/v1/number-voids';
+  const res = await request('POST', path, {
     data: {
       issuerCnpj: cnpj,
       series: Number(payload.serie),
@@ -48,7 +50,7 @@ export async function inutilizarNumeracao(payload = {}) {
     };
   }
 
-  const message = errorMessageFrom(res);
+  const message = errorMessageFrom(res).replace(/^SEFAZ rejected the number void:/i, 'A SEFAZ rejeitou a inutilização:');
   if (ALREADY_VOIDED.test(message)) {
     // Formato de "duplicidade" que o controller reconhece (isProviderDuplicateInutilizacao)
     return {

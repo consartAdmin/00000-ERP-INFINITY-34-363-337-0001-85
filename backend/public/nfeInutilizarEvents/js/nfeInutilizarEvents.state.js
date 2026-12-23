@@ -10,4 +10,5 @@ export const state = {
   submitting: false,
   loadingDetail: false,
   selectedId: null,
+  emitente: null,
 };

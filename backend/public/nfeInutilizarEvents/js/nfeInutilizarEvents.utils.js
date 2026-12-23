@@ -15,6 +15,9 @@ export function getElements() {
     formFiltros: byId('formFiltros'),
 
     companyCnpj: byId('companyCnpj'),
+    companyName: byId('companyName'),
+    companyEnvironment: byId('companyEnvironment'),
+    lastNumberInfo: byId('lastNumberInfo'),
     model: byId('model'),
     serie: byId('serie'),
     numberStart: byId('numberStart'),

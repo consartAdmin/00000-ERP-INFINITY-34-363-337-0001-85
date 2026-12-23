@@ -16,6 +16,7 @@
 
 import nfeInutilizarEventsApi from '../repositories/nfeInutilizarEvents/nfeInutilizarEvents.index.js';
 import tecnospeedNfeApi from '../repositories/nfe/nfe.index.js';
+import { getCompanyEnvironment, getIssuerCnpj, request as nfeApiRequest } from '../repositories/nfeApi/nfeApiClient.repository.js';
 
 /* =======================================================================
  * Helpers
@@ -619,6 +620,53 @@ export async function listarInutilizacoes(req, res) {
       ok: false,
       error: e.message,
     });
+  }
+}
+
+/* =======================================================================
+ * Emitente (modal preenchido com o cadastro da empresa na API Consart)
+ * ======================================================================= */
+/** Último número de cada série do modelo: { "1": 5812 }; {} se a API não responder. */
+async function getLastNumbers(cnpj, document) {
+  const res = await nfeApiRequest('GET', `/v1/companies/${cnpj}/sequences?document=${document}`);
+  if (res.status !== 200) return {};
+  return Object.fromEntries(
+    Object.entries(res.data?.series || {}).map(([serie, entry]) => [serie, toInt(entry?.lastNumber)])
+  );
+}
+
+export async function buscarEmitenteInutilizacao(req, res) {
+  try {
+    const cnpj = getIssuerCnpj();
+    let name = process.env.EMPRESA_RAZAO || '';
+    let environment = null;
+    let certificate = null;
+    let models = null;
+
+    try {
+      const found = await getCompanyEnvironment(cnpj);
+      name = found.company?.name || name;
+      environment = found.environment;
+
+      const cert = found.company?.certificate;
+      if (cert) {
+        certificate = { cnpj: cert.cnpj || null, validTo: cert.validTo || null, expired: Boolean(cert.expired) };
+      }
+
+      const [nfe, nfce] = await Promise.all([getLastNumbers(cnpj, 'nfe'), getLastNumbers(cnpj, 'nfce')]);
+      // Série padrão 1: mesma regra da API na emissão
+      models = {
+        55: { serie: found.company?.defaultSeries ?? 1, lastNumbers: nfe },
+        65: { serie: found.company?.nfce?.defaultSeries ?? 1, lastNumbers: nfce },
+      };
+    } catch (e) {
+      // Sem a API o CNPJ continua valendo; faltam razão social, ambiente, certificado e série
+      console.warn('[INUTILIZAR] emitente sem dados da NF-e API:', e.message);
+    }
+
+    return res.json({ ok: true, data: { cnpj, name, environment, certificate, models } });
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: e.message });
   }
 }
 

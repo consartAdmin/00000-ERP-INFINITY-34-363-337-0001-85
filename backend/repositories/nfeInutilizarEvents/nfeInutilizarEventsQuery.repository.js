@@ -74,6 +74,7 @@ export async function findOverlappingRange({
       AND year = $4
       AND numberstart <= $5
       AND numberend >= $6
+      AND UPPER(COALESCE(status, '')) NOT IN ('ERROR', 'REJECTED') -- tentativa sem sucesso pode ser refeita
     ORDER BY id DESC
     LIMIT 1
   `;

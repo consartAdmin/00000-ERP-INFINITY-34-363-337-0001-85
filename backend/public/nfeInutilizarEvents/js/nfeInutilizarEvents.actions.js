@@ -8,21 +8,26 @@ import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { closeModal } from './nfeInutilizarEvents.modal.js';
 import { state } from './nfeInutilizarEvents.state.js';
-import { getElements } from './nfeInutilizarEvents.utils.js';
+import { CONSULTA_SEFAZ } from './nfeInutilizarEvents.config.js';
+import { escapeHtml, getElements } from './nfeInutilizarEvents.utils.js';
 import {
   consultarInutilizacao,
   createInutilizacao,
+  getEmitente,
   getInutilizacaoById,
   listInutilizacoes,
 } from './nfeInutilizarEvents.api.js';
 import {
   applyCnpjMask,
   applyDefaultYear,
+  applyEmitente,
+  applySerie,
   buildFilterParams,
   buildPayload,
   resetFilters,
   resetForm,
   updateJustificationCounter,
+  updateLastNumber,
   updateSummary,
 } from './nfeInutilizarEvents.form.js';
 import { validatePayload } from './nfeInutilizarEvents.validation.js';
@@ -119,6 +124,43 @@ async function consultStatus(el, id) {
 /* =======================================================================
  * Submit da nova inutilização
  * ======================================================================= */
+async function confirmSubmit({ model, serie, numberStart, numberEnd, year }) {
+  const faixa = numberStart === numberEnd
+    ? `o número <b>${numberStart}</b>`
+    : `os números <b>${numberStart} a ${numberEnd}</b> (${numberEnd - numberStart + 1} números)`;
+  const button = await showCenterModal({
+    variant: 'warning',
+    title: 'Finalizar inutilização?',
+    message: `Inutilizar na SEFAZ ${faixa} da ${model === '65' ? 'NFC-e' : 'NF-e'}, série <b>${serie}</b>, ano <b>${year}</b>?<br>Esta operação não pode ser desfeita.`,
+    buttons: [{ label: 'Cancelar', variant: 'cancel' }, { label: 'Inutilizar', variant: 'confirm' }],
+  });
+  return String(button?.variant || '').toLowerCase() === 'confirm';
+}
+
+/** Aviso final, com o link da consulta de inutilização da SEFAZ (fica aberto até o usuário fechar). */
+function showFinished({ model, year }, result) {
+  const { status, protocol } = result?.data || {};
+  const finished = String(status || '').toUpperCase() === 'AUTHORIZED';
+  const links = CONSULTA_SEFAZ[state.emitente?.environment] || CONSULTA_SEFAZ.producao;
+
+  const first = !finished || result?.duplicated
+    ? escapeHtml(result?.message || 'Inutilização enviada.')
+    : 'Sua inutilização foi finalizada.';
+
+  showCenterModal({
+    variant: 'success',
+    title: finished ? 'Inutilização finalizada' : 'Inutilização enviada',
+    message: `
+      <p>${first}${protocol ? ` Protocolo: <b>${escapeHtml(protocol)}</b>.` : ''}</p>
+      <p>É importante que você entre no site da Receita Estadual (SEFAZ-MG) para conferir se a inutilização foi concretizada.</p>
+      <p>Na página, informe o CNPJ da empresa e o ano <b>${escapeHtml(year)}</b>.</p>`,
+    buttons: [
+      { label: 'Fechar', variant: 'cancel' },
+      { label: 'Conferir na Receita', variant: 'confirm', keepOpen: true, action: () => { window.open(links[model] || links[55], '_blank', 'noopener'); } },
+    ],
+  });
+}
+
 async function handleSubmit(el, event) {
   event.preventDefault();
 
@@ -132,6 +174,8 @@ async function handleSubmit(el, event) {
     return;
   }
 
+  if (!(await confirmSubmit(payload))) return;
+
   try {
     setSubmitLoading(el, true);
     setFeedback(el, 'Enviando inutilização...', 'info');
@@ -140,7 +184,8 @@ async function handleSubmit(el, event) {
 
     setFeedback(el, result?.message || 'Inutilização enviada com sucesso.', 'success');
     closeModal();
-    showCenterModal({ variant: 'success', title: 'Inutilização enviada', message: result?.message || 'Inutilização enviada com sucesso.' });
+    resetForm(el);
+    showFinished(payload, result);
 
     await loadList(el);
 
@@ -160,6 +205,8 @@ async function handleSubmit(el, event) {
       'Erro ao enviar inutilização.';
 
     setFeedback(el, message, 'error');
+    // A tentativa fica registrada na lista (Rejeitada/Erro)
+    loadList(el, buildFilterParams(el));
   } finally {
     setSubmitLoading(el, false);
   }
@@ -171,6 +218,15 @@ async function handleSubmit(el, event) {
 function bindFormEvents(el) {
   el.companyCnpj?.addEventListener('input', () => applyCnpjMask(el.companyCnpj));
   el.filterCompanyCnpj?.addEventListener('input', () => applyCnpjMask(el.filterCompanyCnpj));
+
+  el.model?.addEventListener('change', () => applySerie(el, { force: true }));
+  el.serie?.addEventListener('input', () => updateLastNumber(el));
+
+  // Sempre com os dados atuais da API Consart ao abrir
+  document.getElementById('modalNovaInutilizacao')?.addEventListener('modal:open', () => {
+    resetForm(el);
+    loadEmitente(el);
+  });
 
   el.numberStart?.addEventListener('input', () => updateSummary(el));
   el.numberEnd?.addEventListener('input', () => updateSummary(el));
@@ -243,6 +299,15 @@ function bindTableEvents(el) {
   });
 }
 
+async function loadEmitente(el) {
+  try {
+    state.emitente = (await getEmitente())?.data || null;
+  } catch (error) {
+    console.error('[nfeInutilizarEvents.actions] emitente error:', error);
+  }
+  applyEmitente(el);
+}
+
 /* =======================================================================
  * Init
  * ======================================================================= */
@@ -259,6 +324,5 @@ export async function initNfeInutilizarEventsActions() {
   updateJustificationCounter(el);
   setFeedback(el, 'Pronto para operação.', 'info');
   setTableStatus(el, 'Inicializando módulo...');
-
   await loadList(el);
 }

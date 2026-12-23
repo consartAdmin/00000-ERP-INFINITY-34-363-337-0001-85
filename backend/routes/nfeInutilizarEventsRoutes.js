@@ -8,6 +8,7 @@
 import express from 'express';
 import {
   createInutilizacao,
+  buscarEmitenteInutilizacao,
   listarInutilizacoes,
   buscarInutilizacaoPorId,
   consultarStatusInutilizacao,
@@ -22,12 +23,14 @@ const router = express.Router();
  * Rotas finais:
  *   POST /api/nfes/inutilizar
  *   GET  /api/nfes/inutilizar
+ *   GET  /api/nfes/inutilizar/emitente
  *   GET  /api/nfes/inutilizar/:id
  *   GET  /api/nfes/inutilizar/:id/consultar
  */
 
 router.post('/inutilizar', createInutilizacao);
 router.get('/inutilizar', listarInutilizacoes);
+router.get('/inutilizar/emitente', buscarEmitenteInutilizacao); // antes de /:id
 router.get('/inutilizar/:id', buscarInutilizacaoPorId);
 router.get('/inutilizar/:id/consultar', consultarStatusInutilizacao);
 

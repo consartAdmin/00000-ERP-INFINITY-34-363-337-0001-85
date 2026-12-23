@@ -29,6 +29,21 @@ export const RULES = Object.freeze({
 });
 
 /* =======================================================================
+ * Consulta pública de inutilização — SEFAZ-MG (emitente em Minas Gerais)
+ * Fonte: portalsped.fazenda.mg.gov.br/spedmg/{nfe,nfce}/consultas/
+ * ======================================================================= */
+export const CONSULTA_SEFAZ = Object.freeze({
+  producao: {
+    55: 'https://portalnfe.fazenda.mg.gov.br/portalnfe/sistema/consultainutilizacao.xhtml',
+    65: 'https://link.fazenda.mg.gov.br/portalnfce-inutilizacao',
+  },
+  homologacao: {
+    55: 'http://hnfe.fazenda.mg.gov.br/portalnfe/sistema/consultainutilizacao.xhtml',
+    65: 'https://hportalsped.fazenda.mg.gov.br/portalnfce/sistema/consultainutilizacao.xhtml',
+  },
+});
+
+/* =======================================================================
  * Status padrão
  * ======================================================================= */
 export const STATUS = Object.freeze({
