@@ -121,8 +121,8 @@ th.cost-col {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 7px;
-  padding: 9px 12px;
+  margin-bottom: 5px;
+  padding: 6px 12px;
   border: 1px solid #dbe4ee;
   border-radius: 8px;
   background: #f8fafc;
@@ -152,9 +152,14 @@ th.cost-col {
 /* acima do menu superior (z-index 1000/2001), que cobria o topo do modal */
 #costSettingsModal { --modal-z-index: 6000; }
 
+/* altura menor: no máximo 680px e sempre com folga em cima e embaixo */
 #costSettingsModal .inbound-settings-panel {
-  max-height: calc(calc(100vh / var(--ui-zoom, 1)) - 32px);
+  height: auto;
+  max-height: min(680px, calc(calc(100vh / var(--ui-zoom, 1)) - 140px));
 }
+
+#costSettingsModal .modal__header,
+#costSettingsModal .modal__footer { padding-top: 10px; padding-bottom: 10px; }
 
 .inbound-settings-subtitle {
   margin: 2px 0 0;
@@ -168,7 +173,7 @@ th.cost-col {
   background: #fffdf2;
 }
 
-.inbound-settings-body { padding-top: 14px; }
+.inbound-settings-body { padding-top: 10px; padding-bottom: 12px; }
 
 /* ── Operações de entrada → Contas a Pagar ───────────────────────── */
 .inbound-op-head {
@@ -187,8 +192,8 @@ th.cost-col {
 }
 
 .inbound-op-table-wrap {
-  max-height: calc(calc(100vh / var(--ui-zoom, 1)) - 380px);
-  min-height: 160px;
+  max-height: min(330px, calc(calc(100vh / var(--ui-zoom, 1)) - 420px));
+  min-height: 140px;
   overflow: auto;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
