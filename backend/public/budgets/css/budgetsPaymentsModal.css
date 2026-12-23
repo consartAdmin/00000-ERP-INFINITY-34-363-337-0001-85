@@ -6,78 +6,12 @@
   overflow: hidden !important;
 }
 
-.budget-payments-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.35);
-  backdrop-filter: blur(2px);
-  z-index: 1400;
-}
-
-.budget-payments-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 1401;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-}
-
-.budget-payments-modal.hidden,
-.budget-payments-modal-backdrop.hidden {
-  display: none !important;
-}
-
-.budget-payments-modal__card {
-  width: min(1540px, 98vw);
-  max-height: 92vh;
-  background: #fff;
-  border: 1px solid rgba(15, 23, 42, 0.10);
-  border-radius: 18px;
-  box-shadow: 0 24px 60px rgba(2, 6, 23, 0.18);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.budget-payments-modal__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 16px 18px;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
-}
-
-.budget-payments-modal__title {
-  margin: 0;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.budget-payments-modal__subtitle {
-  margin: 4px 0 0;
-  font-size: .88rem;
-  color: #64748b;
-}
-
+/* Modal no padrão Consart (modals.css: .modal / .modal__panel /
+   cabeçalho azul modal-header-color-3). Aqui só o miolo. */
 .budget-payments-modal__body {
-  padding: 16px 18px;
-  overflow: auto;
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.budget-payments-modal__footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 14px 18px;
-  border-top: 1px solid rgba(15, 23, 42, 0.08);
-  background: #fff;
 }
 
 .budget-payments-toolbar {

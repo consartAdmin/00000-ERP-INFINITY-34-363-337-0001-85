@@ -462,6 +462,7 @@ export async function openBudgetPaymentsModal() {
   ensureEditingShape();
 
   modal.classList.remove('hidden');
+  modal.classList.add('is-open');
   backdrop.classList.remove('hidden');
 
   setAria(true);
@@ -502,6 +503,7 @@ export function closeBudgetPaymentsModal() {
   }
 
   modal.classList.add('hidden');
+  modal.classList.remove('is-open');
   backdrop.classList.add('hidden');
 
   setAria(false);
