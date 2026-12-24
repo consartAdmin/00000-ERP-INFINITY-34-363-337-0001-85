@@ -14,70 +14,52 @@
   <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png" />
   <link rel="stylesheet" href="/public/includes/css/style.css" />
   <link rel="stylesheet" href="/public/includes/css/modals.css" />
-  <link rel="stylesheet" href="/public/accessProfiles/css/accessProfiles.css" />
+  <link rel="stylesheet" href="/public/accessProfiles/css/accessProfiles.css?v=2" />
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <div class="header">
-      <div>
-        <h1>🗂️ Cadastro de Perfis</h1>
-        <p>Crie os perfis de acesso e defina o que cada um pode fazer. Depois, atribua os perfis em "Perfis de Usuários".</p>
-      </div>
-    </div>
-
-    <section class="table-layout-integrated table-max-height-700">
-
-      <!-- FILTER AREA -->
+    <section class="table-layout-integrated table-max-height-viewport">
       <div class="table-layout-integrated__filter">
-        <div class="fields-inline fields-gap-3">
-          <div class="fields fields-w-30 fields-h-6">
-            <label for="apfSearchInput">Pesquisar</label>
+        <div class="fields-inline fields-gap-3 apf-toolbar">
+          <div class="fields fields-w-30 fields-h-6 fields-font-3">
+            <label for="apfSearchInput">Buscar</label>
             <input id="apfSearchInput" type="search" autocomplete="off" placeholder="Nome, código ou descrição..." />
           </div>
-
-          <div class="fields fields-w-15 fields-h-6">
-            <label for="apfFilterActive">Status</label>
+          <div class="fields fields-w-10 fields-h-6 fields-font-3">
+            <label for="apfFilterActive">Situação</label>
             <select id="apfFilterActive">
+              <option value="1" selected>Ativos</option>
               <option value="">Todos</option>
-              <option value="1">Somente ativos</option>
             </select>
           </div>
-
-          <div class="apf-button-field">
-            <label aria-hidden="true">&nbsp;</label>
-            <button id="apfBtnSearch" class="btn btn-toolbar btn-sm" type="button">Filtrar</button>
-          </div>
-
-          <div class="apf-button-field">
-            <label aria-hidden="true">&nbsp;</label>
-            <button id="apfBtnNew" class="btn btn-new btn-sm" type="button">➕ Novo perfil</button>
+          <div class="btn-inline btn-gap-2 apf-toolbar__actions">
+            <button id="apfBtnNew" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" type="button" title="Novo perfil" aria-label="Novo perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo perfil</span></button>
           </div>
         </div>
       </div>
 
-      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="accessprofiles.profilestablebody">
-        <table class="table table-zebra table-zebra-hover table-sticky-head">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="accessprofiles.lista2">
+        <table id="apfTable" class="table table-fixed table-zebra table-zebra-hover table-sticky-head apf-table">
           <thead>
             <tr>
-              <th>Ordem</th>
-              <th>Nome</th>
-              <th>Código</th>
-              <th>Descrição</th>
+              <th class="table-sortable apf-col-order" data-sort-column="sort_order" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Ordem <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-left" data-sort-column="name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Nome <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-left apf-col-code" data-sort-column="code" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Código <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-left" data-sort-column="description" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Descrição <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="apf-col-flag">Ver</th>
               <th class="apf-col-flag">Incluir</th>
               <th class="apf-col-flag">Editar</th>
               <th class="apf-col-flag">Excluir</th>
               <th class="apf-col-flag">Exportar</th>
-              <th>Usuários</th>
-              <th>Status</th>
-              <th class="apf-col-actions">Ações</th>
+              <th class="table-sortable apf-col-users" data-sort-column="users_count" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Usuários <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable apf-col-status" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
           <tbody id="apfTableBody">
             <tr>
-              <td colspan="12" class="apf-empty">Carregando perfis...</td>
+              <td colspan="11" class="apf-empty">Carregando perfis...</td>
             </tr>
           </tbody>
         </table>
@@ -85,9 +67,8 @@
 
       <footer class="table-footer">
         <div class="table-footer__info">
-          <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
-            <span id="apfTableInfo">0 Registros</span>
-          </div>
+          <div class="summary-pill summary-pill--success"><span id="apfTableInfo">0 perfis</span></div>
+          <span class="apf-hint">Duplo clique edita · botão direito mostra as ações</span>
         </div>
       </footer>
 
@@ -156,7 +137,7 @@
 
           <footer class="modal__footer">
             <button class="btn btn-cancel btn-sm" type="button" data-modal-close>Cancelar</button>
-            <button id="apfBtnSave" class="btn btn-save btn-sm" type="submit">Salvar perfil</button>
+            <button id="apfBtnSave" class="btn btn-save btn-sm" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar perfil</span></button>
           </footer>
         </form>
       </div>
@@ -164,7 +145,7 @@
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/accessProfiles/js/accessProfiles.init.js"></script>
+  <script type="module" src="/public/accessProfiles/js/accessProfiles.init.js?v=2"></script>
 </body>
 
 </html>

@@ -46,6 +46,9 @@ import {
 } from './deliveryLabels.utils.js';
 import { validateLabelData } from './deliveryLabels.validation.js';
 import { initializeLabelSettings } from './deliveryLabels.settings.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { attachCpfCnpjMask } from '/public/includes/js/documentMask.js';
+import { notify, askConfirm } from '/public/includes/js/listPage.js';
 
 let elements;
 
@@ -74,6 +77,7 @@ export async function loadDeliveryLabels({ resetPage = false } = {}) {
 
     setLabelsResult(result);
     renderTable(elements, deliveryLabelsState.labels);
+    updateSelectedInfo();
   } catch (error) {
     deliveryLabelsState.labels = [];
     renderTable(elements, []);
@@ -85,8 +89,11 @@ export async function loadDeliveryLabels({ resetPage = false } = {}) {
 }
 
 function setupEvents() {
-  elements.btnBuscar.addEventListener('click', () => loadDeliveryLabels({ resetPage: true }));
   elements.filtroBusca.addEventListener('keydown', handleSearchKeydown);
+  elements.filtroBusca.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadDeliveryLabels({ resetPage: true }), 350);
+  });
   elements.filtroStatus.addEventListener('change', () => loadDeliveryLabels({ resetPage: true }));
   elements.importSource.addEventListener('change', resetImportSelection);
   elements.btnBuscarPedido.addEventListener('click', searchSource);
@@ -98,15 +105,48 @@ function setupEvents() {
   elements.modalEtiqueta.addEventListener('click', handleModalBackdropClick);
   elements.formEtiqueta.addEventListener('submit', saveLabel);
   elements.tableBody.addEventListener('click', handleTableClick);
-  elements.checkTodos.addEventListener('change', () => toggleAllRows(elements.checkTodos.checked));
+  elements.checkTodos.addEventListener('change', () => {
+    toggleAllRows(elements.checkTodos.checked);
+    updateSelectedInfo();
+  });
+  elements.tableBody.addEventListener('change', (event) => {
+    if (event.target.matches('.checkEtiqueta')) updateSelectedInfo();
+  });
+
+  attachCpfCnpjMask(document.getElementById('customer_tax_id'));
+
+  // Sem coluna Ações: botão direito (Editar / Imprimir / Excluir) e duplo clique = editar
+  bindRowContextMenu(elements.tableBody, {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => tr.querySelector('[data-action="edit"]')?.click(),
+    getItems: (tr) => [
+      ['edit', 'Editar etiqueta', 'edit'],
+      ['print', 'Imprimir etiqueta', 'document'],
+      ['delete', 'Excluir etiqueta', 'delete'],
+    ].map(([act, label, icon]) => {
+      const btn = tr.querySelector(`[data-action="${act}"]`);
+      return btn ? { label, icon, danger: act === 'delete', onSelect: () => btn.click() } : null;
+    }),
+  });
   elements.btnPreviousPage.addEventListener('click', previousPage);
   elements.btnNextPage.addEventListener('click', nextPage);
   elements.apRowsPerPage.addEventListener('change', changeRowsPerPage);
   document.addEventListener('keydown', handleEscapeKey);
 }
 
+let searchTimer = null;
+
 function handleSearchKeydown(event) {
-  if (event.key === 'Enter') loadDeliveryLabels({ resetPage: true });
+  if (event.key !== 'Enter') return;
+  clearTimeout(searchTimer);
+  loadDeliveryLabels({ resetPage: true });
+}
+
+function updateSelectedInfo() {
+  const info = document.getElementById('selectedInfo');
+  if (!info) return;
+  const n = getSelectedLabelIds().length;
+  info.textContent = `${n} ${n === 1 ? 'selecionada' : 'selecionadas'}`;
 }
 
 async function saveLabel(event) {
@@ -118,7 +158,7 @@ async function saveLabel(event) {
   const validation = validateLabelData(data);
 
   if (!validation.valid) {
-    window.alert(validation.message);
+    void notify(validation.message, 'warning');
     return;
   }
 
@@ -200,7 +240,7 @@ async function importSelected() {
   const selected = deliveryLabelsState.selectedSource;
 
   if (!selected?.id) {
-    window.alert(`Busque e selecione um(a) ${IMPORT_SOURCES[currentSource()].noun} primeiro.`);
+    void notify(`Busque e selecione um(a) ${IMPORT_SOURCES[currentSource()].noun} primeiro.`, 'warning');
     return;
   }
 
@@ -215,7 +255,7 @@ async function importSelected() {
 
 function printIds(ids) {
   if (!ids.length) {
-    window.alert('Selecione pelo menos uma etiqueta para imprimir.');
+    void notify('Marque pelo menos uma etiqueta para imprimir.', 'warning');
     return;
   }
 
@@ -227,7 +267,7 @@ function printSelected() {
 }
 
 async function removeLabel(id) {
-  if (!window.confirm(`Deseja excluir a etiqueta #${id}?`)) return;
+  if (!(await askConfirm(`Deseja excluir a etiqueta #${id}?`, 'Excluir etiqueta', 'Excluir'))) return;
 
   try {
     await deleteDeliveryLabel(id);

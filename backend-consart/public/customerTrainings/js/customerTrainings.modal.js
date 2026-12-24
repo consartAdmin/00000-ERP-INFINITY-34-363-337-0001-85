@@ -7,13 +7,14 @@
 import { DEFAULTS, els, STATUS_LABELS } from './customerTrainings.config.js';
 import { setEditing, state } from './customerTrainings.state.js';
 import { customerLabel, escapeHtml } from './customerTrainings.utils.js';
+import { notify, askConfirm } from '/public/includes/js/listPage.js';
 
-export function showMessage(message) {
-    alert(message);
+export function showMessage(message, variant = 'warning') {
+    return notify(message, variant);
 }
 
-export function confirmAction(message) {
-    return confirm(message);
+export function confirmAction(message, title = 'Confirmar', okLabel = 'Confirmar') {
+    return askConfirm(message, title, okLabel);
 }
 
 function openModalEl(modal) {

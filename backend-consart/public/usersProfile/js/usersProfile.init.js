@@ -15,35 +15,39 @@ import {
 } from './usersProfile.actions.js';
 import { SELECTORS } from './usersProfile.config.js';
 import { setupUsersProfileModal } from './usersProfile.modal.js';
-import { applyModuleFilter } from './usersProfile.render.js';
+import { applyModuleFilter, renderUsersTable, usersSort } from './usersProfile.render.js';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { $, showMessage } from './usersProfile.utils.js';
 
-console.log('VERSAO_USERSPROFILE 1.0');
 
 function bindListEvents() {
-  $(SELECTORS.btnSearch)?.addEventListener('click', loadUsers);
+  // busca ao digitar (350 ms) e Situação ao trocar — sem botão Filtrar
+  let timer = null;
+  $(SELECTORS.searchInput)?.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(loadUsers, 350);
+  });
   $(SELECTORS.filterActive)?.addEventListener('change', loadUsers);
 
-  $(SELECTORS.searchInput)?.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    loadUsers();
+  createSortableTable({
+    table: $(SELECTORS.usersTable),
+    defaultColumn: usersSort.column,
+    defaultDirection: usersSort.direction,
+    onSort: ({ column, direction }) => {
+      usersSort.column = column;
+      usersSort.direction = direction;
+      renderUsersTable();
+    },
   });
 
-  $(SELECTORS.usersTableBody)?.addEventListener('click', async (event) => {
-    const button = event.target.closest('[data-up-action="profiles"]');
-    if (!button) return;
-
-    const originalText = button.textContent;
-    button.disabled = true;
-    button.textContent = 'Abrindo...';
-
-    try {
-      await openProfilesForUser(button.dataset.userId);
-    } finally {
-      button.disabled = false;
-      button.textContent = originalText;
-    }
+  // sem coluna Ações: botão direito + duplo clique abrem os perfis do usuário
+  bindRowContextMenu($(SELECTORS.usersTableBody), {
+    rowSelector: 'tr[data-user-id]',
+    onDoubleClick: (tr) => openProfilesForUser(tr.dataset.userId),
+    getItems: (tr) => [
+      { label: 'Definir perfis por módulo', icon: 'edit', onSelect: () => openProfilesForUser(tr.dataset.userId) },
+    ],
   });
 }
 

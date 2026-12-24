@@ -11,9 +11,10 @@
     <link rel="icon" type="image/png" sizes="64x64" href="/public/imagens/brasaoConsartInfinity.png">
     <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
 
-    <title>RELATÓRIO À RECEBIMENTOS | CONSART ERP</title>
+    <title>RELATÓRIO DE RECEBIMENTOS | CONSART ERP</title>
     <link rel="stylesheet" href="/public/includes/css/style.css">
-    <link rel="stylesheet" href="/public/accountsReceivableReports/accountsReceivableReports.css">
+    <link rel="stylesheet" href="/public/includes/css/date-range-field.css">
+    <link rel="stylesheet" href="/public/accountsReceivableReports/accountsReceivableReports.css?v=2">
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr">
@@ -23,74 +24,62 @@
         <section id="arrSummary" class="arr-summary" aria-label="Resumo"></section>
         <div id="arrMessage" class="arr-message" hidden></div>
 
-        <section class="table-layout-integrated table-max-height-600">
-            <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="accountsreceivablereports.table-1">
-
-                <div class="header">
-                    <div class="fields-inline fields-gap-3" id="arrFilters">
-                        <div class="fields fields-h-5 fields-w-20 fields-gap-3">
-                            <date-range-field id="arrSaleDateRange" label="Data da Venda" name-start="arrFromDate"
-                                name-end="arrToDate" locale="pt-BR">
-                            </date-range-field>
-
-                            <input type="hidden" id="arrFromDate">
-                            <input type="hidden" id="arrToDate">
-                        </div>
-
-                        <div class="fields fields-w-10 fields-h-5">
-                            Status
-                            <select id="arrStatus">
-                                <option value="">Todos</option>
-                                <option value="PENDING">Pendente</option>
-                                <option value="OVERDUE">Vencida</option>
-                                <option value="PAID">Recebida</option>
-                                <option value="CANCELLED">Cancelada</option>
-                                <option value="SEM_CONTA">Sem conta</option>
-                            </select>
-                        </div>
-
-                        <div class="fields fields-w-10 fields-h-5">
-                            Buscar
-                            <input id="arrSearch" type="search" placeholder="Pedido, cliente, NF-e ou documento">
-                        </div>
-
-                        <div class="arr-check">
-                            <input id="arrOnlyDivergences" type="checkbox">
-                            Somente divergências
-                        </div>
-
-                        <button id="arrApply" type="button" class="btn btn-toolbar btn-sm">Aplicar</button>
-                        <button id="arrClear" type="button" class="btn btn-toolbar btn-sm">Limpar</button>
-
-                        <button id="arrExport" type="button" class="btn btn-toolbar btn-sm">EXCEL</button>
-
-                        <button id="arrExport" type="button" class="btn btn-toolbar btn-sm">PDF</button>
-
-
+        <section class="table-layout-integrated table-max-height-viewport">
+            <!-- FILTROS (o título vem do topGradientBar; filtra ao digitar / trocar) -->
+            <div class="table-layout-integrated__filter">
+                <div class="fields-inline fields-inline-wrap fields-gap-3" id="arrFilters">
+                    <div class="fields fields-h-6 fields-w-25 fields-font-3">
+                        <label for="arrSearch">Buscar</label>
+                        <input id="arrSearch" type="search" autocomplete="off" placeholder="Pedido, cliente, NF-e ou documento">
+                    </div>
+                    <div class="fields fields-h-6 fields-w-20 fields-font-3">
+                        <date-range-field id="arrSaleDateRange" class="drf-width-3 drf-height-3" label="Data da venda"
+                            name-start="arrFromDate" name-end="arrToDate" locale="pt-BR"></date-range-field>
+                        <input type="hidden" id="arrFromDate">
+                        <input type="hidden" id="arrToDate">
+                    </div>
+                    <div class="fields fields-h-6 fields-w-10 fields-font-3">
+                        <label for="arrStatus">Situação</label>
+                        <select id="arrStatus">
+                            <option value="">Todas</option>
+                            <option value="PENDING">Pendente</option>
+                            <option value="OVERDUE">Vencida</option>
+                            <option value="PAID">Recebida</option>
+                            <option value="CANCELLED">Cancelada</option>
+                            <option value="SEM_CONTA">Sem conta</option>
+                        </select>
+                    </div>
+                    <label class="arr-check" for="arrOnlyDivergences">
+                        <input id="arrOnlyDivergences" type="checkbox">
+                        Somente divergências
+                    </label>
+                    <button id="arrClear" type="button" class="btn btn-clean btn-tool-icon btn-tool-icon--field" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
+                    <div class="btn-inline btn-gap-2 btn-position-right">
+                        <button id="arrExport" type="button" class="btn btn-toolbar btn-tool-icon" title="Exportar Excel" aria-label="Exportar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
                     </div>
                 </div>
-
-                <table class="table table-zebra table-zebra-hover table-sticky-head">
+            </div>
+            <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="accountsreceivablereports.lista2">
+                <table id="arrTable" class="table table-zebra table-zebra-hover table-sticky-head">
                     <thead>
                         <tr>
-                            <th>Pedido</th>
-                            <th>Venda</th>
-                            <th>Cliente</th>
-                            <th>NF-e</th>
-                            <th>Total venda</th>
-                            <th>Conta</th>
-                            <th>Vencimento</th>
-                            <th>A receber</th>
-                            <th>Recebido</th>
-                            <th>Saldo</th>
-                            <th>Diferença</th>
-                            <th>Conciliação</th>
+                            <th class=" table-sortable" data-sort-column="order_number" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Pedido <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                            <th class=" table-sortable" data-sort-column="issue_date" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Venda <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                            <th class="th-left table-sortable" data-sort-column="customer_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Cliente <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                            <th class=" table-sortable" data-sort-column="nfe_number" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>NF-e <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                            <th class=" table-sortable" data-sort-column="sale_total" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Total venda <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                            <th class=" table-sortable" data-sort-column="invoice_number" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Conta <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                            <th class=" table-sortable" data-sort-column="due_date" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Vencimento <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                            <th class=" table-sortable" data-sort-column="receivable_value" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>A receber <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                            <th class=" table-sortable" data-sort-column="received_value" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Recebido <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                            <th class=" table-sortable" data-sort-column="balance" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Saldo <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                            <th class=" table-sortable" data-sort-column="difference" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Diferença <span data-sort-icon aria-hidden="true">↕</span></button></th>
+                            <th class=" table-sortable" data-sort-column="reconciliation_status" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Conciliação <span data-sort-icon aria-hidden="true">↕</span></button></th>
                         </tr>
                     </thead>
                     <tbody id="arrTableBody"></tbody>
                 </table>
             </div>
-
             <footer class="table-footer">
                 <div class="table-footer__info">
                     <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
@@ -120,7 +109,8 @@
 
     <script type="module" src="/public/includes/js/core.js"></script>
 
-    <script type="module" src="/public/accountsReceivableReports/accountsReceivableReports.init.js"></script>
+    <script type="module" src="/public/includes/js/date-range-field.js"></script>
+    <script type="module" src="/public/accountsReceivableReports/accountsReceivableReports.init.js?v=20261224-totais"></script>
 </body>
 
 </html>

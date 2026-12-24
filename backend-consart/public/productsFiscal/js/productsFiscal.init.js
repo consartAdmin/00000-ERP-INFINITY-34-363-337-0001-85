@@ -4,6 +4,9 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 'use strict';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { state } from './productsFiscal.state.js';
 
 import { openFiscalClassificationModal } from '/public/modalsSearch/fiscalClassificationModalSearch.js';
 import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearch.js';
@@ -34,9 +37,33 @@ function bindEvents() {
   });
 
   byId('btnSalvar')?.addEventListener('click', saveProductFiscal);
-  byId('btnPesquisar')?.addEventListener('click', () => {
-    resetListOffset();
-    loadProductsFiscalList();
+  let searchTimer = null;
+  byId('q')?.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { resetListOffset(); loadProductsFiscalList(); }, 350);
+  });
+
+  // Ordenação no servidor: vale para todas as páginas
+  createSortableTable({
+    table: byId('productsFiscalTable'), defaultColumn: state.sort.column, defaultDirection: state.sort.direction,
+    onSort: ({ column, direction }) => {
+      state.sort = { column, direction };
+      resetListOffset();
+      return loadProductsFiscalList();
+    },
+  });
+
+  const findRow = (id) => (state.rows || []).find((r) => String(r.products_fiscal_id ?? r.id) === String(id));
+  const changeLink = (row) => {
+    selectProduct({ product_code: row.product_code, description: row.product_description || row.product_name || '' });
+    openProductFiscalModal();
+  };
+  bindRowContextMenu(byId('tableBody'), {
+    onDoubleClick: (tr) => { const row = findRow(tr.dataset.id); if (row) changeLink(row); },
+    getItems: (tr) => {
+      const row = findRow(tr.dataset.id);
+      return row ? [{ label: 'Alterar vínculo fiscal', icon: 'edit', onSelect: () => changeLink(row) }] : [];
+    },
   });
   byId('prevPage')?.addEventListener('click', () => {
     previousListPage();

@@ -18,4 +18,5 @@ export {
   setCashDocumentTypeActive,
   toggleCashDocumentTypeActive,
   removeCashDocumentType,
+  hardDeleteCashDocumentType,
 } from './cashDocumentTypesUpdate.repository.js';

@@ -93,3 +93,10 @@
         grid-template-columns: 1fr
     }
 }
+
+/* Padrão Consart: linhas sem quebra, cliente corta com reticências */
+#arrTableBody td { white-space: nowrap; }
+#arrTableBody td.arr-clamp { max-width: clamp(150px, 13vw, 460px); overflow: hidden; text-overflow: ellipsis; }
+.arr-check { display: flex; align-items: center; gap: 6px; min-height: 32px; font-size: .88rem; white-space: nowrap; align-self: flex-end; }
+/* Cabe em 1440 px sem rolar de lado: cabeçalho pode quebrar linha */
+#arrTable th, #arrTable th .table-sort-button { white-space: normal; }

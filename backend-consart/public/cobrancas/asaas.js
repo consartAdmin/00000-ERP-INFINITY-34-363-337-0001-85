@@ -1,306 +1,423 @@
-// 📦 public/cobrancas/asaas.js
+/* ╔══════════════════════════════════════════════════════════════════════╗
+   ║ asaas.js — Frontend das cobranças Asaas                             ║
+   ║ CONSART ERP | API: /api/integracoes/asaas                            ║
+   ╚══════════════════════════════════════════════════════════════════════╝ */
 
-// Base da API conforme server: app.use('/api/integracoes/asaas', asaasRoutes)
-const API_BASE = (window.apiBase || '') + '/api/integracoes/asaas';
+import { Modal } from '/public/includes/js/modal.js';
+import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { openCustomersModalSearch } from '/public/modalsSearch/customersModalSearch.js';
 
-document.addEventListener('DOMContentLoaded', () => {
-  carregarCobrancas();
-  carregarPagamentosConfirmados();
-  carregarSaldoConta();
+Modal.setup();
 
-  // ✅ Tema salvo
-  const temaSalvo = localStorage.getItem('tema');
-  if (temaSalvo === 'dark') document.body.classList.add('dark-mode');
-  else document.body.classList.remove('dark-mode');
+const API_BASE = `${window.apiBase || ''}/api/integracoes/asaas`;
 
-  // ✅ Toggle tema
-  const botaoTema = document.getElementById('btnAlternarTema');
-  if (botaoTema) botaoTema.addEventListener('click', alternarTema);
-});
+const STATUS_LABELS = {
+    RECEIVED: 'Pago',
+    RECEIVED_IN_CASH: 'Pago em dinheiro',
+    CONFIRMED: 'Confirmado',
+    PENDING: 'À vencer',
+    OVERDUE: 'Vencido',
+    CANCELLED: 'Cancelado',
+    DELETED: 'Excluído',
+    REFUNDED: 'Estornado',
+};
 
-/////////////////////////////////////////////////////////////////////////////////////
-// 🔧 Helpers
-/////////////////////////////////////////////////////////////////////////////////////
-function getInputValue(id, defaultValue = '') {
-  const el = document.getElementById(id);
-  return el ? el.value.trim() : defaultValue;
+const BILLING_LABELS = {
+    BOLETO: 'Boleto',
+    PIX: 'PIX',
+    CREDIT_CARD: 'Cartão de crédito',
+    DEBIT_CARD: 'Cartão de débito',
+    UNDEFINED: 'Cliente escolhe',
+};
+
+const state = {
+    page: 1,
+    limit: 20,
+    cobrancas: [],
+};
+
+const $ = (selector) => document.querySelector(selector);
+
+const el = {
+    filtroStatus: $('#filtroStatus'),
+    tipoData: $('#tipoData'),
+    dataInicio: $('#dataInicio'),
+    dataFim: $('#dataFim'),
+    sort: $('#sort'),
+    order: $('#order'),
+    btnApplyFilters: $('#btnApplyFilters'),
+    btnClearFilters: $('#btnClearFilters'),
+    btnNew: $('#btnNew'),
+    btnTestConnection: $('#btnTestConnection'),
+    asaasStatus: $('#asaasStatus'),
+    tableBody: $('#cobrancasTableBody'),
+    rowsPerPage: $('#rowsPerPage'),
+    paginationInfo: $('#paginationInfo'),
+    pageInfo: $('#pageInfo'),
+    btnPrevious: $('#btnPrevious'),
+    btnNext: $('#btnNext'),
+    totalPago: $('#totalPago'),
+    totalAvencer: $('#totalAvencer'),
+    totalVencido: $('#totalVencido'),
+    valorConfirmado: $('#valorConfirmado'),
+    valorLiquido: $('#valorLiquido'),
+    qtdClientesConfirmados: $('#qtdClientesConfirmados'),
+    qtdCobrancasConfirmadas: $('#qtdCobrancasConfirmadas'),
+    saldoConta: $('#saldoConta'),
+    cobrancaModal: $('#cobrancaModal'),
+    form: $('#cobrancaForm'),
+    clienteId: $('#clienteId'),
+    clienteNome: $('#clienteNomeSelecionado'),
+    descricao: $('#descricao'),
+    valor: $('#valor'),
+    vencimento: $('#vencimento'),
+    formaPagamento: $('#formaPagamento'),
+    formError: $('#formError'),
+    btnSave: $('#btnSave'),
+    btnSaveLabel: $('#btnSaveLabel'),
+    btnAbrirModalClientes: $('#btnAbrirModalClientes'),
+};
+
+/* ---------------------------------------------------------------------- */
+/* Helpers                                                                */
+/* ---------------------------------------------------------------------- */
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
 }
 
-// 🔹 Faixa padrão “este mês” (formato YYYY-MM-DD)
-function getMesAtualRange() {
-  const now = new Date();
-  const ano = now.getFullYear();
-  const mes = String(now.getMonth() + 1).padStart(2, '0');
-
-  const inicio = `${ano}-${mes}-01`;
-  const fim    = `${ano}-${mes}-31`; // suficiente para filtro mensal
-
-  return { inicio, fim };
+function formatMoney(value) {
+    const num = Number.parseFloat(value);
+    return (Number.isNaN(num) ? 0 : num).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-/////////////////////////////////////////////////////////////////////////////////////
-// 🎯 Visibilidade colunas
-/////////////////////////////////////////////////////////////////////////////////////
-function controlarVisibilidadeColunas(statusFiltro) {
-  const colunas = {
-    RECEIVED: 'coluna-received',
-    PENDING: 'coluna-pending',
-    OVERDUE: 'coluna-overdue',
-    CANCELLED: 'coluna-cancelled',
-  };
-  Object.keys(colunas).forEach(status => {
-    const coluna = document.getElementById(colunas[status]);
-    if (coluna) coluna.style.display = (!statusFiltro || statusFiltro === status) ? 'block' : 'none';
-  });
+function formatDate(value) {
+    if (!value) return '—';
+    const [y, m, d] = String(value).slice(0, 10).split('-');
+    return y && m && d ? `${d}/${m}/${y}` : '—';
 }
 
-/////////////////////////////////////////////////////////////////////////////////////
-// 🔄 Carregar Cobranças
-/////////////////////////////////////////////////////////////////////////////////////
-async function carregarCobrancas() {
-  try {
-    const statusOriginal = getInputValue('filtroStatus'); // pode vir vazio
-    let   tipoData       = getInputValue('tipoData', 'dueDate');
-    let   dataInicio     = getInputValue('dataInicio');
-    let   dataFim        = getInputValue('dataFim');
-    const sort           = getInputValue('sort');
-    const order          = getInputValue('order');
+function plural(n, singular, pluralWord) {
+    const num = Number(n) || 0;
+    return `${num} ${num === 1 ? singular : pluralWord}`;
+}
 
-    // 🔸 Se não houver período informado, usamos "este mês" por dueDate
-    if (!dataInicio || !dataFim) {
-      const hoje = new Date();
-      const ano  = hoje.getFullYear();
-      const mes  = String(hoje.getMonth() + 1).padStart(2, '0');
+function currentMonthRange() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    const pad = (v) => String(v).padStart(2, '0');
+    const lastDay = new Date(y, m + 1, 0).getDate();
+    return { inicio: `${y}-${pad(m + 1)}-01`, fim: `${y}-${pad(m + 1)}-${pad(lastDay)}` };
+}
 
-      dataInicio = `${ano}-${mes}-01`;
-      dataFim    = `${ano}-${mes}-31`;
-      
-      // opcional: já preenche os inputs na tela
-      const elIni = document.getElementById('dataInicio');
-      const elFim = document.getElementById('dataFim');
-      if (elIni && !elIni.value) elIni.value = dataInicio;
-      if (elFim && !elFim.value) elFim.value = dataFim;
+async function request(url, options = {}) {
+    const response = await fetch(url, {
+        credentials: 'include',
+        ...options,
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(options.headers ?? {}) },
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+        throw new Error(body.message || body.erro || body.error || `Erro HTTP ${response.status}.`);
     }
+    return body;
+}
 
-    // mantém a lógica de mostrar/ocultar colunas
-    controlarVisibilidadeColunas(statusOriginal);
+function showToast(message, type = 'success') {
+    if (window.Alert) {
+        if (type === 'error') window.Alert.error('Cobranças Asaas', message);
+        else window.Alert.success('Cobranças Asaas', message);
+        return;
+    }
+    window.alert(message);
+}
 
+/* ---------------------------------------------------------------------- */
+/* Lista de cobranças                                                     */
+/* ---------------------------------------------------------------------- */
+function buildQuery() {
+    if (!el.dataInicio.value || !el.dataFim.value) {
+        const { inicio, fim } = currentMonthRange();
+        if (!el.dataInicio.value) el.dataInicio.value = inicio;
+        if (!el.dataFim.value) el.dataFim.value = fim;
+    }
     const params = new URLSearchParams();
-    if (statusOriginal) params.append('status', statusOriginal);
-    if (tipoData)       params.append('tipoData', tipoData);
-    if (dataInicio)     params.append('dataInicio', dataInicio);
-    if (dataFim)        params.append('dataFim', dataFim);
-    if (sort)           params.append('sort', sort);
-    if (order)          params.append('order', order);
-
-    const url = `${API_BASE}/cobrancas?${params.toString()}`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`Erro ao buscar cobranças da API. Código HTTP: ${res.status}`);
-    const cobrancas = await res.json();
-
-    let totalPago = 0, totalAvencer = 0, totalVencido = 0;
-
-    // limpar colunas mantendo títulos
-    ['overdue', 'pending', 'received', 'cancelled'].forEach(statusKey => {
-      const coluna = document.getElementById(`coluna-${statusKey}`);
-      if (coluna) {
-        const titulo = coluna.querySelector('h3')?.outerHTML || '';
-        coluna.innerHTML = titulo;
-      }
-    });
-
-    cobrancas.forEach(c => {
-      const valor = parseFloat(c.value);
-      switch (c.status) {
-        case 'RECEIVED': totalPago    += valor; break;
-        case 'PENDING':  totalAvencer += valor; break;
-        case 'OVERDUE':  totalVencido += valor; break;
-      }
-
-      const card = document.createElement('div');
-      card.className = 'card-cobranca';
-      card.innerHTML = `
-        <span><strong>${c.clienteNome || c.customer || '-'}</strong></span>
-        <span>${c.description || '-'}</span>
-        <span>${formatarValor(c.value)}</span>
-        <span>${formatarData(c.dueDate)}</span>
-        <span>${c.status}</span>
-        <div class="acoes">
-          <button onclick="abrirLink('${c.invoiceUrl || c.bankSlipUrl || '#'}')">🔗 Link</button>
-          ${['PENDING', 'OVERDUE'].includes(c.status) ? `<button onclick="cancelarCobranca('${c.id}')">❌ Cancelar</button>` : ''}
-        </div>
-      `;
-
-      const coluna = document.getElementById(`coluna-${c.status?.toLowerCase()}`);
-      if (coluna) coluna.appendChild(card);
-    });
-
-    const elPago    = document.getElementById('totalPago');
-    const elAvencer = document.getElementById('totalAvencer');
-    const elVencido = document.getElementById('totalVencido');
-    if (elPago)    elPago.textContent    = formatarValor(totalPago);
-    if (elAvencer) elAvencer.textContent = formatarValor(totalAvencer);
-    if (elVencido) elVencido.textContent = formatarValor(totalVencido);
-
-  } catch (err) {
-    console.error('❌ ERRO AO CARREGAR COBRANÇAS:', err);
-    alert(`Erro ao carregar cobranças: ${err.message}`);
-  }
+    if (el.filtroStatus.value) params.set('status', el.filtroStatus.value);
+    params.set('tipoData', el.tipoData.value || 'dueDate');
+    params.set('dataInicio', el.dataInicio.value);
+    params.set('dataFim', el.dataFim.value);
+    if (el.sort.value) params.set('sort', el.sort.value);
+    if (el.order.value) params.set('order', el.order.value);
+    return params.toString();
 }
 
-/////////////////////////////////////////////////////////////////////////////////////
-// 💾 Criar Nova Cobrança
-/////////////////////////////////////////////////////////////////////////////////////
-async function criarCobranca() {
-  const clienteId      = getInputValue('clienteId');
-  const descricao      = getInputValue('descricao');
-  const valor          = getInputValue('valor');
-  const vencimento     = getInputValue('vencimento');
-  const formaPagamento = getInputValue('formaPagamento');
-
-  if (!clienteId || !descricao || !valor || !vencimento) {
-    return alert('⚠️ Preencha todos os campos obrigatórios.');
-  }
-
-  const dados = {
-    description: descricao,
-    value: Number(valor),
-    dueDate: vencimento,
-    billingType: formaPagamento
-  };
-
-  // Se vier "cus_..." tratamos como ID do Asaas; caso contrário, como id interno (cliente_id)
-  if (/^cus_/i.test(clienteId)) {
-    dados.customer = clienteId;        // Asaas ID direto
-  } else {
-    dados.cliente_id = Number(clienteId); // ID interno → controller garante/gera customer
-  }
-
-  try {
-    const res = await fetch(`${API_BASE}/cobrancas`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dados)
+function renderTotals() {
+    let pago = 0;
+    let aVencer = 0;
+    let vencido = 0;
+    state.cobrancas.forEach((c) => {
+        const valor = Number.parseFloat(c.value) || 0;
+        if (c.status === 'RECEIVED') pago += valor;
+        else if (c.status === 'PENDING') aVencer += valor;
+        else if (c.status === 'OVERDUE') vencido += valor;
     });
+    el.totalPago.textContent = formatMoney(pago);
+    el.totalAvencer.textContent = formatMoney(aVencer);
+    el.totalVencido.textContent = formatMoney(vencido);
+}
 
-    const retorno = await res.json();
+function renderTable() {
+    const total = state.cobrancas.length;
+    const totalPages = Math.max(1, Math.ceil(total / state.limit));
+    if (state.page > totalPages) state.page = totalPages;
+    const start = (state.page - 1) * state.limit;
+    const rows = state.cobrancas.slice(start, start + state.limit);
 
-    if (res.ok) {
-      alert('✅ Cobrança criada com sucesso!');
-      carregarCobrancas();
-    } else {
-      console.error('❌ Erro na API:', retorno);
-      alert('❌ Erro ao criar cobrança: ' + (retorno.message || retorno.erro || 'Erro desconhecido'));
+    el.paginationInfo.textContent = `${total} registro(s)`;
+    el.pageInfo.textContent = `Página ${state.page} de ${totalPages}`;
+    el.btnPrevious.disabled = state.page <= 1;
+    el.btnNext.disabled = state.page >= totalPages;
+
+    if (!rows.length) {
+        el.tableBody.innerHTML = '<tr><td colspan="7" class="asaas-empty">Nenhuma cobrança encontrada no período.</td></tr>';
+        return;
     }
-  } catch (err) {
-    console.error('❌ ERRO AO CRIAR COBRANÇA:', err);
-    alert('Erro ao criar cobrança.');
-  }
+
+    el.tableBody.innerHTML = rows.map((c) => {
+        const status = String(c.status || '').toUpperCase();
+        const link = c.invoiceUrl || c.bankSlipUrl || '';
+        const actions = [
+            { action: 'view', title: link ? 'Abrir cobrança' : 'Link não disponível', disabled: !link, attrs: { 'data-action': 'link', 'data-id': c.id } },
+        ];
+        if (['PENDING', 'OVERDUE'].includes(status)) {
+            actions.push({ action: 'cancel', title: 'Cancelar cobrança', attrs: { 'data-action': 'cancel', 'data-id': c.id } });
+        }
+        return `
+    <tr>
+      <td><strong>${escapeHtml(c.clienteNome || c.customer || '—')}</strong></td>
+      <td class="col-descricao" title="${escapeHtml(c.description || '')}">${escapeHtml(c.description || '—')}</td>
+      <td>${escapeHtml(BILLING_LABELS[c.billingType] || c.billingType || '—')}</td>
+      <td>${formatDate(c.dueDate)}</td>
+      <td class="col-valor">${formatMoney(c.value)}</td>
+      <td><span class="asaas-badge asaas-badge--${escapeHtml(status.toLowerCase())}">${escapeHtml(STATUS_LABELS[status] || status || '—')}</span></td>
+      <td class="col-acoes">${actionIconsHtml(actions)}</td>
+    </tr>`;
+    }).join('');
 }
 
-/////////////////////////////////////////////////////////////////////////////////////
-// ❌ Cancelar Cobrança
-/////////////////////////////////////////////////////////////////////////////////////
-async function cancelarCobranca(id) {
-  if (!confirm('Deseja cancelar esta cobrança?')) return;
-
-  try {
-    const res = await fetch(`${API_BASE}/cobrancas/${id}/cancelar`, { method: 'POST' });
-    if (res.ok) {
-      alert('✅ Cobrança cancelada.');
-      carregarCobrancas();
-    } else {
-      alert(`❌ Erro ao cancelar cobrança. Código HTTP: ${res.status}`);
+async function loadCobrancas() {
+    el.btnApplyFilters.disabled = true;
+    if (!state.cobrancas.length) {
+        el.tableBody.innerHTML = '<tr><td colspan="7" class="asaas-empty">Carregando cobranças...</td></tr>';
     }
-  } catch (err) {
-    console.error('❌ ERRO AO CANCELAR:', err);
-    alert('Erro ao cancelar cobrança.');
-  }
+    try {
+        const data = await request(`${API_BASE}/cobrancas?${buildQuery()}`);
+        state.cobrancas = Array.isArray(data) ? data : (data?.data ?? []);
+    } catch (error) {
+        state.cobrancas = [];
+        showToast(`Erro ao carregar cobranças: ${error.message}`, 'error');
+    } finally {
+        el.btnApplyFilters.disabled = false;
+    }
+    renderTotals();
+    renderTable();
 }
 
-/////////////////////////////////////////////////////////////////////////////////////
-// 📊 Pagamentos Confirmados
-/////////////////////////////////////////////////////////////////////////////////////
-async function carregarPagamentosConfirmados() {
-  try {
-    const res = await fetch(`${API_BASE}/pagamentos-confirmados`);
-    if (!res.ok) throw new Error(`Erro ao buscar pagamentos confirmados (HTTP ${res.status})`);
-    const dados = await res.json();
-
-    const elTotal   = document.getElementById('valorConfirmado');
-    const elLiquido = document.getElementById('valorLiquido');
-    const elQCli    = document.getElementById('qtdClientesConfirmados');
-    const elQCob    = document.getElementById('qtdCobrancasConfirmadas');
-
-    if (elTotal)   elTotal.textContent   = formatarValor(dados.total || 0);
-    if (elLiquido) elLiquido.textContent = formatarValor(dados.liquido || 0);
-    if (elQCli)    elQCli.textContent    = `${dados.qtdClientes || '-'} cliente${dados.qtdClientes == 1 ? '' : 's'}`;
-    if (elQCob)    elQCob.textContent    = `${dados.qtdCobrancas || '-'} cobrança${dados.qtdCobrancas == 1 ? '' : 's'}`;
-  } catch (err) {
-    console.error('❌ ERRO AO CARREGAR CONFIRMADOS:', err);
-    alert(err.message);
-  }
+async function loadConfirmados() {
+    try {
+        const dados = await request(`${API_BASE}/pagamentos-confirmados`);
+        el.valorConfirmado.textContent = formatMoney(dados.total);
+        el.valorLiquido.textContent = formatMoney(dados.liquido);
+        el.qtdCobrancasConfirmadas.textContent = plural(dados.qtdCobrancas, 'cobrança', 'cobranças');
+        el.qtdClientesConfirmados.textContent = plural(dados.qtdClientes, 'cliente', 'clientes');
+    } catch (error) {
+        console.error('[Asaas] pagamentos confirmados:', error);
+    }
 }
 
-/////////////////////////////////////////////////////////////////////////////////////
-// 💳 Saldo da Conta
-/////////////////////////////////////////////////////////////////////////////////////
-async function carregarSaldoConta() {
-  try {
-    const res = await fetch(`${API_BASE}/saldo`);
-    if (!res.ok) throw new Error(`Erro ao buscar saldo (HTTP ${res.status})`);
-    const dados = await res.json();
-
-    const elSaldo = document.getElementById('saldoConta');
-    if (elSaldo) elSaldo.textContent = formatarValor(dados.available || dados.balance || 0);
-
-  } catch (err) {
-    console.error('❌ ERRO AO CARREGAR SALDO:', err);
-    alert('Erro ao carregar saldo da conta.');
-  }
+async function loadSaldo() {
+    try {
+        const dados = await request(`${API_BASE}/saldo`);
+        el.saldoConta.textContent = formatMoney(dados.available ?? dados.balance ?? 0);
+    } catch (error) {
+        console.error('[Asaas] saldo:', error);
+        el.saldoConta.textContent = 'indisponível';
+    }
 }
 
-/////////////////////////////////////////////////////////////////////////////////////
-// 🔗 Abrir Link
-/////////////////////////////////////////////////////////////////////////////////////
-function abrirLink(url) {
-  if (!url || url === '#') return alert('⚠️ Link não disponível.');
-  window.open(url, '_blank');
+async function cancelCobranca(cobranca) {
+    const nome = cobranca.clienteNome || cobranca.customer || '';
+    if (!window.confirm(`Deseja cancelar a cobrança de ${formatMoney(cobranca.value)}${nome ? ` de ${nome}` : ''}?`)) return;
+    try {
+        await request(`${API_BASE}/cobrancas/${encodeURIComponent(cobranca.id)}/cancelar`, { method: 'POST' });
+        showToast('Cobrança cancelada.');
+        await loadCobrancas();
+    } catch (error) {
+        showToast(`Erro ao cancelar cobrança: ${error.message}`, 'error');
+    }
 }
 
-/////////////////////////////////////////////////////////////////////////////////////
-// 📅 Formatadores
-/////////////////////////////////////////////////////////////////////////////////////
-function formatarData(dataStr) {
-  const d = new Date(dataStr);
-  return isNaN(d) ? '-' : d.toLocaleDateString('pt-BR');
+/* ---------------------------------------------------------------------- */
+/* Testar conexão                                                         */
+/* ---------------------------------------------------------------------- */
+function setConnectionStatus(kind, text, title = '') {
+    el.asaasStatus.className = `asaas-connection asaas-connection--${kind}`;
+    el.asaasStatus.textContent = text;
+    el.asaasStatus.title = title;
 }
 
-function formatarValor(valor) {
-  const num = parseFloat(valor);
-  return isNaN(num) ? 'R$ 0,00' : num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+async function testConnection({ notify = false } = {}) {
+    el.btnTestConnection.disabled = true;
+    setConnectionStatus('checking', 'Verificando conexão...');
+    try {
+        const r = await request(`${API_BASE}/status`);
+        if (r.ok) {
+            const conta = r.conta?.nome ? ` · ${r.conta.nome}` : '';
+            setConnectionStatus('ok', `Asaas conectado (${r.ambiente})${conta}`,
+                [r.conta?.cpfCnpj, r.conta?.email].filter(Boolean).join(' · '));
+            if (notify) showToast(`Conexão com o Asaas OK (${r.ambiente})${conta}. Saldo: ${formatMoney(r.saldo)}.`);
+        } else {
+            setConnectionStatus('error', 'Asaas sem conexão', r.erro || '');
+            if (notify) showToast(r.erro || 'Não foi possível conectar ao Asaas.', 'error');
+        }
+    } catch (error) {
+        setConnectionStatus('error', 'Asaas sem conexão', error.message);
+        if (notify) showToast(`Não foi possível testar a conexão: ${error.message}`, 'error');
+    } finally {
+        el.btnTestConnection.disabled = false;
+    }
 }
 
-/////////////////////////////////////////////////////////////////////////////////////
-// 🧹 Limpar Filtros
-/////////////////////////////////////////////////////////////////////////////////////
-function limparFiltros() {
-  const ids = ['filtroStatus','tipoData','dataInicio','dataFim','sort','order'];
-  ids.forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (id === 'tipoData') el.value = 'dueDate';
-    else if (id === 'sort') el.value = 'dueDate';
-    else if (id === 'order') el.value = 'asc';
-    else el.value = '';
-  });
-  carregarCobrancas();
+/* ---------------------------------------------------------------------- */
+/* Nova cobrança                                                          */
+/* ---------------------------------------------------------------------- */
+function openCobrancaModal() {
+    el.form.reset();
+    el.formError.hidden = true;
+    el.clienteNome.value = '';
+    Modal.open(el.cobrancaModal, { focusSelector: '#clienteId' });
 }
 
-/////////////////////////////////////////////////////////////////////////////////////
-// 🎨 Alternar Tema
-/////////////////////////////////////////////////////////////////////////////////////
-function alternarTema() {
-  document.body.classList.toggle('dark-mode');
-  localStorage.setItem('tema', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+function showFormError(message) {
+    el.formError.textContent = message;
+    el.formError.hidden = false;
 }
+
+async function saveCobranca(event) {
+    event.preventDefault();
+    const clienteId = el.clienteId.value.trim().replace(/^cus_/i, 'cus_');
+    const descricao = el.descricao.value.trim();
+    const valor = Number(el.valor.value);
+    const vencimento = el.vencimento.value;
+
+    if (!clienteId || !descricao || !valor || !vencimento) {
+        showFormError('Preencha cliente, descrição, valor e vencimento.');
+        return;
+    }
+    if (!/^cus_/i.test(clienteId)) {
+        showFormError('Use o ID do cliente no Asaas (cus_...). Clique em Buscar para escolher o cliente.');
+        return;
+    }
+
+    el.btnSave.disabled = true;
+    el.btnSaveLabel.textContent = 'Gerando...';
+    el.formError.hidden = true;
+    try {
+        await request(`${API_BASE}/cobrancas`, {
+            method: 'POST',
+            body: JSON.stringify({
+                customer: clienteId,
+                description: descricao,
+                value: valor,
+                dueDate: vencimento,
+                billingType: el.formaPagamento.value,
+            }),
+        });
+        Modal.close(el.cobrancaModal);
+        showToast('Cobrança criada com sucesso.');
+        await loadCobrancas();
+    } catch (error) {
+        showFormError(`Erro ao criar cobrança: ${error.message}`);
+    } finally {
+        el.btnSave.disabled = false;
+        el.btnSaveLabel.textContent = 'Gerar Cobrança';
+    }
+}
+
+/* ---------------------------------------------------------------------- */
+/* Buscar cliente (modal padrão customersModalSearch)                     */
+/* ---------------------------------------------------------------------- */
+async function linkCustomer(customer) {
+    const id = customer.customer_id ?? customer.id;
+    const nome = customer.trade_name || customer.legal_name || customer.name || '';
+    if (!id) return;
+    el.clienteNome.value = `${nome} (vinculando ao Asaas...)`;
+    el.btnAbrirModalClientes.disabled = true;
+    try {
+        // Garante o cliente no Asaas (cria e vincula se ainda não existir)
+        const result = await request(`${API_BASE}/clientes/${encodeURIComponent(id)}/sync`, { method: 'POST' });
+        el.clienteId.value = result.asaas_id || '';
+        el.clienteNome.value = nome;
+        el.formError.hidden = true;
+    } catch (error) {
+        el.clienteId.value = '';
+        el.clienteNome.value = '';
+        showFormError(`Não foi possível vincular ${nome} ao Asaas: ${error.message}`);
+    } finally {
+        el.btnAbrirModalClientes.disabled = false;
+    }
+}
+
+function openCustomerSearch() {
+    openCustomersModalSearch({
+        apiBase: window.API_BASE || window.apiBase || window.location.origin,
+        onPick: linkCustomer,
+    });
+}
+
+/* ---------------------------------------------------------------------- */
+/* Eventos                                                                */
+/* ---------------------------------------------------------------------- */
+el.btnApplyFilters.addEventListener('click', () => { state.page = 1; loadCobrancas(); });
+el.btnClearFilters.addEventListener('click', () => {
+    el.filtroStatus.value = '';
+    el.tipoData.value = 'dueDate';
+    el.dataInicio.value = '';
+    el.dataFim.value = '';
+    el.sort.value = 'dueDate';
+    el.order.value = 'asc';
+    state.page = 1;
+    loadCobrancas();
+});
+el.btnNew.addEventListener('click', openCobrancaModal);
+el.btnTestConnection.addEventListener('click', () => testConnection({ notify: true }));
+el.form.addEventListener('submit', saveCobranca);
+el.btnPrevious.addEventListener('click', () => { if (state.page > 1) { state.page -= 1; renderTable(); } });
+el.btnNext.addEventListener('click', () => { state.page += 1; renderTable(); });
+el.rowsPerPage.addEventListener('change', () => {
+    state.limit = Number(el.rowsPerPage.value) || 20;
+    state.page = 1;
+    renderTable();
+});
+el.tableBody.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    const cobranca = state.cobrancas.find((c) => String(c.id) === button.dataset.id);
+    if (!cobranca) return;
+    if (button.dataset.action === 'link') {
+        const url = cobranca.invoiceUrl || cobranca.bankSlipUrl;
+        if (url) window.open(url, '_blank', 'noopener');
+    }
+    if (button.dataset.action === 'cancel') cancelCobranca(cobranca);
+});
+el.btnAbrirModalClientes.addEventListener('click', openCustomerSearch);
+
+testConnection();
+loadCobrancas();
+loadConfirmados();
+loadSaldo();

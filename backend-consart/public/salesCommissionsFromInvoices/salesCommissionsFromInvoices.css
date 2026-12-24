@@ -69,22 +69,6 @@
   font-weight: 700;
 }
 
-/* Botões do cabeçalho à direita (sem os totais no meio) */
-.sci-header-actions {
-  margin-left: auto;
-}
-
-/* Header separated from the table card */
-.sci-page-header {
-  align-items: center;
-  margin-bottom: 8px;
-  padding: 10px 12px;
-  border: var(--table-border-width, 1px) solid var(--table-border-color, #cbd5e1);
-  border-radius: var(--table-radius-top, 8px);
-  background-color: var(--table-filter-bg, #f3f4f6);
-  box-sizing: border-box;
-}
-
 /* Table edge-to-edge inside the card (no inner margins) */
 .table-layout-integrated > .sci-table-scroll {
   flex: 1 1 auto;
@@ -102,9 +86,21 @@
   align-self: flex-end;
 }
 
-/* Title with commissions icon */
-.sci-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+/* Tabela em 9 colunas, 100% da largura (cabe de 1440 a 2560 sem rolagem lateral) */
+.table-layout-integrated .table.sci-table.table-fixed { width: 100%; }
+.sci-table .sci-col-doc { width: 15%; }
+.sci-table .sci-col-customer { width: 19%; }
+.sci-table .sci-col-seller { width: 11%; }
+.sci-table .sci-col-product { width: 16%; }
+.sci-table .sci-col-table { width: 9%; }
+.sci-table .sci-col-num { width: 7%; text-align: right; }
+.sci-table th.sci-col-num:last-child { width: 8%; }
+.sci-table .sci-col-rule { width: 11%; }
+.table.table-fixed.sci-table thead th { white-space: normal; line-height: 1.15; }
+.sci-table .sci-main,
+.sci-table .sci-sub { display: block; overflow: hidden; text-overflow: ellipsis; }
+.sci-table .sci-sub { font-size: 10.5px; color: #64748b; }
+/* Origem da comissão (Cadastro de Comissões / Vendedor) sob a Regra */
+.sci-table .sci-sub.sci-source { color: #3B8BFF; font-weight: 600; }
+.sci-rule { font-size: 12px; color: #334155; }
+.sci-filter-actions img { width: 20px; height: 20px; }

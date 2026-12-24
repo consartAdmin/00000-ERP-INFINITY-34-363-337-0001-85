@@ -1,3 +1,4 @@
+import { Modal } from '/public/includes/js/modal.js';
 import { salvarModulo } from './moduleSystem.api.js';
 import { elements, MENU_TYPE_LABELS } from './moduleSystem.config.js';
 import { showToast } from './moduleSystem.modal.js';
@@ -57,8 +58,7 @@ export function resetForm() {
   elements.isExternal.checked = false;
   elements.isPublic.checked = false;
   atualizarOpcoesPai('');
-  elements.formTitle.textContent = '➕ Novo Módulo';
-  elements.btnSave.textContent = '💾 Salvar';
+  elements.formTitle.textContent = 'Novo módulo';
   setEditingId(null);
 }
 
@@ -75,10 +75,9 @@ export function fillForm(modulo) {
   elements.isExternal.checked = !!modulo.is_external;
   elements.isPublic.checked = !!modulo.is_public;
   atualizarOpcoesPai(modulo.parent_id ?? '');
-  elements.formTitle.textContent = '✏️ Editar Módulo';
-  elements.btnSave.textContent = '💾 Atualizar';
+  elements.formTitle.textContent = `Editar módulo #${modulo.id}`;
   setEditingId(modulo.id);
-  elements.moduleForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  Modal.open('ms-modal-form', { focusSelector: '#name' });
 }
 
 function obterDadosFormulario() {
@@ -117,13 +116,13 @@ export function registrarFormulario(recarregar) {
     }
 
     elements.btnSave.disabled = true;
-    elements.btnSave.textContent = dados.id ? 'Atualizando...' : 'Salvando...';
     try {
       await salvarModulo(dados);
       showToast(
         dados.id ? 'Módulo atualizado com sucesso!' : 'Módulo criado com sucesso!',
         'success'
       );
+      Modal.close('ms-modal-form');
       resetForm();
       await recarregar();
     } catch (error) {
@@ -131,9 +130,11 @@ export function registrarFormulario(recarregar) {
       showToast(error.message || 'Erro ao salvar módulo.', 'error');
     } finally {
       elements.btnSave.disabled = false;
-      elements.btnSave.textContent = elements.moduleId.value ? '💾 Atualizar' : '💾 Salvar';
     }
   });
 
-  elements.btnClear.addEventListener('click', resetForm);
+  elements.btnNewModule?.addEventListener('click', () => {
+    resetForm();
+    Modal.open('ms-modal-form', { focusSelector: '#name' });
+  });
 }

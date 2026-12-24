@@ -34,7 +34,7 @@ export async function loadCategories() {
         }
         if (els.filterCategoryId) {
             els.filterCategoryId.innerHTML = `
-                <option value="">Todas categorias</option>
+                <option value="">Todas</option>
                 ${options}
             `;
         }

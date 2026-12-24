@@ -13,6 +13,8 @@
 import { Modal } from '/public/includes/js/modal.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
 /* ──────────────────────────────────────────────────────────────
    Config / rotas
@@ -177,7 +179,7 @@ function renderInfo() {
   const t = d.totals || {};
   const pct = toNum(t.packed_pct, 0);
   const pills = [
-    `<div class="summary-pill summary-pill--primary summary-width-auto"><b>${esc(d.sourceLabel)} ${esc(h.id)}</b>&nbsp;· ${esc(h.customer_name || 'Sem cliente')} · ${fmtDate(h.issue_date)}${h.status ? ` · ${esc(h.status)}` : ''}</div>`,
+    `<div class="summary-pill summary-pill--primary summary-width-auto"><b>${esc(d.sourceLabel)} ${esc(h.id)}</b>&nbsp;· ${esc(h.customer_name || 'Sem cliente')}${h.customer_tax_id ? ` (${esc(displayCpfCnpj(h.customer_tax_id))})` : ''} · ${fmtDate(h.issue_date)}${h.status ? ` · ${esc(h.status)}` : ''}</div>`,
   ];
   if (h.carrier_name) pills.push(`<div class="summary-pill summary-pill--info summary-width-auto">Transportadora: ${esc(h.carrier_name)}</div>`);
   pills.push(`<div class="summary-pill summary-pill--${t.volumes ? 'success' : 'warning'} summary-width-auto">${t.volumes || 0} volume(s)</div>`);
@@ -196,7 +198,7 @@ function renderItems() {
   $('itemsTitle').textContent = `Itens do ${String(SOURCE_LABEL[state.source]).toLowerCase()}`;
 
   if (!d) {
-    body.innerHTML = '<tr><td colspan="6" class="text-muted">Nenhum pedido carregado.</td></tr>';
+    body.innerHTML = '<tr><td colspan="5" class="text-muted">Nenhum pedido carregado.</td></tr>';
     $('itemsInfo').textContent = '0 itens';
     $('btnAllocateAll').disabled = true;
     return;
@@ -219,20 +221,20 @@ function renderItems() {
 
   if (!rows.length) {
     const msg = !items.length ? 'Sem itens.' : filter === 'PENDING' ? 'Nenhum item pendente. Tudo embalado!' : 'Nenhum item.';
-    body.innerHTML = `<tr><td colspan="6" class="text-muted">${msg}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="5" class="text-muted">${msg}</td></tr>`;
     return;
   }
 
   body.innerHTML = rows.map((it) => {
     const pendingRow = it.remaining_qty > 0;
     return `
-      <tr data-item-id="${esc(it.item_id)}" ${pendingRow ? 'draggable="true" style="cursor:grab"' : ''}>
-        <td class="td-left"><b>${esc(it.product_code)}</b> · ${esc(it.description)}</td>
+      <tr data-item-id="${esc(it.item_id)}" data-pending="${pendingRow ? '1' : '0'}" style="white-space:nowrap;${pendingRow ? 'cursor:grab' : ''}" ${pendingRow ? 'draggable="true"' : ''}>
+        <td class="td-left" title="${esc(it.product_code)} · ${esc(it.description)}"><span style="display:block;max-width:clamp(200px,calc(28vw - 160px),640px);overflow:hidden;text-overflow:ellipsis"><b>${esc(it.product_code)}</b> · ${esc(it.description)}</span></td>
         <td>${esc(it.unit)}</td>
         <td class="td-right">${fmtQty(it.ordered_qty)}</td>
         <td class="td-right">${fmtQty(it.packed_qty)}</td>
         <td class="td-right">${pendingRow ? pill(fmtQty(it.remaining_qty), 'warning') : pill('OK', 'success')}</td>
-        <td>${pendingRow ? actionIconsHtml([{ action: 'add', title: 'Adicionar ao volume', attrs: { 'data-act': 'add' } }]) : ''}</td>
+        <td class="row-actions-cell" style="display:none">${pendingRow ? actionIconsHtml([{ action: 'add', title: 'Adicionar ao volume', attrs: { 'data-act': 'add' } }]) : ''}</td>
       </tr>`;
   }).join('');
 }
@@ -339,7 +341,7 @@ function renderSearch() {
       <tr data-index="${i}" style="cursor:pointer">
         <td>${pill(esc(r.label), r.source === 'BUDGET' ? 'info' : 'primary')}</td>
         <td>${esc(r.id)}</td>
-        <td class="td-left">${esc(r.customer_name || '—')}</td>
+        <td class="td-left">${esc(r.customer_name || '—')}${r.customer_tax_id ? `<br><small class="text-muted">${esc(displayCpfCnpj(r.customer_tax_id))}</small>` : ''}</td>
         <td>${fmtDate(r.issue_date)}</td>
         <td>${esc(r.status || '—')}</td>
         <td class="td-right">${fmtMoney(r.total_amount)}</td>
@@ -675,6 +677,14 @@ function bindEvents() {
     const btn = e.target.closest('[data-act="add"]');
     const tr = e.target.closest('tr[data-item-id]');
     if (btn && tr) openItemModal(tr.dataset.itemId);
+  });
+  // Sem coluna Ações: botão direito ou duplo clique adiciona o item ao volume
+  bindRowContextMenu($('itemsBody'), {
+    rowSelector: 'tr[data-item-id]',
+    onDoubleClick: (tr) => { if (tr.dataset.pending === '1') openItemModal(tr.dataset.itemId); },
+    getItems: (tr) => (tr.dataset.pending === '1'
+      ? [{ label: 'Adicionar ao volume', icon: 'add', onSelect: () => openItemModal(tr.dataset.itemId) }]
+      : []),
   });
   $('itemsBody').addEventListener('dragstart', (e) => {
     const tr = e.target.closest('tr[data-item-id]');

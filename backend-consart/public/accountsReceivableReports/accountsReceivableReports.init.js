@@ -13,7 +13,13 @@ import {
   showMessage,
 } from './accountsReceivableReports.render.js';
 
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
+
 const $ = (selector) => document.querySelector(selector);
+
+// Ordenação feita no servidor: vale para todas as páginas
+state.sortColumn = '';
+state.sortDirection = 'asc';
 
 function filters() {
   return {
@@ -24,6 +30,8 @@ function filters() {
     onlyDivergences: $('#arrOnlyDivergences').checked,
     page: state.page,
     pageSize: state.pageSize,
+    orderBy: state.sortColumn,
+    orderDirection: state.sortColumn ? state.sortDirection : '',
   };
 }
 
@@ -45,7 +53,7 @@ async function load() {
     state.page = Number(sales.page || 1);
 
     renderSummary(summary.data);
-    renderRows(sales.items);
+    renderRows(sales.items || []);
   } catch (error) {
     renderRows([]);
     showMessage(error.message);
@@ -55,9 +63,26 @@ async function load() {
   }
 }
 
-$('#arrApply').addEventListener('click', () => {
-  state.page = 1;
-  load();
+// Sem botão Aplicar: recarrega ao digitar (350 ms) ou trocar qualquer filtro
+const reload = () => { state.page = 1; load(); };
+let searchTimer = null;
+$('#arrSearch').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(reload, 350); });
+['#arrStatus', '#arrOnlyDivergences'].forEach((sel) => $(sel).addEventListener('change', reload));
+$('#arrSaleDateRange')?.addEventListener('range-change', (event) => {
+  const value = event.detail || $('#arrSaleDateRange').value || {};
+  $('#arrFromDate').value = value.startDate || '';
+  $('#arrToDate').value = value.endDate || '';
+  reload();
+});
+
+createSortableTable({
+  table: $('#arrTable'),
+  onSort: ({ column, direction }) => {
+    state.sortColumn = column;
+    state.sortDirection = direction;
+    state.page = 1;
+    return load();
+  },
 });
 
 $('#arrClear').addEventListener('click', () => {
@@ -83,8 +108,8 @@ $('#arrClear').addEventListener('click', () => {
 $('#arrSearch').addEventListener('keydown', (event) => {
   if (event.key === 'Enter') {
     event.preventDefault();
-    state.page = 1;
-    load();
+    clearTimeout(searchTimer);
+    reload();
   }
 });
 

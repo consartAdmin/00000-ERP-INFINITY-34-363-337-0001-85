@@ -153,3 +153,7 @@
 @media (max-width: 720px) {
   .bab-cards { grid-template-columns: 1fr; }
 }
+
+/* Padrão Consart: observação longa corta com reticências */
+#babTableBody td { white-space: nowrap; }
+#babTableBody td.bab-notes { max-width: clamp(180px, 24vw, 520px); overflow: hidden; text-overflow: ellipsis; }

@@ -121,7 +121,7 @@ export async function loadProductsFiscalList() {
     const data = await listProductsFiscal(buildListUrl(filters));
     const rows = Array.isArray(data) ? data : data?.data || data?.rows || [];
     renderProductsFiscalTable(rows);
-    renderPageInfo(filters.offset, filters.limit, rows.length);
+    renderPageInfo(filters.offset, filters.limit, Number(data?.total ?? rows.length));
     setDebug({
       search: {
         ...filters,

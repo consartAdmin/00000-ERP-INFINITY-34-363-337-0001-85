@@ -69,6 +69,14 @@ export async function createDeliveryLabel(data = {}) {
   return rows[0];
 }
 
+// CNPJ/CPF digitado com máscara (00.234.567/0001-00) também encontra
+function digitsClause(q, params) {
+  const digits = String(q || '').replace(/[^0-9]/g, '');
+  if (digits.length < 3) return '';
+  params.push(`%${digits}%`);
+  return `OR REGEXP_REPLACE(COALESCE(customer_tax_id, ''), '[^0-9]', '', 'g') LIKE $${params.length}`;
+}
+
 export async function listDeliveryLabels(filters = {}) {
   const where = [];
   const params = [];
@@ -81,6 +89,7 @@ export async function listDeliveryLabels(filters = {}) {
       OR order_number ILIKE $${params.length}
       OR nfe_number ILIKE $${params.length}
       OR city ILIKE $${params.length}
+      ${digitsClause(filters.q, params)}
     )`);
   }
 

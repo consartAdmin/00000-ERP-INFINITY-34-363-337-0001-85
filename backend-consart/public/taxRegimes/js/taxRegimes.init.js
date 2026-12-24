@@ -15,6 +15,10 @@ import {
   updateTaxRegime,
 } from './taxRegimes.api.js';
 import { renderBrackets, renderTable } from './taxRegimes.render.js';
+import { Modal } from '/public/includes/js/modal.js';
+import { askConfirm } from '/public/includes/js/listPage.js';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 const NUMERIC_FIELDS = [
   'rbt12',
@@ -34,6 +38,7 @@ const state = {
   options: { regimes: {}, defaults: {}, simplesAnnexes: {} },
   rows: [],
   loading: false,
+  sort: { column: 'valid_from', direction: 'desc' },
 };
 
 const $ = (id) => document.getElementById(id);
@@ -43,7 +48,8 @@ const dom = {
   formPage: $('painel-form'),
   tableBody: $('tableBody'),
   tableInfo: $('tableInfo'),
-  showInactive: $('mostrarInativos'),
+  situacao: $('filtroSituacao'),
+  table: $('trTable'),
   newButton: $('btnNovo'),
   backButton: $('btnVoltarLista'),
   defaultsButton: $('btnPadrao'),
@@ -72,11 +78,8 @@ const toast = {
 // ======================================================================
 
 function showPanel(panel) {
-  const isForm = panel === 'form';
-
-  dom.listPage.hidden = isForm;
-  dom.formPage.hidden = !isForm;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (panel === 'form') Modal.open('trModal', { focusSelector: '#regime' });
+  else Modal.close('trModal');
 }
 
 
@@ -192,11 +195,9 @@ async function loadList() {
   dom.tableInfo.textContent = 'Carregando...';
 
   try {
-    const response = await listTaxRegimes({ includeInactive: dom.showInactive.checked });
+    const response = await listTaxRegimes({ includeInactive: dom.situacao.value === 'all' });
     state.rows = response.data || [];
-
-    renderTable(dom.tableBody, state.rows, { onEdit: editRow, onToggle: toggleRow });
-    dom.tableInfo.textContent = `${state.rows.length} ${state.rows.length === 1 ? 'registro' : 'registros'}`;
+    renderSorted();
   } catch (error) {
     console.error('[taxRegimes] Erro ao listar', error);
     dom.tableInfo.textContent = 'Erro ao carregar';
@@ -204,6 +205,20 @@ async function loadList() {
   } finally {
     state.loading = false;
   }
+}
+
+function renderSorted() {
+  const { column, direction } = state.sort;
+  const f = direction === 'desc' ? -1 : 1;
+  const base = dom.situacao.value === 'all' ? state.rows : state.rows.filter((r) => r.is_active);
+  const rows = [...base].sort((a, b) => {
+    const va = a[column] ?? '';
+    const vb = b[column] ?? '';
+    if (typeof va === 'number' || typeof va === 'boolean') return (Number(va) - Number(vb)) * f;
+    return String(va).localeCompare(String(vb), 'pt-BR', { numeric: true }) * f;
+  });
+  renderTable(dom.tableBody, rows);
+  dom.tableInfo.textContent = `${rows.length} ${rows.length === 1 ? 'regime' : 'regimes'}`;
 }
 
 function editRow(row) {
@@ -215,7 +230,8 @@ async function toggleRow(row) {
   const activate = !row.is_active;
   const verb = activate ? 'ativar' : 'desativar';
 
-  if (!window.confirm(`Deseja ${verb} o regime "${row.regime_label}" (ID ${row.tax_regime_id})?`)) return;
+  const ok = await askConfirm(`Deseja ${verb} o regime "${row.regime_label}" (ID ${row.tax_regime_id})?`, activate ? 'Ativar regime' : 'Inativar regime', activate ? 'Ativar' : 'Inativar');
+  if (!ok) return;
 
   try {
     await setTaxRegimeActive(row.tax_regime_id, activate);
@@ -264,9 +280,30 @@ async function init() {
     resetForm();
     showPanel('form');
   });
-  dom.backButton.addEventListener('click', () => showPanel('list'));
+  Modal.setup();
   dom.defaultsButton.addEventListener('click', applyDefaults);
-  dom.showInactive.addEventListener('change', loadList);
+  dom.situacao.addEventListener('change', loadList);
+
+  const rowOf = (tr) => state.rows.find((r) => String(r.tax_regime_id) === tr.dataset.id);
+  bindRowContextMenu(dom.tableBody, {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => { const row = rowOf(tr); if (row) editRow(row); },
+    getItems: (tr) => {
+      const row = rowOf(tr);
+      if (!row) return [];
+      return [
+        { label: 'Editar', icon: 'edit', onSelect: () => editRow(row) },
+        { label: row.is_active ? 'Inativar' : 'Ativar', icon: row.is_active ? 'pause' : 'play', onSelect: () => toggleRow(row) },
+      ];
+    },
+  });
+
+  createSortableTable({
+    table: dom.table,
+    defaultColumn: state.sort.column,
+    defaultDirection: state.sort.direction,
+    onSort: ({ column, direction }) => { state.sort = { column, direction }; renderSorted(); },
+  });
   dom.form.addEventListener('submit', submitForm);
 
   dom.regime.addEventListener('change', () => {
@@ -284,7 +321,6 @@ async function init() {
 
   fillSelects();
   resetForm();
-  showPanel('list');
   loadList();
 }
 

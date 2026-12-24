@@ -45,3 +45,18 @@
   background: rgba(148, 163, 184, 0.2);
   color: #475569;
 }
+
+/* Lista no padrão Consart (barra, larguras) e formulário em modal */
+.page-tax-regimes .tr-toolbar { align-items: flex-end; width: 100%; flex-wrap: nowrap; }
+.page-tax-regimes .tr-toolbar__hint { align-self: center; max-width: 640px; }
+.page-tax-regimes .tr-toolbar__actions { margin-left: auto; width: auto; }
+.table-layout-integrated .table.tr-table.table-fixed { width: 100%; }
+.page-tax-regimes .tr-col-id { width: 70px; }
+.page-tax-regimes .tr-col-regime { width: 22%; }
+.page-tax-regimes .tr-col-crt { width: 70px; }
+.page-tax-regimes .tr-col-vig { width: 210px; }
+.page-tax-regimes .tr-col-status { width: 110px; }
+.page-tax-regimes .tr-table td.tr-left { text-align: left !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-tax-regimes .tr-footer { grid-template-columns: minmax(0, 1fr); }
+.page-tax-regimes .tr-modal-hint { padding: 8px 20px 0; }
+.page-tax-regimes #trModal .modal__body { max-height: calc(100vh - 230px); overflow: auto; }

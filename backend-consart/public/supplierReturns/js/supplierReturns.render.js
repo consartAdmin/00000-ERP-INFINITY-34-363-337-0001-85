@@ -7,6 +7,7 @@
 
 'use strict';
 
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 import { ICONS, NON_EMITTABLE_STATUSES } from './supplierReturns.config.js';
 import { state } from './supplierReturns.state.js';
 import { qs, money, numberBr, escapeHtml } from './supplierReturns.utils.js';
@@ -86,9 +87,9 @@ function renderReturnRow(row) {
   const returnNfeNumber = getReturnNfeNumber(row);
 
   return `
-    <tr>
+    <tr data-id="${escapeHtml(row.return_id)}" style="white-space:nowrap">
       <td>${escapeHtml(row.return_id)}</td>
-      <td>${escapeHtml(row.supplier_name || '')}</td>
+      <td class="td-left"><span style="display:block;max-width:clamp(200px,24vw,560px);overflow:hidden;text-overflow:ellipsis" title="${escapeHtml(row.supplier_name || '')}">${escapeHtml(row.supplier_name || '')}</span><small>${escapeHtml(displayCpfCnpj(row.supplier_document))}</small></td>
       <td>
         <div>Orig.: ${escapeHtml(row.original_document_number || '')}/${escapeHtml(row.original_series || '')}</div>
         <div style="font-weight:700;color:#0a7d24;">
@@ -98,7 +99,7 @@ function renderReturnRow(row) {
       <td title="${escapeHtml(row.original_nfe_key || '')}">${escapeHtml(String(row.original_nfe_key || '').slice(0, 18))}...</td>
       <td class="right">${money(row.total_value)}</td>
       <td><span class="badge badge-status" title="${escapeHtml(row.nfe_status_code || status)}">${escapeHtml(row.nfe_status_name || status)}</span></td>
-      <td>
+      <td class="row-actions-cell" style="display:none">
         <div class="row-actions">
 
         <button class="btn btn-primary btn-sm btn-emit" type="button" data-id="${row.return_id}" ${canEmit ? '' : 'disabled'}>
@@ -133,7 +134,7 @@ export function renderReturns(rows = []) {
 
   tbody.innerHTML = rows.length
     ? rows.map(renderReturnRow).join('')
-    : '<tr><td colspan="7" class="center">Nenhuma devolução encontrada.</td></tr>';
+    : '<tr><td colspan="6" class="center">Nenhuma devolução encontrada.</td></tr>';
 
   renderFooter();
 }

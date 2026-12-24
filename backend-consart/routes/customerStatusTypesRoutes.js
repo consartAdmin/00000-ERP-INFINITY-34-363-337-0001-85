@@ -17,6 +17,7 @@ router.post('/customer-status-types/ensure-table', customerStatusTypesController
 
 // CRUD básico
 router.get('/customer-status-types', customerStatusTypesController.list);
+router.get('/customer-status-types/export', customerStatusTypesController.exportList);
 router.get('/customer-status-types/search', customerStatusTypesController.search);
 router.get('/customer-status-types/:id', customerStatusTypesController.getById);
 router.post('/customer-status-types', customerStatusTypesController.create);

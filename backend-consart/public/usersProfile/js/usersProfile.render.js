@@ -7,7 +7,7 @@ import { COMPANY_LABELS, PERMISSION_KEYS, SELECTORS } from './usersProfile.confi
 import { isChanged, isCustomProfile, usersProfileState } from './usersProfile.state.js';
 import { $, escapeHtml, formatDateTime, normalizeText } from './usersProfile.utils.js';
 
-const USERS_COLSPAN = 8;
+const USERS_COLSPAN = 7;
 
 /* ── Lista de usuários ─────────────────────────────────────────────── */
 
@@ -34,42 +34,48 @@ export function renderUsersError(message) {
   if (info) info.textContent = 'Erro ao carregar';
 }
 
-export function renderUsersTable(users = []) {
+export const usersSort = { column: 'name', direction: 'asc' };
+
+function sortUsers(users) {
+  const { column, direction } = usersSort;
+  const dir = direction === 'desc' ? -1 : 1;
+  const val = (u) => {
+    const summary = usersProfileState.summaryByUser.get(String(u.user_id));
+    if (column === 'modules_with_access') return Number(summary?.modules_with_access ?? 0);
+    if (column === 'last_update') return String(summary?.last_update || '');
+    if (column === 'user_id') return Number(u.user_id);
+    return String(u[column] ?? '').toLowerCase();
+  };
+  return [...users].sort((a, b) => (val(a) < val(b) ? -dir : val(a) > val(b) ? dir : 0));
+}
+
+export function renderUsersTable(users = usersProfileState.users) {
   const tbody = $(SELECTORS.usersTableBody);
   const info = $(SELECTORS.tableInfo);
   if (!tbody) return;
 
-  if (info) info.textContent = `${users.length} Registros`;
+  if (info) info.textContent = `${users.length} usuários`;
 
   if (!users.length) {
     renderUsersMessage('Nenhum usuário encontrado.', 'up-empty');
     return;
   }
 
-  tbody.innerHTML = users.map((user) => {
+  tbody.innerHTML = sortUsers(users).map((user) => {
     const id = user.user_id;
     const active = user.is_active !== false;
     const summary = usersProfileState.summaryByUser.get(String(id));
     const withAccess = summary?.modules_with_access ?? 0;
 
     return `
-      <tr>
+      <tr data-user-id="${escapeHtml(id)}">
         <td>${escapeHtml(id)}</td>
-        <td>${escapeHtml(user.name || '-')}</td>
-        <td>${escapeHtml(user.email || '-')}</td>
+        <td class="up-left" title="${escapeHtml(user.name || '')}">${escapeHtml(user.name || '-')}</td>
+        <td class="up-left" title="${escapeHtml(user.email || '')}">${escapeHtml(user.email || '-')}</td>
         <td>${escapeHtml(user.access_level || '-')}</td>
-        <td><span class="up-badge ${active ? 'on' : 'off'}">${active ? 'ATIVO' : 'INATIVO'}</span></td>
+        <td><span class="up-badge ${active ? 'on' : 'off'}">${active ? 'Ativo' : 'Inativo'}</span></td>
         <td class="up-access-count">${escapeHtml(withAccess)}</td>
         <td>${escapeHtml(formatDateTime(summary?.last_update))}</td>
-        <td class="up-col-actions">
-          <button
-            class="btn btn-toolbar btn-sm"
-            type="button"
-            data-up-action="profiles"
-            data-user-id="${escapeHtml(id)}"
-            aria-label="Definir perfis de ${escapeHtml(user.name || 'usuário')}"
-          >🛡️ Perfis</button>
-        </td>
       </tr>
     `;
   }).join('');

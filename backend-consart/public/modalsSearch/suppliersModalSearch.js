@@ -10,6 +10,8 @@
 
 'use strict';
 
+import { takeSearchPreselect } from '/public/includes/js/searchPreselect.js';
+
 const LAYER_ID = 'suppliers-modal-layer-consart';
 
 function getApiBaseSafe() {
@@ -78,6 +80,12 @@ function extractRows(json) {
  * @returns {Promise<object|null>} Registro selecionado (com entity_type) ou null.
  */
 export function openSuppliersModalSearch({ allowCustomers = false, defaultType = 'suppliers' } = {}) {
+  // escolhido na lista ao digitar (searchFields.js): devolve sem abrir a janela
+  const preSupplier = takeSearchPreselect('supplier');
+  if (preSupplier) return Promise.resolve(ENTITIES.suppliers.normalize(preSupplier));
+  const preCustomer = allowCustomers ? takeSearchPreselect('customer') : null;
+  if (preCustomer) return Promise.resolve(ENTITIES.customers.normalize(preCustomer));
+
   return new Promise((resolve) => {
     // remove modal antigo se existir
     const old = document.getElementById(LAYER_ID);

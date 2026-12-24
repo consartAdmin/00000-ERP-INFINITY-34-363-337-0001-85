@@ -5,7 +5,7 @@
 
 'use strict';
 
-import { RATES_2026 } from './fiscalClassification.config.js';
+import { CODES_2026, RATES_2026 } from './fiscalClassification.config.js';
 import {
   $, $$, formatCest, formatDecimal, formatNcm, toNullableText, toNumber,
 } from './fiscalClassification.utils.js';
@@ -42,7 +42,12 @@ export function bindDecimalInputs() {
   field('cest_code')?.addEventListener('blur', (event) => { event.target.value = formatCest(event.target.value); });
 }
 
+/** Preenche CST, cClassTrib e as alíquotas IBS UF / IBS Municipal / CBS do ano-teste 2026. */
 export function applyRates2026() {
+  Object.entries(CODES_2026).forEach(([id, value]) => {
+    const input = field(id);
+    if (input) input.value = value;
+  });
   Object.entries(RATES_2026).forEach(([id, value]) => setRate(id, value));
 }
 

@@ -20,19 +20,6 @@ document.addEventListener('DOMContentLoaded', () => {
     btnEditor.title = 'Abra um pedido para usar Return Order.';
   }
 
-  const btnReloadPedidos = $('#btnReloadPedidos');
-  btnReloadPedidos?.addEventListener('click', async () => {
-    const originalHtml = btnReloadPedidos.innerHTML;
-    try {
-      btnReloadPedidos.disabled = true;
-      btnReloadPedidos.innerHTML = '⏳ Atualizando...';
-      await fetchPedidos();
-    } catch (error) {
-      console.error('[orders] Erro ao atualizar pedidos:', error);
-    } finally {
-      btnReloadPedidos.disabled = false;
-      btnReloadPedidos.innerHTML = originalHtml;
-    }
-  });
+
 });
 

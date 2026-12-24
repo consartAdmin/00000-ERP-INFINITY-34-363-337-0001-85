@@ -27,106 +27,90 @@
   <title>ROTAS DE ENTREGA | CONSART ERP</title>
 </head>
 
-<body class="consart-theme c-page">
-  <div class="consart-container c-container c-container--2xl">
+<body class="consart-theme p-page pw-page--full ph-page--xr">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="tabs mt-4">
-      <div class="tablist" role="tablist" aria-label="Rotas de Entrega">
-        <button class="tab ativa" role="tab" aria-selected="true" aria-controls="tab-lista" data-tab="lista">📄 Rotas</button>
-        <button class="tab" role="tab" aria-selected="false" aria-controls="tab-cadastro" data-tab="cadastro">➕ Nova / Editar</button>
-        <button class="tab" role="tab" aria-selected="false" aria-controls="tab-paradas" data-tab="paradas">📍 Paradas da Rota</button>
+    <section class="table-layout-integrated table-max-height-viewport">
+      <!-- FILTROS + AÇÕES (o título vem do topGradientBar) -->
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
+            <label for="searchInput">Buscar</label>
+            <input id="searchInput" type="search" autocomplete="off" placeholder="Nome, código, cidade, região, motorista, placa..." />
+          </div>
+
+          <div class="fields fields-h-6 fields-w-12 fields-font-3">
+            <label for="typeFilter">Tipo</label>
+            <select id="typeFilter">
+              <option value="">Todos</option>
+              <option value="customers">Clientes (Entrega)</option>
+              <option value="suppliers">Fornecedores (Coleta)</option>
+            </select>
+          </div>
+
+          <div class="fields fields-h-6 fields-w-8 fields-font-3">
+            <label for="statusFilter">Situação</label>
+            <select id="statusFilter">
+              <option value="">Todas</option>
+              <option value="true">Ativas</option>
+              <option value="false">Inativas</option>
+            </select>
+          </div>
+
+          <button id="btnClear" type="button" class="btn btn-clean btn-tool-icon btn-tool-icon--field" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
+
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnGoNew" type="button" class="btn btn-new btn-tool-icon" title="Nova rota" aria-label="Nova rota"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova rota</span></button>
+          </div>
+        </div>
       </div>
 
-      <!-- TAB: LISTA -->
-      <div class="tabpanel ativa" id="tab-lista" role="tabpanel" tabindex="0">
-        <section class="card mt-2">
-          <div class="card-header routes-header">
-            <div>
-              <h2 class="card-title">📄 Rotas de Entrega</h2>
-              <div class="routes-subtitle">
-                Cadastro e manutenção das rotas logísticas.
-              </div>
-            </div>
-
-            <div class="routes-header__actions">
-              <button id="btnGoNew" class="btn btn-flat btn-sm">➕ Nova Rota</button>
-            </div>
-          </div>
-
-          <div class="card-body">
-            <div class="linha routes-toolbar">
-              <div class="campo routes-toolbar__search">
-                <label for="searchInput">Buscar</label>
-                <input id="searchInput" type="text" placeholder="Nome, código, cidade, região, motorista, placa..." autocomplete="off" />
-              </div>
-
-              <div class="campo routes-toolbar__type">
-                <label for="typeFilter">Tipo</label>
-                <select id="typeFilter">
-                  <option value="">Todos</option>
-                  <option value="customers">🚚 Clientes (Entrega)</option>
-                  <option value="suppliers">📦 Fornecedores (Coleta)</option>
-                </select>
-              </div>
-
-              <div class="campo routes-toolbar__status">
-                <label for="statusFilter">Status</label>
-                <select id="statusFilter">
-                  <option value="">Todas</option>
-                  <option value="true">Ativas</option>
-                  <option value="false">Inativas</option>
-                </select>
-              </div>
-
-              <div class="campo routes-toolbar__btn">
-                <label>&nbsp;</label>
-                <button id="btnSearch" class="btn btn-flat btn-sm" type="button">Filtrar</button>
-              </div>
-
-              <div class="campo routes-toolbar__btn">
-                <label>&nbsp;</label>
-                <button id="btnClear" class="btn btn-secondary btn-sm" type="button">Limpar</button>
-              </div>
-            </div>
-
-            <div class="tabela-wrapper routes-tablewrap">
-              <table class="tabela tabela-routes" id="tabelaRotas">
-                <thead>
-                  <tr>
-                    <th style="width:90px;">ID</th>
-                    <th style="width:320px;">Nome</th>
-                    <th style="width:220px;">Tipo</th>
-                    <th style="width:220px;">Cidade</th>
-                    <th style="width:220px;">Motorista</th>
-                    <th style="width:140px;">Placa</th>
-                    <th style="width:110px;">Ativa</th>
-                    <th style="width:280px;">Ações</th>
-                  </tr>
-                </thead>
-                <tbody id="routesTableBody"></tbody>
-              </table>
-            </div>
-
-            <div class="paginacao mt-3 routes-pager">
-              <button class="btn btn-flat btn-sm" id="btnPrev" disabled>&laquo; Anterior</button>
-              <span id="lblPage" class="mx-2">Página 1</span>
-              <button class="btn btn-flat btn-sm" id="btnNext" disabled>Próxima &raquo;</button>
-
-              <span class="routes-muted routes-pager__count" id="lblCount">0 rotas</span>
-            </div>
-          </div>
-        </section>
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="deliveryroutes.lista2">
+        <table id="tabelaRotas" class="table table-zebra table-zebra-hover table-sticky-head">
+          <thead>
+            <tr>
+              <th class="table-col-w-2">ID</th>
+              <th class="th-left">Nome</th>
+              <th class="table-col-w-6">Tipo</th>
+              <th class="th-left">Cidade</th>
+              <th class="th-left">Motorista</th>
+              <th class="table-col-w-4">Placa</th>
+              <th class="table-col-w-3">Situação</th>
+            </tr>
+          </thead>
+          <tbody id="routesTableBody">
+            <tr><td colspan="7" class="text-center text-muted">Carregando…</td></tr>
+          </tbody>
+        </table>
       </div>
 
-      <!-- TAB: CADASTRO -->
-      <div class="tabpanel" id="tab-cadastro" role="tabpanel" tabindex="0" hidden>
-        <section class="card mt-2">
-          <div class="card-header">
-            <h2 class="card-title" id="formTitle">➕ Nova Rota</h2>
+      <footer class="table-footer">
+        <div class="table-footer__info">
+          <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
+            <span id="lblCount">0 rotas</span>
           </div>
+        </div>
+        <div class="table-footer__pagination">
+          <button type="button" id="btnPrev" class="btn btn-clean btn-sm" disabled>Anterior</button>
+          <span id="lblPage">Página 1</span>
+          <button type="button" id="btnNext" class="btn btn-new btn-sm" disabled>Próxima</button>
+        </div>
+        <div class="table-footer__page-size"></div>
+      </footer>
+    </section>
+  </main>
 
-          <div class="card-body">
-            <form id="formRoute" autocomplete="off">
+  <!-- MODAL: NOVA / EDITAR ROTA -->
+  <div id="modalRoute" class="modal" aria-hidden="true">
+    <div class="modal__backdrop"></div>
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-9" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+        <header class="modal__header modal-header-color-7">
+          <h3 class="modal__title" id="formTitle">Nova rota</h3>
+          <button type="button" class="modal__close" id="btnCloseRouteModal" aria-label="Fechar">&times;</button>
+        </header>
+
+            <form id="formRoute" class="modal__body modal-section" autocomplete="off">
               <input type="hidden" id="route_id" />
 
               <input type="hidden" id="customer_id" />
@@ -134,67 +118,77 @@
               <input type="hidden" id="linked_name" />
               <input type="hidden" id="linked_tax_id" />
 
-              <div class="linha">
-                <div class="campo field-name">
+              <div class="modal-form-grid modal-form-grid--6">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                   <label for="name">Nome da rota *</label>
                   <input id="name" type="text" placeholder="Ex: ROTA BARREIRO" required />
                 </div>
 
-                <div class="campo field-type">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                   <label for="route_type">Tipo da rota *</label>
                   <select id="route_type" required>
-                    <option value="customers">🚚 Clientes (Entrega)</option>
-                    <option value="suppliers">📦 Fornecedores (Coleta)</option>
+                    <option value="customers">Clientes (Entrega)</option>
+                    <option value="suppliers">Fornecedores (Coleta)</option>
                   </select>
                 </div>
 
-                <div class="campo field-code">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="route_code">Código</label>
                   <input id="route_code" type="text" placeholder="Ex: ROTA-001" />
                 </div>
 
-                <div class="campo field-city">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="city">Cidade</label>
                   <input id="city" type="text" placeholder="Ex: Belo Horizonte" />
                 </div>
               </div>
 
-              <div class="linha mt-8">
-                <div class="campo field-linked-display">
+              <div class="modal-form-grid modal-form-grid--6" style="margin-top:8px">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-4">
                   <label for="linked_display">Vínculo (Cliente/Fornecedor)</label>
                   <input id="linked_display" type="text" placeholder="Clique em “Buscar” para vincular..." readonly />
                 </div>
 
-                <div class="campo field-linked-btn">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label>&nbsp;</label>
-                  <button type="button" class="btn btn-flat btn-sm" id="btnPickLinked">🔎 Buscar</button>
+                  <button type="button" class="btn btn-search btn-sm" id="btnPickLinked" style="width:100%">Buscar</button>
                 </div>
 
-                <div class="campo field-linked-btn">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label>&nbsp;</label>
-                  <button type="button" class="btn btn-secondary btn-sm" id="btnClearLinked">🧹 Limpar</button>
+                  <button type="button" class="btn btn-clean btn-sm" id="btnClearLinked" style="width:100%">Limpar</button>
                 </div>
               </div>
 
-              <div class="linha mt-8">
-                <div class="campo field-region">
+              <div class="modal-form-grid modal-form-grid--6" style="margin-top:8px">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="region">Região</label>
                   <input id="region" type="text" placeholder="Ex: Zona Sul" />
                 </div>
 
-                <div class="campo field-driver">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                   <label for="driver_name">Motorista</label>
                   <input id="driver_name" type="text" placeholder="Nome do motorista" />
                 </div>
 
-                <div class="campo field-plate">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
                   <label for="vehicle_plate">Placa</label>
                   <input id="vehicle_plate" type="text" placeholder="Ex: ABC-1D23" />
                 </div>
 
-                <div class="campo field-weekdays">
-                  <label>Dias da Semana</label>
-                  <div class="routes-weekdays__chips" role="group" aria-label="Dias da Semana">
+                <div class="fields fields-h-5 fields-w-full fields-font-3">
+                  <label for="is_active">Situação</label>
+                  <select id="is_active">
+                    <option value="true">Ativa</option>
+                    <option value="false">Inativa</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="modal-form-grid modal-form-grid--6" style="margin-top:8px">
+                <div class="fields fields-w-full fields-font-3 modal-field--span-6">
+                  <label>Dias da semana</label>
+                  <div class="routes-weekdays__chips" style="display:flex;flex-wrap:wrap;gap:6px" role="group" aria-label="Dias da Semana">
                     <label class="routes-chip"><input type="checkbox" value="1"> <span>Seg</span></label>
                     <label class="routes-chip"><input type="checkbox" value="2"> <span>Ter</span></label>
                     <label class="routes-chip"><input type="checkbox" value="3"> <span>Qua</span></label>
@@ -205,49 +199,40 @@
                   </div>
                 </div>
 
-                <div class="campo field-active">
-                  <label for="is_active">Status</label>
-                  <select id="is_active">
-                    <option value="true">Ativa</option>
-                    <option value="false">Inativa</option>
-                  </select>
-                </div>
               </div>
 
-              <div class="linha mt-8">
-                <div class="campo campo-full">
+              <div class="modal-form-grid modal-form-grid--6" style="margin-top:8px">
+                <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-6">
                   <label for="notes">Observações</label>
                   <textarea id="notes" rows="4" placeholder="Observações da rota..."></textarea>
                 </div>
               </div>
 
-              <div class="linha routes-form-actions mt-10">
-                <button type="button" class="btn btn-secondary btn-sm" id="btnCancelEdit">Cancelar</button>
-                <button type="submit" class="btn btn-flat btn-sm" id="btnSave">Salvar</button>
-                <button type="button" class="btn btn-flat btn-sm" id="btnGoStops" hidden>📍 Ir para Paradas</button>
-              </div>
             </form>
-          </div>
-        </section>
+
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" class="btn btn-toolbar btn-sm" id="btnGoStops" hidden><span>Paradas da rota</span></button>
+          <button type="button" class="btn btn-cancel btn-sm" id="btnCancelEdit">Cancelar</button>
+          <button type="submit" form="formRoute" class="btn btn-save btn-sm" id="btnSave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span></button>
+        </footer>
       </div>
+    </div>
+  </div>
 
-      <!-- TAB: PARADAS -->
-      <div class="tabpanel" id="tab-paradas" role="tabpanel" tabindex="0" hidden>
-        <section class="card mt-2">
-          <div class="card-header routes-header">
-            <div>
-              <h2 class="card-title">📍 Paradas da Rota</h2>
-              <div class="routes-subtitle" id="stopsRouteInfo">
-                Selecione ou salve uma rota para gerenciar as paradas.
-              </div>
-            </div>
-
-            <div class="routes-header__actions">
-              <button type="button" class="btn btn-secondary btn-sm" id="btnBackToRoute">↩ Voltar para Rota</button>
-            </div>
+  <!-- MODAL: PARADAS DA ROTA -->
+  <div id="modalStops" class="modal" aria-hidden="true">
+    <div class="modal__backdrop"></div>
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-11" role="dialog" aria-modal="true" aria-labelledby="stopsTitle">
+        <header class="modal__header modal-header-color-7">
+          <div>
+            <h3 class="modal__title" id="stopsTitle">Paradas da rota</h3>
+            <div class="muted" id="stopsRouteInfo" style="font-size:.8rem;">Selecione ou salve uma rota para gerenciar as paradas.</div>
           </div>
+          <button type="button" class="modal__close" id="btnCloseStopsModal" aria-label="Fechar">&times;</button>
+        </header>
 
-          <div class="card-body">
+        <div class="modal__body modal-section" style="overflow:auto;max-height:calc(100vh - 230px)">
             <div class="routes-stop-alert" id="stopsEmptyState">
               Para cadastrar paradas, primeiro salve a rota principal.
             </div>
@@ -256,21 +241,21 @@
               <form id="formStop" autocomplete="off" class="routes-stop-form">
                 <input type="hidden" id="stop_id" />
 
-                <div class="linha">
-                  <div class="campo stop-field-order">
+                <div class="modal-form-grid modal-form-grid--6">
+                  <div class="fields fields-h-5 fields-w-full fields-font-3">
                     <label for="stop_order">Ordem *</label>
                     <input id="stop_order" type="number" min="1" step="1" placeholder="1" />
                   </div>
 
-                  <div class="campo stop-field-movement">
+                  <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                     <label for="movement_type">Movimento *</label>
                     <select id="movement_type" required>
-                      <option value="delivery">🚚 Entrega</option>
-                      <option value="pickup">📦 Coleta</option>
+                      <option value="delivery">Entrega</option>
+                      <option value="pickup">Coleta</option>
                     </select>
                   </div>
 
-                  <div class="campo stop-field-linked-type">
+                  <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                     <label for="linked_type">Vínculo *</label>
                     <select id="linked_type" required>
                       <option value="customer">Cliente</option>
@@ -279,8 +264,8 @@
                     </select>
                   </div>
 
-                  <div class="campo stop-field-status">
-                    <label for="stop_status">Status</label>
+                  <div class="fields fields-h-5 fields-w-full fields-font-3">
+                    <label for="stop_status">Situação</label>
                     <select id="stop_status">
                       <option value="pending">Pendente</option>
                       <option value="done">Concluído</option>
@@ -292,100 +277,99 @@
                 <input type="hidden" id="stop_customer_id" />
                 <input type="hidden" id="stop_supplier_id" />
 
-                <div class="linha mt-8">
-                  <div class="campo stop-field-pick-display">
+                <div class="modal-form-grid modal-form-grid--6" style="margin-top:8px">
+                  <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-4">
                     <label for="stop_linked_display">Cliente/Fornecedor</label>
                     <input id="stop_linked_display" type="text" readonly placeholder="Clique em Buscar para vincular..." />
                   </div>
 
-                  <div class="campo stop-field-pick-btn">
+                  <div class="fields fields-h-5 fields-w-full fields-font-3">
                     <label>&nbsp;</label>
-                    <button type="button" class="btn btn-flat btn-sm" id="btnPickStopLinked">🔎 Buscar</button>
+                    <button type="button" class="btn btn-search btn-sm" id="btnPickStopLinked" style="width:100%">Buscar</button>
                   </div>
 
-                  <div class="campo stop-field-pick-btn">
+                  <div class="fields fields-h-5 fields-w-full fields-font-3">
                     <label>&nbsp;</label>
-                    <button type="button" class="btn btn-secondary btn-sm" id="btnClearStopLinked">🧹 Limpar</button>
+                    <button type="button" class="btn btn-clean btn-sm" id="btnClearStopLinked" style="width:100%">Limpar</button>
                   </div>
                 </div>
 
-                <div class="linha mt-8">
-                  <div class="campo stop-field-name">
+                <div class="modal-form-grid modal-form-grid--6" style="margin-top:8px">
+                  <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                     <label for="stop_name">Nome / Razão</label>
                     <input id="stop_name" type="text" placeholder="Nome da parada" />
                   </div>
 
-                  <div class="campo stop-field-tax">
+                  <div class="fields fields-h-5 fields-w-full fields-font-3">
                     <label for="stop_tax_id">CNPJ / CPF</label>
                     <input id="stop_tax_id" type="text" placeholder="Documento" />
                   </div>
 
-                  <div class="campo stop-field-contact">
+                  <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                     <label for="stop_contact_name">Contato</label>
                     <input id="stop_contact_name" type="text" placeholder="Nome do contato" />
                   </div>
 
-                  <div class="campo stop-field-phone">
+                  <div class="fields fields-h-5 fields-w-full fields-font-3">
                     <label for="stop_phone">Telefone</label>
                     <input id="stop_phone" type="text" placeholder="Telefone" />
                   </div>
                 </div>
 
-                <div class="linha mt-8">
-                  <div class="campo stop-field-address">
+                <div class="modal-form-grid modal-form-grid--6" style="margin-top:8px">
+                  <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-6">
                     <label for="stop_address">Endereço</label>
                     <input id="stop_address" type="text" placeholder="Rua, número, complemento..." />
                   </div>
                 </div>
 
-                <div class="linha mt-8">
-                  <div class="campo stop-field-city">
+                <div class="modal-form-grid modal-form-grid--6" style="margin-top:8px">
+                  <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                     <label for="stop_city">Cidade</label>
                     <input id="stop_city" type="text" placeholder="Cidade" />
                   </div>
 
-                  <div class="campo stop-field-region">
+                  <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
                     <label for="stop_region">Região</label>
                     <input id="stop_region" type="text" placeholder="Região" />
                   </div>
 
-                  <div class="campo stop-field-date">
+                  <div class="fields fields-h-5 fields-w-full fields-font-3">
                     <label for="stop_expected_date">Data Prevista</label>
                     <input id="stop_expected_date" type="date" />
                   </div>
 
-                  <div class="campo stop-field-time">
+                  <div class="fields fields-h-5 fields-w-full fields-font-3">
                     <label for="stop_expected_time">Hora Prevista</label>
                     <input id="stop_expected_time" type="time" />
                   </div>
                 </div>
 
-                <div class="linha mt-8">
-                  <div class="campo campo-full">
+                <div class="modal-form-grid modal-form-grid--6" style="margin-top:8px">
+                  <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-6">
                     <label for="stop_notes">Observações</label>
-                    <textarea id="stop_notes" rows="3" placeholder="Observações da parada..."></textarea>
+                    <textarea id="stop_notes" rows="2" placeholder="Observações da parada..."></textarea>
                   </div>
                 </div>
 
-                <div class="linha routes-form-actions mt-10">
-                  <button type="button" class="btn btn-secondary btn-sm" id="btnCancelStop">Cancelar</button>
-                  <button type="submit" class="btn btn-flat btn-sm" id="btnSaveStop">Salvar Parada</button>
+                <div class="btn-inline btn-gap-2 btn-position-right" style="margin-top:10px">
+                  <button type="button" class="btn btn-cancel btn-sm" id="btnCancelStop">Limpar</button>
+                  <button type="submit" class="btn btn-save btn-sm" id="btnSaveStop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar parada</span></button>
                 </div>
               </form>
 
               <hr class="routes-divider" />
 
-              <div class="tabela-wrapper routes-tablewrap routes-stops-tablewrap">
-                <table class="tabela tabela-stops" id="tabelaStops">
+              <div class="table-scroll table-row-h-20" style="max-height:38vh" data-table-settings="deliveryroutes.paradas2">
+                <table class="table table-zebra table-zebra-hover table-sticky-head" id="tabelaStops">
                   <thead>
                     <tr>
                       <th style="width:90px;">Ordem</th>
                       <th style="width:150px;">Movimento</th>
                       <th style="width:160px;">Vínculo</th>
-                      <th style="width:320px;">Nome</th>
+                      <th class="th-left">Nome</th>
                       <th style="width:180px;">Cidade</th>
                       <th style="width:160px;">Status</th>
-                      <th style="width:320px;">Ações</th>
                     </tr>
                   </thead>
                   <tbody id="stopsTableBody"></tbody>
@@ -396,51 +380,17 @@
                 <span class="routes-muted" id="lblStopsCount">0 parada(s)</span>
               </div>
             </div>
-          </div>
-        </section>
-      </div>
-    </section>
+        </div>
 
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" class="btn btn-toolbar btn-sm" id="btnBackToRoute"><span>Voltar para a rota</span></button>
+          <button type="button" class="btn btn-cancel btn-sm" id="btnCloseStops">Fechar</button>
+        </footer>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-
-  <script>
-    (function abas(){
-      const tabs = document.querySelectorAll('.tabs .tab');
-      const panels = {
-        lista: document.getElementById('tab-lista'),
-        cadastro: document.getElementById('tab-cadastro'),
-        paradas: document.getElementById('tab-paradas')
-      };
-
-      tabs.forEach(btn => {
-        btn.addEventListener('click', () => {
-          const key = btn.dataset.tab;
-
-          tabs.forEach(b => {
-            const active = b === btn;
-            b.classList.toggle('ativa', active);
-            b.setAttribute('aria-selected', active ? 'true' : 'false');
-          });
-
-          Object.entries(panels).forEach(([k, el]) => {
-            const active = (k === key);
-            el.toggleAttribute('hidden', !active);
-            el.classList.toggle('ativa', active);
-          });
-        });
-      });
-
-      window.__routesTabs = {
-        go(key) {
-          const b = document.querySelector(`.tabs .tab[data-tab="${key}"]`);
-          if (b) b.click();
-        }
-      };
-    })();
-  </script>
-
-  <script type="module" src="./deliveryRoutes.js?v=100"></script>
+  <script type="module" src="./deliveryRoutes.js?v=101"></script>
 </body>
 </html>

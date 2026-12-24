@@ -1,170 +1,168 @@
+<!-- ╔════════════════════════════════════════════════════════════════════╗
+     ║ manufacturers.html — Cadastro de Fabricantes                       ║
+     ║ Padrão Consart: busca ao digitar, colunas ordenáveis, duplo clique ║
+     ║ edita, botão direito = Editar / Excluir, modal modals.css,         ║
+     ║ responsivo (table-max-height-viewport). Só classes do style.css.   ║
+     ╚════════════════════════════════════════════════════════════════════╝ -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-
-  <!-- Favicons -->
-  <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="/public/imagens/brasaoConsartInfinity.png">
-  <link rel="icon" type="image/png" sizes="64x64" href="/public/imagens/brasaoConsartInfinity.png">
-
   <title>FABRICANTES | CONSART ERP</title>
-
-  <!-- Design System -->
-  <link rel="stylesheet" href="/public/includes/css/style.css">
-
-  <!-- Modal CSS -->
-  <link rel="stylesheet" href="/public/manufacturers/modalManufacturers.css?v=3">
-
-  <!-- Module CSS -->
-  <link rel="stylesheet" href="/public/manufacturers/manufacturers.css?v=2">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png">
+  <link rel="stylesheet" href="/public/includes/css/style.css" />
 </head>
 
-<body class="consart-theme p-page pw-page--full ph-page--xr">
+<body class="page consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="table-layout-integrated">
+    <section class="table-layout-integrated table-max-height-viewport">
+      <!-- FILTROS + AÇÕES (o título vem do topGradientBar) -->
       <div class="table-layout-integrated__filter">
-
-        <!-- Filters -->
-        <div class="fields-inline fields-gap-3">
-          <div class="fields fields-h-5 fields-w-20 fields-font-3">
-            <label for="searchInput">Search</label>
-            <div class="input-with-icon">
-              <span>🔎</span>
-              <input id="searchInput" type="text" placeholder="Nome, CNPJ/CPF ou Email..." />
-            </div>
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
+            <label for="searchInput">Buscar</label>
+            <input id="searchInput" type="search" autocomplete="off" placeholder="Nome, razão social, CNPJ/CPF, cidade ou e-mail" />
           </div>
 
-          <div class="fields fields-h-5 fields-w-20 fields-font-3">
-            <label for="pageSizeSelect">Per page</label>
-            <select id="pageSizeSelect">
-              <option value="10">10</option>
-              <option value="20">20</option>
-              <option value="50" selected>50</option>
-              <option value="100">100</option>
-            </select>
-          </div>
-
-          <div class="filters-actions">
-            <button class="btn btn-toolbar btn-sm" id="btnReload">⟳ Atualizar</button>
-            <button class="btn btn-toolbar btn-sm" id="btnNew">➕ Novo Fabricante</button>
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnImportExcel" type="button" class="btn btn-toolbar btn-tool-icon" title="Importar fabricantes do Excel (implantação)" aria-label="Importar fabricantes do Excel" style="display:none"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><path d="M12 18v-7"/><path d="m9 14 3-3 3 3"/></svg><span class="btn-tool-label">Importar Excel</span></button>
+            <button id="btnNew" type="button" class="btn btn-new btn-tool-icon" title="Novo fabricante" aria-label="Novo fabricante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo fabricante</span></button>
           </div>
         </div>
       </div>
 
-      <!-- Table -->
-      <div class="table-scroll table-height-550 table-row-h-20" data-table-settings="manufacturers.tablebody">
-        <table class="table table-zebra table-zebra-hover table-sticky-head">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="manufacturers.lista2">
+        <table id="manufacturersTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
-              <th>#</th>
-              <th>Nome Comercial</th>
-              <th>CNPJ / CPF</th>
-              <th>Cidade</th>
-              <th>UF</th>
-              <th>Telefone</th>
-              <th>Email</th>
-              <th class="col-actions">Ações</th>
+              <th class="table-col-w-2 table-sortable" data-sort-column="manufacturer_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="trade_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Fabricante <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-8 table-sortable" data-sort-column="tax_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>CNPJ / CPF <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-col-w-10 table-sortable" data-sort-column="city" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Cidade / UF <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-8 table-sortable" data-sort-column="phone" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Telefone <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="email" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>E-mail <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
           <tbody id="tableBody">
-            <tr>
-              <td colspan="8" class="text-center text-muted">
-                Nenhum fabricante carregado.
-              </td>
-            </tr>
+            <tr><td colspan="6" class="text-center text-muted">Carregando…</td></tr>
           </tbody>
         </table>
       </div>
 
       <footer class="table-footer">
-
         <div class="table-footer__info">
-          <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
-            <span id="apTableInfo">0 Registros </span>
+          <div class="summary-pill summary-pill-success summary-width-5 summary-left-space-3">
+            <span id="tableInfo">0 registros</span>
           </div>
         </div>
-
         <div class="table-footer__pagination">
-          <button type="button" id="btnPreviousPage" class="btn btn-clean btn-sm">
-            Anterior
-          </button>
-
-          <span id="apPageInfo">Página 1 de 1</span>
-
-          <button type="button" id="btnNextPage" class="btn btn-new btn-sm">
-            Próxima
-          </button>
+          <button id="prevPage" type="button" class="btn btn-toolbar btn-sm">Anterior</button>
+          <span id="pageInfo">Página 1 de 1</span>
+          <button id="nextPage" type="button" class="btn btn-toolbar btn-sm">Próxima</button>
         </div>
-
         <div class="table-footer__page-size">
-          <label for="apRowsPerPage">Mostrar</label>
-
-          <select id="apRowsPerPage" class="table-footer__page-size-select" name="rowsPerPage">
-            <option value="10">10 linhas</option>
+          <label for="pageSize">Mostrar</label>
+          <select id="pageSize" class="table-footer__page-size-select">
             <option value="20">20 linhas</option>
-            <option value="30">30 linhas</option>
             <option value="50" selected>50 linhas</option>
             <option value="100">100 linhas</option>
+            <option value="200">200 linhas</option>
           </select>
         </div>
-
       </footer>
     </section>
   </main>
 
-  <!-- ======================= MODAL ======================= -->
-  <div id="modalForm" class="consart-modal hidden" hidden aria-hidden="true">
-    <div class="modal-dialog" role="dialog" aria-modal="true">
-
-      <header class="modal-header">
-        <h2 id="modalTitle">Novo Fabricante</h2>
-        <button type="button" class="btn btn-toolbar btn-sm" id="btnCloseModal">✕</button>
-      </header>
-
-      <form id="formManufacturer">
-        <input type="hidden" id="manufacturer_id" name="manufacturer_id" />
-
-        <section class="modal-body">
-          <div class="form-grid">
-
-            <!-- Row 1 (5 fields) -->
-            <div class="form-group"><label>Nome Comercial *</label><input id="trade_name" required></div>
-            <div class="form-group"><label>Razão Social</label><input id="legal_name"></div>
-            <div class="form-group"><label>CNPJ / CPF</label><input id="tax_id"></div>
-            <div class="form-group"><label>IE / RG</label><input id="state_registration"></div>
-            <div class="form-group"><label>Telefone</label><input id="phone"></div>
-
-            <!-- Row 2 (5 fields) -->
-            <div class="form-group"><label>Email</label><input id="email"></div>
-            <div class="form-group"><label>Website</label><input id="website"></div>
-            <div class="form-group"><label>Cidade</label><input id="city"></div>
-            <div class="form-group"><label>UF</label><input id="state" maxlength="2"></div>
-            <div class="form-group"><label>Bairro</label><input id="neighborhood"></div>
-
-            <!-- Full row -->
-            <div class="form-group full"><label>Endereço</label><input id="address"></div>
-            <div class="form-group full"><label>CEP</label><input id="postal_code"></div>
-            <div class="form-group full"><label>Observações</label><input id="notes"></div>
-
+  <!-- MODAL (modals.css) -->
+  <div id="modalForm" class="modal">
+    <div id="modalFormBackdrop" class="modal__backdrop"></div>
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-7" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <header class="modal__header modal-header-color-7">
+          <div>
+            <h3 id="modalTitle" class="modal__title">Novo fabricante</h3>
+            <div id="modalCaption" class="muted" style="font-size:.8rem;">Cadastre o fabricante dos produtos.</div>
           </div>
-        </section>
+          <button type="button" id="btnCloseModal" class="modal__close" aria-label="Fechar">&times;</button>
+        </header>
 
-        <footer class="modal-footer">
-          <button type="button" class="btn btn-toolbar btn-sm" id="btnCancel">Cancelar</button>
-          <button type="submit" class="btn btn-toolbar btn-sm">💾 Salvar</button>
+        <form id="formManufacturer" class="modal__body" autocomplete="off" novalidate>
+          <div class="modal-section">
+            <div class="modal-form-grid modal-form-grid--4">
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                <label for="trade_name">Nome comercial *</label>
+                <input id="trade_name" type="text" maxlength="150" required />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                <label for="legal_name">Razão social</label>
+                <input id="legal_name" type="text" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-1">
+                <label for="tax_id">CNPJ / CPF</label>
+                <input id="tax_id" type="text" inputmode="numeric" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-1">
+                <label for="state_registration">IE / RG</label>
+                <input id="state_registration" type="text" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-1">
+                <label for="phone">Telefone</label>
+                <input id="phone" type="text" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-1">
+                <label for="email">E-mail</label>
+                <input id="email" type="email" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                <label for="website">Website</label>
+                <input id="website" type="text" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-1">
+                <label for="postal_code">CEP</label>
+                <input id="postal_code" type="text" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-1">
+                <label for="state">UF</label>
+                <input id="state" type="text" maxlength="2" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                <label for="city">Cidade</label>
+                <input id="city" type="text" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                <label for="neighborhood">Bairro</label>
+                <input id="neighborhood" type="text" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-4">
+                <label for="address">Endereço</label>
+                <input id="address" type="text" />
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-4">
+                <label for="notes">Observações</label>
+                <input id="notes" type="text" />
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" id="btnCancel" class="btn btn-cancel btn-sm">Cancelar</button>
+          <button type="submit" form="formManufacturer" id="btnSave" class="btn btn-save btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span></button>
         </footer>
-      </form>
-
+      </div>
     </div>
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-
-  <script type="module" src="/public/manufacturers/js/manufacturers.init.js"></script>
+  <script type="module" src="/public/manufacturers/js/manufacturers.init.js?v=20261224-totais"></script>
+  <script type="module">
+    // Botão Importar Excel (implantação): só com IMPLANTACAO_EXCEL_IMPORT = ON
+    import { mountExcelImportButton } from '/public/includes/js/excelImportModal.js';
+    mountExcelImportButton({ type: 'manufacturers', button: '#btnImportExcel', onDone: () => window.location.reload() });
+  </script>
 </body>
 
 </html>

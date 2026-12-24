@@ -31,6 +31,11 @@ function buildDebtsWhere(filters = {}) {
   let p = 1;
 
   if (q) {
+    // CNPJ/CPF digitado com ou sem máscara (11.222.333/0001-81) acha o documento do credor
+    const qDigits = String(q).replace(/\D/g, '');
+    const digitsSql = qDigits.length >= 3
+      ? `OR REGEXP_REPLACE(COALESCE(creditor_document, ''), '\\D', '', 'g') LIKE $${p + 1}`
+      : '';
     where.push(`
       (
         code ILIKE $${p}
@@ -38,10 +43,15 @@ function buildDebtsWhere(filters = {}) {
         OR creditor_name ILIKE $${p}
         OR document_number ILIKE $${p}
         OR reference_number ILIKE $${p}
+        ${digitsSql}
       )
     `);
     params.push(`%${String(q).trim()}%`);
     p++;
+    if (digitsSql) {
+      params.push(`%${qDigits}%`);
+      p++;
+    }
   }
 
   if (status) {

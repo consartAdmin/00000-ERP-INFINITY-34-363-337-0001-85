@@ -4,6 +4,7 @@
 // ║ Abas, calendário (mês / semana) e tabela da lista                    ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 import { DEFAULTS, els, FORMAT_LABELS, STATUS_LABELS, WEEKDAYS } from './customerTrainings.config.js';
 import { state } from './customerTrainings.state.js';
 import {
@@ -127,7 +128,7 @@ export function renderList() {
         ? rows.map((row) => `
             <tr data-id="${row.training_id}">
                 <td>${escapeHtml(formatDateTime(row.scheduled_at))}</td>
-                <td title="${escapeHtml(customerLabel(row))}">${escapeHtml(customerLabel(row) || '-')}</td>
+                <td title="${escapeHtml(customerLabel(row))}"><span class="ct-clamp">${escapeHtml(customerLabel(row) || '-')}</span>${row.customer_tax_id ? `<small class="ct-doc">${escapeHtml(displayCpfCnpj(row.customer_tax_id))}</small>` : ''}</td>
                 <td title="${escapeHtml(row.title)}">${escapeHtml(row.title)}</td>
                 <td>${escapeHtml(row.trainer_name || '-')}</td>
                 <td>${escapeHtml(FORMAT_LABELS[row.format] || row.format || '-')}</td>

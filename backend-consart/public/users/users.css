@@ -1,0 +1,11 @@
+/* users.css — Usuários (CONSART ERP): só a barra e as larguras da tabela */
+.users-toolbar { align-items: flex-end; width: 100%; flex-wrap: nowrap; }
+.users-toolbar__actions { margin-left: auto; width: auto; }
+.table-layout-integrated .table.users-table.table-fixed { width: 100%; }
+.users-col-id { width: 80px; }
+.users-col-level { width: 120px; }
+.users-col-status { width: 120px; }
+.users-col-date { width: 160px; }
+.users-table td.users-left { text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.badge--ativo { background: rgba(22,163,74,.12); color: #15803d; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.badge--inativo { background: rgba(100,116,139,.14); color: #475569; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }

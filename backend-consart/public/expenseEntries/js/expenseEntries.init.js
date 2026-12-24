@@ -24,7 +24,9 @@ import { setupAttachments } from './expenseEntries.attachments.js';
 import { setupClassification } from './expenseEntries.classification.js';
 import { setupSupplierSearch } from './expenseEntries.supplier.js';
 import { state } from './expenseEntries.state.js';
-import { $, toast } from './expenseEntries.utils.js';
+import { $, toast, canPost, canCancel, canDelete } from './expenseEntries.utils.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { attachCpfCnpjMask } from '/public/includes/js/documentMask.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
 
 // Período (emissão): <date-range-field> → hidden #fDateFrom / #fDateTo
@@ -56,10 +58,14 @@ function setupSorting() {
 
 function bindEvents() {
   $('#btnNew').addEventListener('click', openNew);
-  $('#btnApply').addEventListener('click', () => {
-    state.page = 1;
-    loadList();
-  });
+  // Busca enquanto digita (350 ms); CNPJ/CPF ganha máscara e busca pelos dígitos
+  let searchTimer = null;
+  const reload = () => { state.page = 1; loadList(); };
+  ['#fQ', '#fSupplierDoc'].forEach((sel) => $(sel).addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(reload, 350);
+  }));
+  attachCpfCnpjMask($('#fSupplierDoc'));
   $('#btnClear').addEventListener('click', clearFilters);
   $('#btnPrevious').addEventListener('click', previousPage);
   $('#btnNext').addEventListener('click', nextPage);
@@ -88,15 +94,20 @@ function bindEvents() {
 
   $('#form').addEventListener('submit', saveCurrent);
 
-  $('#tbody').addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-act]');
-    if (!button || button.disabled) return;
-
-    const id = Number(button.dataset.id);
-    if (button.dataset.act === 'post') postEntry(id);
-    if (button.dataset.act === 'edit') openEdit(id);
-    if (button.dataset.act === 'cancel') cancelEntry(id);
-    if (button.dataset.act === 'delete') deleteEntry(id);
+  // Botão direito: Lançar / Editar / Cancelar / Excluir (conforme a situação); duplo clique edita
+  bindRowContextMenu($('#tbody'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => { if (tr.dataset.status !== 'POSTED') openEdit(Number(tr.dataset.id)); },
+    getItems: (tr) => {
+      const id = Number(tr.dataset.id);
+      const status = tr.dataset.status;
+      return [
+        canPost(status) && { label: 'Lançar (gera o Contas a Pagar)', icon: 'confirm', onSelect: () => postEntry(id) },
+        status !== 'POSTED' && { label: 'Editar', icon: 'edit', onSelect: () => openEdit(id) },
+        canCancel(status) && { label: 'Cancelar entrada', icon: 'cancel', onSelect: () => cancelEntry(id) },
+        canDelete(status) && { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => deleteEntry(id) },
+      ].filter(Boolean);
+    },
   });
 
   $('#btnImportXml').addEventListener('click', () => $('#xmlFile').click());

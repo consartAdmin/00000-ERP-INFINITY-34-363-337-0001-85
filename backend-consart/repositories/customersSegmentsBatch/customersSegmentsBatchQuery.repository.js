@@ -22,6 +22,14 @@ export async function listBatch({
   const where = [];
 
   if (q) {
+    // CNPJ/CPF digitado com máscara (10.234.567/0001-00) acha o tax_id só com
+    // números (sem zero à esquerda: alguns cadastros perderam o zero inicial).
+    let digitsSql = '';
+    const digits = /[./-]/.test(q) ? q.replace(/[^0-9]/g, '').replace(/^0+/, '') : '';
+    if (digits.length >= 3) {
+      params.push(`%${digits}%`);
+      digitsSql = `OR REGEXP_REPLACE(COALESCE(c.tax_id, ''), '[^0-9]', '', 'g') LIKE $${params.length}`;
+    }
     params.push(`%${q.toLowerCase()}%`);
     const p = `$${params.length}`;
     where.push(`(
@@ -31,6 +39,7 @@ export async function listBatch({
       OR LOWER(COALESCE(c.email,'')) LIKE ${p}
       OR LOWER(COALESCE(c.phone_number,'')) LIKE ${p}
       OR LOWER(COALESCE(c.mobile_number,'')) LIKE ${p}
+      ${digitsSql}
     )`);
   }
 

@@ -112,3 +112,15 @@
 .ms-icons-item:hover { background: #e0f2fe; border-color: #93c5fd; }
 .ms-icons-item.is-current { border-color: #1d4ed8; background: #dbeafe; }
 .ms-icons-empty { margin: 12px 0; color: #64748b; font-size: 13px; }
+
+/* padrão Consart: barra única + tabela 100% (cabe de 1440 a 2560) */
+.ms-toolbar { align-items: flex-end; width: 100%; flex-wrap: nowrap; }
+.ms-toolbar__actions { margin-left: auto; width: auto; }
+.table-layout-integrated .table.ms-table.table-fixed { width: 100%; }
+.ms-table .ms-select-cell { width: 48px; text-overflow: clip; }
+.ms-col-id { width: 70px; }
+.ms-col-type { width: 175px; }
+.ms-col-order { width: 80px; }
+.ms-col-status { width: 110px; }
+.ms-table td.ms-left { text-align: left; overflow: hidden; text-overflow: ellipsis; }
+#ms-modal-form .ms-form { margin: 0; }

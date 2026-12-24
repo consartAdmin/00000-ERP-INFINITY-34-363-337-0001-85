@@ -165,6 +165,8 @@ export function createTableSettings(options = {}) {
     if (cells.some((c) => c.colSpan > 1)) return [];
 
     const used = new Set();
+    const cols = getTable()?.querySelectorAll(':scope > colgroup > col') || [];
+    const hasMatchingColgroup = cols.length === cells.length && [...cols].every((c) => c.span === 1);
     return cells.map((cell, i) => {
       const label = cell.textContent.replace(/[↕↑↓]/g, '').replace(/\s+/g, ' ').trim();
       const colClass = [...cell.classList].find((c) => /^col-/.test(c));
@@ -178,6 +180,9 @@ export function createTableSettings(options = {}) {
         label: label || `Coluna ${i + 1}`,
         th: `${tableSel} > thead > tr > ${cell.tagName.toLowerCase()}${nth}`,
         td: `${tableSel} > tbody > tr > td${nth}:not([colspan])`,
+        // table-layout: fixed usa a largura do <col> antes da do <th>: sem isso a engrenagem
+        // não muda a largura em tabelas com <colgroup> (ex.: itens do orçamento)
+        col: hasMatchingColgroup ? `${tableSel} > colgroup > col${nth}` : '',
         cell,
       };
     });
@@ -331,12 +336,14 @@ export function createTableSettings(options = {}) {
       const { th, td } = col;
       if (!isVisible(col)) {
         rules.push(`${th}, ${td} { display: none !important; }`);
+        if (col.col) rules.push(`${col.col} { display: none !important; }`);
         return;
       }
 
       const width = widthOf(col.key);
       if (width) {
         rules.push(`${th}, ${td} { width: ${width}px !important; min-width: ${width}px !important; max-width: ${width}px !important; overflow: hidden; text-overflow: ellipsis; }`);
+        if (col.col) rules.push(`${col.col} { width: ${width}px !important; }`);
       }
 
       const headAlign = alignOf(col, 'alignHead');

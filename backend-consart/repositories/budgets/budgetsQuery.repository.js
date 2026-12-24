@@ -62,10 +62,13 @@ export async function search({
         LOWER(COALESCE(b.customer_name::text, '')) LIKE $${ai} OR
         COALESCE(b.customer_tax_id, '') LIKE $${ai + 1} OR
         LOWER(COALESCE(b.seller_id::text, '')) LIKE $${ai} OR
-        CAST(b.budget_id AS TEXT) LIKE $${ai + 1}
+        CAST(b.budget_id AS TEXT) LIKE $${ai + 1} OR
+        ($${ai + 2} <> '' AND REGEXP_REPLACE(COALESCE(b.customer_tax_id, ''), '[^0-9]', '', 'g') LIKE '%' || $${ai + 2} || '%')
       )`);
-    args.push(like, `%${raw}%`);
-    ai += 2;
+    // CNPJ/CPF digitado com máscara (00.234.567/0001-00) também encontra
+    const digits = raw.replace(/\D/g, '');
+    args.push(like, `%${raw}%`, digits.length >= 3 ? digits : '');
+    ai += 3;
   }
 
   if (status && String(status).trim()) {

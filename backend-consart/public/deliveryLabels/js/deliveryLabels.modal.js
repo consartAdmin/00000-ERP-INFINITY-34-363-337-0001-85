@@ -6,6 +6,7 @@
 import { DEFAULT_STATUS, DELIVERY_LABEL_FIELDS } from './deliveryLabels.config.js';
 import { clearLabelForm } from './deliveryLabels.form.js';
 import { getField } from './deliveryLabels.utils.js';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
 export function openLabelModal(elements, row = null) {
   clearLabelForm();
@@ -15,7 +16,7 @@ export function openLabelModal(elements, row = null) {
 
     for (const field of DELIVERY_LABEL_FIELDS) {
       const element = getField(field);
-      if (element) element.value = row[field] ?? '';
+      if (element) element.value = field === 'customer_tax_id' ? (displayCpfCnpj(row[field]) || row[field] || '') : (row[field] ?? '');
     }
   } else {
     elements.modalTitulo.textContent = 'Nova Etiqueta';

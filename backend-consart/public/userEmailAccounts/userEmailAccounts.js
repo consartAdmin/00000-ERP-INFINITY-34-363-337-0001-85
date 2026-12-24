@@ -1,681 +1,549 @@
 // ╔══════════════════════════════════════════════════════════════════════╗
-// ║ userEmailAccounts.js — Vínculo Usuários x Contas de E-mail          ║
-// ║ CONSART ERP | Frontend (ESM)                                        ║
-// ║ Rotas esperadas:                                                    ║
-// ║   GET    /api/user-email-accounts                                   ║
-// ║   GET    /api/user-email-accounts/:id                               ║
-// ║   POST   /api/user-email-accounts                                   ║
-// ║   PUT    /api/user-email-accounts/:id                               ║
-// ║   DELETE /api/user-email-accounts/:id                               ║
-// ║   GET    /api/users                                                 ║
-// ║   GET    /api/email-accounts                                        ║
+// ║ FILE: userEmailAccounts.js                                           ║
+// ║ MODULE: E-mails por Usuário — lista + modal no padrão CONSART        ║
+// ║ Lista carregada uma vez; filtros, ordenação e paginação na tela.     ║
+// ║ API: /api/user-email-accounts (GET/POST/PUT/DELETE)                  ║
+// ║      /api/users (rows, user_id) · /api/email/accounts (accounts)     ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 'use strict';
 
+import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+import { Modal } from '/public/includes/js/modal.js';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+
 const API_LINKS = '/api/user-email-accounts';
 const API_USERS = '/api/users';
 const API_EMAIL_ACCOUNTS = '/api/email/accounts';
+const MODAL_ID = 'ueModal';
+const COLUMNS = 7;
+const $ = (selector) => document.querySelector(selector);
 
 const state = {
-    page: 1,
-    pageSize: 50,
-    totalPages: 1,
-    total: 0,
-    items: [],
-    users: [],
-    emailAccounts: [],
-    editingId: null,
+  allRows: [],
+  filteredRows: [],
+  users: [],
+  accounts: [],
+  filters: { query: '', user: 'all', account: 'all', isDefault: 'all', permission: 'all' },
+  sortColumn: 'user',
+  sortDirection: 'asc',
+  page: 1,
+  pageSize: 50,
+  editingRow: null,
 };
 
-const dom = {};
+/* ── API ─────────────────────────────────────────────────────────────── */
 
-document.addEventListener('DOMContentLoaded', init);
-
-async function init() {
-    bindDom();
-    bindEvents();
-
-    try {
-        await loadUsers();
-    } catch (error) {
-        console.error('[userEmailAccounts.init.loadUsers]', error);
-        showToast(`Erro ao carregar usuários: ${error.message}`, 'error');
-        return;
+function getAuthToken() {
+  const keys = ['token', 'authToken', 'accessToken', 'access_token', 'auth_token', 'jwt'];
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    for (const key of keys) {
+      const value = storage.getItem(key);
+      if (value) return value.replace(/^Bearer\s+/i, '').trim();
     }
-
-    try {
-        await loadEmailAccounts();
-    } catch (error) {
-        console.error('[userEmailAccounts.init.loadEmailAccounts]', error);
-        showToast(`Erro ao carregar contas de e-mail: ${error.message}`, 'error');
-        return;
-    }
-
-    try {
-        await loadLinks();
-    } catch (error) {
-        console.error('[userEmailAccounts.init.loadLinks]', error);
-        showToast(`Erro ao carregar vínculos: ${error.message}`, 'error');
-    }
+  }
+  return null;
 }
 
-function bindDom() {
-    dom.filtroBusca = document.getElementById('filtroBusca');
-    dom.filtroUser = document.getElementById('filtroUser');
-    dom.filtroEmailAccount = document.getElementById('filtroEmailAccount');
-    dom.filtroDefault = document.getElementById('filtroDefault');
-    dom.filtroCanRead = document.getElementById('filtroCanRead');
-    dom.filtroCanSend = document.getElementById('filtroCanSend');
-
-    dom.btnFiltrar = document.getElementById('btnFiltrar');
-    dom.btnLimparFiltros = document.getElementById('btnLimparFiltros');
-    dom.btnAtualizar = document.getElementById('btnAtualizar');
-    dom.btnNovo = document.getElementById('btnNovo');
-
-    dom.linkForm = document.getElementById('linkForm');
-    dom.linkId = document.getElementById('linkId');
-    dom.userId = document.getElementById('userId');
-    dom.emailAccountId = document.getElementById('emailAccountId');
-    dom.isDefault = document.getElementById('isDefault');
-    dom.canRead = document.getElementById('canRead');
-    dom.canSend = document.getElementById('canSend');
-
-    dom.formTitle = document.getElementById('formTitle');
-    dom.editingBadge = document.getElementById('editingBadge');
-    dom.btnCancelarEdicao = document.getElementById('btnCancelarEdicao');
-
-    dom.tableBody = document.getElementById('tableBody');
-    dom.apTableInfo = document.getElementById('apTableInfo');
-    dom.apPageInfo = document.getElementById('apPageInfo');
-    dom.btnPreviousPage = document.getElementById('btnPreviousPage');
-    dom.btnNextPage = document.getElementById('btnNextPage');
-
-    dom.toast = document.getElementById('toast');
+async function apiFetch(url, options = {}) {
+  const token = getAuthToken();
+  const response = await fetch(url, {
+    credentials: 'include',
+    ...options,
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {}),
+    },
+  });
+  const isJson = (response.headers.get('content-type') || '').includes('application/json');
+  let data = null;
+  try { data = isJson ? await response.json() : await response.text(); } catch { data = null; }
+  if (!response.ok || (data && typeof data === 'object' && data.ok === false)) {
+    const message = (data && typeof data === 'object' && (data.message || data.error))
+      || (typeof data === 'string' && data) || `Erro HTTP ${response.status}`;
+    throw new Error(message);
+  }
+  return data;
 }
 
-function bindEvents() {
-    dom.btnFiltrar?.addEventListener('click', async () => {
-        state.page = 1;
-        await loadLinks();
-    });
-
-    dom.btnLimparFiltros?.addEventListener('click', async () => {
-        clearFilters();
-        state.page = 1;
-        await loadLinks();
-    });
-
-    dom.btnAtualizar?.addEventListener('click', async () => {
-        await refreshAll();
-    });
-
-    dom.btnNovo?.addEventListener('click', () => {
-        resetForm();
-        dom.userId?.focus();
-    });
-
-    dom.linkForm?.addEventListener('submit', onSubmitForm);
-
-    dom.btnCancelarEdicao?.addEventListener('click', () => {
-        resetForm();
-    });
-
-    dom.btnPreviousPage?.addEventListener('click', async () => {
-        if (state.page <= 1) return;
-        state.page -= 1;
-        await loadLinks();
-    });
-
-    dom.btnNextPage?.addEventListener('click', async () => {
-        if (state.page >= state.totalPages) return;
-        state.page += 1;
-        await loadLinks();
-    });
-
-    dom.filtroBusca?.addEventListener('keydown', async (event) => {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            state.page = 1;
-            await loadLinks();
-        }
-    });
-
-    dom.tableBody?.addEventListener('click', async (event) => {
-        const editBtn = event.target.closest('[data-action="edit"]');
-        const deleteBtn = event.target.closest('[data-action="delete"]');
-
-        if (editBtn) {
-            const id = Number(editBtn.dataset.id);
-            if (id) await editItem(id);
-        }
-
-        if (deleteBtn) {
-            const id = Number(deleteBtn.dataset.id);
-            if (id) await deleteItem(id);
-        }
-    });
+function extractRows(payload) {
+  if (Array.isArray(payload)) return payload;
+  for (const key of ['items', 'rows', 'accounts', 'data']) {
+    if (Array.isArray(payload?.[key])) return payload[key];
+  }
+  return [];
 }
 
-async function refreshAll() {
-    await Promise.all([
-        loadUsers(),
-        loadEmailAccounts(),
-    ]);
-    await loadLinks();
+// /api/users devolve { rows, total, page, limit } com no máximo 200 por página
+async function listAllUsers() {
+  const limit = 200;
+  let page = 1;
+  let all = [];
+  for (; page <= 20; page += 1) {
+    const data = await apiFetch(`${API_USERS}?page=${page}&limit=${limit}&sort=name`);
+    const rows = extractRows(data);
+    all = all.concat(rows);
+    const total = Number(data?.total) || 0;
+    if (!rows.length || all.length >= total) break;
+  }
+  return all;
 }
 
-function clearFilters() {
-    dom.filtroBusca.value = '';
-    dom.filtroUser.value = '';
-    dom.filtroEmailAccount.value = '';
-    dom.filtroDefault.value = '';
-    dom.filtroCanRead.value = '';
-    dom.filtroCanSend.value = '';
-}
-
-function resetForm() {
-    state.editingId = null;
-
-    dom.linkId.value = '';
-    dom.userId.value = '';
-    dom.emailAccountId.value = '';
-    dom.isDefault.checked = false;
-    dom.canRead.checked = true;
-    dom.canSend.checked = true;
-
-    dom.formTitle.textContent = 'Novo vínculo';
-    dom.editingBadge.classList.add('hidden');
-}
-
-function setEditingMode(item) {
-    state.editingId = Number(item.id);
-
-    dom.linkId.value = String(item.id ?? '');
-    dom.userId.value = String(item.user_id ?? '');
-    dom.emailAccountId.value = String(item.email_account_id ?? '');
-    dom.isDefault.checked = toBool(item.is_default, false);
-    dom.canRead.checked = toBool(item.can_read, true);
-    dom.canSend.checked = toBool(item.can_send, true);
-
-    dom.formTitle.textContent = `Editando vínculo #${item.id}`;
-    dom.editingBadge.classList.remove('hidden');
-
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-async function editItem(id) {
-    try {
-        const res = await fetchJson(`${API_LINKS}/${id}`);
-        const item = res?.item || null;
-
-        if (!item) {
-            showToast('Vínculo não encontrado.', 'warning');
-            return;
-        }
-
-        setEditingMode(item);
-    } catch (error) {
-        console.error('[userEmailAccounts.editItem]', error);
-        showToast(error.message || 'Erro ao carregar vínculo.', 'error');
-    }
-}
-
-async function deleteItem(id) {
-    const confirmed = window.confirm(`Deseja realmente excluir o vínculo #${id}?`);
-    if (!confirmed) return;
-
-    try {
-        await fetchJson(`${API_LINKS}/${id}`, {
-            method: 'DELETE',
-        });
-
-        showToast('Vínculo excluído com sucesso.', 'success');
-
-        if (state.editingId === id) {
-            resetForm();
-        }
-
-        if (state.page > 1 && state.items.length === 1) {
-            state.page -= 1;
-        }
-
-        await loadLinks();
-    } catch (error) {
-        console.error('[userEmailAccounts.deleteItem]', error);
-        showToast(error.message || 'Erro ao excluir vínculo.', 'error');
-    }
-}
-
-async function onSubmitForm(event) {
-    event.preventDefault();
-
-    const payload = {
-        user_id: toIntOrNull(dom.userId.value),
-        email_account_id: toIntOrNull(dom.emailAccountId.value),
-        is_default: !!dom.isDefault.checked,
-        can_read: !!dom.canRead.checked,
-        can_send: !!dom.canSend.checked,
-    };
-
-    if (!payload.user_id) {
-        showToast('Selecione um usuário.', 'warning');
-        dom.userId.focus();
-        return;
-    }
-
-    if (!payload.email_account_id) {
-        showToast('Selecione uma conta de e-mail.', 'warning');
-        dom.emailAccountId.focus();
-        return;
-    }
-
-    try {
-        if (state.editingId) {
-            await fetchJson(`${API_LINKS}/${state.editingId}`, {
-                method: 'PUT',
-                body: JSON.stringify(payload),
-            });
-            showToast('Vínculo atualizado com sucesso.', 'success');
-        } else {
-            await fetchJson(API_LINKS, {
-                method: 'POST',
-                body: JSON.stringify(payload),
-            });
-            showToast('Vínculo criado com sucesso.', 'success');
-        }
-
-        resetForm();
-        await loadLinks();
-    } catch (error) {
-        console.error('[userEmailAccounts.onSubmitForm]', error);
-        showToast(error.message || 'Erro ao salvar vínculo.', 'error');
-    }
-}
-
-async function loadLinks() {
-    setTableLoading();
-
-    try {
-        const query = new URLSearchParams();
-        query.set('page', String(state.page));
-        query.set('pageSize', String(state.pageSize));
-
-        const q = dom.filtroBusca.value.trim();
-        const userId = dom.filtroUser.value;
-        const emailAccountId = dom.filtroEmailAccount.value;
-        const isDefault = dom.filtroDefault.value;
-        const canRead = dom.filtroCanRead.value;
-        const canSend = dom.filtroCanSend.value;
-
-        if (q) query.set('q', q);
-        if (userId) query.set('user_id', userId);
-        if (emailAccountId) query.set('email_account_id', emailAccountId);
-        if (isDefault) query.set('is_default', isDefault);
-        if (canRead) query.set('can_read', canRead);
-        if (canSend) query.set('can_send', canSend);
-
-        const url = `${API_LINKS}?${query.toString()}`;
-        const res = await fetchJson(url);
-
-        state.items = normalizeItemsResponse(res);
-        state.total = Number(res?.total || state.items.length || 0);
-        state.totalPages = Math.max(1, Number(res?.totalPages || 1));
-
-        renderTable();
-        updatePagination();
-    } catch (error) {
-        console.error('[userEmailAccounts.loadLinks]', error);
-        state.items = [];
-        state.total = 0;
-        state.totalPages = 1;
-        renderTable(error.message || 'Erro ao carregar vínculos.');
-        updatePagination();
-    }
-}
-
-async function loadUsers() {
-    const items = await fetchAllPages(API_USERS, {
-        pageSize: 200,
-    });
-
-    state.users = items
-        .map((item) => ({
-            ...item,
-            id: item?.id ?? item?.user_id ?? null,
-        }))
-        .filter((item) => item && item.id != null)
-        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
-
-    populateUsersSelects();
-}
-
-async function loadEmailAccounts() {
-    const items = await fetchAllPages(API_EMAIL_ACCOUNTS, {
-        pageSize: 200,
-    });
-
-    state.emailAccounts = items
-        .map((item) => ({
-            ...item,
-            id: item?.id ?? item?.email_account_id ?? item?.account_id ?? null,
-            label: item?.label ?? item?.name ?? '',
-            email_address: item?.email_address ?? item?.email ?? item?.address ?? '',
-        }))
-        .filter((item) => item && item.id != null)
-        .sort((a, b) =>
-            String(a.label || a.email_address || '').localeCompare(
-                String(b.label || b.email_address || ''),
-                'pt-BR'
-            )
-        );
-
-    populateEmailAccountsSelects();
-}
-
-function populateUsersSelects() {
-    populateSelect(dom.userId, state.users, {
-        firstOption: { value: '', label: 'Selecione' },
-        valueKey: 'id',
-        labelBuilder: (item) => {
-            const name = item.name || `Usuário ${item.id}`;
-            const email = item.email ? ` — ${item.email}` : '';
-            const level = item.access_level ? ` (${item.access_level})` : '';
-            return `${name}${email}${level}`;
-        },
-    });
-
-    populateSelect(dom.filtroUser, state.users, {
-        firstOption: { value: '', label: 'Todos' },
-        valueKey: 'id',
-        labelBuilder: (item) => {
-            const name = item.name || `Usuário ${item.id}`;
-            const email = item.email ? ` — ${item.email}` : '';
-            return `${name}${email}`;
-        },
-    });
-}
-
-function populateEmailAccountsSelects() {
-    console.log('[populateEmailAccountsSelects] state.emailAccounts:', state.emailAccounts);
-
-    populateSelect(dom.emailAccountId, state.emailAccounts, {
-        firstOption: { value: '', label: 'Selecione' },
-        valueKey: 'id',
-        labelBuilder: (item) => {
-            const label = item.label || 'Sem label';
-            const email = item.email_address ? ` — ${item.email_address}` : '';
-            return `${label}${email}`;
-        },
-    });
-
-    populateSelect(dom.filtroEmailAccount, state.emailAccounts, {
-        firstOption: { value: '', label: 'Todas' },
-        valueKey: 'id',
-        labelBuilder: (item) => {
-            const label = item.label || 'Sem label';
-            const email = item.email_address ? ` — ${item.email_address}` : '';
-            return `${label}${email}`;
-        },
-    });
-}
-
-function populateSelect(select, items, options = {}) {
-    if (!select) return;
-
-    const {
-        firstOption = null,
-        valueKey = 'id',
-        labelBuilder = (item) => String(item?.name || item?.label || item?.id || ''),
-    } = options;
-
-    const currentValue = select.value;
-    select.innerHTML = '';
-
-    if (firstOption) {
-        const opt = document.createElement('option');
-        opt.value = firstOption.value;
-        opt.textContent = firstOption.label;
-        select.appendChild(opt);
-    }
-
-    for (const item of items) {
-        const opt = document.createElement('option');
-        opt.value = String(item[valueKey] ?? '');
-        opt.textContent = labelBuilder(item);
-        select.appendChild(opt);
-    }
-
-    if ([...select.options].some((o) => o.value === currentValue)) {
-        select.value = currentValue;
-    }
-}
-
-function renderTable(errorMessage = '') {
-    const rows = state.items || [];
-
-    dom.apTableInfo.textContent = `${state.total} registro(s)`;
-
-    if (errorMessage) {
-        dom.tableBody.innerHTML = `
-      <tr>
-        <td colspan="9" class="empty-state">${escapeHtml(errorMessage)}</td>
-      </tr>
-    `;
-        return;
-    }
-
-    if (!rows.length) {
-        dom.tableBody.innerHTML = `
-      <tr>
-        <td colspan="9" class="empty-state">Nenhum vínculo encontrado.</td>
-      </tr>
-    `;
-        return;
-    }
-
-    dom.tableBody.innerHTML = rows.map((item) => {
-        const userName = item.user_name || `Usuário ${item.user_id || ''}`;
-        const userEmail = item.user_email || '';
-        const accountAddress = item.email_account_address || '';
-        const accountLabel = item.email_account_label || '-';
-
-        return `
-      <tr>
-        <td>${escapeHtml(String(item.id ?? ''))}</td>
-        <td>
-          <strong>${escapeHtml(userName)}</strong>
-          ${userEmail ? `<br><small>${escapeHtml(userEmail)}</small>` : ''}
-        </td>
-        <td>${escapeHtml(accountAddress || '-')}</td>
-        <td>${escapeHtml(accountLabel)}</td>
-        <td>${renderTag(toBool(item.is_default, false))}</td>
-        <td>${renderTag(toBool(item.can_read, true))}</td>
-        <td>${renderTag(toBool(item.can_send, true))}</td>
-        <td>${escapeHtml(formatDateTime(item.created_at))}</td>
-        <td class="td-actions">
-          <div class="row-actions">
-            <button
-              type="button"
-              class="btn btn-new btn-sm"
-              data-action="edit"
-              data-id="${escapeHtml(String(item.id ?? ''))}"
-            >
-              Editar
-            </button>
-            <button
-              type="button"
-              class="btn btn-new btn-sm"
-              data-action="delete"
-              data-id="${escapeHtml(String(item.id ?? ''))}"
-            >
-              Excluir
-            </button>
-          </div>
-        </td>
-      </tr>
-    `;
-    }).join('');
-}
-
-function renderTag(value) {
-    if (value) {
-        return `<span class="tag tag-yes">Sim</span>`;
-    }
-    return `<span class="tag tag-no">Não</span>`;
-}
-
-function updatePagination() {
-    dom.apPageInfo.textContent = `Página ${state.page} de ${state.totalPages}`;
-    dom.btnPreviousPage.disabled = state.page <= 1;
-    dom.btnNextPage.disabled = state.page >= state.totalPages;
-}
-
-function setTableLoading() {
-    dom.tableBody.innerHTML = `
-    <tr>
-      <td colspan="9" class="empty-state">Carregando...</td>
-    </tr>
-  `;
-}
-
-async function fetchAllPages(baseUrl, options = {}) {
-    const pageSize = Number(options.pageSize || 200);
-    const maxPages = Number(options.maxPages || 30);
-
-    let page = 1;
-    let aggregated = [];
-
-    while (page <= maxPages) {
-        const params = new URLSearchParams();
-        params.set('page', String(page));
-        params.set('pageSize', String(pageSize));
-
-        const res = await fetchJson(`${baseUrl}?${params.toString()}`);
-        const items = normalizeItemsResponse(res);
-
-        if (!items.length && page === 1) {
-            break;
-        }
-
-        aggregated = aggregated.concat(items);
-
-        const totalPages = Number(res?.totalPages || 1);
-        if (page >= totalPages) break;
-
-        page += 1;
-    }
-
-    return dedupeById(
-        aggregated.map((item) => ({
-            ...item,
-            id: item?.id ?? item?.user_id ?? item?.email_account_id ?? null,
-        }))
-    );
-}
-
-function normalizeItemsResponse(res) {
-    if (Array.isArray(res)) return res;
-    if (Array.isArray(res?.accounts)) return res.accounts;
-    if (Array.isArray(res?.items)) return res.items;
-    if (Array.isArray(res?.rows)) return res.rows;
-    if (Array.isArray(res?.data)) return res.data;
-    if (Array.isArray(res?.data?.rows)) return res.data.rows;
-    if (Array.isArray(res?.result)) return res.result;
-    return [];
-}
-
-function dedupeById(items) {
-    const map = new Map();
-
-    for (const item of items || []) {
-        if (!item) continue;
-
-        const key =
-            item.id ??
-            item.user_id ??
-            item.email_account_id ??
-            item.account_id ??
-            null;
-
-        if (key == null) continue;
-
-        map.set(String(key), item);
-    }
-
-    return [...map.values()];
-}
-
-async function fetchJson(url, options = {}) {
-    const response = await fetch(url, {
-        headers: {
-            'Content-Type': 'application/json',
-            ...(options.headers || {}),
-        },
-        ...options,
-    });
-
-    const text = await response.text();
-    let data = null;
-
-    try {
-        data = text ? JSON.parse(text) : null;
-    } catch {
-        data = null;
-    }
-
-    if (!response.ok || (data && data.ok === false)) {
-        const message =
-            data?.message ||
-            data?.error ||
-            `HTTP ${response.status} ao acessar ${url}`;
-        throw new Error(message);
-    }
-
-    return data;
+const api = {
+  listLinks: async () => extractRows(await apiFetch(`${API_LINKS}?page=1&pageSize=1000`)),
+  listUsers: listAllUsers,
+  listAccounts: async () => extractRows(await apiFetch(`${API_EMAIL_ACCOUNTS}?onlyActive=false&limit=1000`)),
+  create: (payload) => apiFetch(API_LINKS, { method: 'POST', body: JSON.stringify(payload) }),
+  update: (id, payload) => apiFetch(`${API_LINKS}/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  remove: (id) => apiFetch(`${API_LINKS}/${id}`, { method: 'DELETE' }),
+};
+
+/* ── helpers ─────────────────────────────────────────────────────────── */
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 function toBool(value, fallback = false) {
-    if (value === true || value === 'true' || value === 1 || value === '1') return true;
-    if (value === false || value === 'false' || value === 0 || value === '0') return false;
-    return fallback;
+  if (value === true || value === 'true' || value === 1 || value === '1' || value === 't') return true;
+  if (value === false || value === 'false' || value === 0 || value === '0' || value === 'f') return false;
+  return fallback;
 }
 
-function toIntOrNull(value) {
-    if (value === null || value === undefined || value === '') return null;
-    const n = Number(value);
-    return Number.isInteger(n) ? n : null;
-}
+const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+const normalize = (value) => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const userId = (user) => user?.user_id ?? user?.id ?? null;
 
 function formatDateTime(value) {
-    if (!value) return '-';
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return String(value);
-
-    return new Intl.DateTimeFormat('pt-BR', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-    }).format(d);
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-function escapeHtml(value) {
-    return String(value ?? '')
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#039;');
+function notify(message, type = 'success') {
+  const variant = ['error', 'warning', 'info'].includes(type) ? type : 'success';
+  showCenterModal({
+    variant,
+    title: variant === 'error' ? 'Erro' : (variant === 'warning' ? 'Atenção' : 'E-mails por Usuário'),
+    message: String(message ?? ''),
+    timeoutMs: variant === 'success' ? 2500 : undefined,
+  });
 }
 
-let toastTimer = null;
-function showToast(message, type = 'success') {
-    if (!dom.toast) return;
-
-    dom.toast.textContent = message || '';
-    dom.toast.className = `toast ${type}`;
-
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-        dom.toast.className = 'toast hidden';
-    }, 3200);
+async function confirmCenter(message, { title = 'Confirmar', confirmLabel = 'Confirmar' } = {}) {
+  const button = await showCenterModal({
+    variant: 'warning',
+    title,
+    message: String(message ?? ''),
+    timeoutMs: null,
+    buttons: [{ label: 'Cancelar', variant: 'cancel' }, { label: confirmLabel, variant: 'confirm' }],
+  });
+  return String(button?.variant || '').toLowerCase() === 'confirm';
 }
+
+const userLabel = (row) => row.user_name || `Usuário ${row.user_id ?? ''}`;
+const accountLabel = (row) => row.email_account_label || row.email_account_address || `Conta ${row.email_account_id ?? ''}`;
+
+/* ── filtros / ordenação / paginação ─────────────────────────────────── */
+
+function syncFiltersFromDom() {
+  state.filters.query = ($('#ueSearch')?.value || '').trim();
+  state.filters.user = $('#ueFilterUser')?.value || 'all';
+  state.filters.account = $('#ueFilterAccount')?.value || 'all';
+  state.filters.isDefault = $('#ueFilterDefault')?.value || 'all';
+  state.filters.permission = $('#ueFilterPermission')?.value || 'all';
+  state.page = 1;
+}
+
+function resetFiltersDom() {
+  if ($('#ueSearch')) $('#ueSearch').value = '';
+  ['#ueFilterUser', '#ueFilterAccount', '#ueFilterDefault', '#ueFilterPermission'].forEach((selector) => {
+    if ($(selector)) $(selector).value = 'all';
+  });
+}
+
+function permissionOf(row) {
+  const read = toBool(row.can_read, true);
+  const send = toBool(row.can_send, true);
+  if (read && send) return 'both';
+  if (read) return 'read';
+  if (send) return 'send';
+  return 'none';
+}
+
+function matches(row) {
+  const { query, user, account, isDefault, permission } = state.filters;
+  if (user !== 'all' && String(row.user_id) !== user) return false;
+  if (account !== 'all' && String(row.email_account_id) !== account) return false;
+  if (isDefault !== 'all' && String(toBool(row.is_default, false)) !== isDefault) return false;
+  if (permission !== 'all' && permissionOf(row) !== permission) return false;
+  if (query) {
+    const haystack = normalize([
+      row.id, row.user_id, row.user_name, row.user_email,
+      row.email_account_label, row.email_account_address,
+    ].join(' '));
+    if (!normalize(query).split(/\s+/).every((term) => haystack.includes(term))) return false;
+  }
+  return true;
+}
+
+function sortValue(row, column) {
+  switch (column) {
+    case 'id': return Number(row.id) || 0;
+    case 'user': return normalize(userLabel(row));
+    case 'account': return normalize(accountLabel(row));
+    case 'is_default': return toBool(row.is_default, false) ? 0 : 1;
+    case 'can_read': return toBool(row.can_read, true) ? 0 : 1;
+    case 'can_send': return toBool(row.can_send, true) ? 0 : 1;
+    case 'created_at': return new Date(row.created_at || 0).getTime() || 0;
+    default: return normalize(row[column]);
+  }
+}
+
+function applyFiltersAndSort() {
+  const factor = state.sortDirection === 'desc' ? -1 : 1;
+  const column = state.sortColumn;
+  state.filteredRows = state.allRows.filter(matches).sort((a, b) => {
+    const va = sortValue(a, column);
+    const vb = sortValue(b, column);
+    let result;
+    if (typeof va === 'number' && typeof vb === 'number') result = va - vb;
+    else if (!va && vb) return 1;
+    else if (va && !vb) return -1;
+    else result = String(va).localeCompare(String(vb), 'pt-BR', { numeric: true });
+    // desempate: padrão primeiro, depois conta
+    if (result === 0) {
+      result = sortValue(a, 'is_default') - sortValue(b, 'is_default')
+        || String(sortValue(a, 'account')).localeCompare(String(sortValue(b, 'account')), 'pt-BR');
+      return result;
+    }
+    return result * factor;
+  });
+  const totalPages = Math.max(1, Math.ceil(state.filteredRows.length / state.pageSize));
+  state.page = Math.min(Math.max(state.page, 1), totalPages);
+}
+
+/* ── render ──────────────────────────────────────────────────────────── */
+
+const messageRow = (text) => `<tr><td colspan="${COLUMNS}">${escapeHtml(text)}</td></tr>`;
+
+const yesNoPill = (value) => (value
+  ? '<span class="summary-pill summary-pill--success">Sim</span>'
+  : '<span class="summary-pill summary-pill--danger">Não</span>');
+
+const defaultPill = (value) => (value
+  ? '<span class="summary-pill summary-pill--primary">Padrão</span>'
+  : '<span>—</span>');
+
+function renderTable(rows) {
+  const body = $('#ueBody');
+  if (!body) return;
+  if (!rows.length) {
+    body.innerHTML = messageRow(state.allRows.length
+      ? 'Nenhum vínculo encontrado com esses filtros.'
+      : 'Nenhum vínculo cadastrado. Clique em "Novo vínculo".');
+    return;
+  }
+
+  body.innerHTML = '';
+  rows.forEach((row) => {
+    const userInactive = row.user_is_active != null && !toBool(row.user_is_active, true);
+    const accountInactive = row.email_account_is_active != null && !toBool(row.email_account_is_active, true);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${escapeHtml(row.id)}</td>
+      <td class="td-left"><b>${escapeHtml(userLabel(row))}</b>${userInactive ? ' <small>(inativo)</small>' : ''}<br><small>${escapeHtml(row.user_email || '')}</small></td>
+      <td class="td-left"><b>${escapeHtml(row.email_account_label || '(sem rótulo)')}</b>${accountInactive ? ' <small>(inativa)</small>' : ''}<br><small>${escapeHtml(row.email_account_address || '')}</small></td>
+      <td>${defaultPill(toBool(row.is_default, false))}</td>
+      <td>${yesNoPill(toBool(row.can_read, true))}</td>
+      <td>${yesNoPill(toBool(row.can_send, true))}</td>
+      <td>${escapeHtml(formatDateTime(row.created_at))}</td>`;
+    tr.dataset.id = String(row.id);
+    body.appendChild(tr);
+  });
+}
+
+function renderFooter() {
+  const { allRows, filteredRows, page, pageSize } = state;
+  const total = filteredRows.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const end = Math.min(total, page * pageSize);
+
+  if ($('#apTableInfo')) {
+    $('#apTableInfo').textContent = total > pageSize
+      ? `${start}–${end} de ${plural(total, 'vínculo', 'vínculos')}`
+      : plural(total, 'vínculo', 'vínculos');
+  }
+  if ($('#paginacaoInfo')) $('#paginacaoInfo').textContent = `Página ${page} de ${totalPages}`;
+  if ($('#btnPrev')) $('#btnPrev').disabled = page <= 1;
+  if ($('#btnNext')) $('#btnNext').disabled = page >= totalPages;
+
+  const users = new Set(allRows.map((row) => String(row.user_id)));
+  const accounts = new Set(allRows.map((row) => String(row.email_account_id)));
+  const withDefault = new Set(allRows.filter((row) => toBool(row.is_default, false)).map((row) => String(row.user_id)));
+  const noDefault = [...users].filter((id) => !withDefault.has(id)).length;
+
+  if ($('#sumUsers')) $('#sumUsers').textContent = plural(users.size, 'usuário', 'usuários');
+  if ($('#sumAccounts')) $('#sumAccounts').textContent = plural(accounts.size, 'conta em uso', 'contas em uso');
+  const sumNoDefault = $('#sumNoDefault');
+  if (sumNoDefault) {
+    sumNoDefault.textContent = plural(noDefault, 'sem padrão', 'sem padrão');
+    sumNoDefault.style.display = noDefault ? '' : 'none';
+  }
+}
+
+function refreshView() {
+  applyFiltersAndSort();
+  const start = (state.page - 1) * state.pageSize;
+  renderTable(state.filteredRows.slice(start, start + state.pageSize));
+  renderFooter();
+}
+
+async function loadLinks() {
+  const body = $('#ueBody');
+  if (body) body.innerHTML = messageRow('Carregando vínculos...');
+  try {
+    state.allRows = await api.listLinks();
+    refreshView();
+  } catch (error) {
+    console.error('[userEmailAccounts] Erro ao carregar vínculos', error);
+    state.allRows = [];
+    state.filteredRows = [];
+    if (body) body.innerHTML = messageRow(`Erro ao carregar vínculos: ${error.message || ''}`);
+    renderFooter();
+  }
+}
+
+/* ── selects de usuário / conta ──────────────────────────────────────── */
+
+function fillSelect(select, items, firstOption, valueOf, labelOf) {
+  if (!select) return;
+  const current = select.value;
+  select.innerHTML = `<option value="${escapeHtml(firstOption.value)}">${escapeHtml(firstOption.label)}</option>`
+    + items.map((item) => `<option value="${escapeHtml(valueOf(item))}">${escapeHtml(labelOf(item))}</option>`).join('');
+  if ([...select.options].some((o) => o.value === current)) select.value = current;
+}
+
+const userOptionLabel = (user) => {
+  const name = user.name || `Usuário ${userId(user)}`;
+  const inactive = user.is_active != null && !toBool(user.is_active, true) ? ' (inativo)' : '';
+  return `${name}${user.email ? ` — ${user.email}` : ''}${inactive}`;
+};
+
+const accountOptionLabel = (account) => {
+  const label = account.label || '(sem rótulo)';
+  const inactive = account.is_active != null && !toBool(account.is_active, true) ? ' (inativa)' : '';
+  return `${label}${account.email_address ? ` — ${account.email_address}` : ''}${inactive}`;
+};
+
+function renderSelects() {
+  fillSelect($('#ueUser'), state.users, { value: '', label: 'Selecione' }, (u) => String(userId(u)), userOptionLabel);
+  fillSelect($('#ueFilterUser'), state.users, { value: 'all', label: 'Todos' }, (u) => String(userId(u)), (u) => u.name || `Usuário ${userId(u)}`);
+  fillSelect($('#ueAccount'), state.accounts, { value: '', label: 'Selecione' }, (a) => String(a.id), accountOptionLabel);
+  fillSelect($('#ueFilterAccount'), state.accounts, { value: 'all', label: 'Todas' }, (a) => String(a.id), (a) => a.label || a.email_address || `Conta ${a.id}`);
+}
+
+async function loadLookups() {
+  const byName = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR');
+  const [users, accounts] = await Promise.allSettled([api.listUsers(), api.listAccounts()]);
+
+  if (users.status === 'fulfilled') {
+    state.users = users.value.filter((u) => userId(u) != null).sort((a, b) => byName(a.name, b.name));
+  } else {
+    console.error('[userEmailAccounts] Erro ao carregar usuários', users.reason);
+    notify(`Erro ao carregar usuários: ${users.reason?.message || ''}`, 'error');
+  }
+
+  if (accounts.status === 'fulfilled') {
+    state.accounts = accounts.value.filter((a) => a?.id != null)
+      .sort((a, b) => byName(a.label || a.email_address, b.label || b.email_address));
+  } else {
+    console.error('[userEmailAccounts] Erro ao carregar contas', accounts.reason);
+    notify(`Erro ao carregar contas de e-mail: ${accounts.reason?.message || ''}`, 'error');
+  }
+
+  renderSelects();
+}
+
+/* ── modal ───────────────────────────────────────────────────────────── */
+
+function fillForm(row) {
+  const data = row || {};
+  $('#ueId').value = data.id ?? '';
+  $('#ueUser').value = data.user_id != null ? String(data.user_id) : '';
+  $('#ueAccount').value = data.email_account_id != null ? String(data.email_account_id) : '';
+  $('#ueDefault').value = String(toBool(data.is_default, false));
+  $('#ueCanRead').value = String(toBool(data.can_read, true));
+  $('#ueCanSend').value = String(toBool(data.can_send, true));
+
+  $('#ueTitle').textContent = row
+    ? `Editar vínculo · ${userLabel(row)} → ${accountLabel(row)}`
+    : 'Novo vínculo';
+  const remove = $('#btnExcluir');
+  if (remove) remove.style.display = row ? '' : 'none';
+}
+
+function openCreate() {
+  state.editingRow = null;
+  fillForm(null);
+  const filterUser = $('#ueFilterUser')?.value;
+  if (filterUser && filterUser !== 'all') $('#ueUser').value = filterUser;
+  Modal.open(MODAL_ID, { focusSelector: '#ueUser' });
+}
+
+function openEdit(row) {
+  state.editingRow = row;
+  fillForm(row);
+  Modal.open(MODAL_ID, { focusSelector: '#ueAccount' });
+}
+
+let saving = false;
+async function saveLink(event) {
+  event?.preventDefault();
+  if (saving) return;
+
+  const id = Number($('#ueId').value) || null;
+  const payload = {
+    user_id: Number($('#ueUser').value) || null,
+    email_account_id: Number($('#ueAccount').value) || null,
+    is_default: $('#ueDefault').value === 'true',
+    can_read: $('#ueCanRead').value === 'true',
+    can_send: $('#ueCanSend').value === 'true',
+  };
+
+  if (!payload.user_id) {
+    notify('Selecione o usuário.', 'warning');
+    $('#ueUser')?.focus();
+    return;
+  }
+  if (!payload.email_account_id) {
+    notify('Selecione a conta de e-mail.', 'warning');
+    $('#ueAccount')?.focus();
+    return;
+  }
+  const duplicate = state.allRows.find((row) => Number(row.user_id) === payload.user_id
+    && Number(row.email_account_id) === payload.email_account_id
+    && Number(row.id) !== id);
+  if (duplicate) {
+    notify(`Este usuário já está vinculado a esta conta (vínculo #${duplicate.id}).`, 'warning');
+    return;
+  }
+
+  const button = $('#btnSalvar');
+  saving = true;
+  if (button) button.disabled = true;
+  try {
+    if (id) await api.update(id, payload);
+    else await api.create(payload);
+    Modal.close(MODAL_ID);
+    await loadLinks();
+    notify(id ? 'Vínculo atualizado.' : 'Vínculo criado.');
+  } catch (err) {
+    notify(`Erro ao salvar vínculo: ${err.message}`, 'error');
+  } finally {
+    saving = false;
+    if (button) button.disabled = false;
+  }
+}
+
+async function deleteLink(row, { fromModal = false } = {}) {
+  const ok = await confirmCenter(
+    `Excluir o vínculo de ${userLabel(row)} com a conta ${accountLabel(row)}? O usuário deixa de ver e usar esta conta.`,
+    { title: 'Excluir vínculo', confirmLabel: 'Excluir' },
+  );
+  if (!ok) return;
+  try {
+    await api.remove(row.id);
+    if (fromModal) Modal.close(MODAL_ID);
+    await loadLinks();
+    notify('Vínculo excluído.');
+  } catch (error) {
+    notify(`Erro ao excluir vínculo: ${error.message}`, 'error');
+  }
+}
+
+function handleRowAction(action, row) {
+  if (action === 'delete') deleteLink(row);
+  else openEdit(row);
+}
+
+/* ── boot ────────────────────────────────────────────────────────────── */
+
+function applyFilters() {
+  syncFiltersFromDom();
+  refreshView();
+}
+
+function bindEvents() {
+  $('#btnNovo')?.addEventListener('click', openCreate);
+  let searchTimer = null;
+  $('#ueSearch')?.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(applyFilters, 350);
+  });
+  // Botão direito / duplo clique (antes 1 clique em qualquer lugar da linha abria o modal)
+  const rowOf = (tr) => state.allRows.find((r) => String(r.id) === tr.dataset.id);
+  bindRowContextMenu($('#ueBody'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => { const row = rowOf(tr); if (row) handleRowAction('edit', row); },
+    getItems: (tr) => {
+      const row = rowOf(tr);
+      if (!row) return [];
+      return [
+        { label: 'Editar', icon: 'edit', onSelect: () => handleRowAction('edit', row) },
+        { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => handleRowAction('delete', row) },
+      ];
+    },
+  });
+  $('#btnLimparFiltros')?.addEventListener('click', () => { resetFiltersDom(); applyFilters(); });
+  $('#btnPrev')?.addEventListener('click', () => { state.page -= 1; refreshView(); });
+  $('#btnNext')?.addEventListener('click', () => { state.page += 1; refreshView(); });
+  $('#pageSize')?.addEventListener('change', (event) => {
+    state.pageSize = Number(event.target.value) || 50;
+    state.page = 1;
+    refreshView();
+  });
+  $('#btnExcluir')?.addEventListener('click', () => {
+    if (state.editingRow) deleteLink(state.editingRow, { fromModal: true });
+  });
+  $('#ueForm')?.addEventListener('submit', saveLink);
+  $('#ueSearch')?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); applyFilters(); }
+  });
+  ['#ueFilterUser', '#ueFilterAccount', '#ueFilterDefault', '#ueFilterPermission'].forEach((selector) => {
+    $(selector)?.addEventListener('change', applyFilters);
+  });
+}
+
+async function boot() {
+  try {
+    Modal.setup();
+    bindEvents();
+    createSortableTable({
+      table: '#ueTable',
+      defaultColumn: state.sortColumn,
+      defaultDirection: state.sortDirection,
+      allowedColumns: ['id', 'user', 'account', 'is_default', 'can_read', 'can_send', 'created_at'],
+      onSort: ({ column, direction }) => {
+        state.sortColumn = column;
+        state.sortDirection = direction;
+        state.page = 1;
+        refreshView();
+      },
+    });
+    resetFiltersDom();
+    await Promise.all([loadLookups(), loadLinks()]);
+  } catch (error) {
+    console.error('[userEmailAccounts] Falha na inicialização:', error);
+  }
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+else boot();

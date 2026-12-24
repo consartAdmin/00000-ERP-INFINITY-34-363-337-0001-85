@@ -6,6 +6,7 @@
 
 'use strict';
 
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import {
   fetchReconciliation,
   exportReconciliationUrl,
@@ -149,9 +150,23 @@ export function initSortableTable() {
 }
 
 export function bindActions() {
-  field('csApply').addEventListener('click', () => {
-    state.page = 1;
-    void loadReport();
+  // Sem botão Aplicar: cada filtro recarrega sozinho; a busca espera 350 ms
+  const reload = () => { state.page = 1; void loadReport(); };
+  let searchTimer = null;
+  field('csSearch').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(reload, 350);
+  });
+  field('csOnlyNeedBuy').addEventListener('change', reload);
+
+  // Botão direito: filtrar pelo produto da linha
+  bindRowContextMenu(field('csTableBody'), {
+    rowSelector: 'tr[data-sku]',
+    onDoubleClick: (tr) => { field('csSearch').value = tr.dataset.sku; reload(); },
+    getItems: (tr) => [
+      { label: 'Filtrar por este produto', icon: 'search', onSelect: () => { field('csSearch').value = tr.dataset.sku; reload(); } },
+      { label: 'Ver só os itens para comprar', icon: 'payment', onSelect: () => { field('csOnlyNeedBuy').checked = true; reload(); } },
+    ],
   });
 
   field('csClear').addEventListener('click', () => {
@@ -213,12 +228,11 @@ export function bindActions() {
     void loadReport();
   });
 
-  field('csDateRange').addEventListener('range-change', () => {
-    state.page = 1;
-  });
+  field('csDateRange').addEventListener('range-change', reload);
 
   field('csSearch').addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
+      clearTimeout(searchTimer);
       state.page = 1;
       void loadReport();
     }

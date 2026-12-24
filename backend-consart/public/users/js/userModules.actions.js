@@ -1,3 +1,5 @@
+import { askConfirm } from '/public/includes/js/listPage.js';
+
 (() => {
   'use strict';
   const app = (window.userModules = window.userModules || {});
@@ -6,7 +8,7 @@
     const e = app.state.elements;
     const params = new URLSearchParams({
       page: String(app.state.paginaAtual),
-      limit: String(app.config.limit),
+      limit: String(Number(e.rowsPerPage?.value) || app.config.limit),
     });
     if (e.filtroBusca.value.trim()) params.set('q', e.filtroBusca.value.trim());
     if (e.filtroAccessLevel.value) params.set('access_level', e.filtroAccessLevel.value);
@@ -30,8 +32,10 @@
   }
 
   async function excluirUsuario(userId, nome) {
-    const confirma = window.confirm(
-      `Deseja realmente excluir o usuário "${nome}" (ID ${userId})? Essa ação não poderá ser desfeita.`
+    const confirma = await askConfirm(
+      `Excluir o usuário "${nome}" (ID ${userId})? Essa ação não poderá ser desfeita.`,
+      'Excluir usuário',
+      'Excluir'
     );
     if (!confirma) return;
     try {

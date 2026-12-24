@@ -1,20 +1,16 @@
-.table-scroll {
-  overflow: auto;
-}
-
-.table {
-  min-width: 1680px;
-}
-
-.table th,
-.table td {
-  white-space: nowrap;
-}
-
-.table td.actions {
-  display: flex;
-  gap: .25rem;
-}
+/* paymentMethods.css — Formas de Pagamento (CONSART ERP): barra, larguras e tooltip tPag */
+.pm-toolbar { align-items: flex-end; width: 100%; flex-wrap: nowrap; }
+.pm-toolbar__actions { margin-left: auto; width: auto; align-items: flex-end; }
+.table-layout-integrated .table.pm-table.table-fixed { width: 100%; }
+.pm-col-id { width: 70px; }
+.pm-col-type { width: 130px; }
+.pm-col-inst { width: 90px; }
+.pm-col-tpag { width: 80px; }
+.pm-col-gaps { width: 28%; }
+.pm-col-status { width: 110px; }
+.pm-col-date { width: 170px; }
+.pm-table td.pm-left { text-align: left !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-table td.pm-muted { color: #64748b; }
 
 .cpm-main-fields {
   align-items: end;
@@ -102,55 +98,13 @@
    ║ Tooltip com códigos de pagamento da NF-e                            ║
    ╚══════════════════════════════════════════════════════════════════════╝ */
 
-.table-layout-integrated__filter {
-  position: relative;
-}
+
 
 
 /* Container */
 .tpag-help {
-  position: absolute;
-  top: 18px;
-  right: 22px;
+  position: relative;
   z-index: 30;
-}
-
-
-/* Botão / símbolo */
-.tpag-help__button {
-  width: 30px;
-  height: 30px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  padding: 0;
-
-  border: 1px solid #94a3b8;
-  border-radius: 50%;
-
-  background: #ffffff;
-  color: #334155;
-
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1;
-
-  cursor: help;
-
-  transition:
-    background-color .15s ease,
-    border-color .15s ease,
-    transform .15s ease;
-}
-
-
-.tpag-help__button:hover,
-.tpag-help__button:focus-visible {
-  background: #f1f5f9;
-  border-color: #475569;
-  transform: scale(1.05);
 }
 
 

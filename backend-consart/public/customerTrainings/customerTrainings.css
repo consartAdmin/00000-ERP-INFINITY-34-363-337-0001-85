@@ -324,3 +324,21 @@
 .hidden {
   display: none !important;
 }
+
+/* Padrão Consart: Cliente / CNPJ em 2 linhas, ações no botão direito */
+.ct-table td .ct-clamp {
+  display: block;
+  max-width: clamp(160px, 20vw, 420px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ct-table td .ct-doc {
+  display: block;
+  color: #64748b;
+  font-size: .8rem;
+}
+
+.ct-calendar__modes [data-new-training] {
+  margin-left: 12px;
+}

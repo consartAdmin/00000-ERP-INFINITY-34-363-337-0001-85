@@ -41,10 +41,13 @@ export async function search({
       LOWER(COALESCE(o.customer_email, ''))    LIKE $${ai} OR
       CAST(o.order_id AS TEXT)                 LIKE $${ai} OR
       CAST(ii.nfe_number AS TEXT)              LIKE $${ai} OR
-      LOWER(COALESCE(ii.nfe_key, ''))          LIKE $${ai}
+      LOWER(COALESCE(ii.nfe_key, ''))          LIKE $${ai} OR
+      ($${ai + 1} <> '' AND REGEXP_REPLACE(COALESCE(o.customer_tax_id, ''), '[^0-9]', '', 'g') LIKE '%' || $${ai + 1} || '%')
     )`);
-    args.push(val);
-    ai++;
+    // CNPJ/CPF digitado com máscara também encontra
+    const digits = String(q).replace(/[^0-9]/g, '');
+    args.push(val, digits.length >= 3 ? digits : '');
+    ai += 2;
   }
 
   if (status && String(status).trim()) {

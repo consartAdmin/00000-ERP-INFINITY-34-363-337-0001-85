@@ -10,6 +10,8 @@
 
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import * as api from './bankAccountsBalance.api.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import {
   $, fmtBRL, fmtDate, todayIso,
   renderCards, renderTable, renderAccountOptions,
@@ -19,7 +21,23 @@ const state = {
   accounts: [],
   preview: null, // resultado de /calculate para a conta/data do modal
   previewSeq: 0,
+  rows: [],
+  sortColumn: 'balance_date',
+  sortDirection: 'desc',
 };
+
+function sortedRows() {
+  const { sortColumn: col, sortDirection: dir } = state;
+  const f = dir === 'desc' ? -1 : 1;
+  const num = ['balance', 'system_balance', 'difference'].includes(col);
+  return [...state.rows].sort((a, b) => (num
+    ? (Number(a[col] ?? -Infinity) - Number(b[col] ?? -Infinity))
+    : String(a[col] ?? '').localeCompare(String(b[col] ?? ''), 'pt-BR', { numeric: true })) * f);
+}
+
+function renderRows() {
+  renderTable(sortedRows());
+}
 
 const escapeHtml = (value) => String(value ?? '')
   .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -57,9 +75,11 @@ async function loadCheckpoints() {
 
   try {
     const { data } = await api.listCheckpoints(params);
-    renderTable(data, { onEdit: (row) => openModal(row), onDelete: removeCheckpoint });
+    state.rows = data || [];
+    renderRows();
   } catch (error) {
-    renderTable([], { onEdit() {}, onDelete() {} });
+    state.rows = [];
+    renderRows();
     notify('error', 'Erro ao listar conferências', error.message);
   }
 }
@@ -254,9 +274,29 @@ function bindEvents() {
     bank_account_id: Number($('#babFilterAccount').value) || undefined,
   }));
 
+  // Sem botão Aplicar: filtra ao trocar conta ou período
   $('#babFilterForm').addEventListener('submit', (event) => {
     event.preventDefault();
     loadCheckpoints();
+  });
+  ['#babFilterAccount', '#babFilterFrom', '#babFilterTo'].forEach((sel) => $(sel).addEventListener('change', loadCheckpoints));
+
+  createSortableTable({
+    table: $('#babTable'), defaultColumn: state.sortColumn, defaultDirection: state.sortDirection,
+    onSort: ({ column, direction }) => { state.sortColumn = column; state.sortDirection = direction; renderRows(); },
+  });
+
+  const findRow = (tr) => state.rows.find((r) => String(r.id) === String(tr.dataset.id));
+  bindRowContextMenu($('#babTableBody'), {
+    onDoubleClick: (tr) => { const row = findRow(tr); if (row) openModal(row); },
+    getItems: (tr) => {
+      const row = findRow(tr);
+      if (!row) return [];
+      return [
+        { label: 'Editar', icon: 'edit', onSelect: () => openModal(row) },
+        { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => removeCheckpoint(row) },
+      ];
+    },
   });
   $('#babFilterClear').addEventListener('click', () => {
     $('#babFilterAccount').value = '';

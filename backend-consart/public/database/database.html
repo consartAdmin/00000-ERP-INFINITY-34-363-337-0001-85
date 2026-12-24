@@ -21,10 +21,6 @@
 <body>
     <main class="db-page">
         <aside class="db-sidebar">
-            <div class="brand">
-                <h1>Database</h1>
-                <span>CONSART ERP</span>
-            </div>
 
             <div class="fields fields-h-6 fields-w-full fields-font-3 sidebar-search">
                 <input id="tableSearch" type="text" placeholder="Buscar tabela..." autocomplete="off" />
@@ -37,12 +33,12 @@
             <header class="db-header">
                 <div>
                     <h2 id="currentTableTitle">Selecione uma tabela</h2>
-                    <p id="currentTableSubtitle">Visualize colunas, dados e registros do banco.</p>
+                    <p id="currentTableSubtitle">Clique numa tabela à esquerda. Botão direito no registro para editar.</p>
                 </div>
 
-                <div class="btn-position-right">
-                    <button id="btnReload" type="button" class="btn btn-new btn-sm">⟳ Atualizar</button>
-                    <button id="btnNewRow" type="button" class="btn btn-new btn-sm" disabled>➕ Novo Registro</button>
+                <div class="btn-inline btn-gap-2 btn-position-right">
+                    <button id="btnReload" type="button" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Recarregar dados da tabela" aria-label="Recarregar dados da tabela"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span class="btn-tool-label">Recarregar dados da tabela</span></button>
+                    <button id="btnNewRow" type="button" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Novo registro" aria-label="Novo registro" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo registro</span></button>
                 </div>
             </header>
 
@@ -61,13 +57,13 @@
                 <div class="table-layout-integrated__filter">
                     <div class="fields fields-inline fields-gap-3">
                         <div class="fields fields-h-6 fields-w-40 fields-font-3">
-                            <label for="rowSearch">🔎 Pesquisar</label>
+                            <label for="rowSearch">Buscar nos registros</label>
                             <input id="rowSearch" type="text" placeholder="Pesquisar nos registros..." autocomplete="off" />
                         </div>
                     </div>
                 </div>
 
-                <div class="table-scroll table-scroll--flex table-row-h-28" data-table-settings="database.datatable">
+                <div class="table-scroll table-scroll--flex table-row-h-28" data-table-settings="database.lista2">
                     <table id="dataTable" class="table table-zebra table-zebra-hover table-sticky-head">
                         <thead id="tableHead"></thead>
                         <tbody id="tableBody">
@@ -118,7 +114,7 @@
                 <div class="db-structure__section">
                     <div class="db-structure__header">
                         <h3>Colunas</h3>
-                        <button type="button" class="btn btn-new btn-sm" data-struct-op="column.add">➕ Nova coluna</button>
+                        <button type="button" class="btn btn-new btn-sm" data-struct-op="column.add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova coluna</span></button>
                     </div>
                     <div class="table-scroll table-row-h-28" data-table-settings="database.structcolumnsbody">
                         <table class="table table-zebra table-zebra-hover table-sticky-head db-struct-table">
@@ -129,7 +125,6 @@
                                     <th>Nulo</th>
                                     <th>Default</th>
                                     <th>Chaves</th>
-                                    <th>Ações</th>
                                 </tr>
                             </thead>
                             <tbody id="structColumnsBody"></tbody>
@@ -151,7 +146,7 @@
                 <div class="db-structure__section">
                     <div class="db-structure__header">
                         <h3>🔗 Chaves estrangeiras</h3>
-                        <button type="button" class="btn btn-new btn-sm" data-struct-op="fk.add">➕ Nova FK</button>
+                        <button type="button" class="btn btn-new btn-sm" data-struct-op="fk.add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova FK</span></button>
                     </div>
                     <div class="table-scroll table-row-h-28" data-table-settings="database.structfksbody">
                         <table class="table table-zebra table-zebra-hover table-sticky-head db-struct-table">
@@ -162,7 +157,6 @@
                                     <th>Referência</th>
                                     <th>ON UPDATE</th>
                                     <th>ON DELETE</th>
-                                    <th>Ações</th>
                                 </tr>
                             </thead>
                             <tbody id="structFksBody"></tbody>
@@ -174,8 +168,8 @@
                     <div class="db-structure__header">
                         <h3>Índices / UNIQUE / CHECK</h3>
                         <div class="row-actions">
-                            <button type="button" class="btn btn-new btn-sm" data-struct-op="unique.add">➕ Nova UNIQUE</button>
-                            <button type="button" class="btn btn-new btn-sm" data-struct-op="index.create">➕ Novo índice</button>
+                            <button type="button" class="btn btn-new btn-sm" data-struct-op="unique.add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nova UNIQUE</span></button>
+                            <button type="button" class="btn btn-new btn-sm" data-struct-op="index.create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo índice</span></button>
                         </div>
                     </div>
                     <div class="table-scroll table-row-h-28" data-table-settings="database.structindexesbody">
@@ -185,7 +179,6 @@
                                     <th>Nome</th>
                                     <th>Tipo</th>
                                     <th>Definição</th>
-                                    <th>Ações</th>
                                 </tr>
                             </thead>
                             <tbody id="structIndexesBody"></tbody>
@@ -267,7 +260,7 @@
                     <button id="btnDeleteRow" type="button" class="btn btn-delete btn-sm hidden">Excluir</button>
                     <div class="modal-spacer"></div>
                     <button id="btnCancelModal" type="button" class="btn btn-secondary btn-sm">Cancelar</button>
-                    <button id="btnSaveRow" type="button" class="btn btn-save btn-sm">Salvar</button>
+                    <button id="btnSaveRow" type="button" class="btn btn-save btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span></button>
                 </footer>
             </div>
         </div>
@@ -275,7 +268,7 @@
 
     <script type="module" src="/public/includes/js/core.js"></script>
 
-    <script type="module" src="/public/database/js/database.init.js"></script>
+    <script type="module" src="/public/database/js/database.init.js?v=3"></script>
 </body>
 
 </html>

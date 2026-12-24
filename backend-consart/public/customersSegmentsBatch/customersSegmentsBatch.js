@@ -1,30 +1,17 @@
 // ╔══════════════════════════════════════════════════════════════════════════════╗
-// ║ customersSegmentsBatch.js — Segmentos de Clientes em Lote (ESM)              ║
-// ║ - Busca clientes com paginação                                              ║
-// ║ - Seleção múltipla (checkbox + selecionar todos)                            ║
-// ║ - Filtro: todos / só com segmento / só sem segmento                          ║
-// ║ - Carrega segmentos de /api/customerSegments                                 ║
-// ║ - POST em lote para /api/customers/segments/batch-apply                      ║
-// ║ - POST desvincular para /api/customers/segments/unlink                       ║
-// ║ ✅ Schema real: customers.trade_name, legal_name, tax_id, phone_number       ║
-// ║ ✅ Padrão CONSART: API_BASE + ROUTES                                         ║
+// ║ customersSegmentsBatch.js — Segmentos de Clientes em Lote (padrão Consart)   ║
+// ║ - Lista paginada no servidor (GET /api/customers/segments/batch-list)       ║
+// ║ - Busca ao digitar (aceita CNPJ/CPF com máscara), filtro com/sem segmento    ║
+// ║ - Seleção múltipla + aplicar segmento (POST batch-apply)                     ║
+// ║ - Botão direito: aplicar só neste cliente / desvincular (POST unlink)        ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 
-import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+import { askConfirm, escHtml as esc, notify } from '/public/includes/js/listPage.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
-/* ──────────────────────────────────────────────────────────────
-   API BASE (padrão CONSART) + ROUTES
-───────────────────────────────────────────────────────────── */
-function getApiBase() {
-  try {
-    if (typeof window !== 'undefined' && window.getApiBase) return window.getApiBase();
-    if (typeof window !== 'undefined' && window.apiBase) return window.apiBase;
-  } catch (e) {}
-  return '';
-}
-
-const API_BASE = getApiBase();
-
+const API_BASE = (window.getApiBase?.() || window.apiBase || '').replace(/\/$/, '');
 const ROUTES = Object.freeze({
   BATCH_LIST: '/api/customers/segments/batch-list',
   BATCH_APPLY: '/api/customers/segments/batch-apply',
@@ -32,544 +19,207 @@ const ROUTES = Object.freeze({
   SEGMENTS_LIST: '/api/customerSegments',
 });
 
-/* ──────────────────────────────────────────────────────────────
-   Confirm modal (CONSART Standard)
-───────────────────────────────────────────────────────────── */
-function confirmCenterModal({
-  title = 'Confirmar ação',
-  message = 'Deseja continuar?',
-  confirmText = 'Confirmar',
-  cancelText = 'Cancelar',
-} = {}) {
-  return new Promise((resolve) => {
-    const overlay = document.createElement('div');
-    overlay.className = 'csb-confirm-overlay';
-    overlay.innerHTML = `
-      <div class="csb-confirm-card" role="dialog" aria-modal="true" aria-label="${title}">
-        <div class="csb-confirm-head">
-          <div class="csb-confirm-title">${title}</div>
-        </div>
-        <div class="csb-confirm-body">${message}</div>
-        <div class="csb-confirm-foot">
-          <button type="button" class="btn btn-toolbar btn-sm" data-act="cancel">${cancelText}</button>
-          <button type="button" class="btn btn-toolbar btn-sm" data-act="ok">${confirmText}</button>
-        </div>
-      </div>
-    `;
+const $ = (id) => document.getElementById(id);
+const dash = '<span class="muted">—</span>';
 
-    const cleanup = (val) => {
-      document.removeEventListener('keydown', onEsc);
-      overlay.remove();
-      resolve(val);
-    };
-
-    const onEsc = (e) => {
-      if (e.key === 'Escape') cleanup(false);
-    };
-
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) cleanup(false);
-    });
-
-    overlay.querySelector('[data-act="cancel"]').addEventListener('click', () => cleanup(false));
-    overlay.querySelector('[data-act="ok"]').addEventListener('click', () => cleanup(true));
-
-    document.addEventListener('keydown', onEsc);
-    document.body.appendChild(overlay);
-  });
-}
-
-/* ──────────────────────────────────────────────────────────────
-   Estado
-───────────────────────────────────────────────────────────── */
 const state = {
   page: 1,
-  limit: 20,
+  limit: Number($('pageSize')?.value) || 50,
+  total: 0,
   q: '',
-  loading: false,
-  customers: [],
-  selected: new Set(), // customer_id
-  filter: 'all', // all | linked | unlinked
-  segmentId: '',
-  segmentLabel: '-',
+  filter: 'all',
+  rows: [],
+  selected: new Set(),
+  sortColumn: 'name',
+  sortDirection: 'asc',
+  loadId: 0,
 };
 
-/* ──────────────────────────────────────────────────────────────
-   Helpers DOM
-───────────────────────────────────────────────────────────── */
-const $  = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-
-const els = {
-  searchInput: $('#csb-search-input'),
-  searchBtn: $('#csb-search-btn'),
-  tbody: $('#csb-customers-body'),
-  selectAll: $('#csb-select-all'),
-  prevPage: $('#csb-prev-page'),
-  nextPage: $('#csb-next-page'),
-  pageInfo: $('#csb-page-info'),
-  selectedCount: $('#csb-selected-count'),
-  summarySelected: $('#csb-summary-selected'),
-  summarySegment: $('#csb-summary-segment'),
-  filterSelect: $('#csb-segment-filter'),
-  segmentSelect: $('#csb-segment-select'),
-  applyBtn: $('#csb-apply-batch'),
-  clearBtn: $('#csb-clear-selection'),
-};
-
-function assertEls() {
-  const required = [
-    'searchInput','searchBtn','tbody','selectAll','prevPage','nextPage','pageInfo',
-    'selectedCount','summarySelected','summarySegment','filterSelect','segmentSelect',
-    'applyBtn','clearBtn'
-  ];
-  const missing = required.filter((k) => !els[k]);
-  if (missing.length) {
-    console.warn('[CSB] Elementos não encontrados no DOM:', missing);
-  }
+async function request(url, options = {}) {
+  const res = await fetch(url, { headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, ...options });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || json?.ok === false) throw new Error(json?.message || json?.error || `Erro HTTP ${res.status}`);
+  return json;
 }
 
-/* ──────────────────────────────────────────────────────────────
-   Utils
-───────────────────────────────────────────────────────────── */
-function debounce(fn, delay = 400) {
-  let t;
-  return (...args) => {
-    clearTimeout(t);
-    t = setTimeout(() => fn(...args), delay);
-  };
-}
+const nameOf = (c) => String(c.trade_name || c.legal_name || '').trim();
+const phoneOf = (c) => String(c.mobile_number || c.phone_number || '').trim();
+const segmentOf = (c) => [c.segment_code, c.segment_name].filter(Boolean).join(' — ');
 
-async function safeJson(url, options = {}) {
-  const res = await fetch(url, {
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-    ...options,
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`${url} → ${res.status} ${res.statusText} :: ${text}`);
-  }
-  return res.json();
-}
-
-function fmtDoc(v) {
-  const s = String(v ?? '').trim();
-  if (!s) return '-';
-  return s;
-}
-
-function fmtName(trade, legal) {
-  const t = String(trade ?? '').trim();
-  if (t) return t;
-  const l = String(legal ?? '').trim();
-  if (l) return l;
-  return '-';
-}
-
-function fmtPhone(mobile, phone) {
-  const m = String(mobile ?? '').trim();
-  if (m) return m;
-  const p = String(phone ?? '').trim();
-  if (p) return p;
-  return '-';
-}
-
-/* ──────────────────────────────────────────────────────────────
-   Carregar Segmentos (combo à direita)
-───────────────────────────────────────────────────────────── */
-async function loadSegments() {
-  try {
-    const data = await safeJson(`${API_BASE}${ROUTES.SEGMENTS_LIST}?limit=500&active=true`);
-    const list = data.rows || data || [];
-
-    els.segmentSelect.innerHTML = '<option value="">Selecione um segmento...</option>';
-
-    list.forEach((s) => {
-      const id   = s.segment_id ?? s.id;
-      const code = s.segment_code;
-      const name = s.segment_name ?? s.name;
-
-      if (id == null) return;
-
-      const opt = document.createElement('option');
-      opt.value = String(id);
-      opt.textContent = [code, name].filter(Boolean).join(' — ') || `Segmento #${id}`;
-      els.segmentSelect.appendChild(opt);
-    });
-  } catch (err) {
-    console.error('[CSB] Erro ao carregar segmentos', err);
-    showCenterModal({
-      variant: 'warning',
-      title: 'Segmentos',
-      message: `Não foi possível carregar os segmentos. Verifique a API ${ROUTES.SEGMENTS_LIST}.`,
-      timeoutMs: 6500,
-    });
-  }
-}
-
-/* ──────────────────────────────────────────────────────────────
-   Buscar clientes (USANDO /api/customers/segments/batch-list)
-───────────────────────────────────────────────────────────── */
-async function fetchCustomers() {
-  if (state.loading) return;
-  state.loading = true;
-
-  const params = new URLSearchParams();
-  if (state.q && state.q.length >= 3) params.set('q', state.q);
-  params.set('limit', String(state.limit));
-  params.set('offset', String((state.page - 1) * state.limit));
-
-  if (state.filter === 'linked') params.set('hasSegment', 'true');
-  if (state.filter === 'unlinked') params.set('hasSegment', 'false');
-
-  try {
-    const url = `${API_BASE}${ROUTES.BATCH_LIST}?${params.toString()}`;
-    const data = await safeJson(url);
-
-    state.customers = data.rows || [];
-    renderCustomersTable();
-
-    const page = state.page;
-    els.pageInfo.textContent = `Página ${page}`;
-    els.prevPage.disabled = page <= 1;
-    els.nextPage.disabled = state.customers.length < state.limit;
-  } catch (err) {
-    console.error('[CSB] Erro ao buscar clientes', err);
-    showCenterModal({
-      variant: 'error',
-      title: 'Erro ao buscar clientes',
-      message: `Ocorreu um erro ao buscar os clientes. Verifique a rota ${ROUTES.BATCH_LIST}.`,
-      timeoutMs: 7000,
-    });
-  } finally {
-    state.loading = false;
-  }
-}
-
-/* ──────────────────────────────────────────────────────────────
-   Render tabela de clientes (COM DESVINCULAR)
-───────────────────────────────────────────────────────────── */
-function renderCustomersTable() {
-  els.tbody.innerHTML = '';
-
-  if (!state.customers.length) {
-    const tr = document.createElement('tr');
-    const td = document.createElement('td');
-    td.colSpan = 9;
-    td.textContent =
-      state.q && state.q.length >= 3
-        ? 'Nenhum cliente encontrado para a busca.'
-        : 'Nenhum cliente listado. Digite ao menos 3 caracteres e clique em Buscar.';
-    td.style.textAlign = 'center';
-    td.style.padding = '16px';
-    tr.appendChild(td);
-    els.tbody.appendChild(tr);
-    updateSelectionInfo();
-    return;
+/* ── Render ──────────────────────────────────────────────── */
+function render() {
+  const tbody = $('customersBody');
+  const { rows } = state;
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">${state.q ? 'Nenhum cliente encontrado para a busca.' : 'Nenhum cliente encontrado.'}</td></tr>`;
+  } else {
+    tbody.innerHTML = rows.map((c) => {
+      const id = String(c.customer_id);
+      const legal = String(c.legal_name || '').trim();
+      const trade = String(c.trade_name || '').trim();
+      const main = trade || legal || '-';
+      const sub = legal && trade && legal !== trade ? legal : '';
+      return `<tr data-id="${esc(id)}" style="white-space:nowrap;" title="Botão direito para aplicar ou desvincular">
+        <td><input type="checkbox" class="row-check" data-id="${esc(id)}" ${state.selected.has(id) ? 'checked' : ''} aria-label="Selecionar cliente ${esc(id)}"></td>
+        <td class="text-center">${esc(id)}</td>
+        <td class="td-left" style="max-width:clamp(220px,24vw,520px);overflow:hidden;text-overflow:ellipsis;"><strong>${esc(main)}</strong>${sub ? `<div class="muted" style="font-size:.75rem;overflow:hidden;text-overflow:ellipsis;">${esc(sub)}</div>` : ''}</td>
+        <td class="text-center">${c.tax_id ? esc(displayCpfCnpj(c.tax_id)) : dash}</td>
+        <td class="td-left">${c.email ? esc(c.email) : dash}</td>
+        <td class="text-center">${phoneOf(c) ? esc(phoneOf(c)) : dash}</td>
+        <td class="td-left">${segmentOf(c) ? esc(segmentOf(c)) : dash}</td>
+        <td class="text-center">${c.has_segment
+          ? '<span class="summary-pill summary-pill--success">Com segmento</span>'
+          : '<span class="summary-pill summary-pill--warning">Sem segmento</span>'}</td>
+      </tr>`;
+    }).join('');
   }
 
-  state.customers.forEach((c) => {
-    const tr = document.createElement('tr');
-
-    // ✅ schema real
-    const customerId   = c.customer_id; // obrigatório no SELECT do backend
-    const name         = fmtName(c.trade_name, c.legal_name);
-    const doc          = fmtDoc(c.tax_id);
-    const email        = String(c.email ?? '').trim() || '-';
-    const phone        = fmtPhone(c.mobile_number, c.phone_number);
-
-    const segmentName  = String(c.segment_name ?? '').trim() || '-';
-    const segmentCode  = String(c.segment_code ?? '').trim();
-    const segmentLabel = [segmentCode, segmentName].filter(Boolean).join(' — ') || '-';
-
-    const isLinked = !!c.has_segment;
-
-    // ☑️ checkbox
-    const tdCheck = document.createElement('td');
-    const chk = document.createElement('input');
-    chk.type = 'checkbox';
-    chk.dataset.customerId = String(customerId ?? '');
-    chk.checked = state.selected.has(String(customerId));
-    chk.addEventListener('change', onToggleCustomerSelection);
-    tdCheck.appendChild(chk);
-
-    // cols
-    const tdId    = document.createElement('td'); tdId.textContent = customerId ?? '-';
-    const tdName  = document.createElement('td'); tdName.textContent = name;
-    const tdDoc   = document.createElement('td'); tdDoc.textContent = doc;
-    const tdEmail = document.createElement('td'); tdEmail.textContent = email;
-    const tdPhone = document.createElement('td'); tdPhone.textContent = phone;
-    const tdSeg   = document.createElement('td'); tdSeg.textContent = segmentLabel;
-
-    // status
-    const tdStatus = document.createElement('td');
-    const badge = document.createElement('span');
-    badge.className = 'csb-status-badge ' + (isLinked ? 'ok' : 'no');
-    badge.innerHTML = isLinked
-      ? '✔️ <span>Vinculado</span>'
-      : '❌ <span>Não vinculado</span>';
-    tdStatus.appendChild(badge);
-
-    // unlink
-    const tdUnlink = document.createElement('td');
-    tdUnlink.className = 'csb-unlink-cell';
-
-    const btnUnlink = document.createElement('button');
-    btnUnlink.type = 'button';
-    btnUnlink.className = 'btn btn-toolbar btn-sm';
-    btnUnlink.textContent = 'Desvincular';
-    btnUnlink.disabled = !isLinked;
-
-    btnUnlink.addEventListener('click', () => unlinkCustomerSegment(customerId, name, doc));
-    tdUnlink.appendChild(btnUnlink);
-
-    tr.append(tdCheck, tdId, tdName, tdDoc, tdEmail, tdPhone, tdSeg, tdStatus, tdUnlink);
-    els.tbody.appendChild(tr);
-  });
-
-  // Selecionar todos (visíveis)
-  const allVisibleIds = $$('#csb-customers-body input[type="checkbox"]').map(
-    (x) => x.dataset.customerId
-  );
-
-  const allSelectedOnPage =
-    allVisibleIds.length &&
-    allVisibleIds.every((id) => state.selected.has(String(id)));
-
-  els.selectAll.checked = !!allSelectedOnPage;
-
+  const pages = Math.max(1, Math.ceil(state.total / state.limit));
+  $('tableInfo').textContent = `${state.total.toLocaleString('pt-BR')} ${state.total === 1 ? 'cliente' : 'clientes'}`;
+  $('pageInfo').textContent = `Página ${state.page} de ${pages}`;
+  $('prevPage').disabled = state.page <= 1;
+  $('nextPage').disabled = state.page >= pages;
+  const ids = rows.map((c) => String(c.customer_id));
+  $('selectAll').checked = ids.length > 0 && ids.every((id) => state.selected.has(id));
   updateSelectionInfo();
-}
-
-/* ──────────────────────────────────────────────────────────────
-   Seleção
-───────────────────────────────────────────────────────────── */
-function onToggleCustomerSelection(ev) {
-  const chk = ev.target;
-  const id = chk.dataset.customerId;
-  if (!id) return;
-
-  if (chk.checked) state.selected.add(String(id));
-  else {
-    state.selected.delete(String(id));
-    els.selectAll.checked = false;
-  }
-
-  updateSelectionInfo();
-}
-
-function onToggleSelectAll(ev) {
-  const checked = ev.target.checked;
-  $$('#csb-customers-body input[type="checkbox"]').forEach((chk) => {
-    const id = chk.dataset.customerId;
-    if (!id) return;
-    chk.checked = checked;
-    if (checked) state.selected.add(String(id));
-    else state.selected.delete(String(id));
-  });
-  updateSelectionInfo();
-}
-
-function clearSelection() {
-  state.selected.clear();
-  els.selectAll.checked = false;
-  renderCustomersTable();
 }
 
 function updateSelectionInfo() {
-  const count = state.selected.size;
-  els.selectedCount.textContent = String(count);
-  els.summarySelected.textContent = String(count);
+  const n = state.selected.size;
+  $('sumSelected').textContent = `${n} selecionado${n === 1 ? '' : 's'}`;
 }
 
-/* ──────────────────────────────────────────────────────────────
-   Segment select (resumo)
-───────────────────────────────────────────────────────────── */
-function onSegmentChange() {
-  state.segmentId = els.segmentSelect.value || '';
-  state.segmentLabel =
-    els.segmentSelect.selectedOptions?.[0]?.textContent?.trim() || '-';
-  els.summarySegment.textContent = state.segmentLabel || '-';
+/* ── Dados ───────────────────────────────────────────────── */
+async function loadSegments() {
+  try {
+    const data = await request(`${API_BASE}${ROUTES.SEGMENTS_LIST}?limit=500&active=true`);
+    const list = data.rows || data.data || (Array.isArray(data) ? data : []);
+    $('segmentSelect').innerHTML = '<option value="">Selecione um segmento…</option>' + list
+      .filter((s) => (s.segment_id ?? s.id) != null)
+      .map((s) => `<option value="${esc(s.segment_id ?? s.id)}">${esc([s.segment_code, s.segment_name ?? s.name].filter(Boolean).join(' — '))}</option>`)
+      .join('');
+  } catch (err) {
+    await notify(`Não foi possível carregar os segmentos. ${esc(err.message)}`, 'warning');
+  }
 }
 
-/* ──────────────────────────────────────────────────────────────
-   Desvincular segmento (linha)
-───────────────────────────────────────────────────────────── */
-async function unlinkCustomerSegment(customerId, name, doc) {
-  const ok = await confirmCenterModal({
-    title: 'Desvincular segmento',
-    message: `
-      <div>
-        Deseja realmente <strong>DESVINCULAR</strong> o segmento deste cliente?
-        <br><br>
-        <strong>Cliente ID:</strong> ${customerId}<br>
-        <strong>Nome:</strong> ${name}<br>
-        <strong>Documento:</strong> ${doc}
-      </div>
-    `,
-    confirmText: 'Desvincular',
-    cancelText: 'Cancelar',
-  });
+async function loadCustomers() {
+  const loadId = ++state.loadId; // só a última consulta pedida é mostrada
+  const params = new URLSearchParams();
+  if (state.q) params.set('q', state.q);
+  params.set('limit', String(state.limit));
+  params.set('offset', String((state.page - 1) * state.limit));
+  params.set('sort', state.sortColumn);
+  params.set('dir', state.sortDirection);
+  if (state.filter === 'linked') params.set('hasSegment', 'true');
+  if (state.filter === 'unlinked') params.set('hasSegment', 'false');
+  try {
+    const data = await request(`${API_BASE}${ROUTES.BATCH_LIST}?${params}`);
+    if (loadId !== state.loadId) return;
+    state.rows = data.rows || [];
+    state.total = Number(data.total ?? state.rows.length) || 0;
+    render();
+  } catch (err) {
+    if (loadId !== state.loadId) return;
+    $('customersBody').innerHTML = `<tr><td colspan="8" class="text-center text-muted">Erro ao buscar clientes: ${esc(err.message)}</td></tr>`;
+  }
+}
+
+/* ── Ações ───────────────────────────────────────────────── */
+const selectedSegment = () => {
+  const sel = $('segmentSelect');
+  return { id: sel.value, label: sel.selectedOptions?.[0]?.textContent?.trim() || '' };
+};
+
+async function applySegment(ids) {
+  if (!ids.length) { await notify('Marque ao menos um cliente na lista para aplicar o segmento.', 'warning'); return; }
+  const seg = selectedSegment();
+  if (!seg.id) { await notify('Escolha o <strong>Segmento a aplicar</strong> na barra de filtros.', 'warning'); $('segmentSelect').focus(); return; }
+  const ok = await askConfirm(
+    `Aplicar o segmento <strong>${esc(seg.label)}</strong> para <strong>${ids.length}</strong> cliente(s)? Quem já tem segmento terá o segmento trocado.`,
+    'Aplicar segmento em lote', 'Aplicar segmento');
   if (!ok) return;
-
   try {
-    await safeJson(`${API_BASE}${ROUTES.UNLINK}`, {
+    await request(`${API_BASE}${ROUTES.BATCH_APPLY}`, {
       method: 'POST',
-      body: JSON.stringify({ customer_id: Number(customerId) }),
+      body: JSON.stringify({ customerIds: ids.map(Number), segment_id: Number(seg.id) }),
     });
-
-    state.selected.delete(String(customerId));
-    updateSelectionInfo();
-
-    showCenterModal({
-      variant: 'success',
-      title: 'Desvinculado',
-      message: `Segmento removido do cliente ${name !== '-' ? name : ''}`.trim(),
-      timeoutMs: 4000,
-    });
-
-    await fetchCustomers();
+    await notify(`Segmento aplicado para ${ids.length} cliente(s).`, 'success');
+    await loadCustomers();
   } catch (err) {
-    console.error('[CSB] Erro ao desvincular', err);
-    showCenterModal({
-      variant: 'error',
-      title: 'Erro ao desvincular',
-      message: `Não foi possível remover o segmento. Verifique a rota ${ROUTES.UNLINK}.`,
-      timeoutMs: 7000,
-    });
+    await notify(`Não foi possível aplicar o segmento. ${esc(err.message)}`, 'error');
   }
 }
 
-/* ──────────────────────────────────────────────────────────────
-   Aplicar segmento em lote
-───────────────────────────────────────────────────────────── */
-async function applyBatch() {
-  if (!state.selected.size) {
-    showCenterModal({
-      variant: 'warning',
-      title: 'Nenhum cliente selecionado',
-      message: 'Selecione ao menos um cliente na lista para aplicar o segmento.',
-      timeoutMs: 5200,
-    });
-    return;
-  }
-
-  if (!state.segmentId) {
-    showCenterModal({
-      variant: 'warning',
-      title: 'Segmento obrigatório',
-      message: 'Selecione um segmento para aplicar aos clientes selecionados.',
-      timeoutMs: 6000,
-    });
-    return;
-  }
-
-  const proceed = await confirmCenterModal({
-    title: 'Aplicar segmento em lote',
-    message: `
-      <div>
-        Você está prestes a aplicar:
-        <br><br>
-        <strong>Segmento:</strong> ${state.segmentLabel || '-'}
-        <br><br>
-        Para <strong>${state.selected.size}</strong> cliente(s).
-        <br><br>
-        Deseja continuar?
-      </div>
-    `,
-    confirmText: 'Aplicar segmento',
-    cancelText: 'Cancelar',
-  });
-  if (!proceed) return;
-
+async function unlink(c) {
+  const ok = await askConfirm(
+    `Remover o segmento do cliente <strong>${esc(nameOf(c) || c.customer_id)}</strong>${c.tax_id ? ` (${esc(displayCpfCnpj(c.tax_id))})` : ''}?`,
+    'Desvincular segmento', 'Desvincular');
+  if (!ok) return;
   try {
-    const payload = {
-      customerIds: Array.from(state.selected).map((x) => Number(x)),
-      segment_id: Number(state.segmentId),
-    };
-
-    await safeJson(`${API_BASE}${ROUTES.BATCH_APPLY}`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-
-    showCenterModal({
-      variant: 'success',
-      title: 'Segmento aplicado com sucesso',
-      message: `O segmento foi aplicado para ${state.selected.size} cliente(s).`,
-      timeoutMs: 5000,
-    });
-
-    await fetchCustomers();
+    await request(`${API_BASE}${ROUTES.UNLINK}`, { method: 'POST', body: JSON.stringify({ customer_id: Number(c.customer_id) }) });
+    state.selected.delete(String(c.customer_id));
+    await loadCustomers();
   } catch (err) {
-    console.error('[CSB] Erro ao aplicar em lote', err);
-    showCenterModal({
-      variant: 'error',
-      title: 'Erro ao aplicar segmento',
-      message: `Ocorreu um erro ao aplicar o segmento em lote. Verifique o backend ${ROUTES.BATCH_APPLY}.`,
-      timeoutMs: 7000,
-    });
+    await notify(`Não foi possível remover o segmento. ${esc(err.message)}`, 'error');
   }
 }
 
-/* ──────────────────────────────────────────────────────────────
-   Eventos e bootstrap
-───────────────────────────────────────────────────────────── */
-function initEvents() {
-  const debouncedSearch = debounce(() => {
-    state.page = 1;
-    state.q = (els.searchInput.value || '').trim();
-    fetchCustomers();
-  }, 500);
+/* ── Eventos ─────────────────────────────────────────────── */
+let searchTimer;
+$('searchInput').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    const q = $('searchInput').value.trim();
+    if (q && q.length < 3) return; // mínimo 3 caracteres
+    state.q = q; state.page = 1; loadCustomers();
+  }, 400);
+});
+$('segmentFilter').addEventListener('change', (e) => { state.filter = e.target.value; state.page = 1; loadCustomers(); });
+$('pageSize').addEventListener('change', (e) => { state.limit = Number(e.target.value) || 50; state.page = 1; loadCustomers(); });
+$('prevPage').addEventListener('click', () => { if (state.page > 1) { state.page -= 1; loadCustomers(); } });
+$('nextPage').addEventListener('click', () => { state.page += 1; loadCustomers(); });
+$('btnApply').addEventListener('click', () => applySegment([...state.selected]));
+$('btnClearSelection').addEventListener('click', () => { state.selected.clear(); render(); });
 
-  els.searchBtn.addEventListener('click', () => {
-    state.page = 1;
-    state.q = (els.searchInput.value || '').trim();
-    fetchCustomers();
+$('customersBody').addEventListener('change', (e) => {
+  const chk = e.target.closest('.row-check');
+  if (!chk) return;
+  if (chk.checked) state.selected.add(chk.dataset.id); else state.selected.delete(chk.dataset.id);
+  render();
+});
+$('selectAll').addEventListener('change', (e) => {
+  state.rows.forEach((c) => {
+    const id = String(c.customer_id);
+    if (e.target.checked) state.selected.add(id); else state.selected.delete(id);
   });
+  render();
+});
 
-  els.searchInput.addEventListener('keyup', (ev) => {
-    if (ev.key === 'Enter') {
-      state.page = 1;
-      state.q = (els.searchInput.value || '').trim();
-      fetchCustomers();
-    } else {
-      debouncedSearch();
-    }
-  });
+const rowOf = (tr) => state.rows.find((c) => String(c.customer_id) === tr?.dataset.id);
+bindRowContextMenu($('customersBody'), {
+  rowSelector: 'tr[data-id]',
+  getItems: (tr) => {
+    const c = rowOf(tr);
+    if (!c) return [];
+    const seg = selectedSegment();
+    const items = [{
+      label: seg.id ? `Aplicar "${seg.label}" neste cliente` : 'Aplicar segmento (escolha na barra)',
+      icon: 'confirm',
+      onSelect: () => applySegment([String(c.customer_id)]),
+    }];
+    if (c.has_segment) items.push({ label: 'Desvincular segmento', icon: 'cancel', danger: true, onSelect: () => unlink(c) });
+    return items;
+  },
+});
 
-  els.selectAll.addEventListener('change', onToggleSelectAll);
+createSortableTable({
+  table: '#customersTable',
+  defaultColumn: state.sortColumn,
+  defaultDirection: state.sortDirection,
+  allowedColumns: ['customer_id', 'name', 'tax_id', 'email', 'phone', 'segment', 'has_segment'],
+  onSort: ({ column, direction }) => { state.sortColumn = column; state.sortDirection = direction; state.page = 1; return loadCustomers(); },
+});
 
-  els.prevPage.addEventListener('click', () => {
-    if (state.page > 1) {
-      state.page -= 1;
-      fetchCustomers();
-    }
-  });
-
-  els.nextPage.addEventListener('click', () => {
-    if (!els.nextPage.disabled) {
-      state.page += 1;
-      fetchCustomers();
-    }
-  });
-
-  els.filterSelect.addEventListener('change', () => {
-    state.filter = els.filterSelect.value || 'all';
-    state.page = 1;
-    fetchCustomers();
-  });
-
-  els.segmentSelect.addEventListener('change', onSegmentChange);
-  els.applyBtn.addEventListener('click', applyBatch);
-  els.clearBtn.addEventListener('click', clearSelection);
-}
-
-async function bootstrap() {
-  assertEls();
-  initEvents();
-  await loadSegments();
-  await fetchCustomers();
-}
-
-document.addEventListener('DOMContentLoaded', bootstrap);
+loadSegments();
+loadCustomers();

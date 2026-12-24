@@ -10,6 +10,7 @@
 import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearch.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { getAuthToken } from '/public/includes/js/apiFetch.js';
 import { enhanceBrDateTime } from '/public/includes/js/brDateTimeInput.js?v=2';
 
@@ -590,7 +591,7 @@ function renderFooter() {
 async function loadRows() {
   const tbody = $('rows');
   const q = $('search')?.value?.trim() || '';
-  tbody.innerHTML = '<tr><td colspan="13">Carregando...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="12">Carregando...</td></tr>';
   try {
     const url = new URL(API);
     if (q) url.searchParams.set('q', q);
@@ -602,7 +603,7 @@ async function loadRows() {
     state.total = Number(json.total ?? rows.length) || 0;
     renderFooter();
 
-    if (!rows.length) { tbody.innerHTML = '<tr><td colspan="13">Nenhum registro encontrado.</td></tr>'; return; }
+    if (!rows.length) { tbody.innerHTML = '<tr><td colspan="12">Nenhum registro encontrado.</td></tr>'; return; }
 
     tbody.innerHTML = rows.map((row) => {
       const nfeStatus = isDraft(row) ? '—' : normalizeNfeStatus(row);
@@ -612,7 +613,7 @@ async function loadRows() {
       const situation = isDraft(row)
         ? '<span class="uc-status is-draft">RASCUNHO</span>'
         : '<span class="uc-status is-success">FINALIZADO</span>';
-      return `<tr>
+      return `<tr data-id="${escapeHtml(row.uso_consumo_id)}" style="white-space:nowrap">
         <td>${escapeHtml(row.uso_consumo_id)}</td>
         <td class="uc-nowrap">${escapeHtml(row.number)}</td>
         <td class="uc-nowrap">${origin}</td>
@@ -625,12 +626,12 @@ async function loadRows() {
         <td>${escapeHtml(row.nfe_number)}</td>
         <td>${isDraft(row) ? '—' : `<span class="uc-status ${statusClass(nfeStatus)}">${escapeHtml(nfeStatus)}</span>`}</td>
         <td>${row.movement_date ? onlyDateBR(row.movement_date) : dateBR(row.created_at)}</td>
-        <td><div class="uc-row-actions">${actionButtons(row)}</div></td>
+        <td class="row-actions-cell" style="display:none"><div class="uc-row-actions">${actionButtons(row)}</div></td>
       </tr>`;
     }).join('');
   } catch (error) {
     console.error(error);
-    tbody.innerHTML = `<tr><td colspan="13">${escapeHtml(error.message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="12">${escapeHtml(error.message)}</td></tr>`;
   }
 }
 
@@ -779,7 +780,25 @@ function bindEvents() {
   $('btnSaveDraft')?.addEventListener('click', () => save({ finish: false }));
   $('btnFinish')?.addEventListener('click', () => save({ finish: true }));
 
-  $('btnSearch')?.addEventListener('click', () => { state.page = 1; loadRows(); });
+  let searchTimer = null;
+  $('search')?.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { state.page = 1; loadRows(); }, 350); });
+  // Sem coluna Ações: botão direito monta o menu com as ações da linha; duplo clique = 1ª ação
+  const ROW_MENU_ICON = { finish: 'confirm', edit: 'edit', emit: 'document', status: 'sync', retry: 'sync', view: 'view', 'cancel-nfe': 'cancel', delete: 'delete' };
+  if ($('rows')) bindRowContextMenu($('rows'), {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => {
+      const first = tr.querySelector('.row-actions-cell [data-action="edit"], .row-actions-cell [data-action="view"]');
+      first?.click();
+    },
+    getItems: (tr) => [...tr.querySelectorAll('.row-actions-cell [data-action], .row-actions-cell a[href]')]
+      .filter((el) => !el.disabled)
+      .map((el) => ({
+        label: el.getAttribute('title') || el.textContent.trim(),
+        icon: el.tagName === 'A' ? (el.classList.contains('xml') ? 'xml' : 'document') : (ROW_MENU_ICON[el.dataset.action] || 'edit'),
+        danger: ['delete', 'cancel-nfe'].includes(el.dataset.action),
+        onSelect: () => (el.tagName === 'A' ? window.open(el.href, '_blank', 'noopener') : el.click()),
+      })),
+  });
   $('search')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); state.page = 1; loadRows(); } });
   $('btnPreviousPage')?.addEventListener('click', () => { if (state.page > 1) { state.page -= 1; loadRows(); } });
   $('btnNextPage')?.addEventListener('click', () => { state.page += 1; loadRows(); });

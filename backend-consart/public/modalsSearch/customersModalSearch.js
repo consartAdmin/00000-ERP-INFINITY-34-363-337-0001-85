@@ -1,9 +1,12 @@
 // ╔══════════════════════════════════════════════════════════════════════════════╗
 // ║ Modal inline para buscar CLIENTES — layout padrão MODALS.CSS               ║
-// ║ exporta: openCustomersModalSearch({ apiBase, onPick(customer) })            ║
+// ║ exporta: openCustomersModalSearch({ apiBase, onPick(customer),             ║
+// ║          onCreateNew(term)? })  → mostra botão "Novo cliente"              ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 
 'use strict';
+
+import { takeSearchPreselect } from '/public/includes/js/searchPreselect.js';
 
 const CUSTOMERS_MODAL_STYLE_ID = 'customers-modal-search-styles';
 
@@ -184,6 +187,11 @@ function ensureCustomersModalStyles() {
       font-weight: 500;
     }
 
+    .customers-search-modal__empty-action {
+      display: inline-flex;
+      margin-top: 12px;
+    }
+
     .customers-search-modal__status.is-loading { color: #2563eb; }
     .customers-search-modal__status.is-success { color: #047857; }
     .customers-search-modal__status.is-warning { color: #b45309; }
@@ -219,7 +227,17 @@ function ensureCustomersModalStyles() {
   document.head.appendChild(style);
 }
 
-export function openCustomersModalSearch({ apiBase = '', onPick } = {}) {
+export function openCustomersModalSearch({ apiBase = '', onPick, onCreateNew } = {}) {
+  // escolhido na lista ao digitar (searchFields.js): devolve sem abrir a janela
+  const preselected = takeSearchPreselect('customer');
+  if (preselected) {
+    onPick?.({
+      ...preselected,
+      trade_name: preselected.trade_name ?? preselected.fantasy_name ?? preselected.name ?? '',
+      legal_name: preselected.legal_name ?? preselected.company_name ?? preselected.corporate_name ?? '',
+    });
+    return;
+  }
   ensureCustomersModalStyles();
   const previousModal = document.getElementById('cms-overlay');
   if (previousModal) {
@@ -235,6 +253,8 @@ export function openCustomersModalSearch({ apiBase = '', onPick } = {}) {
   let isClosed = false;
   let isSearching = false;
   let abortController = null;
+  const canCreate = typeof onCreateNew === 'function';
+  const NEW_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
   const previousActiveElement = document.activeElement;
   const modal = document.createElement('div');
@@ -277,6 +297,11 @@ export function openCustomersModalSearch({ apiBase = '', onPick } = {}) {
               <button id="cms-btn" class="btn btn-save btn-sm" type="button">
                 <span aria-hidden="true">🔍</span><span>Buscar</span>
               </button>
+              ${canCreate ? `
+              <button id="cms-new" class="btn btn-new btn-sm" type="button"
+                title="Cadastrar um novo cliente" aria-label="Cadastrar novo cliente">
+                ${NEW_ICON}<span>Novo cliente</span>
+              </button>` : ''}
             </div>
           </section>
 
@@ -344,8 +369,12 @@ export function openCustomersModalSearch({ apiBase = '', onPick } = {}) {
       : escapeHtml(message);
   }
 
-  function renderEmpty(message) {
-    tbody.innerHTML = `<tr class="customers-search-modal__empty"><td colspan="6">${escapeHtml(message)}</td></tr>`;
+  function renderEmpty(message, { offerCreate = false } = {}) {
+    const action = offerCreate && canCreate
+      ? `<br><button type="button" class="btn btn-new btn-sm customers-search-modal__empty-action" data-cms-new>
+           ${NEW_ICON}<span>Cadastrar novo cliente</span></button>`
+      : '';
+    tbody.innerHTML = `<tr class="customers-search-modal__empty"><td colspan="6">${escapeHtml(message)}${action}</td></tr>`;
     resultRows = [];
     customersCollection = [];
     currentIndex = -1;
@@ -483,8 +512,10 @@ export function openCustomersModalSearch({ apiBase = '', onPick } = {}) {
       const customers = normalizeCustomersResponse(data);
       if (isClosed) return;
       if (!customers.length) {
-        renderEmpty('Nenhum cliente encontrado.');
-        setStatus('Nenhum resultado encontrado para a pesquisa informada.', 'warning');
+        renderEmpty('Nenhum cliente encontrado.', { offerCreate: true });
+        setStatus(canCreate
+          ? 'Nenhum resultado encontrado. Você pode cadastrar o cliente agora.'
+          : 'Nenhum resultado encontrado para a pesquisa informada.', 'warning');
         return;
       }
       renderRows(customers);
@@ -520,6 +551,7 @@ export function openCustomersModalSearch({ apiBase = '', onPick } = {}) {
     }
     if (event.key === 'Enter') {
       event.preventDefault(); event.stopPropagation();
+      if (document.activeElement?.matches?.('#cms-new, [data-cms-new]')) { createNew(); return; }
       if (resultRows.length) pickSelected(); else if (document.activeElement === q || document.activeElement === btn) buscar();
       return;
     }
@@ -537,7 +569,19 @@ export function openCustomersModalSearch({ apiBase = '', onPick } = {}) {
     }
   }
 
+  function createNew() {
+    if (!canCreate) return;
+    const term = q.value.trim();
+    close();
+    try {
+      onCreateNew(term);
+    } catch (error) {
+      console.error('[customersModalSearch] Erro no callback onCreateNew:', error);
+    }
+  }
+
   closeButton.addEventListener('click', close);
+  modal.querySelector('#cms-new')?.addEventListener('click', createNew);
   modal.addEventListener('cms:close', close, { once: true });
   modal.querySelector('[data-cms-close]').addEventListener('mousedown', close);
   btn.addEventListener('click', buscar);
@@ -550,6 +594,7 @@ export function openCustomersModalSearch({ apiBase = '', onPick } = {}) {
     });
   });
   tbody.addEventListener('click', (event) => {
+    if (event.target.closest('[data-cms-new]')) { createNew(); return; }
     const row = event.target.closest('tr[data-index]');
     if (!row || !tbody.contains(row)) return;
     updateSelection(Number(row.dataset.index));

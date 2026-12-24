@@ -1,30 +1,36 @@
 // ╔════════════════════════════════════════════════════════════╗
 // ║ units.init.js — Inicialização do módulo Unidades              ║
+// ║ Padrão das telas novas: colunas ordenáveis (sortableTable),   ║
+// ║ duplo clique edita, botão direito (rowContextMenu) com        ║
+// ║ Editar / Ativar-Inativar / Excluir.                           ║
 // ╚════════════════════════════════════════════════════════════╝
 
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { UNITS_CONFIG } from './units.config.js';
 import { state } from './units.state.js';
 import {
   loadUnits,
+  findUnit,
   handleSearch,
-  handleIncludeInactive,
+  handleStatus,
+  handleSort,
   handlePreviousPage,
   handleNextPage,
   handlePageSize,
   handleNew,
-  handleEditById,
-  handleDeleteById,
+  handleEdit,
+  handleToggleActive,
+  handleDelete,
   handleSave,
-} from './units.actions.js';
-import { closeUnitModal } from './units.modal.js';
+} from './units.actions.js?v=unt-03';
+import { closeUnitModal, isUnitModalOpen } from './units.modal.js?v=unt-03';
+import { exportUnits } from './units.export.js?v=unt-03';
 
-function $(id) {
-  return document.getElementById(id);
-}
+const $ = (id) => document.getElementById(id);
 
 function debounce(fn, delay) {
   let timer = null;
-
   return (...args) => {
     clearTimeout(timer);
     timer = setTimeout(() => fn(...args), delay);
@@ -33,29 +39,30 @@ function debounce(fn, delay) {
 
 function cacheRefs() {
   state.refs = {
+    table: $('unitsTable'),
     tableBody: $('unitsTableBody'),
     tableInfo: $('unitsTableInfo'),
-    summaryTotal: $('unitsSummaryTotal'),
-    summaryActive: $('unitsSummaryActive'),
-    summaryInactive: $('unitsSummaryInactive'),
     pageInfo: $('unitsPageInfo'),
     previous: $('btnPreviousPage'),
     next: $('btnNextPage'),
 
     search: $('searchUnit'),
-    includeInactive: $('filterIncludeInactive'),
+    status: $('filterStatus'),
     pageSize: $('unitsRowsPerPage'),
 
+    reload: $('btnReload'),
     newButton: $('btnNewUnit'),
+    exportPdf: $('btnExportPdf'),
+    exportExcel: $('btnExportExcel'),
 
     modal: $('unitModal'),
+    modalBackdrop: $('unitModalBackdrop'),
     modalTitle: $('unitModalTitle'),
     modalCaption: $('unitModalCaption'),
     closeModal: $('btnCloseUnitModal'),
     cancelModal: $('btnCancelUnit'),
 
     form: $('unitForm'),
-    formMessage: $('unitFormMessage'),
     saveButton: $('btnSaveUnit'),
 
     inputId: $('unitId'),
@@ -70,18 +77,15 @@ function bindEvents() {
   const refs = state.refs;
 
   refs.newButton?.addEventListener('click', handleNew);
-  refs.closeModal?.addEventListener('click', closeUnitModal);
-  refs.cancelModal?.addEventListener('click', closeUnitModal);
+  refs.reload?.addEventListener('click', loadUnits);
+  refs.exportPdf?.addEventListener('click', () => exportUnits('pdf', refs.exportPdf));
+  refs.exportExcel?.addEventListener('click', () => exportUnits('xlsx', refs.exportExcel));
 
-  refs.modal?.addEventListener('cancel', (event) => {
-    event.preventDefault();
+  [refs.closeModal, refs.cancelModal, refs.modalBackdrop].forEach((el) => el?.addEventListener('click', closeUnitModal));
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !isUnitModalOpen()) return;
+    if (document.querySelector('.center-modal-layer:not(.is-leaving)')) return;
     closeUnitModal();
-  });
-
-  refs.modal?.addEventListener('click', (event) => {
-    if (event.target === refs.modal) {
-      closeUnitModal();
-    }
   });
 
   refs.form?.addEventListener('submit', handleSave);
@@ -90,46 +94,37 @@ function bindEvents() {
     'input',
     debounce((event) => handleSearch(event.target.value), UNITS_CONFIG.searchDebounceMs)
   );
-
-  refs.includeInactive?.addEventListener('change', (event) => {
-    handleIncludeInactive(event.target.checked);
-  });
+  refs.status?.addEventListener('change', (event) => handleStatus(event.target.value));
 
   refs.previous?.addEventListener('click', handlePreviousPage);
   refs.next?.addEventListener('click', handleNextPage);
+  refs.pageSize?.addEventListener('change', (event) => handlePageSize(event.target.value));
 
-  refs.pageSize?.addEventListener('change', (event) => {
-    handlePageSize(event.target.value);
+  createSortableTable({
+    table: refs.table,
+    defaultColumn: state.orderBy,
+    defaultDirection: state.orderDir,
+    onSort: ({ column, direction }) => handleSort(column, direction),
   });
 
-  refs.tableBody?.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-unit-action]');
-    if (!button) return;
-
-    const id = button.dataset.unitId;
-    const action = button.dataset.unitAction;
-
-    if (action === 'edit') {
-      handleEditById(id);
-      return;
-    }
-
-    if (action === 'delete') {
-      handleDeleteById(id);
-    }
+  bindRowContextMenu(refs.tableBody, {
+    onDoubleClick: (tr) => handleEdit(findUnit(tr.dataset.id)),
+    getItems: (tr) => {
+      const row = findUnit(tr.dataset.id);
+      if (!row) return [];
+      const inactive = row.is_active === false;
+      return [
+        { label: 'Editar', icon: 'edit', onSelect: () => handleEdit(row) },
+        { label: inactive ? 'Ativar' : 'Inativar', icon: inactive ? 'play' : 'pause', onSelect: () => handleToggleActive(row) },
+        { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => handleDelete(row) },
+      ];
+    },
   });
 }
 
 function initializeDefaults() {
-  state.pageSize = UNITS_CONFIG.defaultPageSize;
-
-  if (state.refs.pageSize) {
-    state.refs.pageSize.value = String(UNITS_CONFIG.defaultPageSize);
-  }
-
-  if (state.refs.includeInactive) {
-    state.refs.includeInactive.checked = false;
-  }
+  state.pageSize = Number(state.refs.pageSize?.value) || UNITS_CONFIG.defaultPageSize;
+  state.status = state.refs.status?.value ?? 'true';
 }
 
 async function init() {
