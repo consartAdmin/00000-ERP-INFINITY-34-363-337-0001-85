@@ -428,13 +428,14 @@ export async function registerWebhook({ url, email }) {
  * chaves de API sem permissão de criar webhook. Gera o código de segurança
  * que o usuário cola no campo "Token de autenticação" do painel.
  */
-export async function prepareManualWebhook({ url, email }) {
+export async function prepareManualWebhook({ url, email, regenerate = false }) {
   if (!/^https:\/\//i.test(url || '')) throw new Error('A URL do aviso precisa começar com https://');
   const settings = await repo.getSettings();
-  // Enquanto nenhum aviso chegou (painel ainda não cadastrado), gera um código novo a cada clique.
-  // Depois do primeiro aviso, mantém o código para não quebrar o aviso já cadastrado.
-  const keep = settings.webhook_token && (settings.webhook_id || settings.last_webhook_at);
-  const token = keep ? settings.webhook_token : `whsec_${crypto.randomBytes(32).toString('hex')}`;
+  // O código fica o mesmo a cada clique (o que já está no painel do Asaas continua valendo).
+  // Só muda quando a pessoa pede "Gerar novo código".
+  const token = settings.webhook_token && !regenerate
+    ? settings.webhook_token
+    : `whsec_${crypto.randomBytes(32).toString('hex')}`;
   const saved = await repo.updateSettings({
     webhook_url: url,
     webhook_email: email || settings.webhook_email || null,
@@ -445,6 +446,10 @@ export async function prepareManualWebhook({ url, email }) {
 }
 
 /** Marca a hora do último aviso válido recebido (mostra que o painel está certo). */
+export async function touchWebhookRejected() {
+  try { await repo.updateSettings({ last_webhook_rejected_at: new Date() }); } catch { /* só diagnóstico */ }
+}
+
 export async function touchWebhook() {
   await repo.updateSettings({ last_webhook_at: new Date() }).catch(() => {});
 }
@@ -472,5 +477,6 @@ export default {
   isValidWebhookToken,
   prepareManualWebhook,
   touchWebhook,
+  touchWebhookRejected,
   WEBHOOK_EVENTS,
 };

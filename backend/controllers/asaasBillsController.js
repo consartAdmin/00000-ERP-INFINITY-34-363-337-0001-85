@@ -57,6 +57,8 @@ export async function asaasBillWebhook(req, res) {
     const settings = await repo.getSettings();
     const token = req.headers['asaas-access-token'];
     if (!service.isValidWebhookToken(settings, token)) {
+      console.warn('[asaasBills] aviso recusado: código', token ? 'diferente do ERP' : 'ausente');
+      service.touchWebhookRejected();
       return res.status(401).json({ ok: false, error: 'Token inválido' });
     }
     const body = req.body || {};
@@ -162,6 +164,7 @@ function publicSettings(s = {}) {
     webhook_active: !!(s.webhook_token && (s.webhook_id || s.webhook_manual)),
     webhook_manual: !!s.webhook_manual,
     last_webhook_at: s.last_webhook_at ?? null,
+    last_webhook_rejected_at: s.last_webhook_rejected_at ?? null,
     last_sync_at: s.last_sync_at ?? null,
   };
 }
@@ -215,7 +218,8 @@ export async function prepareManualAsaasBillWebhook(req, res) {
   try {
     const url = String(req.body?.url || suggestedWebhookUrl(req)).trim();
     const email = String(req.body?.email || '').trim();
-    const { settings, token } = await service.prepareManualWebhook({ url, email });
+    const regenerate = req.body?.regenerate === true;
+    const { settings, token } = await service.prepareManualWebhook({ url, email, regenerate });
     res.json({
       ok: true,
       data: publicSettings(settings),

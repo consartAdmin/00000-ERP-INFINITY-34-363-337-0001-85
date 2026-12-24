@@ -346,6 +346,10 @@ function renderWebhookStatus() {
   } else if (s.webhook_active) {
     text = `✅ Aviso ativo no Asaas (${s.webhook_url}).`;
   }
+  const rej = s.last_webhook_rejected_at && (!s.last_webhook_at || new Date(s.last_webhook_rejected_at) > new Date(s.last_webhook_at));
+  if (rej) {
+    text = `⛔ O Asaas mandou um aviso em ${fmtDateTime(s.last_webhook_rejected_at)} com um token diferente do ERP, e ele foi recusado. Copie o token abaixo e cole no webhook do Asaas.`;
+  }
   $('abSetWebhookStatus').textContent = text;
 }
 
@@ -406,13 +410,12 @@ $('btnAbRegister').addEventListener('click', async () => {
 });
 
 /* Chave sem permissão de criar o aviso: cadastro à mão no painel do Asaas */
-$('btnAbManual').addEventListener('click', async () => {
-  const btn = $('btnAbManual');
+async function prepareManual(btn, regenerate = false) {
   btn.disabled = true;
   try {
     const r = await request('/api/asaas-bills/webhook/manual', {
       method: 'POST',
-      body: JSON.stringify({ url: $('abSetUrl').value.trim(), email: $('abSetEmail').value.trim() }),
+      body: JSON.stringify({ url: $('abSetUrl').value.trim(), email: $('abSetEmail').value.trim(), regenerate }),
     });
     state.settings = { ...state.settings, ...r.data };
     $('abManualUrl').value = r.manual?.url || '';
@@ -420,13 +423,16 @@ $('btnAbManual').addEventListener('click', async () => {
     $('abManualEvents').textContent = (r.manual?.events || []).join(', ');
     $('abManualBox').hidden = false;
     renderWebhookStatus();
+    if (regenerate) notify('Código novo gerado. Cole este código no webhook do Asaas e salve.', 'success');
     await loadSettings();
   } catch (err) {
     notify(err.message, 'error');
   } finally {
     btn.disabled = false;
   }
-});
+}
+$('btnAbManual').addEventListener('click', () => prepareManual($('btnAbManual')));
+$('btnAbNewToken').addEventListener('click', () => prepareManual($('btnAbNewToken'), true));
 
 $('abSettingsModal').addEventListener('click', async (ev) => {
   const btn = ev.target.closest('[data-ab-copy]');
