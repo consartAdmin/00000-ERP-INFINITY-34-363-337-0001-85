@@ -3,6 +3,7 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import pool from '../../config/db.js';
+import { naturalOrder } from '../../utils/sqlNaturalOrder.js';
 import { PRODUCTS_TABLE } from './products.catalog.js';
 import {
   TABLE_STOCK,
@@ -13,6 +14,7 @@ import {
   DEFAULT_LIMIT,
   MAX_LIMIT,
   SORT_COLUMNS,
+  SORT_EXPRESSIONS,
 } from './products.constants.js';
 import { ProductsApiError } from './products.utils.js';
 import { requiredProductCode, positiveInteger } from './products.sanitizers.js';
@@ -24,6 +26,13 @@ export async function list(options = {}) {
     const offset = (page - 1) * limit;
     const sort = SORT_COLUMNS.has(options.sort) ? options.sort : 'product_code';
     const direction = String(options.dir).toLowerCase() === 'asc' ? 'ASC' : 'DESC';
+    let orderSql = `ORDER BY p.${sort} ${direction}`;
+    if (options.sort === 'sku') {
+        orderSql = `ORDER BY ${naturalOrder('p.product_code', direction)}`;
+    } else if (Object.hasOwn(SORT_EXPRESSIONS, String(options.sort ?? ''))) {
+        orderSql = `ORDER BY ${SORT_EXPRESSIONS[options.sort]} ${direction} NULLS LAST`;
+    }
+    if (sort !== 'product_code' || options.sort !== 'product_code') orderSql += ', p.product_code ASC';
 
     const where = [];
     const values = [];
@@ -91,7 +100,7 @@ export async function list(options = {}) {
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const listSql = coreSelectSql(
         whereSql,
-        `ORDER BY p.${sort} ${direction}`,
+        orderSql,
         `LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
     );
     const countSql = `SELECT COUNT(*)::int AS total FROM ${PRODUCTS_TABLE} p ${whereSql}`;

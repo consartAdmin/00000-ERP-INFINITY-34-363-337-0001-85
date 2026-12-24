@@ -59,7 +59,10 @@ export async function listOrders({
   const res = await q(sql, [...params, Number(limit), Number(offset)]);
 
   const countSql = `
-    SELECT COUNT(*) AS total
+    SELECT
+      COUNT(*) AS total,
+      COALESCE(SUM(o.subtotal), 0) AS subtotal,
+      COALESCE(SUM(o.shipping_value), 0) AS shipping_value
     FROM "ecommerceOrders" o
     ${sqlWhere}
   `;
@@ -68,6 +71,10 @@ export async function listOrders({
   return {
     items: res.rows,
     total: Number(countRes.rows?.[0]?.total || 0),
+    totals: {
+      subtotal: Number(countRes.rows?.[0]?.subtotal || 0),
+      shipping_value: Number(countRes.rows?.[0]?.shipping_value || 0),
+    },
     limit: Number(limit),
     offset: Number(offset),
   };

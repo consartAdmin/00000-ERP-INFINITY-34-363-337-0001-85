@@ -21,7 +21,6 @@ const ROUTES = Object.freeze({
 
 const $ = (id) => document.getElementById(id);
 const dash = '<span class="muted">—</span>';
-const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
 
 const state = {
   page: 1,
@@ -33,7 +32,7 @@ const state = {
   selected: new Set(),
   sortColumn: 'name',
   sortDirection: 'asc',
-  loading: false,
+  loadId: 0,
 };
 
 async function request(url, options = {}) {
@@ -47,28 +46,10 @@ const nameOf = (c) => String(c.trade_name || c.legal_name || '').trim();
 const phoneOf = (c) => String(c.mobile_number || c.phone_number || '').trim();
 const segmentOf = (c) => [c.segment_code, c.segment_name].filter(Boolean).join(' — ');
 
-function sortValue(c, col) {
-  if (col === 'customer_id') return Number(c.customer_id) || 0;
-  if (col === 'name') return nameOf(c);
-  if (col === 'phone') return phoneOf(c);
-  if (col === 'segment') return segmentOf(c);
-  if (col === 'has_segment') return c.has_segment ? 0 : 1;
-  return String(c[col] ?? '');
-}
-
-function sortedRows() {
-  const dir = state.sortDirection === 'desc' ? -1 : 1;
-  return [...state.rows].sort((a, b) => {
-    const va = sortValue(a, state.sortColumn);
-    const vb = sortValue(b, state.sortColumn);
-    return (typeof va === 'number' ? va - vb : collator.compare(String(va), String(vb))) * dir;
-  });
-}
-
 /* ── Render ──────────────────────────────────────────────── */
 function render() {
   const tbody = $('customersBody');
-  const rows = sortedRows();
+  const { rows } = state;
   if (!rows.length) {
     tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">${state.q ? 'Nenhum cliente encontrado para a busca.' : 'Nenhum cliente encontrado.'}</td></tr>`;
   } else {
@@ -123,23 +104,24 @@ async function loadSegments() {
 }
 
 async function loadCustomers() {
-  if (state.loading) return;
-  state.loading = true;
+  const loadId = ++state.loadId; // só a última consulta pedida é mostrada
   const params = new URLSearchParams();
   if (state.q) params.set('q', state.q);
   params.set('limit', String(state.limit));
   params.set('offset', String((state.page - 1) * state.limit));
+  params.set('sort', state.sortColumn);
+  params.set('dir', state.sortDirection);
   if (state.filter === 'linked') params.set('hasSegment', 'true');
   if (state.filter === 'unlinked') params.set('hasSegment', 'false');
   try {
     const data = await request(`${API_BASE}${ROUTES.BATCH_LIST}?${params}`);
+    if (loadId !== state.loadId) return;
     state.rows = data.rows || [];
     state.total = Number(data.total ?? state.rows.length) || 0;
     render();
   } catch (err) {
+    if (loadId !== state.loadId) return;
     $('customersBody').innerHTML = `<tr><td colspan="8" class="text-center text-muted">Erro ao buscar clientes: ${esc(err.message)}</td></tr>`;
-  } finally {
-    state.loading = false;
   }
 }
 
@@ -236,7 +218,7 @@ createSortableTable({
   defaultColumn: state.sortColumn,
   defaultDirection: state.sortDirection,
   allowedColumns: ['customer_id', 'name', 'tax_id', 'email', 'phone', 'segment', 'has_segment'],
-  onSort: ({ column, direction }) => { state.sortColumn = column; state.sortDirection = direction; render(); },
+  onSort: ({ column, direction }) => { state.sortColumn = column; state.sortDirection = direction; state.page = 1; return loadCustomers(); },
 });
 
 loadSegments();

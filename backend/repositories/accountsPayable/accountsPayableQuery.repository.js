@@ -128,8 +128,13 @@ export async function list({
   const groupWhere = groupList.length ? `WHERE ap.payable_group = ANY($${idx}::text[])` : '';
   const listParams = groupList.length ? [...params, groupList] : params;
 
+  // Contagem e somas de todos os títulos do filtro, não só da página
   const countSql = `
-    SELECT COUNT(*) AS total
+    SELECT
+      COUNT(*) AS total,
+      COALESCE(SUM(ap.total_value), 0) AS total_value,
+      COALESCE(SUM(ap.amount_paid), 0) AS amount_paid,
+      COALESCE(SUM(COALESCE(ap.balance, COALESCE(ap.total_value, 0) - COALESCE(ap.amount_paid, 0))), 0) AS balance
     ${baseFrom}
     ${groupWhere}
   `;
@@ -166,7 +171,8 @@ export async function list({
   const groupCounts = {};
   for (const r of groupRes.rows) groupCounts[r.payable_group] = r.total;
 
-  const total = Number(countRes.rows[0]?.total || 0);
+  const summary = countRes.rows[0] || {};
+  const total = Number(summary.total || 0);
 
   return {
     ok: true,
@@ -174,6 +180,11 @@ export async function list({
     page: currentPage,
     pageSize: limit,
     groupCounts,
+    totals: {
+      total_value: Number(summary.total_value || 0),
+      amount_paid: Number(summary.amount_paid || 0),
+      balance: Number(summary.balance || 0),
+    },
     rows: dataRes.rows
   };
 }

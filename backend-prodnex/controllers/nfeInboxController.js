@@ -333,6 +333,7 @@ export async function listNfeInbox(req, res) {
       dataIni: req.query.dataIni || null,
       dataFim: req.query.dataFim || null,
       q: req.query.q || null,
+      pendentes: ['1', 'true'].includes(String(req.query.pendentes || '').toLowerCase()),
     };
 
     // Ordenação enviada pelos cabeçalhos ordenáveis da tabela.

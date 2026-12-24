@@ -27,5 +27,6 @@ export function buildListParams() {
   });
   if (state.q) params.set('q', state.q);
   if (state.status === 'active') params.set('active', 'true');
+  if (state.status === 'inactive') params.set('active', 'false');
   return params;
 }

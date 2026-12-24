@@ -2,7 +2,9 @@
 
 'use strict';
 
+import { fetchAllRows } from '/public/includes/js/fetchAllRows.js';
 import { PAYMENT_METHODS_API } from './paymentMethods.config.js';
+import { normalizeListResponse } from './paymentMethods.utils.js';
 
 async function request(url, options) {
   const response = await fetch(url, options);
@@ -16,7 +18,9 @@ async function request(url, options) {
 }
 
 export function listPaymentMethods() {
-  return request(`${PAYMENT_METHODS_API}?limit=200&offset=0`);
+  return fetchAllRows(async ({ limit, offset }) => normalizeListResponse(
+    await request(`${PAYMENT_METHODS_API}?limit=${limit}&offset=${offset}`),
+  ), { limit: 200 });
 }
 
 export function getPaymentMethod(id) {

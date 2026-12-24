@@ -19,9 +19,11 @@ export function readListFilters() {
 
 export function buildListUrl(filters = readListFilters()) {
   const url = new URL(ROUTES.productsFiscal);
-  if (filters.query) url.searchParams.set('product_code', filters.query);
+  if (filters.query) url.searchParams.set('q', filters.query);
   url.searchParams.set('current', 'true');
   url.searchParams.set('active', 'true');
+  url.searchParams.set('sort', state.sort.column);
+  url.searchParams.set('dir', state.sort.direction);
   url.searchParams.set('limit', String(filters.limit));
   url.searchParams.set('offset', String(filters.offset));
   return url.toString();

@@ -6,6 +6,7 @@
 import {
   askConfirm, bindModal, createListPage, dash, escHtml as esc, notify,
 } from '/public/includes/js/listPage.js';
+import { fetchAllRows } from '/public/includes/js/fetchAllRows.js';
 import { attachCpfCnpjMask, displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
 const API = `${(window.apiBase || '').replace(/\/$/, '')}/api/manufacturers`;
@@ -56,8 +57,9 @@ const list = createListPage({
 
 async function load() {
   try {
-    const data = await request(`${API}?page=1&limit=500`);
-    list.setRows(data?.rows || []);
+    list.setRows(await fetchAllRows(async ({ page, limit }) => (
+      (await request(`${API}?page=${page}&limit=${limit}`))?.rows || []
+    ), { limit: 500 }));
   } catch (err) {
     list.renderError(`Erro ao carregar fabricantes: ${err.message}`);
   }

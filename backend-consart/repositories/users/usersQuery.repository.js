@@ -48,7 +48,7 @@ export async function list({
         ${SELECT_COLS}
       FROM ${TB} ${ALIAS}
       ${clause}
-      ORDER BY ${ALIAS}.${_sort} ${_dir}
+      ORDER BY ${ALIAS}.${_sort} ${_dir}, ${ALIAS}.${PK} ASC
       LIMIT $${params.length + 1} OFFSET $${params.length + 2}
       `,
       [...params, _limit, offset]

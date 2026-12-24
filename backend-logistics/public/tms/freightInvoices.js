@@ -73,7 +73,7 @@ mountTmsPage({
     ],
     canEdit: (r) => r.status === 'ABERTA',
     canDelete: (r) => ['ABERTA', 'CANCELADA'].includes(r.status),
-    summary: (rows) => `A receber na página: <strong>${esc(fmtMoney(rows.filter((r) => r.status === 'EMITIDA').reduce((a, r) => a + Number(r.net_amount || 0), 0)))}</strong>`,
+    summary: (totals) => `A receber: <strong>${esc(fmtMoney(totals.receivable))}</strong>`,
     actions: [
       {
         label: '📨 Emitir', cls: 'btn-confirm', when: (r) => r.status === 'ABERTA',

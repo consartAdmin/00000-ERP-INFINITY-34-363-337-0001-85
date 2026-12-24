@@ -134,7 +134,7 @@ async function loadOrders() {
 
     const rows = json.data || [];
     renderList(rows);
-    updateSummary(rows);
+    updateSummary(json);
   } catch (err) {
     console.error('[ecommerceOrders] Erro ao carregar pedidos:', err);
     showFallbackRow('Erro ao carregar pedidos. Verifique o backend.');
@@ -161,7 +161,6 @@ function renderList(rows) {
 
   if (!rows.length) {
     showFallbackRow('Nenhum pedido encontrado para os filtros informados.');
-    updateSummary([]);
     return;
   }
 
@@ -194,8 +193,6 @@ function renderList(rows) {
   }
 
   $tbody.innerHTML = html;
-  $listCount.textContent = `${rows.length} registros`;
-  $pageInfo.textContent = `Página ${currentPage}`;
 
   // Eventos de clique para abrir modal
   document.querySelectorAll('.eo-btn-view').forEach((btn) => {
@@ -219,18 +216,18 @@ function renderList(rows) {
    Resumo (cards)
    ======================================================================= */
 
-function updateSummary(rows) {
-  let totalSubtotal = 0;
-  let totalShipping = 0;
+// Totais de todos os pedidos do filtro (todas as páginas), calculados no servidor
+function updateSummary({ total = 0, totals = {} } = {}) {
+  const pages = Math.max(1, Math.ceil(Number(total) / limit));
 
-  for (const r of rows) {
-    totalSubtotal += Number(r.subtotal || 0);
-    totalShipping += Number(r.shipping_value || 0);
-  }
+  $sumTotalOrders.textContent = total;
+  $sumSubtotal.textContent = 'R$ ' + fmtMoney(totals.subtotal);
+  $sumShipping.textContent = 'R$ ' + fmtMoney(totals.shipping_value);
 
-  $sumTotalOrders.textContent = rows.length;
-  $sumSubtotal.textContent = 'R$ ' + fmtMoney(totalSubtotal);
-  $sumShipping.textContent = 'R$ ' + fmtMoney(totalShipping);
+  $listCount.textContent = `${total} ${Number(total) === 1 ? 'registro' : 'registros'}`;
+  $pageInfo.textContent = `Página ${currentPage} de ${pages}`;
+  $btnPrev.disabled = currentPage <= 1;
+  $btnNext.disabled = currentPage >= pages;
 }
 
 /* =======================================================================

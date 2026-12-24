@@ -376,12 +376,14 @@ function buildImportSummary({ inventory, created, skipped, errors, sourceRows })
 
 export async function list(req, res, next) {
   try {
-    const { search, status, limit, offset } = req.query;
+    const { search, status, sort, dir, limit, offset } = req.query;
 
     const data = await svc.list({
       // "INV-0012" na busca encontra o inventário 12 (⚙ Numeração)
       search: search ? await stripDisplayPrefix('INVENTORY', search) : search,
       status,
+      sort,
+      dir,
       limit: limit != null ? Number(limit) : undefined,
       offset: offset != null ? Number(offset) : undefined,
     });

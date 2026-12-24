@@ -14,6 +14,8 @@ export const state = {
   toDueDate: '',
   groups: [],
   groupCounts: {},
+  // somas de todos os títulos do filtro (todas as páginas)
+  totals: {},
   sortColumn: 'due_date',
   sortDirection: 'asc',
   items: [],

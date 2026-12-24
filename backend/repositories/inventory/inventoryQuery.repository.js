@@ -8,10 +8,28 @@ import { TB_INV, TB_ITEMS } from './inventory.constants.js';
 import { q } from './inventory.utils.js';
 import { rowToInventory } from './inventory.mappers.js';
 
+// Colunas que os cabeçalhos da tela podem ordenar (chave -> SQL fixo).
+const SORT_COLUMNS = Object.freeze({
+  inventory_id: 'inv.inventory_id',
+  code: 'LOWER(inv.code)',
+  cost_total: 'COALESCE(cost.cost_total, 0)',
+  notes: "LOWER(NULLIF(TRIM(inv.notes), ''))",
+  type: 'inv.type',
+  status: 'inv.status',
+  reference_date: 'inv.reference_date',
+});
+
+function orderBySql(sort, dir) {
+  const key = String(sort ?? '');
+  if (!Object.hasOwn(SORT_COLUMNS, key)) return 'ORDER BY inv.created_at DESC, inv.inventory_id DESC';
+  const direction = String(dir).toLowerCase() === 'desc' ? 'DESC' : 'ASC';
+  return `ORDER BY ${SORT_COLUMNS[key]} ${direction} NULLS LAST, inv.inventory_id DESC`;
+}
+
 // ──────────────────────────────────────────────────────────────
 // INVENTORIES
 // ──────────────────────────────────────────────────────────────
-export async function list({ search, status, limit = 50, offset = 0 }) {
+export async function list({ search, status, sort, dir, limit = 50, offset = 0 }) {
   const params = [];
   const where = [];
 
@@ -68,7 +86,7 @@ export async function list({ search, status, limit = 50, offset = 0 }) {
       WHERE it.inventory_id = inv.inventory_id
     ) cost ON TRUE
     ${whereSql}
-    ORDER BY inv.created_at DESC
+    ${orderBySql(sort, dir)}
     LIMIT $${limitIdx}
     OFFSET $${offsetIdx};
   `;

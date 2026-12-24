@@ -17,6 +17,8 @@ import {
   closeManufacturesOrderModal,
 } from './manufacturesOrderModal.js';
 
+import { fetchAllRows } from '/public/includes/js/fetchAllRows.js';
+
 const API_BASE = '/api/manufactures-orders';
 
 const PRODUCTS_ROUTES = [
@@ -253,14 +255,15 @@ async function loadOrders() {
 
     const params = new URLSearchParams();
 
-    params.set('pageSize', '100');
-
     if (els.searchInput?.value) params.set('search', els.searchInput.value);
     if (els.statusFilter?.value) params.set('status', els.statusFilter.value);
 
-    const response = await api(`${API_BASE}?${params.toString()}`);
-
-    orders = extractRows(response);
+    // Todas as páginas: o filtro de fabricante e os indicadores são do navegador
+    orders = await fetchAllRows(async ({ page, limit }) => {
+      params.set('page', String(page));
+      params.set('pageSize', String(limit));
+      return extractRows(await api(`${API_BASE}?${params.toString()}`));
+    }, { limit: 500 });
 
     renderOrders();
     renderKpis();
@@ -272,18 +275,19 @@ async function loadOrders() {
   }
 }
 
+function getVisibleOrders() {
+  const manufacturerSearch = String(els.manufacturerFilter?.value || '').trim().toLowerCase();
+  if (!manufacturerSearch) return orders;
+
+  return orders.filter(order =>
+    String(order.manufacturer_name || '')
+      .toLowerCase()
+      .includes(manufacturerSearch),
+  );
+}
+
 function renderOrders() {
-  const manufacturerSearch = String(els.manufacturerFilter?.value || '').toLowerCase();
-
-  let rows = [...orders];
-
-  if (manufacturerSearch) {
-    rows = rows.filter(order =>
-      String(order.manufacturer_name || '')
-        .toLowerCase()
-        .includes(manufacturerSearch),
-    );
-  }
+  const rows = getVisibleOrders();
 
   if (!els.ordersTableBody) return;
 
@@ -338,10 +342,11 @@ function renderOrders() {
 }
 
 function renderKpis() {
-  const totalPedidos = orders.length;
-  const totalCustos = orders.reduce((sum, item) => sum + Number(item.total_cost || 0), 0);
-  const totalItens = orders.reduce((sum, item) => sum + Number(item.items_count || 0), 0);
-  const pedidosAbertos = orders.filter(item => item.status === 'OPEN').length;
+  const rows = getVisibleOrders();
+  const totalPedidos = rows.length;
+  const totalCustos = rows.reduce((sum, item) => sum + Number(item.total_cost || 0), 0);
+  const totalItens = rows.reduce((sum, item) => sum + Number(item.items_count || 0), 0);
+  const pedidosAbertos = rows.filter(item => item.status === 'OPEN').length;
 
   if (els.kpiTotalPedidos) els.kpiTotalPedidos.textContent = totalPedidos;
   if (els.kpiTotalCustos) els.kpiTotalCustos.textContent = money(totalCustos);

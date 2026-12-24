@@ -64,7 +64,7 @@ export async function list(params = {}) {
       updated_at
     FROM ${TABLE}
     ${whereSql}
-    ORDER BY created_at DESC
+    ORDER BY created_at DESC, product_description_id DESC
     LIMIT $${limitPos} OFFSET $${offsetPos};
   `;
 

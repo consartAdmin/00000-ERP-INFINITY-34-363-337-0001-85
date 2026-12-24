@@ -51,7 +51,7 @@ export async function list({ q = '', active, limit = 50, offset = 0 } = {}) {
       SELECT ${SELECT_COLUMNS}
       FROM ${TB}
       ${whereSql}
-      ORDER BY "active" DESC, LOWER("name") ASC
+      ORDER BY "active" DESC, LOWER("name") ASC, "paymentMethods_id" ASC
       LIMIT $${parameter} OFFSET $${parameter + 1};
     `, [...values, safeLimit, safeOffset]),
     pool.query(`SELECT COUNT(*)::int AS total FROM ${TB} ${whereSql};`, values),

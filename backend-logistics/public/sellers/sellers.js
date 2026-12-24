@@ -17,6 +17,8 @@
 
 'use strict';
 
+import { fetchAllRows } from '/public/includes/js/fetchAllRows.js';
+
 // ---------------------------------------------------------------------------
 // 1. CONFIGURAÇÃO DA API
 // ---------------------------------------------------------------------------
@@ -262,6 +264,26 @@ function attachEvents() {
 // 7. CARREGAR VENDEDORES
 // ---------------------------------------------------------------------------
 
+async function fetchSellersPage({ limit, offset }) {
+  const response = await fetch(`${SELLERS_API}?limit=${limit}&offset=${offset}`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+
+  const json = await parseJsonResponse(response);
+
+  if (!response.ok || json?.ok === false) {
+    throw new Error(
+      json?.error ||
+      json?.message ||
+      (response.ok ? 'Erro ao listar vendedores.' : `Erro HTTP ${response.status}`)
+    );
+  }
+
+  return normalizeSellersResponse(json);
+}
+
 async function loadSellers() {
   if (state.loading) return;
 
@@ -270,35 +292,8 @@ async function loadSellers() {
   setTableLoading(true);
 
   try {
-    const response = await fetch(SELLERS_API, {
-      method: 'GET',
-
-      headers: {
-        Accept: 'application/json',
-      },
-
-      cache: 'no-store',
-    });
-
-    const json = await parseJsonResponse(response);
-
-    if (!response.ok) {
-      throw new Error(
-        json?.error ||
-        json?.message ||
-        `Erro HTTP ${response.status}`
-      );
-    }
-
-    if (json?.ok === false) {
-      throw new Error(
-        json.error ||
-        json.message ||
-        'Erro ao listar vendedores.'
-      );
-    }
-
-    state.sellers = normalizeSellersResponse(json);
+    // Busca, situação e ordenação são do navegador: precisa de todos os vendedores
+    state.sellers = await fetchAllRows(fetchSellersPage, { limit: 200 });
 
     applyFiltersAndRender();
   } catch (error) {

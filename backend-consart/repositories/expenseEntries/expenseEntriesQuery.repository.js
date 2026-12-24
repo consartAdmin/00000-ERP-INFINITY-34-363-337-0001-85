@@ -12,7 +12,8 @@ export async function list({ page, pageSize, orderBy, status, supplierDocument, 
   const orderSql = parseOrder(orderBy);
 
   const countSql = `
-      SELECT COUNT(*)::bigint AS total
+      SELECT COUNT(*)::bigint AS total,
+             COALESCE(SUM(totalexpensevalue), 0) AS total_value
       FROM public."expenseEntries"
       ${whereSql}
     `;
@@ -26,10 +27,11 @@ export async function list({ page, pageSize, orderBy, status, supplierDocument, 
 
   const countRes = await q(countSql, params);
   const total = Number(countRes.rows?.[0]?.total || 0);
+  const totalValue = Number(countRes.rows?.[0]?.total_value || 0);
 
   const dataRes = await q(dataSql, [...params, limit, offset]);
   return {
-    paging: { ...pg, total, pageSize: limit },
+    paging: { ...pg, total, totalValue, pageSize: limit },
     rows: dataRes.rows || [],
   };
 }

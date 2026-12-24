@@ -10,6 +10,7 @@ export const state = {
   fiscalClassification: null,
   fiscalProfile: null,
   currentOffset: 0,
+  sort: { column: 'product_code', direction: 'asc' },
   lastHttp: {
     request: null,
     response: null,

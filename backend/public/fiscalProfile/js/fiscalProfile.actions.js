@@ -12,6 +12,7 @@ import {
   listFiscalProfiles,
   updateFiscalProfile,
 } from './fiscalProfile.api.js';
+import { fetchAllRows } from '/public/includes/js/fetchAllRows.js';
 import { fillForm, readForm, resetForm } from './fiscalProfile.form.js';
 import { confirmDeleteProfile, toast } from './fiscalProfile.modal.js';
 import { dom, state } from './fiscalProfile.state.js';
@@ -32,11 +33,12 @@ export async function loadProfiles() {
   if (state.loading) return;
   state.loading = true;
   try {
-    const params = new URLSearchParams({ search: '', limit: '500', offset: '0' });
-    const response = await listFiscalProfiles(params);
-    const rows = Array.isArray(response?.data)
-      ? response.data
-      : Array.isArray(response?.rows) ? response.rows : [];
+    // A API devolve no máximo 100 por vez; busca e paginação são do navegador
+    const rows = await fetchAllRows(async ({ limit, offset }) => {
+      const response = await listFiscalProfiles(new URLSearchParams({ limit, offset }));
+      if (Array.isArray(response?.data)) return response.data;
+      return Array.isArray(response?.rows) ? response.rows : [];
+    }, { limit: 100 });
     state.list?.setRows(rows);
   } catch (error) {
     console.error('[fiscalProfile] Erro ao carregar perfis', error);

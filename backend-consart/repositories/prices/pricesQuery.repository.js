@@ -22,7 +22,7 @@ export async function listSimple({ onlyActive = true } = {}) {
   return rs.rows;
 }
 
-export async function list({ q = '', page = 1, limit = 50, sort = 'name', dir = 'asc', onlyActive = false } = {}) {
+export async function list({ q = '', page = 1, limit = 50, sort = 'name', dir = 'asc', onlyActive = false, onlyInactive = false } = {}) {
   await ensurePricesTable();
 
   const safePage = Math.max(1, Number(page) || 1);
@@ -40,8 +40,8 @@ export async function list({ q = '', page = 1, limit = 50, sort = 'name', dir = 
     params.push(`%${String(q).trim()}%`);
     where.push(`(name ILIKE $${params.length} OR COALESCE(description,'') ILIKE $${params.length})`);
   }
-  if (onlyActive === true) {
-    params.push(true);
+  if (onlyActive === true || onlyInactive === true) {
+    params.push(onlyActive === true);
     where.push(`active = $${params.length}`);
   }
   const whereSQL = where.length ? `WHERE ${where.join(' AND ')}` : '';
@@ -50,7 +50,7 @@ export async function list({ q = '', page = 1, limit = 50, sort = 'name', dir = 
     SELECT price_id, name, description, active, created_at, updated_at
     FROM ${TB_PRICES}
     ${whereSQL}
-    ORDER BY ${safeSort} ${safeDir}
+    ORDER BY ${safeSort} ${safeDir}, price_id
     LIMIT $${params.length + 1}
     OFFSET $${params.length + 2}
   `;

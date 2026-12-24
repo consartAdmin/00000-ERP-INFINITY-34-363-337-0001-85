@@ -6,7 +6,6 @@
 'use strict';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
-import { renderProductsFiscalTable } from './productsFiscal.render.js';
 import { state } from './productsFiscal.state.js';
 
 import { openFiscalClassificationModal } from '/public/modalsSearch/fiscalClassificationModalSearch.js';
@@ -44,17 +43,13 @@ function bindEvents() {
     searchTimer = setTimeout(() => { resetListOffset(); loadProductsFiscalList(); }, 350);
   });
 
-  // Ordenação da página carregada (a API pagina por código do produto)
+  // Ordenação no servidor: vale para todas as páginas
   createSortableTable({
-    table: byId('productsFiscalTable'), defaultColumn: 'product_code', defaultDirection: 'asc',
+    table: byId('productsFiscalTable'), defaultColumn: state.sort.column, defaultDirection: state.sort.direction,
     onSort: ({ column, direction }) => {
-      const rows = [...(state.rows || [])].sort((a, b) => {
-        const va = a?.[column] ?? ''; const vb = b?.[column] ?? '';
-        const res = (typeof va === 'number' && typeof vb === 'number') ? va - vb
-          : String(va).localeCompare(String(vb), 'pt-BR', { numeric: true });
-        return direction === 'desc' ? -res : res;
-      });
-      renderProductsFiscalTable(rows);
+      state.sort = { column, direction };
+      resetListOffset();
+      return loadProductsFiscalList();
     },
   });
 

@@ -765,7 +765,7 @@ class TmsTab {
   async load() {
     if (this.custom) return this.custom.load(this.panel.querySelector('[data-role="custom"]'), this.page);
     const data = await api(`/${this.resource}${qs(this.query())}`);
-    Object.assign(this.state, { rows: data.rows, total: data.total, page: data.page });
+    Object.assign(this.state, { rows: data.rows, total: data.total, totals: data.totals || {}, page: data.page });
     this.render();
   }
 
@@ -799,7 +799,7 @@ class TmsTab {
     this.el('pageLbl').textContent = `Página ${page} de ${pages}`;
     this.el('prev').disabled = page <= 1;
     this.el('next').disabled = page >= pages;
-    this.el('summary').innerHTML = c.summary ? c.summary(rows) : '';
+    this.el('summary').innerHTML = c.summary ? c.summary(this.state.totals || {}) : '';
   }
 
   async openRow(row) {

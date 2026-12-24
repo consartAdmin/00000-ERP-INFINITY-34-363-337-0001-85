@@ -57,7 +57,7 @@ mountTmsPage({
       ],
       canEdit: (r) => ['ABERTA', 'EM_EXECUCAO'].includes(r.status),
       canDelete: (r) => ['ABERTA', 'CANCELADA'].includes(r.status),
-      summary: (rows) => `Custo na página: <strong>${esc(fmtMoney(rows.filter((r) => r.status !== 'CANCELADA').reduce((a, r) => a + Number(r.total_cost || 0), 0)))}</strong>`,
+      summary: (totals) => `Custo: <strong>${esc(fmtMoney(totals.cost))}</strong>`,
       actions: [
         { label: '▶️ Iniciar', when: (r) => r.status === 'ABERTA', run: setStatus('EM_EXECUCAO', 'OS em execução.') },
         { label: '✅ Concluir', cls: 'btn-confirm', when: (r) => ['ABERTA', 'EM_EXECUCAO'].includes(r.status), run: setStatus('CONCLUIDA', 'OS concluída.') },

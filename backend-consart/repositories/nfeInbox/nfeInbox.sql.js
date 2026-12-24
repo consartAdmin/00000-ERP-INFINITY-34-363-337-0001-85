@@ -12,9 +12,13 @@ export function buildListFilters({
   dataIni,
   dataFim,
   q,
+  pendentes,
 } = {}) {
   const values = [];
   const where = [];
+
+  // Só notas ainda sem entrada (exige o INBOUND_JOIN na consulta).
+  if (pendentes) where.push(`${ENTRADA_CRIADA_EXPR} IS NOT TRUE`);
 
   if (cnpjEmpresa) {
     values.push(onlyDigits(cnpjEmpresa));

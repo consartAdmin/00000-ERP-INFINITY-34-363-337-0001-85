@@ -24,7 +24,6 @@ import {
   reopenInventory,
   updateInventoryKeyboardSelection,
   inventorySort,
-  rerenderInventoryTable,
 } from './inventory.inventories.js';
 import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
@@ -288,11 +287,11 @@ function bindEvents(els) {
   // Ordenação das colunas da lista
   createSortableTable({
     table: '#inventoryTable',
-    allowedColumns: ['code', 'cost_total', 'notes', 'type', 'status', 'reference_date'],
+    allowedColumns: ['inventory_id', 'code', 'cost_total', 'notes', 'type', 'status', 'reference_date'],
     onSort: ({ column, direction }) => {
       inventorySort.column = column;
       inventorySort.direction = direction;
-      rerenderInventoryTable(els);
+      return loadInventories(els);
     },
   });
 

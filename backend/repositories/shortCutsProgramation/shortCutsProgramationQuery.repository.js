@@ -8,6 +8,26 @@ import { TB, TB_CATEGORIES, TB_SUBCATEGORIES } from './shortCutsProgramation.con
 import { toStrOrNull, toBool, toInt, toBigIntOrNull } from './shortCutsProgramation.sanitizers.js';
 import { ensureTable } from './shortCutsProgramationSchema.repository.js';
 
+// Colunas que os cabeçalhos da tela podem ordenar (chave -> SQL fixo).
+const SORT_COLUMNS = Object.freeze({
+    shortcut_id: 'sc.shortcut_id',
+    title: 'LOWER(sc.title)',
+    shortcut_key: 'LOWER(sc.shortcut_key)',
+    category_name: 'LOWER(COALESCE(cat.name, sc.category))',
+    subcategory_name: 'LOWER(COALESCE(sub.name, sc.subcategory))',
+    language: 'LOWER(sc.language)',
+    active: 'sc.active',
+});
+
+function orderBySql(sort, dir) {
+    const key = String(sort ?? '');
+    if (!Object.hasOwn(SORT_COLUMNS, key)) {
+        return 'ORDER BY sc.favorite DESC, sc.sort_order ASC, sc.shortcut_id DESC';
+    }
+    const direction = String(dir).toLowerCase() === 'desc' ? 'DESC' : 'ASC';
+    return `ORDER BY ${SORT_COLUMNS[key]} ${direction} NULLS LAST, sc.shortcut_id DESC`;
+}
+
 export async function list(params = {}) {
     await ensureTable();
 
@@ -45,7 +65,7 @@ export async function list(params = {}) {
 
     if (category) {
         values.push(category.trim());
-        where.push(`TRIM(category) ILIKE TRIM($${values.length})`);
+        where.push(`TRIM(sc.category) ILIKE TRIM($${values.length})`);
     }
 
     if (categoryId) {
@@ -91,7 +111,7 @@ export async function list(params = {}) {
     LEFT JOIN ${TB_CATEGORIES} cat ON cat.category_id = sc.category_id
     LEFT JOIN ${TB_SUBCATEGORIES} sub ON sub.subcategory_id = sc.subcategory_id
     ${whereSql}
-    ORDER BY sc.favorite DESC, sc.sort_order ASC, sc.shortcut_id DESC
+    ${orderBySql(params.sort, params.dir)}
     LIMIT $${values.length - 1}
     OFFSET $${values.length}
   `;

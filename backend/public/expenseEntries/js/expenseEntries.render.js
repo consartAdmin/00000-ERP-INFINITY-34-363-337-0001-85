@@ -24,19 +24,17 @@ export function renderList(pageSizeFallback = 20) {
   const total = Number(state.paging?.total || 0);
   const page = Number(state.paging?.page || state.page || 1);
   const pageSize = Number(state.paging?.pageSize || pageSizeFallback);
-  const pageSum = rows.reduce(
-    (sum, row) => sum + Number(row.totalExpenseValue || 0),
-    0,
-  );
+  // Soma de todas as despesas do filtro (todas as páginas)
+  const totalValue = Number(state.paging?.totalValue || 0);
 
   const kpiTotal = $('#kpiTotal');
   const kpiPageSum = $('#kpiPageSum');
   const tableInfo = $('#apTableInfo');
 
   if (kpiTotal) kpiTotal.textContent = String(total);
-  if (kpiPageSum) kpiPageSum.textContent = moneyBR(pageSum);
+  if (kpiPageSum) kpiPageSum.textContent = moneyBR(totalValue);
   if (tableInfo) {
-    tableInfo.textContent = `${total} registro${total === 1 ? '' : 's'} • ${moneyBR(pageSum)}`;
+    tableInfo.textContent = `${total} registro${total === 1 ? '' : 's'} • ${moneyBR(totalValue)}`;
   }
   $('#pageInfo').textContent = `Página ${page} de ${Math.max(1, Math.ceil(total / pageSize))}`;
 

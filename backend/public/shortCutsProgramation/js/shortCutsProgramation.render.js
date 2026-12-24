@@ -63,16 +63,7 @@ export function renderRows() {
         return;
     }
 
-    const { column, direction } = state.sort || { column: 'title', direction: 'asc' };
-    const factor = direction === 'desc' ? -1 : 1;
-    const sorted = [...state.rows].sort((a, b) => {
-        const va = a[column] ?? a[column.replace('_name', '')] ?? '';
-        const vb = b[column] ?? b[column.replace('_name', '')] ?? '';
-        if (typeof va === 'number' || typeof va === 'boolean') return (Number(va) - Number(vb)) * factor;
-        return String(va).localeCompare(String(vb), 'pt-BR', { numeric: true }) * factor;
-    });
-
-    els.tbody.innerHTML = sorted
+    els.tbody.innerHTML = state.rows
         .map((row) => {
             const selected =
                 String(row.shortcut_id) === String(state.selectedId)

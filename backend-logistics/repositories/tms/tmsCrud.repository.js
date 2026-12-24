@@ -109,14 +109,23 @@ export async function list(key, query = {}) {
   const page = Math.max(toInt(query.page, 1), 1);
   const { where, params } = buildWhere(res, query);
   const base = `${selectSql(res)} ${where}`;
+  // Somas do rodapé: todos os registros do filtro, não só da página
+  const sums = Object.entries(res.totals || {});
+  const sumsSql = sums.map(([name, expr]) => `, COALESCE(${expr}, 0)::float8 AS "sum_${name}"`).join('');
   const [{ rows }, { rows: [cnt] }] = await Promise.all([
     pool.query(
       `${base} ORDER BY ${res.order || `t.${res.pk} DESC`} LIMIT ${limit} OFFSET ${(page - 1) * limit}`,
       params
     ),
-    pool.query(`SELECT COUNT(*)::int AS total FROM ${sourceOf(res)} ${res.joins || ''} ${where}`, params),
+    pool.query(`SELECT COUNT(*)::int AS total${sumsSql} FROM ${sourceOf(res)} ${res.joins || ''} ${where}`, params),
   ]);
-  return { rows: rows.map((r) => normalizeRow(res.fields, r)), total: cnt.total, page, limit };
+  return {
+    rows: rows.map((r) => normalizeRow(res.fields, r)),
+    total: cnt.total,
+    totals: Object.fromEntries(sums.map(([name]) => [name, cnt[`sum_${name}`]])),
+    page,
+    limit,
+  };
 }
 
 async function loadChildren(run, res, id) {

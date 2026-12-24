@@ -33,7 +33,7 @@ export async function list({ q = '', limit = 20, offset = 0 } = {}) {
   const offsetParam = params.length + 2;
   const { rows } = await pool.query(
     `SELECT * FROM ${TB} ${where}
-     ORDER BY updated_at DESC
+     ORDER BY updated_at DESC, fiscal_profile_id DESC
      LIMIT $${limitParam} OFFSET $${offsetParam}`,
     [...params, safeLimit, safeOffset],
   );

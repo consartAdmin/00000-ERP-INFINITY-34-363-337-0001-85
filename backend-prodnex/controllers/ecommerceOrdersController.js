@@ -92,6 +92,7 @@ export async function searchEcommerceOrders(req, res) {
       ok: true,
       data: result.items,
       total: result.total,
+      totals: result.totals,
       limit: result.limit,
       offset: result.offset,
     });

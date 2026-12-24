@@ -6,6 +6,7 @@
 import {
   askConfirm, bindModal, createListPage, dash, escHtml as esc, notify, statusPill,
 } from '/public/includes/js/listPage.js';
+import { fetchAllRows } from '/public/includes/js/fetchAllRows.js';
 
 const API = `${(window.apiBase || '').replace(/\/$/, '')}/api/price-tables`;
 const $ = (id) => document.getElementById(id);
@@ -65,8 +66,10 @@ const list = createListPage({
 
 async function load() {
   try {
-    const data = await request(`${API}?page=1&limit=200&sort=name&dir=asc`);
-    list.setRows(data?.rows || (Array.isArray(data) ? data : []));
+    list.setRows(await fetchAllRows(async ({ page, limit }) => {
+      const data = await request(`${API}?page=${page}&limit=${limit}&sort=name&dir=asc`);
+      return data?.rows || (Array.isArray(data) ? data : []);
+    }, { limit: 200 }));
   } catch (err) {
     list.renderError(`Erro ao carregar tabelas de preço: ${esc(err.message)}`);
   }

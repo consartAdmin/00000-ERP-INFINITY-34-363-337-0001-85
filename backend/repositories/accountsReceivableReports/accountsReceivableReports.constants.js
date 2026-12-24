@@ -17,4 +17,13 @@ export const ORDER_COLUMNS = {
   balance: 's.balance',
   due_date: 's.due_date',
   status: 's.reconciliation_status',
+  sale_total: 's.sale_total',
+  difference: 's.difference',
+  reconciliation_status: 's.reconciliation_status',
+  order_number: 's.order_number',
+  nfe_number: 's.nfe_number',
+  invoice_number: 's.invoice_number',
 };
+
+// Números guardados como texto: "999" vem antes de "1000"
+export const NATURAL_ORDER_COLUMNS = new Set(['order_number', 'nfe_number', 'invoice_number']);
