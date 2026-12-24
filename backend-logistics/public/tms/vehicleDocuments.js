@@ -113,7 +113,7 @@ mountTmsPage({
         { key: 'charge_driver', label: 'Desconta motorista', fmt: 'bool', width: 100 },
         { key: 'status', label: 'Situação', fmt: 'badge', labels: FINE_LABEL, width: 130 },
       ],
-      summary: (rows) => `Em aberto na página: <strong>${esc(fmtMoney(rows.filter((r) => !['PAGA', 'CANCELADA'].includes(r.status)).reduce((a, r) => a + Number(r.amount || 0), 0)))}</strong>`,
+      summary: (totals) => `Em aberto: <strong>${esc(fmtMoney(totals.open_amount))}</strong>`,
       form: {
         title: 'Multa de trânsito', width: 12,
         defaults: () => ({ status: 'RECEBIDA', charge_driver: false }),

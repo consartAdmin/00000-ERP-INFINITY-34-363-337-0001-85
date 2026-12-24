@@ -7,6 +7,7 @@
 
 'use strict';
 
+import { fetchAllRows } from '/public/includes/js/fetchAllRows.js';
 import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearch.js';
 
 // Helper base (usa window.getApiBase se existir)
@@ -116,13 +117,13 @@ product_code.addEventListener('keydown', (e) => {
 });
 /* ────────────────────────────────────────────────────────────── */
 
-function buildQuery() {
+function buildQuery({ limit, offset }) {
   const params = new URLSearchParams();
   if (q.value.trim()) params.set('q', q.value.trim());
   if (filter_product_code.value.trim()) params.set('product_code', filter_product_code.value.trim());
   if (filter_active.value !== '') params.set('is_active', filter_active.value);
-  params.set('limit', '500');
-  params.set('offset', '0');
+  params.set('limit', String(limit));
+  params.set('offset', String(offset));
   return params.toString();
 }
 
@@ -226,10 +227,7 @@ function render(rows) {
 
 async function load() {
   try {
-    const qs = buildQuery();
-    const url = `${API}?${qs}`;
-    const rows = await apiFetch(url);
-    render(rows);
+    render(await fetchAllRows((page) => apiFetch(`${API}?${buildQuery(page)}`), { limit: 500 }));
   } catch (err) {
     console.error(err);
     alert(err.message);

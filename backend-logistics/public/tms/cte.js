@@ -87,7 +87,7 @@ mountTmsPage({
       ],
       canEdit: (r) => r.status === 'DIGITADO',
       canDelete: (r) => r.status === 'DIGITADO',
-      summary: (rows) => `Frete na página: <strong>${esc(fmtMoney(sumAmount(rows.map((r) => ({ amount: r.status === 'CANCELADO' ? 0 : r.freight_total })))))}</strong>`,
+      summary: (totals) => `Frete: <strong>${esc(fmtMoney(totals.freight))}</strong>`,
       actions: [
         {
           label: '🚀 Emitir', cls: 'btn-confirm', when: (r) => r.status === 'DIGITADO',

@@ -12,7 +12,7 @@
 
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 100;
 
 function htmlEscape(value) {
   return String(value ?? '')
@@ -155,6 +155,8 @@ export function initImportFromDfe({ core, ROUTES, state, refs }) {
 
       const term = String(search?.value || '').trim();
       if (term) params.set('q', term);
+      // Filtro no servidor: vale para toda a caixa de entrada, não só para o lote exibido
+      if (onlyPending?.checked) params.set('pendentes', '1');
 
       const response = await fetch(`${ROUTES.nfeInboxList()}?${params}`);
       const json = await response.json().catch(() => ({}));
@@ -163,17 +165,15 @@ export function initImportFromDfe({ core, ROUTES, state, refs }) {
         throw new Error(json?.message || `Erro HTTP ${response.status}.`);
       }
 
-      const allRows = Array.isArray(json?.data) ? json.data : [];
-
-      rows = onlyPending?.checked
-        ? allRows.filter((row) => row.entrada_criada !== true)
-        : allRows;
+      rows = Array.isArray(json?.data) ? json.data : [];
+      const total = Number(json?.total ?? rows.length);
 
       renderRows();
 
-      setStatus(
-        `${rows.length} nota(s) listada(s)${onlyPending?.checked ? ' — pendentes de entrada' : ''}.`
-      );
+      const suffix = onlyPending?.checked ? ' pendente(s) de entrada' : '';
+      setStatus(total > rows.length
+        ? `Mostrando as ${rows.length} mais recentes de ${total} nota(s)${suffix}. Use a busca para achar as demais.`
+        : `${total} nota(s)${suffix}.`);
     } catch (error) {
       console.error('[INBOUND][DFE][LOAD]', error);
 

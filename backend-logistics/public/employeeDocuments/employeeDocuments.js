@@ -7,6 +7,8 @@
 // ║ Fluxo legado (sem arquivo): POST /:id/documents (metadados)        ║
 // ╚════════════════════════════════════════════════════════════════════╝
 
+import { fetchAllRows } from '/public/includes/js/fetchAllRows.js';
+
 const API_EMP = '/api/employees';
 
 const qs = (s, el = document) => el.querySelector(s);
@@ -128,15 +130,15 @@ async function loadEmployees() {
   const q = el.employeesSearch.value.trim();
   const active = el.employeesShowInactive.checked ? '' : 'true';
 
-  const params = new URLSearchParams({
-    limit: '200',
-    offset: '0',
-  });
+  const params = new URLSearchParams();
   if (q) params.set('q', q);
   if (active !== '') params.set('active', active);
 
-  const data = await apiFetch(`${API_EMP}?${params}`);
-  state.employees = data.rows || [];
+  state.employees = await fetchAllRows(async ({ limit, offset }) => {
+    params.set('limit', String(limit));
+    params.set('offset', String(offset));
+    return (await apiFetch(`${API_EMP}?${params}`)).rows || [];
+  }, { limit: 200 });
 
   el.employeesTbody.innerHTML = state.employees.length
     ? state.employees
@@ -174,12 +176,13 @@ async function pickEmployee(employeeId) {
 async function loadDocs() {
   if (!state.selectedEmployee) return;
 
-  const params = new URLSearchParams({ limit: '200', offset: '0' });
-  const data = await apiFetch(
-    `${API_EMP}/${state.selectedEmployee.employee_id}/documents?${params}`
-  );
-
-  state.docs = Array.isArray(data) ? data : data.rows || [];
+  state.docs = await fetchAllRows(async ({ limit, offset }) => {
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    const data = await apiFetch(
+      `${API_EMP}/${state.selectedEmployee.employee_id}/documents?${params}`
+    );
+    return Array.isArray(data) ? data : data.rows || [];
+  }, { limit: 200 });
 
   renderDocs();
 }

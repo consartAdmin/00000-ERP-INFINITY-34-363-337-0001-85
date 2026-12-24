@@ -90,8 +90,13 @@ export async function list({
       ON esc.id = ap.subcategory_id
   `;
 
+  // Contagem e somas de todos os títulos do filtro, não só da página
   const countSql = `
-    SELECT COUNT(*) AS total
+    SELECT
+      COUNT(*) AS total,
+      COALESCE(SUM(ap.total_value), 0) AS total_value,
+      COALESCE(SUM(ap.amount_paid), 0) AS amount_paid,
+      COALESCE(SUM(COALESCE(ap.balance, COALESCE(ap.total_value, 0) - COALESCE(ap.amount_paid, 0))), 0) AS balance
     ${baseFrom}
     ${whereSql}
   `;
@@ -122,13 +127,19 @@ export async function list({
     q(dataSql, params)
   ]);
 
-  const total = Number(countRes.rows[0]?.total || 0);
+  const summary = countRes.rows[0] || {};
+  const total = Number(summary.total || 0);
 
   return {
     ok: true,
     total,
     page: currentPage,
     pageSize: limit,
+    totals: {
+      total_value: Number(summary.total_value || 0),
+      amount_paid: Number(summary.amount_paid || 0),
+      balance: Number(summary.balance || 0),
+    },
     rows: dataRes.rows
   };
 }

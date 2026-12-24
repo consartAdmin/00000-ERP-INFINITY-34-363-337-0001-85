@@ -31,7 +31,9 @@ export async function list({ search = '', role, active, page = 1, limit = 50 } =
 
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const countResult = await pool.query(
-    `SELECT COUNT(*)::int AS total FROM ${TABLE} ${whereSql}`,
+    `SELECT COUNT(*)::int AS total,
+            (COUNT(*) FILTER (WHERE active))::int AS active_total
+       FROM ${TABLE} ${whereSql}`,
     values
   );
 
@@ -53,6 +55,7 @@ export async function list({ search = '', role, active, page = 1, limit = 50 } =
       page: normalizedPage,
       limit: normalizedLimit,
       total,
+      active_total: countResult.rows[0]?.active_total ?? 0,
       total_pages: Math.ceil(total / normalizedLimit),
     },
   };

@@ -42,11 +42,7 @@ mountTmsPage({
       { key: 'cost_per_km', label: 'R$/km', fmt: 'num', digits: 3, width: 80 },
       { key: 'station_name', label: 'Posto', width: 160 },
     ],
-    summary: (rows) => {
-      const liters = rows.reduce((a, r) => a + Number(r.liters || 0), 0);
-      const total = rows.reduce((a, r) => a + Number(r.total_amount || 0), 0);
-      return `Na página: <strong>${esc(fmtNum(liters, 1))} litros</strong> · <strong>${esc(fmtMoney(total))}</strong>`;
-    },
+    summary: (totals) => `<strong>${esc(fmtNum(totals.liters, 1))} litros</strong> · <strong>${esc(fmtMoney(totals.amount))}</strong>`,
     form: {
       title: 'Abastecimento', width: 13,
       defaults: () => ({ fuel_date: todayIso(), fuel_type: 'DIESEL_S10', full_tank: true }),

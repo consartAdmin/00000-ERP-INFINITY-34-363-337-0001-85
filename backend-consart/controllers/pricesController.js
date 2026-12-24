@@ -44,8 +44,9 @@ export async function listFull(req, res) {
     const sort = (req.query.sort || 'name').trim();
     const dir = (req.query.dir || 'asc').trim();
     const onlyActive = req.query.active === 'true';
+    const onlyInactive = req.query.active === 'false';
 
-    const data = await list({ q, page, limit, sort, dir, onlyActive });
+    const data = await list({ q, page, limit, sort, dir, onlyActive, onlyInactive });
     return ok(res, { data });
   } catch (err) {
     console.error('[prices:listFull] ERR:', err);

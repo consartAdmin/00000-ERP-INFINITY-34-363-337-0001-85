@@ -142,6 +142,7 @@ export const RESOURCES = {
     },
     dateField: 't.issue_date',
     order: 't.issue_date DESC, t.cte_id DESC',
+    totals: { freight: "SUM(t.freight_total) FILTER (WHERE t.status IS DISTINCT FROM 'CANCELADO')" },
     children: {
       documents: {
         table: 'tmsCteDocuments', pk: 'doc_id', fk: 'cte_id',
@@ -359,6 +360,7 @@ export const RESOURCES = {
     filters: { status: 't.status', customer_id: 't.customer_id' },
     dateField: 't.issue_date',
     order: 't.issue_date DESC, t.freight_invoice_id DESC',
+    totals: { receivable: "SUM(t.net_amount) FILTER (WHERE t.status = 'EMITIDA')" },
     children: {
       items: {
         table: 'tmsFreightInvoiceItems', pk: 'item_id', fk: 'freight_invoice_id',
@@ -571,6 +573,7 @@ export const RESOURCES = {
     filters: { trip_id: 't.trip_id', expense_type: 't.expense_type' },
     dateField: 't.expense_date',
     order: 't.expense_date DESC, t.expense_id DESC',
+    totals: { amount: 'SUM(t.amount)' },
   },
 
   // ───────── Planos de manutenção ─────────
@@ -612,6 +615,7 @@ export const RESOURCES = {
     filters: { status: 't.status', vehicle_id: 't.vehicle_id', wo_type: 't.wo_type' },
     dateField: 't.open_date',
     order: 't.open_date DESC, t.work_order_id DESC',
+    totals: { cost: "SUM(t.total_cost) FILTER (WHERE t.status IS DISTINCT FROM 'CANCELADA')" },
     beforeSave(p, _children, { current }) {
       const m = { ...(current || {}), ...p };
       p.total_cost = round2(Number(m.parts_cost || 0) + Number(m.labor_cost || 0));
@@ -719,6 +723,7 @@ export const RESOURCES = {
     filters: { vehicle_id: 't.vehicle_id', fuel_type: 't.fuel_type', trip_id: 't.trip_id' },
     dateField: 't.fuel_date',
     order: 't.fuel_date DESC, t.odometer_km DESC NULLS LAST, t.fuel_entry_id DESC',
+    totals: { liters: 'SUM(t.liters)', amount: 'SUM(t.total_amount)' },
     beforeSave(p, _children, { current }) {
       const m = { ...(current || {}), ...p };
       if (!Number(m.total_amount) && m.unit_price != null) p.total_amount = round2(Number(m.liters) * Number(m.unit_price));
@@ -764,6 +769,7 @@ export const RESOURCES = {
     filters: { status: 't.status', vehicle_id: 't.vehicle_id', driver_id: 't.driver_id' },
     dateField: 't.infraction_date::date',
     order: 't.infraction_date DESC NULLS LAST, t.fine_id DESC',
+    totals: { open_amount: "SUM(t.amount) FILTER (WHERE t.status IS NULL OR t.status NOT IN ('PAGA', 'CANCELADA'))" },
     beforeSave(p, _children, { current }) {
       const m = { ...(current || {}), ...p };
       if (m.status === 'PAGA' && !m.paid_at) p.paid_at = new Date().toISOString().slice(0, 10);

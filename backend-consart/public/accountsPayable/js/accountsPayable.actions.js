@@ -10,8 +10,8 @@ import { validatePayment } from './accountsPayable.validation.js';
 
 export async function loadList() {
   try {
-    const { rows, total } = await api.listAccounts(buildListParams());
-    patchState({ items: rows, total });
+    const { rows, total, totals } = await api.listAccounts(buildListParams());
+    patchState({ items: rows, total, totals });
     renderTable(rows);
     renderPagination();
   } catch (error) {

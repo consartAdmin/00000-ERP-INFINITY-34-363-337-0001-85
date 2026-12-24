@@ -19,9 +19,6 @@ export function renderTable(rows) {
   const body = qs('#apTableBody');
   if (!body) return;
   body.replaceChildren();
-  let titles = 0;
-  let paid = 0;
-  let balance = 0;
 
   if (!rows.length) {
     const row = body.insertRow();
@@ -35,9 +32,6 @@ export function renderTable(rows) {
     const total = Number(item.total_value || 0);
     const amountPaid = Number(item.amount_paid || 0);
     const open = item.balance != null ? Number(item.balance) : total - amountPaid;
-    titles += total;
-    paid += amountPaid;
-    balance += open;
     const row = body.insertRow();
     row.dataset.id = item.id;
     const canPay = !['PAID', 'CANCELLED']
@@ -65,9 +59,9 @@ export function renderTable(rows) {
   const paidEl = qs('#apTotalPago');
   const balanceEl = qs('#apSaldoAberto');
   if (label) label.textContent = `${state.total} registro${state.total === 1 ? '' : 's'}`;
-  if (totalEl) totalEl.textContent = `Total ${formatMoney(titles)}`;
-  if (paidEl) paidEl.textContent = `Pago ${formatMoney(paid)}`;
-  if (balanceEl) balanceEl.textContent = `Em Aberto ${formatMoney(balance)}`;
+  if (totalEl) totalEl.textContent = `Total ${formatMoney(state.totals.total_value)}`;
+  if (paidEl) paidEl.textContent = `Pago ${formatMoney(state.totals.amount_paid)}`;
+  if (balanceEl) balanceEl.textContent = `Em Aberto ${formatMoney(state.totals.balance)}`;
 }
 
 export function renderPagination() {

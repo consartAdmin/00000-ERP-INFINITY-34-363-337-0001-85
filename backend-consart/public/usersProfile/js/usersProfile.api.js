@@ -3,7 +3,9 @@
 // ║ Comunicação HTTP do módulo Perfis de Usuários                       ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { fetchAllRows } from '/public/includes/js/fetchAllRows.js';
 import { ROUTES, USERS_LIMIT } from './usersProfile.config.js';
+import { getApiRows } from './usersProfile.utils.js';
 
 function authHeaders() {
   const token =
@@ -45,11 +47,13 @@ export function listUsers({ q = '', is_active = '' } = {}) {
   const params = new URLSearchParams();
   if (q) params.set('q', q);
   if (is_active !== '') params.set('is_active', is_active);
-  params.set('page', '1');
-  params.set('limit', String(USERS_LIMIT));
   params.set('sort', 'name');
 
-  return fetchJson(`${ROUTES.users}?${params.toString()}`);
+  return fetchAllRows(async ({ page, limit }) => {
+    params.set('page', String(page));
+    params.set('limit', String(limit));
+    return getApiRows(await fetchJson(`${ROUTES.users}?${params}`));
+  }, { limit: USERS_LIMIT });
 }
 
 export function getProfilesCatalog() {

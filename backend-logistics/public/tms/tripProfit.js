@@ -137,7 +137,7 @@ mountTmsPage({
         { key: 'description', label: 'Descrição', width: 260 },
         { key: 'amount', label: 'Valor', fmt: 'money', width: 110 },
       ],
-      summary: (rows) => `Total na página: <strong>${money(rows.reduce((a, r) => a + Number(r.amount || 0), 0))}</strong>`,
+      summary: (totals) => `Total: <strong>${money(totals.amount)}</strong>`,
       form: {
         title: 'Despesa da viagem', width: 10,
         defaults: () => ({ expense_date: todayIso(), expense_type: 'PEDAGIO' }),

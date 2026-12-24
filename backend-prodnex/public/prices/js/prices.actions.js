@@ -82,16 +82,8 @@ export async function loadList() {
     const response = await listPriceTables(buildListParams());
     const payload = response?.data || {};
 
-    let rows = Array.isArray(payload.rows) ? payload.rows : [];
-    let total = Number(payload.total || 0);
-
-    if (state.status === 'inactive') {
-      rows = rows.filter((row) => !row.active);
-      total = rows.length;
-    }
-
-    state.rows = rows;
-    state.total = total;
+    state.rows = Array.isArray(payload.rows) ? payload.rows : [];
+    state.total = Number(payload.total || 0);
     state.totalPages = Math.max(
       1,
       Math.ceil((state.total || 0) / state.limit),
