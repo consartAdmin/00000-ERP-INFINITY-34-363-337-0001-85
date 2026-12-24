@@ -32,6 +32,10 @@
       <li>Clique em <b>Conectar com o Facebook</b> e escolha a opção de conectar o app WhatsApp Business existente.</li>
       <li>No celular, leia o QR code que a Meta mostrar e aceite compartilhar o histórico.</li>
     </ol>
+    <label for="cnpj">CNPJ da empresa (salva o número no painel de contas)</label>
+    <input id="cnpj" placeholder="00.000.000/0000-00" inputmode="numeric" />
+    <label for="companyName">Nome da empresa</label>
+    <input id="companyName" placeholder="ex.: Consart" />
     <label for="configId">ID da configuração (Login do Facebook para Empresas)</label>
     <input id="configId" placeholder="ex.: 1234567890123456" inputmode="numeric" />
     <button id="btnConnect" disabled>Conectar com o Facebook</button>
@@ -72,13 +76,22 @@
       try {
         const out = await api('/api/whatsapp/onboarding/complete', {
           method: 'POST',
-          body: JSON.stringify({ code: session.code, ...session.info }),
+          body: JSON.stringify({
+            code: session.code,
+            ...session.info,
+            cnpj: document.getElementById('cnpj').value.trim() || undefined,
+            company_name: document.getElementById('companyName').value.trim() || undefined,
+          }),
         });
         for (const s of out.steps || []) {
           log(`${s.ok ? '✓' : (s.skipped ? '–' : '✗')} ${s.step}${s.error ? `: ${s.error}` : ''}`, s.ok ? 'ok' : (s.skipped ? '' : 'err'));
         }
         log(`Phone Number ID: ${out.phone_number_id}  |  WABA ID: ${out.waba_id}`, 'ok');
-        log('Envie esses dois números para o suporte para ativar o envio de orçamentos por esse número.');
+        if (document.getElementById('cnpj').value.trim()) {
+          log('Conta salva no painel: /public/whatsappAccounts/whatsappAccounts.html', 'ok');
+        } else {
+          log('Envie esses dois números para o suporte para ativar o envio de orçamentos por esse número.');
+        }
       } catch (e) {
         log(`Erro ao finalizar: ${e.message}`, 'err');
       }
@@ -118,6 +131,9 @@
         return;
       }
       if (cfg.config_id) cfgInput.value = cfg.config_id;
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get('cnpj')) document.getElementById('cnpj').value = qs.get('cnpj');
+      if (qs.get('company')) document.getElementById('companyName').value = qs.get('company');
       if (!cfg.can_exchange_code) log('Aviso: WHATSAPP_APP_SECRET não está no servidor; o ERP usará o token do usuário do sistema.');
 
       window.fbAsyncInit = () => {

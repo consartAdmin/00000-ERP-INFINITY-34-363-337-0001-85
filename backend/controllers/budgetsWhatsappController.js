@@ -17,7 +17,6 @@ import pool from '../config/db.js';
 import enterpriseApi from '../repositories/enterprise/enterprise.index.js';
 import { buildBudgetPdfAttachment } from './budgetsController.js';
 import {
-  getWhatsAppConfig,
   normalizePhone,
   uploadMedia,
   sendTemplate,
@@ -27,6 +26,7 @@ import {
   WhatsAppApiError,
 } from '../services/whatsapp/whatsappCloudClient.js';
 import { insertMessage, listByBudget } from '../repositories/whatsappMessages/whatsappMessages.repository.js';
+import { resolveWhatsAppConfig } from '../services/whatsapp/whatsappAccountResolver.js';
 
 const MAX_CAPTION = 1024;
 
@@ -52,10 +52,11 @@ function fmtMoney(value) {
   });
 }
 
-export function getBudgetTemplateConfig(env = process.env) {
+// Modelo da conta do painel (por CNPJ) > .env > padrão
+export function getBudgetTemplateConfig(env = process.env, config = null) {
   return {
-    name: safe(env.WHATSAPP_BUDGET_TEMPLATE) || 'orcamento_enviado',
-    language: safe(env.WHATSAPP_TEMPLATE_LANG) || 'pt_BR',
+    name: safe(config?.templateName) || safe(env.WHATSAPP_BUDGET_TEMPLATE) || 'orcamento_enviado',
+    language: safe(config?.templateLanguage) || safe(env.WHATSAPP_TEMPLATE_LANG) || 'pt_BR',
   };
 }
 
@@ -139,7 +140,8 @@ export async function getBudgetWhatsappDefaults(req, res) {
     }
 
     const company = await companyName();
-    const template = getBudgetTemplateConfig();
+    const config = await resolveWhatsAppConfig();
+    const template = getBudgetTemplateConfig(process.env, config);
     const params = buildTemplateParams(info, company);
 
     let history = [];
@@ -151,7 +153,8 @@ export async function getBudgetWhatsappDefaults(req, res) {
 
     return res.json({
       ok: true,
-      configured: getWhatsAppConfig().configured,
+      configured: config.configured,
+      account_source: config.source,
       budget_id: info.budget_id,
       customer_name: info.customer_name || '',
       phone: info.default_phone || '',
@@ -171,11 +174,12 @@ export async function getBudgetWhatsappDefaults(req, res) {
 }
 
 // Token recusado (code 190): mostra só começo/fim/tamanho para comparar com o .env
-function tokenHint(token) {
+function tokenHint(token, source = 'env') {
   const fp = tokenFingerprint(token);
   if (!fp) return 'O servidor está sem WHATSAPP_TOKEN.';
-  return `A Meta recusou o token do servidor (começa com ${fp.starts_with}…, termina com ${fp.ends_with}, `
-    + `${fp.length} caracteres). Compare com o token válido no ENV_FILE.`;
+  const where = source === 'env' ? 'no ENV_FILE' : 'no painel de contas de WhatsApp (CNPJ da empresa)';
+  return `A Meta recusou o token (começa com ${fp.starts_with}…, termina com ${fp.ends_with}, `
+    + `${fp.length} caracteres). Confira o token ${where}.`;
 }
 
 export async function sendBudgetWhatsapp(req, res) {
@@ -184,11 +188,12 @@ export async function sendBudgetWhatsapp(req, res) {
     return res.status(400).json({ ok: false, error: 'Orçamento inválido.' });
   }
 
-  const config = getWhatsAppConfig();
+  const config = await resolveWhatsAppConfig();
   if (!config.configured) {
     return res.status(400).json({
       ok: false,
-      error: 'WhatsApp ainda não configurado neste ERP (WHATSAPP_TOKEN e WHATSAPP_PHONE_NUMBER_ID).',
+      error: 'WhatsApp ainda não configurado neste ERP: cadastre o CNPJ da empresa no painel de contas de WhatsApp '
+        + '(ou WHATSAPP_TOKEN e WHATSAPP_PHONE_NUMBER_ID no .env).',
     });
   }
 
@@ -214,7 +219,7 @@ export async function sendBudgetWhatsapp(req, res) {
   const mode = req.body?.mode === 'document' ? 'document' : 'template';
   const userId = getUserId(req);
   const company = await companyName();
-  const template = getBudgetTemplateConfig();
+  const template = getBudgetTemplateConfig(process.env, config);
   const params = buildTemplateParams(info, company);
   const caption = safe(req.body?.caption).slice(0, MAX_CAPTION) || buildDefaultCaption(info, company);
 
@@ -290,7 +295,7 @@ export async function sendBudgetWhatsapp(req, res) {
           : 'Erro ao enviar o orçamento pelo WhatsApp.',
       details: message,
       hint: isApi && Number(error.code) === 190
-        ? tokenHint(config.token)
+        ? tokenHint(config.token, config.source)
         : isApi && /template|132001|132000/i.test(`${message} ${error.code}`)
           ? `Confira se o modelo "${template.name}" (${template.language}) está aprovado no WhatsApp Manager.`
           : undefined,
@@ -304,13 +309,15 @@ export async function sendBudgetWhatsapp(req, res) {
  * esse token para o número configurado.
  */
 export async function getWhatsappHealth(req, res) {
-  const config = getWhatsAppConfig();
+  const config = await resolveWhatsAppConfig({ cnpj: req.query?.cnpj || null });
   const base = {
     configured: config.configured,
+    source: config.source,
+    cnpj: config.cnpj || null,
     api_version: config.apiVersion,
     phone_number_id: config.phoneNumberId || null,
     token: tokenFingerprint(config.token),
-    template: getBudgetTemplateConfig(),
+    template: getBudgetTemplateConfig(process.env, config),
   };
   if (!config.configured) return res.json({ ok: false, ...base, error: 'WhatsApp não configurado.' });
 
