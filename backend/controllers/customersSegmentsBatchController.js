@@ -18,11 +18,13 @@ const toBool = (v) => {
 
 export async function batchList(req, res) {
   try {
-    const { q, hasSegment, limit, offset } = req.query;
+    const { q, hasSegment, sort, dir, limit, offset } = req.query;
 
     const result = await csbApi.listBatch({
       q: (q || '').trim(),
       hasSegment: toBool(hasSegment),
+      sort,
+      dir,
       limit: limit ? Number(limit) : 20,
       offset: offset ? Number(offset) : 0,
     });

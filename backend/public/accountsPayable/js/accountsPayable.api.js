@@ -31,6 +31,7 @@ export async function listAccounts(params) {
     rows,
     total: Number(data.total ?? rows.length),
     groupCounts: data.groupCounts || {},
+    totals: data.totals || {},
   };
 }
 

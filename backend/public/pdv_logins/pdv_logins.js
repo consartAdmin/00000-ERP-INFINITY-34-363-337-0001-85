@@ -134,11 +134,13 @@ function renderTable() {
 }
 
 function renderSummary(pagination) {
-    const active = state.users.filter((user) => user.active).length;
-    el.summaryTotal.textContent = pagination.total ?? 0;
+    // Contagem de todos os usuários do filtro (todas as páginas)
+    const total = Number(pagination.total || 0);
+    const active = Number(pagination.active_total || 0);
+    el.summaryTotal.textContent = total;
     el.summaryActive.textContent = active;
-    el.summaryInactive.textContent = state.users.length - active;
-    el.paginationInfo.textContent = `${pagination.total ?? 0} registro(s)`;
+    el.summaryInactive.textContent = total - active;
+    el.paginationInfo.textContent = `${total} registro(s)`;
     el.pageInfo.textContent = `Página ${state.page} de ${state.totalPages}`;
 }
 

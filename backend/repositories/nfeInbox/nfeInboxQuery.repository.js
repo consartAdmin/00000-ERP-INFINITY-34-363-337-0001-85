@@ -25,6 +25,7 @@ export async function list({
   dataFim,
   q,
   ids,
+  pendentes,
   sort,
   order,
   limit = 100,
@@ -38,6 +39,7 @@ export async function list({
     dataFim,
     q,
     ids,
+    pendentes,
   });
 
   const lim = Number(limit);
@@ -71,7 +73,8 @@ export async function list({
 // ======================================================================
 // COUNT + mesmos filtros da listagem
 // (a ordenação não altera o total, então não entra aqui; o JOIN também
-//  não, porque nenhum filtro referencia inv e o LATERAL não multiplica)
+//  só entra com `pendentes`, único filtro que referencia inv/exp; o
+//  LATERAL com LIMIT 1 não multiplica linhas)
 // ======================================================================
 export async function count({
   cnpjEmpresa,
@@ -81,6 +84,7 @@ export async function count({
   dataFim,
   q,
   ids,
+  pendentes,
 } = {}) {
   const { values, whereSql } = buildListFilters({
     cnpjEmpresa,
@@ -90,12 +94,14 @@ export async function count({
     dataFim,
     q,
     ids,
+    pendentes,
   });
 
   const { rows } = await pool.query(
     `
       SELECT COUNT(*)::int AS total
       FROM ${TB} AS ni
+      ${pendentes ? INBOUND_JOIN : ''}
       ${whereSql};
     `,
     values

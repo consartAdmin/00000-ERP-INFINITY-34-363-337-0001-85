@@ -3,9 +3,27 @@
 // ╚════════════════════════════════════════════════════════════════════╝
 
 import pool from '../../config/db.js';
+import { naturalOrder } from '../../utils/sqlNaturalOrder.js';
 import { TB_PRODUCTS } from './productsActiveBatch.constants.js';
 import { columnExists, getColumnUdtName, detectSearchColumns } from './productsActiveBatchIntrospection.repository.js';
 import { buildProductsWhere } from './productsActiveBatch.sql.js';
+
+// ORDER BY dos cabeçalhos da tela: `sort` só escolhe um SQL fixo.
+function orderBySql(sort, dir, searchCols) {
+  const direction = String(dir).toLowerCase() === 'asc' ? 'ASC' : 'DESC';
+  const firstOf = (names) => {
+    const found = names.filter((name) => searchCols.includes(name)).map((name) => `p.${name}`);
+    return found.length ? `COALESCE(${found.join(', ')})` : '';
+  };
+  const codeSql = firstOf(['product_code', 'sku', 'code']);
+  const descriptionSql = firstOf(['product_description', 'description', 'name']);
+
+  let order = `p.product_id ${direction}`;
+  if (sort === 'sku' && codeSql) order = naturalOrder(codeSql, direction);
+  if (sort === 'description' && descriptionSql) order = `LOWER(${descriptionSql}) ${direction} NULLS LAST`;
+  if (sort === 'is_active') order = `(p.is_active IS FALSE) ${direction}`; // asc = ativos primeiro
+  return `ORDER BY ${order}, p.product_id DESC`;
+}
 
 // -----------------------------------------------------------------------------
 // GET /api/products-active/batch/list
@@ -13,6 +31,7 @@ import { buildProductsWhere } from './productsActiveBatch.sql.js';
 //  - page, limit
 //  - q
 //  - status: active|inactive|all (default all)
+//  - sort: product_id|sku|description|is_active, dir: asc|desc
 //  - where_group_id / where_subgroup_id (opcional, se colunas existirem)
 // -----------------------------------------------------------------------------
 export async function batchListProducts(req, res) {
@@ -88,7 +107,7 @@ export async function batchListProducts(req, res) {
       SELECT ${selectCols}
       FROM ${TB_PRODUCTS} p
       ${whereSql}
-      ORDER BY p.product_id DESC
+      ${orderBySql(req.query.sort, req.query.dir, searchCols)}
       LIMIT $${values.length + 1}
       OFFSET $${values.length + 2};
     `;

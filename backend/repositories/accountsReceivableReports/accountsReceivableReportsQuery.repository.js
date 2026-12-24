@@ -4,7 +4,8 @@
 // ╚════════════════════════════════════════════════════════════════════╝
 
 import pool from '../../config/db.js';
-import { ORDER_COLUMNS } from './accountsReceivableReports.constants.js';
+import { naturalOrder } from '../../utils/sqlNaturalOrder.js';
+import { ORDER_COLUMNS, NATURAL_ORDER_COLUMNS } from './accountsReceivableReports.constants.js';
 import { positiveInt } from './accountsReceivableReports.sanitizers.js';
 import { filtersSql, baseCte } from './accountsReceivableReports.sql.js';
 
@@ -32,6 +33,9 @@ export async function listSales(filters = {}) {
   const pageSize = positiveInt(filters.pageSize, 20, 200);
   const direction = String(filters.orderDirection).toLowerCase() === 'asc' ? 'ASC' : 'DESC';
   const orderColumn = ORDER_COLUMNS[filters.orderBy] || ORDER_COLUMNS.issue_date;
+  const orderSql = NATURAL_ORDER_COLUMNS.has(filters.orderBy)
+    ? naturalOrder(orderColumn, direction)
+    : `${orderColumn} ${direction} NULLS LAST`;
   const filter = filtersSql(filters);
   const cte = baseCte(filter.sql, filters.onlyDivergences);
   const offset = (page - 1) * pageSize;
@@ -40,7 +44,7 @@ export async function listSales(filters = {}) {
     pool.query(`
       ${cte}
       SELECT * FROM filtered s
-      ORDER BY ${orderColumn} ${direction}, s.order_id DESC
+      ORDER BY ${orderSql}, s.order_id DESC
       LIMIT $${filter.nextIndex} OFFSET $${filter.nextIndex + 1};
     `, [...filter.params, pageSize, offset]),
     pool.query(`${cte} SELECT COUNT(*)::integer AS total FROM filtered;`, filter.params),

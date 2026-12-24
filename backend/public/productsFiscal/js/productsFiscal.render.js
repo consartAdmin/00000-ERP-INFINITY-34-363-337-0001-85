@@ -88,18 +88,17 @@ export function renderProductsFiscalTable(rows) {
     </tr>`).join('');
 }
 
-export function renderPageInfo(offset, limit, rowCount) {
+export function renderPageInfo(offset, limit, total) {
+  const page = Math.floor(offset / limit) + 1;
+  const pages = Math.max(1, Math.ceil(total / limit));
   const pageInfo = byId('pageInfo');
-  if (pageInfo) {
-    pageInfo.textContent = `Página ${Math.floor(offset / limit) + 1}`;
-  }
+  if (pageInfo) pageInfo.textContent = `Página ${page} de ${pages}`;
   const tableInfo = byId('apTableInfo');
   if (tableInfo) {
-    const start = rowCount ? offset + 1 : 0;
-    tableInfo.textContent = rowCount ? `${start}–${offset + rowCount}` : '0 registros';
+    tableInfo.textContent = `${total.toLocaleString('pt-BR')} ${total === 1 ? 'registro' : 'registros'}`;
   }
   const previous = byId('prevPage');
   const next = byId('nextPage');
-  if (previous) previous.disabled = offset <= 0;
-  if (next) next.disabled = rowCount < limit;
+  if (previous) previous.disabled = page <= 1;
+  if (next) next.disabled = page >= pages;
 }

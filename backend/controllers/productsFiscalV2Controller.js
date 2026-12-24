@@ -76,22 +76,32 @@ function normalizeProductCode(value) {
 
 export async function list(req, res) {
   try {
-    const data = await svc.list({
+    const filters = {
       productCode:
         req.query.product_code ||
         req.query.sku,
 
+      search: req.query.q,
       current: bool(req.query.current),
       active: bool(req.query.active),
+    };
 
-      ...page(req.query),
-    });
+    const [data, total] = await Promise.all([
+      svc.list({
+        ...filters,
+        sort: req.query.sort,
+        dir: req.query.dir,
+        ...page(req.query),
+      }),
+      svc.count(filters),
+    ]);
 
     disableCache(res);
 
     return res.status(200).json({
       ok: true,
       data,
+      total,
     });
   } catch (error) {
     return sendError(res, error);

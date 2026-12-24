@@ -77,9 +77,9 @@ export async function asaasBillWebhook(req, res) {
 
 export async function listAsaasBills(req, res) {
   try {
-    const { status = 'OPEN', search = '', from = null, to = null, limit } = req.query || {};
+    const { status = 'OPEN', search = '', from = null, to = null, limit, offset } = req.query || {};
     const [rows, totals] = await Promise.all([
-      repo.listBills({ status: String(status).toUpperCase(), search, from: from || null, to: to || null, limit }),
+      repo.listBills({ status: String(status).toUpperCase(), search, from: from || null, to: to || null, limit, offset }),
       repo.summary(),
     ]);
     res.json({ ok: true, data: rows, summary: totals });

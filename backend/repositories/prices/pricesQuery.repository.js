@@ -50,7 +50,7 @@ export async function list({ q = '', page = 1, limit = 50, sort = 'name', dir = 
     SELECT price_id, name, description, active, created_at, updated_at
     FROM ${TB_PRICES}
     ${whereSQL}
-    ORDER BY ${safeSort} ${safeDir}
+    ORDER BY ${safeSort} ${safeDir}, price_id ASC
     LIMIT $${params.length + 1}
     OFFSET $${params.length + 2}
   `;

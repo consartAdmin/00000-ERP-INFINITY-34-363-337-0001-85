@@ -97,7 +97,9 @@ const state = {
   page: 1,
   limit: 50,
   q: '',
-  loading: false,
+  loadId: 0,
+  sortColumn: '',
+  sortDirection: 'asc',
   products: [],
   selected: new Set(), // product_id (string)
   linkedFilter: 'all', // all | linked | unlinked
@@ -461,8 +463,7 @@ async function loadSubgroupsByGroupId(groupId) {
    Buscar produtos (LEFT)
 ───────────────────────────────────────────────────────────── */
 async function fetchProducts() {
-  if (state.loading) return;
-  state.loading = true;
+  const loadId = ++state.loadId; // só a última consulta pedida é mostrada
 
   const q = (state.q || '').trim();
   const hasQ = q.length >= 3;
@@ -472,6 +473,12 @@ async function fetchProducts() {
   params.set('limit', String(state.limit));
 
   if (hasQ) params.set('q', q);
+
+  // Ordenação no servidor: vale para todas as páginas
+  if (state.sortColumn) {
+    params.set('sort', state.sortColumn);
+    params.set('dir', state.sortDirection);
+  }
 
   // /api/products filtra por "active"; sem o parâmetro lista ativos e inativos
   if (state.onlyActive === true) {
@@ -494,6 +501,7 @@ async function fetchProducts() {
     const url = `${API_BASE}${endpoint}?${params.toString()}`;
 
     const data = await safeJson(url);
+    if (loadId !== state.loadId) return;
 
     const rows =
       Array.isArray(data?.rows) ? data.rows :
@@ -523,6 +531,7 @@ async function fetchProducts() {
     }
 
   } catch (err) {
+    if (loadId !== state.loadId) return;
     console.error('[GSB] Erro ao buscar produtos', err);
     showCenterModal({
       variant: 'error',
@@ -530,8 +539,6 @@ async function fetchProducts() {
       message: `Falha ao buscar produtos. ${String(err?.message || err).slice(0, 300)}`,
       timeoutMs: 7000,
     });
-  } finally {
-    state.loading = false;
   }
 }
 
@@ -583,27 +590,6 @@ async function clearOneProduct(productId, sku) {
 
 const escapeText = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// Ordenação da página atual pelos cabeçalhos (sortableTable)
-const sortState = { column: '', direction: 'asc' };
-const sortCollator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
-function sortValueOf(p, col) {
-  if (col === 'product_id') return Number(p.product_id) || 0;
-  if (col === 'group') return groupLabel(p.product_group_id);
-  if (col === 'subgroup') return subgroupLabel(p.product_subgroup_id);
-  if (col === 'family') return familyLabel(p.product_family_id);
-  if (col === 'linked') return p.product_group_id ? 0 : 1;
-  return String(p[col] ?? '');
-}
-function sortedProducts() {
-  if (!sortState.column) return state.products;
-  const dir = sortState.direction === 'desc' ? -1 : 1;
-  return [...state.products].sort((a, b) => {
-    const va = sortValueOf(a, sortState.column);
-    const vb = sortValueOf(b, sortState.column);
-    return (typeof va === 'number' ? va - vb : sortCollator.compare(String(va), String(vb))) * dir;
-  });
-}
-
 function bindTableExtrasOnce() {
   if (els.tbody.__gsbBound) return;
   els.tbody.__gsbBound = true;
@@ -623,7 +609,12 @@ function bindTableExtrasOnce() {
   createSortableTable({
     table: '#gsbTable',
     allowedColumns: ['product_id', 'sku', 'description', 'group', 'subgroup', 'family', 'linked'],
-    onSort: ({ column, direction }) => { sortState.column = column; sortState.direction = direction; renderProductsTable(); },
+    onSort: ({ column, direction }) => {
+      state.sortColumn = column;
+      state.sortDirection = direction;
+      state.page = 1;
+      return fetchProducts();
+    },
   });
 }
 
@@ -647,7 +638,7 @@ function renderProductsTable() {
     return;
   }
 
-  sortedProducts().forEach((p) => {
+  state.products.forEach((p) => {
     const tr = document.createElement('tr');
 
     const productId = p.product_id;

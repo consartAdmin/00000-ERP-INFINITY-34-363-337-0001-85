@@ -3,6 +3,7 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import db from '../../config/db.js';
+import { naturalOrder } from '../../utils/sqlNaturalOrder.js';
 import { PRODUCTS_FISCAL_V2_TABLE as TABLE, PRODUCTS_FISCAL_V2_CURRENT_WHERE_SQL as CURRENT_WHERE } from './productsFiscalV2.catalog.js';
 import { FISCAL_CLASSIFICATION_V2_TABLE } from '../fiscalClassificationV2/fiscalClassificationV2.catalog.js';
 import { FISCAL_PROFILE_V2_TABLE } from '../fiscalProfileV2/fiscalProfileV2.catalog.js';
@@ -13,16 +14,30 @@ import { FULL_SELECT } from './productsFiscalV2.sql.js';
 // LISTAR VÍNCULOS FISCAIS
 // ============================================================================
 
-export async function list({
-  productCode,
-  current,
-  active,
-  limit = 100,
-  offset = 0,
-} = {}) {
+// Colunas que a tela Produto Fiscal pode ordenar (chave -> SQL fixo).
+const LIST_SORT_COLUMNS = Object.freeze({
+  classification_name: 'LOWER(fc.classification_name)',
+  ncm_code: 'fc.ncm_code',
+  profile_name: 'LOWER(fp.profile_name)',
+  icms_cst: 'fp.icms_cst',
+  version: 'pf.version',
+  updated_at: 'pf.updated_at',
+});
+
+function listOrderBy(sort, dir) {
+  const direction = String(dir ?? '').toLowerCase() === 'desc' ? 'DESC' : 'ASC';
+  if (sort === 'product_code') {
+    return `ORDER BY ${naturalOrder('pf.product_code', direction)}, pf.version DESC`;
+  }
+  const column = Object.hasOwn(LIST_SORT_COLUMNS, String(sort ?? '')) ? LIST_SORT_COLUMNS[sort] : '';
+  return column
+    ? `ORDER BY ${column} ${direction} NULLS LAST, pf.product_code, pf.version DESC`
+    : 'ORDER BY pf.product_code, pf.version DESC';
+}
+
+function listFilters({ productCode, search, current, active }) {
   const values = [];
   const where = [];
-  const pagination = normalizePagination(limit, offset, 100);
 
   const addCondition = (column, value) => {
     values.push(value);
@@ -38,6 +53,38 @@ export async function list({
     addCondition('pf.is_active', parseBoolean(active, 'active'));
   }
 
+  const normalizedSearch = String(search ?? '').trim();
+  if (normalizedSearch) {
+    values.push(`%${normalizedSearch}%`);
+    const position = values.length;
+    // NCM e CEST são gravados sem pontuação
+    const digits = normalizedSearch.replace(/\D/g, '');
+    let digitsSql = '';
+    if (digits.length >= 4 && /^[\d.\s-]+$/.test(normalizedSearch)) {
+      values.push(`%${digits}%`);
+      digitsSql = `OR fc.ncm_code ILIKE $${values.length} OR fc.cest_code ILIKE $${values.length}`;
+    }
+    where.push(`(
+      pf.product_code ILIKE $${position}
+      OR fc.classification_name ILIKE $${position}
+      OR fc.ncm_code ILIKE $${position}
+      OR fp.profile_name ILIKE $${position}
+      ${digitsSql}
+      OR EXISTS (
+        SELECT 1 FROM public.products p
+        WHERE p.product_code = pf.product_code
+          AND p.description ILIKE $${position}
+      )
+    )`);
+  }
+
+  return { values, whereSql: where.length ? `WHERE ${where.join(' AND ')}` : '' };
+}
+
+export async function list({ limit = 100, offset = 0, sort, dir, ...filters } = {}) {
+  const pagination = normalizePagination(limit, offset, 100);
+  const { values, whereSql } = listFilters(filters);
+
   values.push(pagination.limit);
   const limitPosition = values.length;
 
@@ -47,8 +94,8 @@ export async function list({
   const result = await db.query(
     `
       ${FULL_SELECT}
-      ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
-      ORDER BY pf.product_code, pf.version DESC
+      ${whereSql}
+      ${listOrderBy(sort, dir)}
       LIMIT $${limitPosition}
       OFFSET $${offsetPosition}
     `,
@@ -56,6 +103,16 @@ export async function list({
   );
 
   return result.rows;
+}
+
+/** Total de vínculos do mesmo filtro de list(), para a paginação da tela. */
+export async function count(filters = {}) {
+  const { values, whereSql } = listFilters(filters);
+  const { rows } = await db.query(
+    `SELECT COUNT(*)::integer AS total FROM (${FULL_SELECT} ${whereSql}) filtered`,
+    values
+  );
+  return rows[0]?.total ?? 0;
 }
 
 // ============================================================================

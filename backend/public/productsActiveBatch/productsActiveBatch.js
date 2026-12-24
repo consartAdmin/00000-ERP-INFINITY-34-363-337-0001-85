@@ -19,7 +19,6 @@ const ROUTES = Object.freeze({
 });
 
 const $ = (id) => document.getElementById(id);
-const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
 const STATUS_LABEL = { all: 'Todos', active: 'Ativos', inactive: 'Inativos' };
 
 const state = {
@@ -32,7 +31,7 @@ const state = {
   selected: new Set(),
   sortColumn: 'product_id',
   sortDirection: 'desc',
-  loading: false,
+  loadId: 0,
 };
 
 async function request(url, options = {}) {
@@ -51,19 +50,9 @@ function normalize(row) {
   };
 }
 
-function sortedRows() {
-  const col = state.sortColumn;
-  const dir = state.sortDirection === 'desc' ? -1 : 1;
-  return [...state.rows].sort((a, b) => {
-    if (col === 'product_id') return (Number(a.product_id) - Number(b.product_id)) * dir;
-    if (col === 'is_active') return ((a.is_active ? 0 : 1) - (b.is_active ? 0 : 1)) * dir;
-    return collator.compare(String(a[col] ?? ''), String(b[col] ?? '')) * dir;
-  });
-}
-
 /* ── Render ──────────────────────────────────────────────── */
 function render() {
-  const rows = sortedRows();
+  const { rows } = state;
   $('productsBody').innerHTML = rows.length
     ? rows.map((p) => {
       const id = String(p.product_id);
@@ -92,20 +81,19 @@ function render() {
 
 /* ── Dados ───────────────────────────────────────────────── */
 async function loadProducts() {
-  if (state.loading) return;
-  state.loading = true;
-  const params = new URLSearchParams({ page: String(state.page), limit: String(state.limit), status: state.status });
+  const loadId = ++state.loadId; // só a última consulta pedida é mostrada
+  const params = new URLSearchParams({ page: String(state.page), limit: String(state.limit), status: state.status, sort: state.sortColumn, dir: state.sortDirection });
   if (state.q.length >= 3) params.set('q', state.q);
   try {
     const data = await request(`${API_BASE}${ROUTES.LIST}?${params}`);
+    if (loadId !== state.loadId) return;
     const rows = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
     state.rows = rows.map(normalize);
     state.total = Number(data?.total ?? rows.length) || 0;
     render();
   } catch (err) {
+    if (loadId !== state.loadId) return;
     $('productsBody').innerHTML = `<tr><td colspan="5" class="text-center text-muted">Erro ao buscar produtos: ${esc(err.message)}</td></tr>`;
-  } finally {
-    state.loading = false;
   }
 }
 
@@ -199,7 +187,7 @@ createSortableTable({
   defaultColumn: state.sortColumn,
   defaultDirection: state.sortDirection,
   allowedColumns: ['product_id', 'sku', 'description', 'is_active'],
-  onSort: ({ column, direction }) => { state.sortColumn = column; state.sortDirection = direction; render(); },
+  onSort: ({ column, direction }) => { state.sortColumn = column; state.sortDirection = direction; state.page = 1; return loadProducts(); },
 });
 
 loadProducts();

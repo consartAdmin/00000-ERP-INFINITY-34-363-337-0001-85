@@ -196,7 +196,7 @@ export async function setMatch(id, fields = {}) {
 }
 
 /** Lista da tela "Pagamentos Asaas a conciliar" */
-export async function listBills({ status = 'OPEN', search = '', from = null, to = null, limit = 200 } = {}) {
+export async function listBills({ status = 'OPEN', search = '', from = null, to = null, limit = 200, offset = 0 } = {}) {
   await ensureAsaasBillsTables();
   const where = [];
   const params = [];
@@ -236,6 +236,7 @@ export async function listBills({ status = 'OPEN', search = '', from = null, to 
   }
 
   params.push(Math.min(Math.max(Number(limit) || 200, 1), 1000));
+  params.push(Math.max(Number(offset) || 0, 0));
 
   const { rows } = await q(
     `
@@ -261,7 +262,7 @@ export async function listBills({ status = 'OPEN', search = '', from = null, to 
       LEFT JOIN public.suppliers s ON s.supplier_id = ap.supplier_id
      WHERE ${where.join(' AND ')}
      ORDER BY b.payment_date DESC NULLS LAST, b.id DESC
-     LIMIT $${params.length}
+     LIMIT $${params.length - 1} OFFSET $${params.length}
     `,
     params
   );

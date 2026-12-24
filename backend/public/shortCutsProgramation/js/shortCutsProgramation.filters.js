@@ -13,6 +13,8 @@ export function buildQuery() {
     const params = new URLSearchParams({
         page: String(state.page),
         limit: String(state.limit),
+        sort: state.sort.column,
+        dir: state.sort.direction,
     });
 
     const q = els.filterQ.value.trim();

@@ -22,9 +22,13 @@ export function buildListFilters({
   dataFim,
   q,
   ids,
+  pendentes,
 } = {}) {
   const values = [];
   const where = [];
+
+  // Só notas ainda sem entrada (exige o INBOUND_JOIN na consulta).
+  if (pendentes) where.push(`${ENTRADA_CRIADA_EXPR} IS NOT TRUE`);
 
   // Notas marcadas na lista (Ações em lote): restringe aos ids informados.
   const idList = parseIdList(ids);

@@ -17,19 +17,9 @@ import { createSortableTable } from '/public/includes/js/sortableTable.js';
 
 const $ = (selector) => document.querySelector(selector);
 
-// Ordenação da página atual (o servidor pagina)
-state.items = [];
+// Ordenação feita no servidor: vale para todas as páginas
 state.sortColumn = '';
 state.sortDirection = 'asc';
-const NUM_COLS = new Set(['sale_total', 'receivable_value', 'received_value', 'balance', 'difference']);
-function sortedItems() {
-  const { sortColumn: col, sortDirection: dir } = state;
-  if (!col) return state.items;
-  const f = dir === 'desc' ? -1 : 1;
-  return [...state.items].sort((a, b) => (NUM_COLS.has(col)
-    ? Number(a[col] || 0) - Number(b[col] || 0)
-    : String(a[col] ?? '').localeCompare(String(b[col] ?? ''), 'pt-BR', { numeric: true })) * f);
-}
 
 function filters() {
   return {
@@ -40,6 +30,8 @@ function filters() {
     onlyDivergences: $('#arrOnlyDivergences').checked,
     page: state.page,
     pageSize: state.pageSize,
+    orderBy: state.sortColumn,
+    orderDirection: state.sortColumn ? state.sortDirection : '',
   };
 }
 
@@ -61,8 +53,7 @@ async function load() {
     state.page = Number(sales.page || 1);
 
     renderSummary(summary.data);
-    state.items = sales.items || [];
-    renderRows(sortedItems());
+    renderRows(sales.items || []);
   } catch (error) {
     renderRows([]);
     showMessage(error.message);
@@ -86,7 +77,12 @@ $('#arrSaleDateRange')?.addEventListener('range-change', (event) => {
 
 createSortableTable({
   table: $('#arrTable'),
-  onSort: ({ column, direction }) => { state.sortColumn = column; state.sortDirection = direction; renderRows(sortedItems()); },
+  onSort: ({ column, direction }) => {
+    state.sortColumn = column;
+    state.sortDirection = direction;
+    state.page = 1;
+    return load();
+  },
 });
 
 $('#arrClear').addEventListener('click', () => {

@@ -8,6 +8,7 @@
 import {
   createListPage, bindModal, notify, askConfirm, escHtml, dash,
 } from '/public/includes/js/listPage.js';
+import { fetchAllRows } from '/public/includes/js/fetchAllRows.js';
 import { formatDigitableLine } from '/public/includes/js/boletoCode.js';
 
 const $ = (id) => document.getElementById(id);
@@ -142,9 +143,15 @@ async function load() {
     const params = new URLSearchParams({ status: $('abStatus').value });
     if (from) params.set('from', from);
     if (to) params.set('to', to);
-    const data = await request(`/api/asaas-bills?${params}`);
-    list.setRows(rowsOf(data));
-    const s = data.summary || {};
+    let s = {};
+    // A busca e a paginação são do navegador: lê todos os pagamentos do filtro
+    list.setRows(await fetchAllRows(async ({ limit, offset }) => {
+      params.set('limit', String(limit));
+      params.set('offset', String(offset));
+      const data = await request(`/api/asaas-bills?${params}`);
+      s = data.summary || {};
+      return rowsOf(data);
+    }, { limit: 500 }));
     $('abOpenTotal').textContent = `A conciliar ${brl(s.open_total)} (${Number(s.open_count || 0)})`;
     $('abAutoMonth').textContent = `Baixados sozinhos no mês: ${Number(s.auto_month || 0)}`;
   } catch (err) {

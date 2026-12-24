@@ -58,7 +58,7 @@ export async function list({
         COUNT(*) OVER() AS total_count
       FROM ${TABLE}
       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
-      ORDER BY ${orderCol} ${orderDir}
+      ORDER BY ${orderCol} ${orderDir}, manufacturer_id ASC
       LIMIT $${limitIdx}
       OFFSET $${offsetIdx}
     `;

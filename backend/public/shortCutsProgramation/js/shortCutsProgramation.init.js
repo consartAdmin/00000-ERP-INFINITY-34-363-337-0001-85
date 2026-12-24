@@ -33,7 +33,6 @@ import {
 
 import { els, state } from './shortCutsProgramation.state.js';
 import { $, selectedText } from './shortCutsProgramation.utils.js';
-import { renderRows } from './shortCutsProgramation.render.js';
 import { createSortableTable } from '/public/includes/js/sortableTable.js';
 import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
@@ -240,12 +239,15 @@ function bindTableEvents() {
 
     const table = document.getElementById('scTable');
     if (table) {
-        state.sort = { column: 'title', direction: 'asc' };
         createSortableTable({
             table,
-            defaultColumn: 'title',
-            defaultDirection: 'asc',
-            onSort: ({ column, direction }) => { state.sort = { column, direction }; renderRows(); },
+            defaultColumn: state.sort.column,
+            defaultDirection: state.sort.direction,
+            onSort: ({ column, direction }) => {
+                state.sort = { column, direction };
+                resetPagination();
+                return loadRows();
+            },
         });
     }
 }

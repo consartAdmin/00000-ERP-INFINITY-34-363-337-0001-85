@@ -26,6 +26,9 @@ function getInventoryNotes(inv) {
 // ── Paginação da lista de inventários (rodapé: apTableInfo / infoPagina / pagAnterior / pagProxima / apRowsPerPage)
 const invPaging = { page: 1, limit: 50, total: 0, bound: false };
 
+// Ordenação feita no servidor (todas as páginas); cabeçalhos em inventory.index.js
+export const inventorySort = { column: '', direction: 'asc' };
+
 function inventoryPagingEls() {
   return {
     info: document.getElementById('apTableInfo'),
@@ -83,6 +86,10 @@ export async function loadInventories(els, { page = 1 } = {}) {
     params.set('offset', String((invPaging.page - 1) * invPaging.limit));
     if (search) params.set('search', search);
     if (status) params.set('status', status);
+    if (inventorySort.column) {
+      params.set('sort', inventorySort.column);
+      params.set('dir', inventorySort.direction);
+    }
 
     const url = `${INVENTORY_API_BASE}?${params.toString()}`;
     const data = await apiGet(url);
@@ -129,38 +136,9 @@ function costTotalCell(inv) {
   const text = total != null && Number.isFinite(total) ? fmtMoney(total) : '—';
   return `<td class="col-number"${title}>${escapeHtml(text)}${semCusto > 0 ? ' *' : ''}</td>`;
 }
-/* Ordenação das colunas (na página atual) — sortableTable em inventory.index.js */
-export const inventorySort = { column: '', direction: 'asc', last: null };
-
-function sortInventoryRows(rows) {
-  const { column, direction } = inventorySort;
-  if (!column) return rows;
-  const factor = direction === 'desc' ? -1 : 1;
-  const value = (inv) => {
-    if (column === 'cost_total') return Number(inv.cost_total) || 0;
-    if (column === 'notes') return getInventoryNotes(inv) || '';
-    if (column === 'type') return inventoryTypeLabel(inv.type) || '';
-    if (column === 'inventory_id') return Number(inv.inventory_id) || 0;
-    return String(inv[column] ?? '');
-  };
-  return [...rows].sort((a, b) => {
-    const va = value(a);
-    const vb = value(b);
-    if (typeof va === 'number') return (va - vb) * factor;
-    return va.localeCompare(vb, 'pt-BR', { numeric: true, sensitivity: 'base' }) * factor;
-  });
-}
-
-/** Redesenha a última página carregada (usado ao trocar a ordenação). */
-export function rerenderInventoryTable(els) {
-  if (inventorySort.last) renderInventoryTable(els, inventorySort.last);
-}
-
 export function renderInventoryTable(els, inventories, onPick) {
   const tbody = els.inventoryTableBody;
   if (!tbody) return;
-  inventorySort.last = inventories;
-  inventories = sortInventoryRows(inventories);
 
   tbody.innerHTML = '';
   state.inventoryRowsCache = [];

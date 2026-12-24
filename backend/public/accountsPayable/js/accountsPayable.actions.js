@@ -14,8 +14,8 @@ import { openBatchPayModal } from './accountsPayable.batchPay.js';
 
 export async function loadList() {
   try {
-    const { rows, total, groupCounts } = await api.listAccounts(buildListParams());
-    patchState({ items: rows, total, groupCounts });
+    const { rows, total, groupCounts, totals } = await api.listAccounts(buildListParams());
+    patchState({ items: rows, total, groupCounts, totals });
     renderTable(rows);
     renderGroupFilter();
     renderPagination();
