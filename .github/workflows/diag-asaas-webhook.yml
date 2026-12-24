@@ -1,0 +1,32 @@
+# Diagnóstico só de leitura (aviso do Asaas com 408). Roda ao enviar este branch; não vai para o main.
+name: Diagnóstico aviso Asaas
+on:
+  push:
+    branches: [diag/asaas-webhook-timeout]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SA_EMAIL || 'github-deploy@erp-infinity-0-to-9.iam.gserviceaccount.com' }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Config do serviço
+        run: |
+          gcloud run services describe erp-infinity-00000 --region us-central1 --project erp-infinity-0-to-9 \
+            --format='yaml(spec.template.metadata.annotations,spec.template.spec.containerConcurrency,spec.template.spec.timeoutSeconds,spec.template.spec.containers[0].resources)' || true
+      - name: Logs (23/12 20:00 a 24/12 09:00 BRT)
+        run: |
+          F='resource.type="cloud_run_revision" AND resource.labels.service_name="erp-infinity-00000" AND timestamp>="2026-12-23T23:00:00Z" AND timestamp<="2026-12-24T12:00:00Z"'
+          echo "== requests ao webhook"
+          gcloud logging read "$F AND httpRequest.requestUrl:\"webhooks/asaas\"" --project erp-infinity-0-to-9 --limit 100 --order asc \
+            --format='table(timestamp,httpRequest.status,httpRequest.latency,httpRequest.requestUrl)' || true
+          echo "== partidas do container"
+          gcloud logging read "$F AND (textPayload:\"Starting\" OR textPayload:\"PostgreSQL conectado\" OR textPayload:\"shutdown\" OR logName:\"varlog/system\")" --project erp-infinity-0-to-9 --limit 80 --order asc \
+            --format='table(timestamp,severity,textPayload)' || true
+          echo "== asaasBills"
+          gcloud logging read "$F AND textPayload:\"asaasBills\"" --project erp-infinity-0-to-9 --limit 40 --order asc --format='table(timestamp,textPayload)' || true
