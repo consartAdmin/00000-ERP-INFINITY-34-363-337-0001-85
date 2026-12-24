@@ -106,7 +106,7 @@ function buildModal() {
                 </button>
               </div>
             </div>
-            <label class="row center" style="gap:6px; justify-content:flex-start; font-size:.85rem; margin-top:8px;">
+            <label id="xiUpdateRow" class="row center" style="gap:6px; justify-content:flex-start; font-size:.85rem; margin-top:8px;">
               <input id="xiUpdate" type="checkbox" />
               <span id="xiUpdateLabel">Atualizar os que já existem. Desmarcado: eles são pulados.</span>
             </label>
@@ -164,6 +164,7 @@ export async function openExcelImportModal(type, { onDone } = {}) {
   m.querySelector('#xiTitle').textContent = `Importar ${def.title.toLowerCase()} do Excel`;
   m.querySelector('#xiSub').textContent = `Implantação: ${def.description}. Nada é gravado antes de você conferir.`;
   m.querySelector('#xiUpdateLabel').textContent = `Atualizar os ${def.many} que já existem (${def.update_hint}). Desmarcado: eles são pulados.`;
+  m.querySelector('#xiUpdateRow').style.display = def.no_update ? 'none' : '';
   m.querySelector('#xiFile').value = '';
   m.querySelector('#xiUpdate').checked = false;
   m.querySelector('#xiAnalyze').disabled = true;
@@ -347,8 +348,8 @@ async function runImport() {
     await showCenterModal({
       variant: out.failed?.length ? 'warning' : 'success',
       title: `Importação concluída (lote ${esc(out.batch_id)})`,
-      message: failed ? `${lines}<br><br>${failed}` : lines,
-      timeoutMs: out.failed?.length ? null : 6000,
+      message: [lines, out.note ? esc(out.note) : '', failed].filter(Boolean).join('<br><br>'),
+      timeoutMs: out.failed?.length || out.note ? null : 6000,
     });
     if (typeof st.onDone === 'function') await st.onDone(out);
   } catch (e) {

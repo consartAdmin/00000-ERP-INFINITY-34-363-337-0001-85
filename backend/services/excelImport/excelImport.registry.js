@@ -10,8 +10,11 @@ import manufacturers from './types/manufacturers.js';
 import products from './types/products.js';
 import prices from './types/prices.js';
 import transporters from './types/transporters.js';
+import stock from './types/stock.js';
+import receivables from './types/receivables.js';
+import payables from './types/payables.js';
 
-const TYPES = [suppliers, manufacturers, products, prices, transporters];
+const TYPES = [suppliers, manufacturers, products, prices, transporters, stock, receivables, payables];
 const BY_TYPE = new Map(TYPES.map((t) => [t.type, t]));
 
 /** Atalhos da tela Implantação para importações com tela própria. */
@@ -51,7 +54,9 @@ export function listImportTypes() {
     update_hint: t.updateHint,
     preview: t.preview,
     sheets: [t.sheet.name, ...(t.extraSheets || []).map((s) => s.name)],
-    phase: 1,
+    phase: t.phase || 1,
+    no_update: t.noUpdate === true,
+    link: t.resultLink || null,
   }));
   return [...EXTERNAL_IMPORTS, ...own].sort((a, b) => a.order - b.order);
 }

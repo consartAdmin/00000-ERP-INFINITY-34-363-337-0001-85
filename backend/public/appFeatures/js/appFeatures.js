@@ -288,6 +288,12 @@ const FEATURE_FILES = Object.freeze({
       { label: 'Exemplo preços', url: '/api/excel-import/prices/example', filename: 'exemplo-importar-precos.xlsx' },
       { label: 'Modelo transportadoras', url: '/api/excel-import/transporters/template', filename: 'modelo-importar-transportadoras.xlsx' },
       { label: 'Exemplo transportadoras', url: '/api/excel-import/transporters/example', filename: 'exemplo-importar-transportadoras.xlsx' },
+      { label: 'Modelo estoque inicial', url: '/api/excel-import/stock/template', filename: 'modelo-importar-estoque-inicial.xlsx' },
+      { label: 'Exemplo estoque inicial', url: '/api/excel-import/stock/example', filename: 'exemplo-importar-estoque-inicial.xlsx' },
+      { label: 'Modelo contas a receber', url: '/api/excel-import/receivables/template', filename: 'modelo-importar-contas-a-receber.xlsx' },
+      { label: 'Exemplo contas a receber', url: '/api/excel-import/receivables/example', filename: 'exemplo-importar-contas-a-receber.xlsx' },
+      { label: 'Modelo contas a pagar', url: '/api/excel-import/payables/template', filename: 'modelo-importar-contas-a-pagar.xlsx' },
+      { label: 'Exemplo contas a pagar', url: '/api/excel-import/payables/example', filename: 'exemplo-importar-contas-a-pagar.xlsx' },
     ],
   },
 });
