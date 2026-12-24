@@ -1,7 +1,4 @@
 import {
-  changeRowsPerPage,
-  goToNextPage,
-  goToPreviousPage,
   loadParameters,
   removeParameter,
   submitParameter,
@@ -12,15 +9,8 @@ import { bindDesignerModalKeyboard, openDesignerModal, toast } from './labelPara
 import { $ } from './labelParameters.utils.js';
 
 function bindEvents() {
-  $('#btnApplyFilters')?.addEventListener('click', () => loadParameters({ resetPage: true }));
-  $('#filterLabelName')?.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    loadParameters({ resetPage: true });
-  });
-  $('#btnPreviousPage')?.addEventListener('click', goToPreviousPage);
-  $('#btnNextPage')?.addEventListener('click', goToNextPage);
-  $('#apRowsPerPage')?.addEventListener('change', (event) => changeRowsPerPage(event.target.value));
+  // Busca, ordenação e paginação ficam no listPage (labelParameters.render.js).
+  $('#filterActive')?.addEventListener('change', () => loadParameters());
   $('#labelParametersForm')?.addEventListener('submit', submitParameter);
   $('#btnDeleteParameter')?.addEventListener('click', removeParameter);
   document.addEventListener('label-parameter-delete', (event) => {

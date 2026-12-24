@@ -2,10 +2,12 @@
 'use strict';
 
 import { ROUTES } from './orders.config.js';
+import { formatDocNumber, loadDocNumberFormats } from '/public/includes/js/documentNumbering.js';
 import { state } from './orders.state.js';
 import { fmtMoney, dlog, dsafeStringify, toast } from './orders.utils.js';
 import { getOrderPayments } from './orders.api.js';
 import { emitirNFe } from './orders.actions.js';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ FILE: orders.details.js                                              ║
@@ -38,7 +40,8 @@ export async function openOrderDetailsModal(id) {
   }
 
   if (title) {
-    title.textContent = `Detalhes do Pedido #${id}`;
+    title.textContent = `Detalhes do Pedido ${formatDocNumber('ORDERS', id)}`;
+    loadDocNumberFormats().then(() => { title.textContent = `Detalhes do Pedido ${formatDocNumber('ORDERS', id)}`; });
   }
 
   showOrderDetailsMessage(body, 'Carregando detalhes do pedido...', 'loading');
@@ -481,7 +484,7 @@ export function renderOrderDetails(body, o, payments = [], installments = []) {
   }
 
   setDetailText(content, 'orderDetailCustomerName', customerName);
-  setDetailText(content, 'orderDetailCustomerDocument', customerDocument);
+  setDetailText(content, 'orderDetailCustomerDocument', displayCpfCnpj(customerDocument) || customerDocument);
   setDetailText(content, 'orderDetailCustomerIe', customerIe);
   setDetailText(content, 'orderDetailCustomerAddress', customerAddress);
   setDetailText(content, 'orderDetailCustomerCityUf', customerCityUf);

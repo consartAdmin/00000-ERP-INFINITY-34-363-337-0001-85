@@ -9,13 +9,13 @@
 
 <head>
   <meta charset="UTF-8" />
-  <title>MÉTODOS DE PAGAMENTO – CONSART ERP</title>
+  <title>FORMAS DE PAGAMENTO | CONSART ERP</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <link rel="icon" type="image/png" href="/public/imagens/brasaoConsartInfinity.png" />
 
   <link rel="stylesheet" href="/public/includes/css/style.css" />
-  <link rel="stylesheet" href="./paymentMethods.css?v=2" />
+  <link rel="stylesheet" href="/public/paymentMethods/paymentMethods.css?v=3" />
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr">
@@ -26,18 +26,36 @@
     <!-- INTEGRATED TABLE                                      -->
     <!-- ===================================================== -->
 
-    <section class="table-layout-integrated table-max-height-700">
+    <section class="table-layout-integrated table-max-height-viewport">
       <div class="table-layout-integrated__filter">
-
-        <!-- ===================================================== -->
-        <!-- TPAG INFO                                              -->
-        <!-- ===================================================== -->
-
-        <div class="tpag-help">
-          <button type="button" class="tpag-help__button" aria-label="Consultar códigos tPag da NF-e">
-            ⓘ
-          </button>
-
+        <form id="formPagamento" class="fields-inline fields-gap-3 pm-toolbar" autocomplete="off" role="search">
+          <div class="fields fields-h-6 fields-w-30 fields-font-3">
+            <label for="filtro">Buscar</label>
+            <input id="filtro" class="input" type="search" placeholder="Nome, tipo ou tPag..." aria-label="Buscar formas de pagamento" />
+          </div>
+          <div class="fields fields-h-6 fields-w-12 fields-font-3">
+            <label for="filtroTipo">Tipo</label>
+            <select id="filtroTipo" aria-label="Filtrar por tipo"><option value="">Todos</option></select>
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="filtroParcelas">Parcelas</label>
+            <select id="filtroParcelas" aria-label="Filtrar por número de parcelas"><option value="">Todas</option></select>
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="filtroStatus">Situação</label>
+            <select id="filtroStatus" aria-label="Filtrar por situação">
+              <option value="active" selected>Ativas</option>
+              <option value="inactive">Inativas</option>
+              <option value="">Todas</option>
+            </select>
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="filtroTpag">tPag</label>
+            <select id="filtroTpag" aria-label="Filtrar por código tPag"><option value="">Todos</option></select>
+          </div>
+          <div class="btn-inline btn-gap-2 pm-toolbar__actions">
+            <div class="tpag-help">
+              <button type="button" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field tpag-help__button" title="Códigos tPag da NF-e" aria-label="Consultar códigos tPag da NF-e"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span class="btn-tool-label">Códigos tPag</span></button>
           <div class="tpag-help__tooltip" role="tooltip">
             <div class="tpag-help__title">Códigos NF-e — tPag</div>
 
@@ -86,135 +104,50 @@
               <span>Outros</span>
             </div>
           </div>
-        </div>
-
-        <div class="fields fields-h-6 fields-w-30 fields-font-3">
-          <div>
-            <h2>Formas Cadastradas</h2>
-            <p>Listagem com rolagem interna e linhas alternadas.</p>
+              </div>
+            </div>
+            <button id="btnLimparFiltros" type="button" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
+            <button id="btnNovo" type="button" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Nova forma de pagamento" aria-label="Nova forma de pagamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova forma</span></button>
           </div>
-
-          <div class="fields-inline fields-gap-3">
-            <div class="fields fields-h-6 fields-w-30 fields-font-3">
-              <form id="formPagamento" autocomplete="off" role="search">
-                <label for="filtro">Buscar</label>
-                <input id="filtro" class="input" type="search" placeholder="Nome, tipo ou tPag..."
-                  aria-label="Buscar formas de pagamento" />
-            </div>
-
-            <div class="fields fields-h-6 fields-w-15 fields-font-3">
-              <label for="filtroTipo">Tipo</label>
-              <select id="filtroTipo" aria-label="Filtrar por tipo">
-                <option value="">Todos</option>
-              </select>
-            </div>
-
-            <div class="fields fields-h-6 fields-w-15 fields-font-3">
-              <label for="filtroParcelas">Parcelas</label>
-              <select id="filtroParcelas" aria-label="Filtrar por número de parcelas">
-                <option value="">Todas</option>
-              </select>
-            </div>
-
-            <div class="fields fields-h-6 fields-w-15 fields-font-3">
-              <label for="filtroStatus">Status</label>
-              <select id="filtroStatus" aria-label="Filtrar por status">
-                <option value="">Todos</option>
-                <option value="active">Ativo</option>
-                <option value="inactive">Inativo</option>
-              </select>
-            </div>
-
-            <div class="fields fields-h-6 fields-w-15 fields-font-3">
-              <label for="filtroTpag">tPag</label>
-              <select id="filtroTpag" aria-label="Filtrar por código tPag">
-                <option value="">Todos</option>
-              </select>
-            </div>
-
-            <button id="btnLimparFiltros" type="button" class="btn btn-toolbar btn-sm">
-              Limpar filtros
-            </button>
-            </form>
-
-            <div class="btn-position-right">
-              <button id="btnNovo" type="button" class="btn btn-toolbar btn-sm">
-                Novo
-              </button>
-            </div>
-          </div>
-        </div>
+        </form>
       </div>
 
-      <!-- =================================================== -->
-      <!-- TABLE                                               -->
-      <!-- =================================================== -->
-
-      <div class="table-scroll table-height-flex table-row-h-28" data-table-settings="paymentmethods.bodytablelist">
-        <table class="table table-zebra table-zebra-hover table-sticky-head">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="paymentmethods.lista2">
+        <table class="table table-zebra table-zebra-hover table-sticky-head table-fixed pm-table" id="paymentMethodsTable">
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Nome</th>
-              <th>Tipo</th>
-              <th>Parcelas</th>
-              <th>tPag</th>
-              <th>gap1</th>
-              <th>gap2</th>
-              <th>gap3</th>
-              <th>gap4</th>
-              <th>gap5</th>
-              <th>gap6</th>
-              <th>gap7</th>
-              <th>gap8</th>
-              <th>gap9</th>
-              <th>gap10</th>
-              <th>Ativo</th>
-              <th>Atualizado</th>
-              <th>Ações</th>
+              <th class="table-sortable pm-col-id" data-sort-column="id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-left" data-sort-column="name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Nome <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable pm-col-type" data-sort-column="type" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Tipo <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable pm-col-inst" data-sort-column="installments" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Parcelas <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable pm-col-tpag" data-sort-column="nfe_tpag" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>tPag <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable pm-col-gaps th-left" data-sort-column="gaps" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Prazos (dias) <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable pm-col-status" data-sort-column="active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable pm-col-date" data-sort-column="updated_at" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Atualizado <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
           <tbody id="bodyTableList">
-            <tr>
-              <td colspan="18" class="loading-cell">Carregando...</td>
-            </tr>
+            <tr><td colspan="8" class="loading-cell">Carregando...</td></tr>
           </tbody>
         </table>
       </div>
 
-      <!-- =================================================== -->
-      <!-- TABLE FOOTER                                        -->
-      <!-- =================================================== -->
-
       <footer class="table-footer">
         <div class="table-footer__info">
-          <div class="summary-pill summary-pill-success summary-width-5 summary-left-space-3">
-            <span id="apTableInfo">0 Registros</span>
-          </div>
+          <div class="summary-pill summary-pill--success"><span id="apTableInfo">0 Registros</span></div>
         </div>
-
         <div class="table-footer__pagination">
-          <button id="btnPrevious" type="button" class="btn btn-toolbar btn-sm" disabled>
-            Anterior
-          </button>
-
+          <button id="btnPrevious" type="button" class="btn btn-clean btn-sm" disabled>Anterior</button>
           <span id="pageInfo" aria-live="polite">Página 1 de 1</span>
-
-          <button id="btnNext" type="button" class="btn btn-toolbar btn-sm" disabled>
-            Próxima
-          </button>
+          <button id="btnNext" type="button" class="btn btn-new btn-sm" disabled>Próxima</button>
         </div>
-
         <div class="table-footer__page-size">
           <label for="pageSize">Mostrar</label>
-          <div class="fields fields-h-6 fields-w-3 fields-font-3">
-            <select id="pageSize" class="table-footer__page-size-select">
-              <option value="10">10</option>
-              <option value="20">20</option>
-              <option value="50" selected>50</option>
-              <option value="100">100</option>
-            </select>
-          </div>
+          <select id="pageSize" class="table-footer__page-size-select">
+            <option value="20">20 linhas</option>
+            <option value="50" selected>50 linhas</option>
+            <option value="100">100 linhas</option>
+          </select>
         </div>
       </footer>
     </section>
@@ -280,27 +213,27 @@
               </div>
 
               <fieldset class="cpm-gaps">
-                <legend>Cronograma das parcelas</legend>
+                <legend>Prazos das parcelas (dias após a venda)</legend>
                 <div class="fields-inline fields-gap-2">
-                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_one">gap_one</label><input
+                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_one">1ª parcela (dias)</label><input
                       type="number" id="cpm_gap_one" min="0" step="1" value="0"></div>
-                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_two">gap_two</label><input
+                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_two">2ª parcela (dias)</label><input
                       type="number" id="cpm_gap_two" min="0" step="1" value="0"></div>
-                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_three">gap_three</label><input
+                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_three">3ª parcela (dias)</label><input
                       type="number" id="cpm_gap_three" min="0" step="1" value="0"></div>
-                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_four">gap_four</label><input
+                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_four">4ª parcela (dias)</label><input
                       type="number" id="cpm_gap_four" min="0" step="1" value="0"></div>
-                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_five">gap_five</label><input
+                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_five">5ª parcela (dias)</label><input
                       type="number" id="cpm_gap_five" min="0" step="1" value="0"></div>
-                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_six">gap_six</label><input
+                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_six">6ª parcela (dias)</label><input
                       type="number" id="cpm_gap_six" min="0" step="1" value="0"></div>
-                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_seven">gap_seven</label><input
+                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_seven">7ª parcela (dias)</label><input
                       type="number" id="cpm_gap_seven" min="0" step="1" value="0"></div>
-                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_eight">gap_eight</label><input
+                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_eight">8ª parcela (dias)</label><input
                       type="number" id="cpm_gap_eight" min="0" step="1" value="0"></div>
-                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_nine">gap_nine</label><input
+                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_nine">9ª parcela (dias)</label><input
                       type="number" id="cpm_gap_nine" min="0" step="1" value="0"></div>
-                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_ten">gap_ten</label><input
+                  <div class="fields fields-w-10 fields-h-5"><label for="cpm_gap_ten">10ª parcela (dias)</label><input
                       type="number" id="cpm_gap_ten" min="0" step="1" value="0"></div>
                 </div>
               </fieldset>
@@ -314,8 +247,8 @@
 
           <footer class="modal__footer modal-footer-color-3">
             <button type="button" id="btnCancelForm" data-modal-close data-shortcut-modal-close
-              class="btn btn-new btn-sm">Cancelar</button>
-            <button type="submit" form="cpmForm" class="btn btn-new btn-sm">Salvar Forma</button>
+              class="btn btn-toolbar btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
+            <button type="submit" form="cpmForm" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar Forma</span></button>
           </footer>
         </section>
       </div>

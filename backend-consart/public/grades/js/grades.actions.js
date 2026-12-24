@@ -1,120 +1,94 @@
-import { deleteGrade, getGrades } from './grades.api.js';
-import { openEditModal } from './grades.modal.js';
-import {
-  renderGrades,
-  renderPagination,
-  renderSummary,
-  showState,
-} from './grades.render.js';
+// grades.actions.js — lista carregada inteira (até 100 por chamada, paginada);
+// busca, ordenação e paginação no navegador.
+import { createGrade, deleteGrade, getGrades, updateGrade } from './grades.api.js';
+import { closeModal } from './grades.modal.js';
+import { renderError, renderTable } from './grades.render.js';
 import { elements, state } from './grades.state.js';
-import { showToast } from './grades.utils.js';
+import { askConfirm, escapeHtml as esc, showToast } from './grades.utils.js';
+
+const norm = (v) => String(v ?? '').trim().toLocaleLowerCase('pt-BR');
+export const findGrade = (id) => state.rows.find((r) => String(r.grade_id) === String(id));
+
+function compare(a, b) {
+  const col = state.orderBy;
+  let va = a?.[col]; let vb = b?.[col];
+  if (col === 'grade_id') { va = Number(va) || 0; vb = Number(vb) || 0; }
+  else if (col === 'is_active') { va = va === false ? 1 : 0; vb = vb === false ? 1 : 0; }
+  else { va = norm(va); vb = norm(vb); }
+  const res = typeof va === 'number' ? va - vb : va.localeCompare(vb, 'pt-BR', { numeric: true });
+  return state.orderDir === 'desc' ? -res : res;
+}
+
+export function applyClientFilter({ keepPage = false } = {}) {
+  const q = norm(state.search);
+  state.filteredRows = state.rows
+    .filter((r) => !q || norm(r.grade).includes(q) || norm(r.description).includes(q))
+    .sort(compare);
+  if (!keepPage) state.page = 1;
+  renderTable();
+}
 
 export async function loadGrades() {
-  elements.inputBusca.disabled = true;
-  elements.selectStatus.disabled = true;
-  elements.btnFiltrar.disabled = true;
-  elements.listaGrades.ariaBusy = 'true';
-
-  if (!state.rows.length) {
-    showState('Carregando grades...');
-  }
-
   try {
-    const data = await getGrades({
-      query: state.q,
-      status: state.status,
-      limit: state.limit,
-      offset: state.offset,
-    });
-
-    state.rows = Array.isArray(data?.rows) ? data.rows : [];
-    state.total = Number(data?.total || 0);
-    state.limit = Number(data?.limit || state.limit);
-    state.offset = Number(data?.offset || state.offset);
-
-    renderGrades();
-    renderSummary();
-    renderPagination();
-  } catch (error) {
-    console.error(error);
-    state.rows = [];
-    elements.listaGrades.innerHTML = '';
-    elements.apTableInfo.textContent = 'Falha ao carregar os dados';
-
-    showState(
-      'Não foi possível carregar as grades. Tente novamente.',
-      'erro',
-    );
-    showToast('Erro ao carregar grades.', 'erro');
-  } finally {
-    elements.inputBusca.disabled = false;
-    elements.selectStatus.disabled = false;
-    elements.btnFiltrar.disabled = false;
-    elements.listaGrades.ariaBusy = 'false';
-  }
-}
-
-export function applyFilters() {
-  state.q = elements.inputBusca.value.trim();
-  state.status = elements.selectStatus.value;
-  state.offset = 0;
-  loadGrades();
-}
-
-export function goToPreviousPage() {
-  if (state.offset === 0) return;
-
-  state.offset = Math.max(0, state.offset - state.limit);
-  loadGrades();
-}
-
-export function goToNextPage() {
-  if (state.offset + state.limit >= state.total) return;
-
-  state.offset += state.limit;
-  loadGrades();
-}
-
-export function changePageSize(event) {
-  state.limit = Number(event.target.value) || 50;
-  state.offset = 0;
-  loadGrades();
-}
-
-export async function removeGrade(id) {
-  const row = state.rows.find(
-    (item) => String(item.grade_id) === String(id),
-  );
-  const gradeName = row?.grade ? ` “${row.grade}”` : '';
-  const confirmed = confirm(
-    `Deseja realmente excluir a grade${gradeName}?`,
-  );
-
-  if (!confirmed) return;
-
-  try {
-    await deleteGrade(id);
-    showToast('Grade excluída com sucesso.');
-
-    if (state.rows.length === 1 && state.offset > 0) {
-      state.offset = Math.max(0, state.offset - state.limit);
+    const all = [];
+    for (let offset = 0; offset < 5000; offset += 100) {
+      const data = await getGrades({ query: '', status: state.status, limit: 100, offset });
+      const rows = Array.isArray(data?.rows) ? data.rows : [];
+      all.push(...rows);
+      if (rows.length < 100 || all.length >= Number(data?.total || 0)) break;
     }
-
-    await loadGrades();
-  } catch (error) {
-    console.error(error);
-    showToast(error.message || 'Erro ao excluir grade.', 'erro');
+    state.rows = all;
+    applyClientFilter({ keepPage: true });
+  } catch (err) {
+    console.error('[grades] Erro ao carregar:', err);
+    renderError(`Erro ao carregar as grades: ${err.message}`);
   }
 }
 
-export function handleTableAction(event) {
-  const button = event.target.closest('button[data-action]');
+export function handleSearch(value) { state.search = String(value ?? ''); applyClientFilter(); }
+export function handleStatus(value) { state.status = String(value ?? ''); state.page = 1; loadGrades(); }
+export function handleSort(column, direction) { state.orderBy = column; state.orderDir = direction; applyClientFilter(); }
+export function handlePreviousPage() { if (state.page > 1) { state.page -= 1; renderTable(); } }
+export function handleNextPage() {
+  const pages = Math.max(1, Math.ceil(state.filteredRows.length / state.pageSize));
+  if (state.page < pages) { state.page += 1; renderTable(); }
+}
+export function handlePageSize(value) { state.pageSize = Number(value) || 50; state.page = 1; renderTable(); }
 
-  if (!button) return;
+export async function handleSave(event) {
+  event?.preventDefault();
+  if (state.saving) return;
+  const grade = elements.inputGrade.value.trim();
+  const description = elements.inputDescricao.value.trim() || null;
+  const editing = state.editingId;
+  if (!editing && !grade) { await showToast('Informe o nome da grade.', 'warning'); elements.inputGrade.focus(); return; }
 
-  if (button.dataset.action === 'edit') {
-    openEditModal(button.dataset.id);
-  } else if (button.dataset.action === 'delete') {
-    removeGrade(button.dataset.id);
-  }
+  state.saving = true; elements.btnSalvar.disabled = true;
+  try {
+    if (editing) await updateGrade(editing, { description, isActive: elements.inputAtivo.checked });
+    else await createGrade({ grade, description });
+    closeModal();
+    await loadGrades();
+    await showToast(editing ? 'Grade atualizada.' : `Grade <strong>${esc(grade)}</strong> cadastrada.`, 'success');
+  } catch (err) {
+    await showToast(err.status === 409 ? 'Essa grade já existe.' : esc(err.message || 'Erro ao salvar a grade.'), 'error');
+  } finally { state.saving = false; elements.btnSalvar.disabled = false; }
+}
+
+export async function handleToggleActive(row) {
+  if (!row) return;
+  try {
+    await updateGrade(row.grade_id, { description: row.description ?? null, isActive: row.is_active === false });
+    await loadGrades();
+  } catch (err) { await showToast(esc(err.message || 'Não foi possível alterar a situação.'), 'error'); }
+}
+
+export async function handleDelete(row) {
+  if (state.deleting || !row) return;
+  const ok = await askConfirm(`Excluir a grade <strong>"${esc(row.grade)}"</strong>? Se estiver em uso por produtos, inative em vez de excluir.`, 'Excluir grade', 'Excluir');
+  if (!ok) return;
+  state.deleting = true;
+  try { await deleteGrade(row.grade_id); await loadGrades(); }
+  catch (err) { await showToast(esc(err.message || 'Não foi possível excluir a grade.'), 'error'); }
+  finally { state.deleting = false; }
 }

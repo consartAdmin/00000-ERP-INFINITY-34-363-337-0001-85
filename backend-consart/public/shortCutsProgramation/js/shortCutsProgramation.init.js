@@ -33,6 +33,8 @@ import {
 
 import { els, state } from './shortCutsProgramation.state.js';
 import { $, selectedText } from './shortCutsProgramation.utils.js';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 /* ==========================================================================
    DOM ELEMENTS
@@ -103,15 +105,14 @@ function bindPageEvents() {
         openShortcutModal();
     });
 
-    els.btnReload?.addEventListener('click', async () => {
-        resetPagination();
-        await loadCategories();
-        await loadRows();
-    });
-
-    els.btnSearch?.addEventListener('click', async () => {
-        resetPagination();
-        await loadRows();
+    // Busca ao digitar (antes só no botão Buscar / Enter)
+    let searchTimer = null;
+    els.filterQ?.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(async () => {
+            resetPagination();
+            await loadRows();
+        }, 350);
     });
 
     els.filterQ?.addEventListener('keydown', async (event) => {
@@ -216,22 +217,39 @@ function bindFormEvents() {
 ============================================================================ */
 
 function bindTableEvents() {
-    els.tbody?.addEventListener('click', async (event) => {
-        const rowElement = event.target.closest('tr[data-id]');
+    // Botão direito / duplo clique (antes 1 clique em qualquer ponto da linha abria o modal)
+    const rowOf = (tr) => state.rows.find((item) => String(item.shortcut_id) === String(tr.dataset.id));
+    const openRow = async (row) => { await fillForm(row); openShortcutModal(); };
 
-        if (!rowElement) return;
-
-        const row = state.rows.find(
-            (item) =>
-                String(item.shortcut_id) ===
-                String(rowElement.dataset.id)
-        );
-
-        if (!row) return;
-
-        await fillForm(row);
-        openShortcutModal();
+    bindRowContextMenu(els.tbody, {
+        rowSelector: 'tr[data-id]',
+        onDoubleClick: (tr) => { const row = rowOf(tr); if (row) openRow(row); },
+        getItems: (tr) => {
+            const row = rowOf(tr);
+            if (!row) return [];
+            return [
+                { label: 'Editar', icon: 'edit', onSelect: () => openRow(row) },
+                { label: 'Copiar código', icon: 'copy', onSelect: async () => { await fillForm(row); copyCode(); } },
+                row.active
+                    ? { label: 'Inativar', icon: 'pause', danger: true, onSelect: async () => { await fillForm(row); deleteShortcut(); } }
+                    : { label: 'Restaurar', icon: 'play', onSelect: async () => { await fillForm(row); restoreShortcut(); } },
+            ];
+        },
     });
+
+    const table = document.getElementById('scTable');
+    if (table) {
+        createSortableTable({
+            table,
+            defaultColumn: state.sort.column,
+            defaultDirection: state.sort.direction,
+            onSort: ({ column, direction }) => {
+                state.sort = { column, direction };
+                resetPagination();
+                return loadRows();
+            },
+        });
+    }
 }
 
 /* ==========================================================================

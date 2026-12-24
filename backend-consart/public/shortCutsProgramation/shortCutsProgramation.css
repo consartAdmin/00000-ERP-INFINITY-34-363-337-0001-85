@@ -1,0 +1,13 @@
+/* shortCutsProgramation.css — Biblioteca de códigos (CONSART ERP): barra e larguras da tabela */
+.sc-toolbar { align-items: flex-end; width: 100%; flex-wrap: nowrap; }
+.sc-toolbar__actions { margin-left: auto; width: auto; }
+.table-layout-integrated .table.sc-table.table-fixed { width: 100%; }
+.sc-col-id { width: 70px; }
+.sc-col-key { width: 200px; }
+.sc-col-cat { width: 170px; }
+.sc-col-lang { width: 120px; }
+.sc-col-status { width: 110px; }
+.sc-table td.sc-left { text-align: left !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-badge { padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.sc-badge--ativo { background: rgba(22,163,74,.12); color: #15803d; }
+.sc-badge--inativo { background: rgba(100,116,139,.14); color: #475569; }

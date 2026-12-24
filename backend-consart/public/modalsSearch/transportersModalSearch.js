@@ -10,6 +10,8 @@
 
 'use strict';
 
+import { takeSearchPreselect } from '/public/includes/js/searchPreselect.js';
+
 const TRANSPORTERS_MODAL_STYLE_ID =
   'transporters-modal-search-styles';
 
@@ -715,6 +717,13 @@ export async function openTransportersModalSearch({
   apiBase = '/api/transporters',
   onPick,
 } = {}) {
+
+  // escolhido na lista ao digitar (searchFields.js): devolve sem abrir a janela
+  const preselected = takeSearchPreselect('transporter');
+  if (preselected) {
+    if (typeof onPick === 'function') onPick(normalizeTransporter(preselected));
+    return;
+  }
 
   ensureTransportersModalStyles();
 

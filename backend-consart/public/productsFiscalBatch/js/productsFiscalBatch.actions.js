@@ -270,6 +270,7 @@ async function unlinkProducts(targets) {
     }
   }
 
+  if (dom.unlinkSelectedButton) dom.unlinkSelectedButton.disabled = false;
   updateSelectionSummary();
   await loadProducts({ force: true });
 

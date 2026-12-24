@@ -15,6 +15,7 @@ export const state = {
     categories: [],
     subcategories: [],
     selectedId: null,
+    sort: { column: 'title', direction: 'asc' },
 };
 
 export const els = {};

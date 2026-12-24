@@ -17,10 +17,17 @@ export async function list({ q = '', is_active, limit = 50, offset = 0 } = {}) {
   if (q) {
     params.push(`%${q}%`);
     const idx = params.length;
+    // CNPJ digitado com ou sem máscara: compara só os dígitos
+    const digits = String(q).replace(/\D/g, '');
+    let digitsSql = '';
+    if (digits.length >= 3) {
+      params.push(`%${digits}%`);
+      digitsSql = `\n      OR REGEXP_REPLACE(COALESCE(cnpj,''), '\\D', '', 'g') LIKE $${params.length}`;
+    }
     where.push(`(
       corporate_name ILIKE $${idx}
       OR trade_name ILIKE $${idx}
-      OR cnpj ILIKE $${idx}
+      OR cnpj ILIKE $${idx}${digitsSql}
       OR email ILIKE $${idx}
       OR city ILIKE $${idx}
     )`);
@@ -59,10 +66,17 @@ export async function count({ q = '', is_active } = {}) {
   if (q) {
     params.push(`%${q}%`);
     const idx = params.length;
+    // CNPJ digitado com ou sem máscara: compara só os dígitos
+    const digits = String(q).replace(/\D/g, '');
+    let digitsSql = '';
+    if (digits.length >= 3) {
+      params.push(`%${digits}%`);
+      digitsSql = `\n      OR REGEXP_REPLACE(COALESCE(cnpj,''), '\\D', '', 'g') LIKE $${params.length}`;
+    }
     where.push(`(
       corporate_name ILIKE $${idx}
       OR trade_name ILIKE $${idx}
-      OR cnpj ILIKE $${idx}
+      OR cnpj ILIKE $${idx}${digitsSql}
       OR email ILIKE $${idx}
       OR city ILIKE $${idx}
     )`);

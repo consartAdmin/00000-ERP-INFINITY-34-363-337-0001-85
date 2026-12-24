@@ -3,6 +3,7 @@
 // ║ MODULE: Database Viewer / Editor                                    ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { fetchRows, fetchStructure, fetchTables } from './database.api.js';
 import { DEFAULTS, els, TABS } from './database.config.js';
 import {
@@ -198,9 +199,24 @@ export function registerActions() {
         if (btn) selectTable(btn.dataset.table);
     });
 
-    els.tableBody.addEventListener('click', (event) => {
-        const btn = event.target.closest('[data-edit]');
-        if (btn) openEditModal(state.rows[Number(btn.dataset.edit)]);
+    // Registros: botão direito / duplo clique (antes: coluna Ações com botão Editar)
+    bindRowContextMenu(els.tableBody, {
+        rowSelector: 'tr[data-index]',
+        onDoubleClick: (tr) => openEditModal(state.rows[Number(tr.dataset.index)]),
+        getItems: (tr) => [
+            { label: 'Editar registro', icon: 'edit', onSelect: () => openEditModal(state.rows[Number(tr.dataset.index)]) },
+        ],
+    });
+
+    // Estrutura: os botões de cada linha ficam escondidos e o botão direito os aciona
+    els.structurePanel.querySelectorAll('tbody').forEach((tbody) => {
+        bindRowContextMenu(tbody, {
+            rowSelector: 'tr[data-menu]',
+            getItems: (tr) => [...tr.querySelectorAll('.db-row-actions button')].map((btn) => {
+                const danger = btn.classList.contains('btn-delete');
+                return { label: btn.textContent.trim(), icon: danger ? 'delete' : 'edit', danger, onSelect: () => btn.click() };
+            }),
+        });
     });
 
     els.structurePanel.addEventListener('click', handleStructureClick);

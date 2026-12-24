@@ -7,6 +7,7 @@
 // ║  ✅ GET    /api/customerSegments         (LEGACY - camelCase)       ║
 // ║  ✅ GET    /api/customer-segments        (oficial - kebab-case)     ║
 // ║                                                                      ║
+// ║  GET    /api/customer-segments/export  (PDF/Excel)                 ║
 // ║  GET    /api/customer-segments/:id                                 ║
 // ║  POST   /api/customer-segments                                     ║
 // ║  PUT    /api/customer-segments/:id                                  ║
@@ -19,7 +20,8 @@ import {
   getCustomerSegmentById,
   createCustomerSegment,
   updateCustomerSegment,
-  removeCustomerSegment
+  removeCustomerSegment,
+  exportCustomerSegments
 } from '../controllers/customerSegmentsController.js';
 import { erpCompanyContext } from '../utils/erpCompanyContext.js';
 
@@ -91,6 +93,9 @@ router.get('/customerSegments', async (req, res) => {
 
 // Lista com filtro + paginação
 router.get('/customer-segments', listCustomerSegments);
+
+// Exportar PDF / Excel (antes do /:id)
+router.get('/customer-segments/export', exportCustomerSegments);
 
 // Busca por ID
 router.get('/customer-segments/:id', getCustomerSegmentById);

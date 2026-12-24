@@ -228,6 +228,14 @@ Integrated
     --table-integrated-max-height: var(--table-integrated-max-height-800);
 }
 
+/* Acompanha a altura da janela (de 1440×900 a 2560×1600 e além):
+   ocupa a tela até o rodapé fixo, sem sobrar espaço em monitor grande.
+   O offset é medido na página por includes/js/tableViewportHeight.js (core.js);
+   190px é só o valor até o script rodar. */
+.table-max-height-viewport {
+    --table-integrated-max-height: max(360px, calc(100dvh - var(--table-viewport-offset, 190px)));
+}
+
 .table-row-h-20 {
     --table-row-min-height: var(--table-row-h-20);
 }
@@ -705,6 +713,12 @@ To define the widght size from the columns
 .table tbody td:not(:last-child),
 .table tbody th:not(:last-child) {
     border-right: var(--table-column-border-width) solid var(--table-column-border-color);
+}
+
+/* Linhas verticais visíveis (estilo Excel). O tema dock deixa as linhas
+   de coluna transparentes; esta classe liga de novo só na tabela que usar. */
+.table.table-grid-lines {
+    --table-column-border-color: #dfe5ee;
 }
 
 /* =========================================================

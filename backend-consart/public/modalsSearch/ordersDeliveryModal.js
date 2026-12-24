@@ -466,26 +466,6 @@ function buildDom(initial) {
 
         </div>
 
-        <!-- ===================================================== -->
-        <!-- OBSERVAÇÕES                                           -->
-        <!-- ===================================================== -->
-        <div class="fields-inline">
-          <div class="fields fields-h-6 fields-w-15 fields-font-3">
-            <h3>Observações</h3>
-          </div>
-        </div>
-
-        <div class="fields-inline">
-          <div class="fields fields-h-5 fields-w-full fields-font-3">
-
-            <textarea
-              id="odm_notes"
-              rows="3"
-              placeholder="Observações do frete / entrega..."
-            >${esc(initial.notes)}</textarea>
-
-          </div>
-        </div>
 
       </div>
 
@@ -895,9 +875,11 @@ function collectData(root) {
         0
       ),
 
+    // Observações saíram deste modal (ficam só no modal Observação do
+    // orçamento); mantém o valor já gravado no frete.
     notes:
       String(
-        $('#odm_notes')?.value ||
+        root?.dataset?.initialNotes ||
         ''
       ).trim(),
   };
@@ -917,6 +899,8 @@ export function openOrdersDeliveryModal(
     backdrop,
     modalRoot,
   } = buildDom(initial);
+
+  modalRoot.dataset.initialNotes = String(initial.notes ?? '');
 
   return new Promise((resolve) => {
 

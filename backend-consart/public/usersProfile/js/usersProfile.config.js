@@ -17,7 +17,7 @@ export const ROUTES = Object.freeze({
 export const SELECTORS = Object.freeze({
   searchInput: '#upSearchInput',
   filterActive: '#upFilterActive',
-  btnSearch: '#upBtnSearch',
+  usersTable: '#upUsersTable',
   usersTableBody: '#upUsersTableBody',
   tableInfo: '#upTableInfo',
 

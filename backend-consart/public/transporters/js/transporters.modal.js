@@ -22,7 +22,7 @@ export function ensureTransporterModal() {
 
     <div class="modal__dialog">
       <section class="modal__panel modal-width-12 modal-height-12 transporter-modal-panel" role="dialog" aria-modal="true" aria-labelledby="tpmTitle">
-        <header class="modal__header">
+        <header class="modal__header modal-header-color-7">
           <h2 id="tpmTitle" class="modal__title">Nova Transportadora</h2>
 
           <button type="button" class="modal__close" id="tpmCloseBtn"
@@ -212,7 +212,7 @@ export function ensureTransporterModal() {
             </section>
           </div>
 
-          <footer class="modal__footer">
+          <footer class="modal__footer modal-footer-color-2">
             <button type="button" class="btn btn-cancel btn-sm" id="tpmCancelBtn">Cancelar</button>
             <button type="submit" class="btn btn-save btn-sm" id="tpmSaveBtn">Salvar Transportadora</button>
           </footer>

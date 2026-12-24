@@ -98,26 +98,19 @@ export function renderTable() {
 
     els.tableHead.innerHTML = `
         <tr>
-            <th>Ações</th>
             ${state.columns.map((c) => columnHeader(c.column_name)).join('')}
         </tr>
     `;
 
     if (!state.rows.length) {
-        renderRowsMessage('Nenhum registro encontrado.', state.columns.length + 1);
+        renderRowsMessage('Nenhum registro encontrado.', state.columns.length);
         return;
     }
 
     els.tableBody.innerHTML = state.rows
         .map((row, index) => {
             return `
-                <tr>
-                    <td>
-                        <div class="row-actions">
-                            <button type="button" class="btn btn-edit btn-sm" data-edit="${index}">Editar</button>
-                        </div>
-                    </td>
-
+                <tr data-index="${index}">
                     ${state.columns
                         .map((c) => {
                             const value = formatValue(row[c.column_name], c);
@@ -157,18 +150,16 @@ function renderStructureColumns(s) {
             ].filter(Boolean).join(' ');
 
             return `
-                <tr>
-                    <td><strong>${escapeHtml(c.column_name)}</strong></td>
+                <tr data-menu>
+                    <td><strong>${escapeHtml(c.column_name)}</strong>
+                        <span class="db-row-actions" hidden>
+                            ${actionButton('Editar coluna', 'btn-edit', { 'struct-op': 'column.alter', column: c.column_name })}
+                            ${actionButton('Excluir coluna', 'btn-delete', { 'struct-op': 'column.drop', column: c.column_name })}
+                        </span></td>
                     <td>${escapeHtml(c.data_type)}</td>
                     <td>${c.is_nullable ? 'Sim' : 'Não'}</td>
                     <td title="${escapeHtml(c.column_default)}">${escapeHtml(c.column_default)}</td>
                     <td>${keys}</td>
-                    <td>
-                        <div class="row-actions">
-                            ${actionButton('Editar', 'btn-edit', { 'struct-op': 'column.alter', column: c.column_name })}
-                            ${actionButton('Excluir', 'btn-delete', { 'struct-op': 'column.drop', column: c.column_name })}
-                        </div>
-                    </td>
                 </tr>
             `;
         })
@@ -183,19 +174,18 @@ function renderStructurePk(s) {
 
 function renderStructureFks(s) {
     if (!s.foreignKeys.length) {
-        els.structFksBody.innerHTML = emptyRow(6, 'Nenhuma chave estrangeira.');
+        els.structFksBody.innerHTML = emptyRow(5, 'Nenhuma chave estrangeira.');
         return;
     }
 
     els.structFksBody.innerHTML = s.foreignKeys
         .map((fk) => `
-            <tr>
-                <td>${escapeHtml(fk.name)}</td>
+            <tr data-menu>
+                <td>${escapeHtml(fk.name)}<span class="db-row-actions" hidden>${actionButton('Remover FK', 'btn-delete', { 'struct-op': 'constraint.drop', constraint: fk.name })}</span></td>
                 <td>${escapeHtml(fk.columns.join(', '))}</td>
                 <td>${escapeHtml(`${fk.refSchema}.${fk.refTable} (${fk.refColumns.join(', ')})`)}</td>
                 <td>${escapeHtml(fk.onUpdate)}</td>
                 <td>${escapeHtml(fk.onDelete)}</td>
-                <td>${actionButton('Remover', 'btn-delete', { 'struct-op': 'constraint.drop', constraint: fk.name })}</td>
             </tr>
         `)
         .join('');
@@ -212,8 +202,8 @@ function renderStructureIndexes(s) {
         let action = '';
         if (!ix.isPrimary) {
             action = ix.constraintName
-                ? actionButton('Remover', 'btn-delete', { 'struct-op': 'constraint.drop', constraint: ix.constraintName })
-                : actionButton('Remover', 'btn-delete', { 'struct-op': 'index.drop', index: ix.name });
+                ? actionButton('Remover constraint', 'btn-delete', { 'struct-op': 'constraint.drop', constraint: ix.constraintName })
+                : actionButton('Remover índice', 'btn-delete', { 'struct-op': 'index.drop', index: ix.name });
         }
 
         return { name: ix.name, kind, definition: ix.definition, action };
@@ -223,21 +213,20 @@ function renderStructureIndexes(s) {
         name: ck.name,
         kind: 'CHECK',
         definition: ck.definition,
-        action: actionButton('Remover', 'btn-delete', { 'struct-op': 'constraint.drop', constraint: ck.name }),
+        action: actionButton('Remover CHECK', 'btn-delete', { 'struct-op': 'constraint.drop', constraint: ck.name }),
     }));
 
     const rows = [...indexRows, ...checkRows];
 
     els.structIndexesBody.innerHTML = rows.length
         ? rows.map((r) => `
-            <tr>
-                <td>${escapeHtml(r.name)}</td>
+            <tr${r.action ? ' data-menu' : ''}>
+                <td>${escapeHtml(r.name)}${r.action ? `<span class="db-row-actions" hidden>${r.action}</span>` : ''}</td>
                 <td>${escapeHtml(r.kind)}</td>
                 <td title="${escapeHtml(r.definition)}">${escapeHtml(r.definition)}</td>
-                <td>${r.action}</td>
             </tr>
         `).join('')
-        : emptyRow(4, 'Nenhum índice ou constraint.');
+        : emptyRow(3, 'Nenhum índice ou constraint.');
 }
 
 function renderStructureRefs(s) {
@@ -253,7 +242,7 @@ function renderStructureRefs(s) {
 }
 
 export function renderStructureMessage(message) {
-    els.structColumnsBody.innerHTML = emptyRow(6, message);
+    els.structColumnsBody.innerHTML = emptyRow(5, message);
     els.structFksBody.innerHTML = '';
     els.structIndexesBody.innerHTML = '';
     els.structRefsBody.innerHTML = '';

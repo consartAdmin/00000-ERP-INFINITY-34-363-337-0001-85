@@ -17,7 +17,6 @@ import {
   unlinkSelected,
 } from './productsFiscalBatch.actions.js';
 import {
-  clearFilters,
   resetPage,
   syncFiltersFromDom,
 } from './productsFiscalBatch.filters.js';
@@ -39,13 +38,6 @@ function searchProducts() {
 function bindEvents() {
   const debouncedSearch = debounce(searchProducts, 500);
 
-  dom.searchButton?.addEventListener('click', searchProducts);
-  dom.reloadButton?.addEventListener('click', () => loadProducts());
-  dom.clearButton?.addEventListener('click', () => {
-    clearFilters();
-    resetPage();
-    loadProducts();
-  });
 
   dom.searchInput?.addEventListener('keyup', (event) => {
     if (event.key === 'Enter') {

@@ -8,6 +8,7 @@
 'use strict';
 
 import { Modal } from '/public/includes/js/modal.js';
+import { notify } from '/public/includes/js/listPage.js';
 import { openParentModal } from './chartOfAccountsParentModal.js';
 
 const API_BASE = '/api/chart-of-accounts';
@@ -30,16 +31,9 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
+// avisos no centerAlertModal (antes iam só para o console)
 function showToast(message, type = 'info') {
-  if (typeof window.showToast === 'function') {
-    window.showToast(message, type);
-    return;
-  }
-  if (typeof window.toast === 'function') {
-    window.toast(message, type);
-    return;
-  }
-  console.log(`[${type}] ${message}`);
+  notify(escapeHtml(message), type);
 }
 
 async function fetchJson(url, options = {}) {
@@ -151,7 +145,7 @@ function ensureModal() {
               </div>
 
               <div class="fields fields-h-6 fields-w-full">
-                <label for="coaActive">Status</label>
+                <label for="coaActive">Situação</label>
                 <select id="coaActive" name="is_active">
                   <option value="true">Ativo</option>
                   <option value="false">Inativo</option>

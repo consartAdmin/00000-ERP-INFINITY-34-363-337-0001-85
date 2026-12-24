@@ -29,12 +29,9 @@ export function updateSelectionSummary() {
   const count = state.selected.size;
 
   if (dom.selectedCount) dom.selectedCount.textContent = String(count);
-  if (dom.openLinkButton) dom.openLinkButton.disabled = count === 0;
-
-  if (dom.unlinkSelectedButton) {
-    const anyLinked = [...state.selected.values()].some((item) => item.linked);
-    dom.unlinkSelectedButton.disabled = !anyLinked;
-  }
+  // Botões só ícone ficam sempre ativos (desabilitado = animação de "ocupado");
+  // sem seleção, a própria ação avisa com o centerAlertModal.
+  if (dom.openLinkButton) dom.openLinkButton.title = count ? `Vincular classificação fiscal aos ${count} selecionados` : 'Vincular selecionados (marque os produtos)';
 
   if (dom.sumSelected) {
     dom.sumSelected.textContent = `${count} selecionado${count === 1 ? '' : 's'}`;

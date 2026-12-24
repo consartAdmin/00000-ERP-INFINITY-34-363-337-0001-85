@@ -22,90 +22,64 @@
   <link rel="stylesheet" href="/public/includes/css/style.css" />
 
   <!-- CSS específico da página -->
-  <link rel="stylesheet" href="./taxRegimes.css?v=1" />
+  <link rel="stylesheet" href="/public/taxRegimes/taxRegimes.css?v=2" />
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr page-tax-regimes">
   <main class="consart-container consart-container--full consart-container--ultraslim">
-
-    <!-- ===================================================== -->
-    <!-- PAGE HEADER                                           -->
-    <!-- ===================================================== -->
-
-    <header class="header header-h-9">
-      <div class="fields-lines fields-gap-3">
-        <div class="fields-inline fields-gap-3">
-          <div>
-            <h1>Regime Tributário</h1>
-            <p>Regime da empresa por período (Simples, Presumido, Real) e as alíquotas usadas para estimar
-              DAS, IRPJ, CSLL, PIS e COFINS no painel de Impostos.</p>
-          </div>
-
-          <div class="btn-position-right">
-            <button id="btnNovo" type="button" class="btn btn-secondary btn-sm" aria-controls="painel-form">
-              + Novo Regime
-            </button>
-          </div>
-        </div>
-      </div>
-    </header>
-
-    <!-- ===================================================== -->
-    <!-- LIST                                                  -->
-    <!-- ===================================================== -->
-
-    <section id="painel-lista" class="table-layout-integrated table-max-height-600" data-panel="list">
+    <section id="painel-lista" class="table-layout-integrated table-max-height-viewport" data-panel="list">
       <div class="table-layout-integrated__filter">
-        <div class="fields-inline fields-gap-3">
-          <label class="checkbox" for="mostrarInativos">
-            <input id="mostrarInativos" type="checkbox" />
-            <span>Mostrar inativos</span>
-          </label>
+        <div class="fields-inline fields-gap-3 tr-toolbar">
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="filtroSituacao">Situação</label>
+            <select id="filtroSituacao">
+              <option value="active" selected>Ativos</option>
+              <option value="all">Todos</option>
+            </select>
+          </div>
+          <p class="tr-hint tr-toolbar__hint">Regime da empresa por período e alíquotas usadas para estimar DAS, IRPJ, CSLL, PIS e COFINS no painel de Impostos.</p>
+          <div class="btn-inline btn-gap-2 tr-toolbar__actions">
+            <button id="btnNovo" type="button" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Novo regime" aria-label="Novo regime"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo regime</span></button>
+          </div>
         </div>
       </div>
 
-      <div class="table-scroll table-height-flex table-row-h-28">
-        <table class="table table-zebra table-zebra-hover table-sticky-head tr-table">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="taxregimes.lista2">
+        <table class="table table-fixed table-zebra table-zebra-hover table-sticky-head tr-table" id="trTable">
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Regime</th>
-              <th>CRT</th>
-              <th>Vigência</th>
-              <th>Parâmetros</th>
-              <th>Ativo</th>
-              <th style="width: 150px;">Ações</th>
+              <th class="table-sortable tr-col-id" data-sort-column="tax_regime_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-left tr-col-regime" data-sort-column="regime_label" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Regime <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable tr-col-crt" data-sort-column="crt" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>CRT <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable tr-col-vig" data-sort-column="valid_from" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Vigência <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-left" data-sort-column="params" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Parâmetros <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable tr-col-status" data-sort-column="is_active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
           <tbody id="tableBody"></tbody>
         </table>
       </div>
 
-      <footer class="table-footer">
+      <footer class="table-footer tr-footer">
         <div class="table-footer__info">
-          <div class="summary-pill summary-pill-success summary-width-5 summary-left-space-3">
-            <span id="tableInfo">0 Registros</span>
-          </div>
+          <div class="summary-pill summary-pill--success"><span id="tableInfo">0 regimes</span></div>
         </div>
       </footer>
     </section>
+  </main>
 
-    <!-- ===================================================== -->
-    <!-- FORM                                                  -->
-    <!-- ===================================================== -->
-
-    <section id="painel-form" class="tr-panel" data-panel="form" hidden>
-      <section class="consart-panel tr-form-wrapper">
-
-        <div class="header header-h-6">
-          <div class="fields-lines fields-gap-2">
-            <h2 id="formTitulo">Novo Regime Tributário</h2>
-            <span id="formSubtitulo">Escolha o regime e o início da vigência. As alíquotas vêm preenchidas com os
-              valores padrão da legislação e podem ser ajustadas.</span>
-          </div>
-        </div>
-
-        <form id="formTaxRegime" class="fields-lines fields-gap-4" autocomplete="off">
+  <!-- MODAL — NOVO / EDITAR REGIME (modals.css + modal.js) -->
+  <div class="modal modal-width-8 modal-header-color-3 modal-footer-color-3" id="trModal" role="dialog"
+    aria-modal="true" aria-labelledby="formTitulo" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="formTitulo">Novo regime tributário</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
+        <p id="formSubtitulo" class="tr-hint tr-modal-hint">Escolha o regime e o início da vigência. As alíquotas vêm preenchidas com os valores padrão da legislação e podem ser ajustadas.</p>
+        <form id="formTaxRegime" class="modal__body modal-section fields-lines fields-gap-4" autocomplete="off">
           <input id="tax_regime_id" type="hidden" />
 
           <!-- ================================================= -->
@@ -287,7 +261,7 @@
           <!-- ================================================= -->
 
           <fieldset class="fieldset tr-fieldset">
-            <legend>Status</legend>
+            <legend>Situação</legend>
 
             <div class="fields-inline">
               <label class="checkbox" for="is_active">
@@ -297,24 +271,19 @@
             </div>
           </fieldset>
 
-          <footer class="form-footer tr-form-actions">
-            <div class="btn-inline fields-gap-3">
-              <button type="submit" class="btn btn-primary btn-sm">Salvar</button>
-              <button id="btnPadrao" type="button" class="btn btn-toolbar btn-sm">Restaurar alíquotas padrão</button>
-              <button id="btnVoltarLista" type="button" class="btn btn-toolbar btn-sm" aria-controls="painel-lista">
-                Voltar para a lista
-              </button>
-            </div>
-          </footer>
-
         </form>
+        <footer class="modal__footer">
+          <button id="btnPadrao" type="button" class="btn btn-toolbar btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Restaurar alíquotas padrão</span></button>
+          <button id="btnVoltarLista" type="button" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
+          <button type="submit" form="formTaxRegime" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span></button>
+        </footer>
       </section>
-    </section>
+    </div>
+  </div>
 
-  </main>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="./js/taxRegimes.init.js?v=1"></script>
+  <script type="module" src="/public/taxRegimes/js/taxRegimes.init.js?v=2"></script>
 </body>
 
 </html>

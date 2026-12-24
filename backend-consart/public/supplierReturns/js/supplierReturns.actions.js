@@ -129,6 +129,8 @@ export async function createReturn() {
 
     const data = await createReturnRequest(payload);
 
+    clearImportForm();
+    document.dispatchEvent(new CustomEvent('supplier-return:created'));
     setMessage(`Devolução #${data.return_id} criada com sucesso.`, 'success');
     await loadReturns();
   } catch (err) {
@@ -255,7 +257,16 @@ export function bindSupplierReturnActions() {
   qs('#btnImportXml')?.addEventListener('click', importXml);
   qs('#btnClearImport')?.addEventListener('click', clearImport);
   qs('#btnCreateReturn')?.addEventListener('click', createReturn);
-  qs('#btnReload')?.addEventListener('click', loadReturns);
+  qs('#btnClearFilters')?.addEventListener('click', () => {
+    const search = qs('#searchInput');
+    const status = qs('#statusFilter');
+    if (search) search.value = '';
+    if (status) status.value = '';
+    state.q = '';
+    state.status = '';
+    state.page = 1;
+    loadReturns();
+  });
 
   qs('#searchInput')?.addEventListener('input', (ev) => {
     state.q = ev.target.value.trim();

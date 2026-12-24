@@ -1,3 +1,4 @@
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { alterarEmLote, alterarStatusModulo, buscarModulos, excluirModulo } from './moduleSystem.api.js';
 import { elements } from './moduleSystem.config.js';
 import { atualizarOpcoesPai, fillForm, resetForm } from './moduleSystem.form.js';
@@ -46,6 +47,25 @@ async function aplicarEmLote(alteracoes, descricao) {
     console.error('[moduleSystem] erro na alteração em lote:', error);
     showToast(error.message || 'Erro ao alterar os módulos.', 'error');
   }
+}
+
+// sem coluna Ações: botão direito + duplo clique
+export function registrarMenuLinha() {
+  const achar = (tr) => state.modules.find((m) => String(m.id) === String(tr.dataset.id));
+  bindRowContextMenu(elements.tbody, {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => { const m = achar(tr); if (m) fillForm(m); },
+    getItems: (tr) => {
+      const m = achar(tr);
+      if (!m) return [];
+      const ativo = moduloEstaAtivo(m);
+      return [
+        { label: 'Editar', icon: 'edit', onSelect: () => fillForm(m) },
+        { label: ativo ? 'Inativar' : 'Ativar', icon: ativo ? 'pause' : 'play', onSelect: () => toggleActive(m) },
+        { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => removeModule(m) },
+      ];
+    },
+  });
 }
 
 export function registrarLote() {
@@ -101,7 +121,7 @@ export function renderCurrentPage() {
 
   renderModulesTable(filtrados.slice(inicio, inicio + state.pageSize), handlers, state.modules);
 
-  elements.tableInfo.textContent = `${filtrados.length} Registro${filtrados.length === 1 ? '' : 's'}`;
+  elements.tableInfo.textContent = `${filtrados.length} módulo${filtrados.length === 1 ? '' : 's'}`;
   elements.pageInfo.textContent = `Página ${state.page} de ${totalPages}`;
   elements.btnPreviousPage.disabled = state.page <= 1;
   elements.btnNextPage.disabled = state.page >= totalPages;

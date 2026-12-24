@@ -4,7 +4,7 @@
 'use strict';
 
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
-import { formatDate, formatMoney, getManifestLabel, parseMoney } from './nfeInbox.utils.js';
+import { formatMoney, parseMoney } from './nfeInbox.utils.js';
 
 export function notify(message, type = 'info', title) {
   const variant = String(type || 'info').toLowerCase();
@@ -19,33 +19,15 @@ export function notify(message, type = 'info', title) {
   } catch (error) {
     console.error('[nfeInbox] Falha ao abrir o modal central:', error);
   }
-  window.alert(String(message ?? ''));
 }
 
 export function createModalManager(dom) {
   const setHidden = (element, hidden) => { if (element) element.hidden = hidden; };
 
-  function fillDetail(data = {}) {
-    const setText = (element, value, fallback = '-') => {
-      if (element) element.textContent = value || fallback;
-    };
-    setText(dom.$dChave, data.chave_nfe);
-    setText(dom.$dModSerieNum, [data.modelo, data.serie, data.numero].filter(Boolean).join(' / '));
-    setText(dom.$dEmissao, data.data_emissao ? formatDate(data.data_emissao) : '');
-    setText(dom.$dAutorizacao, data.data_autorizacao ? formatDate(data.data_autorizacao) : '');
-    setText(dom.$dEmitenteCnpj, data.emitente_cnpj);
-    setText(dom.$dEmitenteRazao, data.emitente_razao);
-    setText(dom.$dDestCnpj, data.destinatario_cnpj);
-    setText(dom.$dDestRazao, data.destinatario_razao);
-    setText(dom.$dSituacao, data.situacao);
-    setText(dom.$dManifestacao, getManifestLabel(data.manifestacao));
-    setText(dom.$dValor, formatMoney(data.valor_total));
-
-    const xml = data.xml_completo || (typeof data.xml_resumido === 'string'
-      ? data.xml_resumido
-      : data.xml_resumido ? JSON.stringify(data.xml_resumido, null, 2) : '');
-    setText(dom.$dXml, xml, 'XML não disponível. Use o botão de download para consultar novamente.');
-  }
+  // Modal de detalhes: montado por nfeInbox.detail.js (padrão modal.js).
+  // init.js injeta a instância em modals.detail.
+  let pendingDetail = null;
+  function fillDetail(data = {}) { pendingDetail = data; }
 
   function fillEntry({ accessKey, issuer, total } = {}) {
     if (dom.$entryChave) dom.$entryChave.textContent = accessKey || '-';
@@ -54,11 +36,12 @@ export function createModalManager(dom) {
   }
 
   return {
-    showDetail: () => setHidden(dom.$modal, false),
-    closeDetail: () => setHidden(dom.$modal, true),
+    detail: null,
+    showDetail() { this.detail?.open(pendingDetail || {}); },
+    closeDetail() { this.detail?.close(); },
     showEntry: () => setHidden(dom.$entryModal, false),
     closeEntry: () => setHidden(dom.$entryModal, true),
-    closeAll() { setHidden(dom.$modal, true); setHidden(dom.$entryModal, true); },
+    closeAll() { this.detail?.close(); setHidden(dom.$entryModal, true); },
     fillDetail,
     fillEntry,
     getEntryData: () => ({

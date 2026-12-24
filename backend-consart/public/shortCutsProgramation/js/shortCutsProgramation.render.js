@@ -89,9 +89,7 @@ export function renderRows() {
                         ${escapeHtml(row.shortcut_id)}
                     </td>
 
-                    <td title="${escapeHtml(row.title)}">
-                        ${escapeHtml(row.title)}
-                    </td>
+                    <td class="sc-left" title="${escapeHtml(row.title)}">${escapeHtml(row.title)}</td>
 
                     <td>
                         ${escapeHtml(row.shortcut_key)}
@@ -109,15 +107,9 @@ export function renderRows() {
                         ${escapeHtml(row.language)}
                     </td>
 
-                    <td>
-                        <span
-                            class="badge ${
-                                row.active ? 'active' : 'inactive'
-                            }"
-                        >
-                            ${row.active ? 'Ativo' : 'Inativo'}
-                        </span>
-                    </td>
+                    <td>${row.active
+                        ? '<span class="sc-badge sc-badge--ativo">Ativo</span>'
+                        : '<span class="sc-badge sc-badge--inativo">Inativo</span>'}</td>
                 </tr>
             `;
         })

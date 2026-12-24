@@ -31,30 +31,19 @@
 
   <!-- 🎨 CSS específico do módulo -->
   <link rel="stylesheet" href="./css/nfeInbox.css?v=5" />
+  <link rel="stylesheet" href="./css/nfeInbox.detail.css?v=1" />
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr">
 
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="table-layout-integrated">
+    <section class="table-layout-integrated table-max-height-viewport">
+      <!-- Barra única: filtros (aplicam sozinhos) + ícone Limpar à esquerda;
+           Ações em lote (só com notas marcadas), Importar XML e Sincronizar à direita.
+           As ações de uma nota ficam no botão direito da linha (rowContextMenu). -->
       <form id="nfi-filter-form" class="table-layout-integrated__filter">
-
-        <!-- =======================
-             LINHA 1 — FILTROS
-             ======================= -->
-        <div class="fields fields-inline fields-gap-3 nfi-filter-header">
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
-            <div>
-              <h2>Filtros</h2>
-            </div>
-          </div>
-
-          <!-- Data/hora da última sincronização DF-e (preenchida via API) -->
-          <span id="nfi-sync-info" class="nfi-sync-info" data-sync-status="never">—</span>
-        </div>
-
-        <div class="fields fields-inline fields-gap-3">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
           <div class="fields fields-h-6 fields-w-8 fields-font-3">
             <label for="situacao">Situação</label>
             <select id="situacao" name="situacao">
@@ -89,49 +78,27 @@
               locale="pt-BR"></date-range-field>
           </div>
 
-          <div class="nfi-actions nfi-actions--inline menu-botoes">
-            <button type="submit" class="btn btn-toolbar btn-sm" id="btnNfiApplyFilters">🔍 Filtrar</button>
-            <button type="button" class="btn btn-toolbar btn-sm" id="btnNfiClearFilters">Limpar</button>
+          <button type="button" class="btn btn-clean btn-tool-icon btn-tool-icon--field" id="btnNfiClearFilters"
+            title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
+
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <!-- Aparece só com notas marcadas: Baixar XML (.zip) e Enviar à contabilidade -->
+            <button type="button" id="btnNfiBatchActions" class="btn btn-toolbar btn-sm" style="display:none"
+              aria-haspopup="menu" title="Ações para as notas marcadas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg><span id="nfi-batch-label">Ações em lote</span></button>
+
+            <button type="button" id="btnNfiImportXml" class="btn btn-toolbar btn-tool-icon" title="Importar XML"
+              aria-label="Importar XML"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg><span class="btn-tool-label">Importar XML</span></button>
+
+            <!-- Sincronização DF-e sob demanda; o resultado aparece no selo do rodapé -->
+            <button type="button" id="btnNfiSyncDfe" class="btn btn-toolbar btn-tool-icon"
+              title="Sincronizar DF-e (buscar na SEFAZ as NF-e emitidas contra o CNPJ da empresa)"
+              aria-label="Sincronizar DF-e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span class="btn-tool-label">Sincronizar DF-e</span></button>
+
+            <!-- Aberto pelo item "Enviar à contabilidade" do menu Ações em lote (accountingPack.js) -->
+            <button type="button" id="btnNfiAccounting" hidden></button>
           </div>
 
-          <!-- =======================
-             LINHA 2 — HEADER + BUSCA
-             ======================= -->
-          <div class="fields fields-inline fields-gap-3">
-
-            <!-- =======================
-             LINHA 3 — CONTROLES + BOTÕES
-             ======================= -->
-
-            <!-- Abre o modal de manifestação do destinatário (#nfi-manifest-modal) -->
-            <button type="button" id="btnNfiManifest" class="btn btn-toolbar btn-sm"
-              title="Manifestar a NF selecionada na SEFAZ (ciência, confirmação, desconhecimento ou não realizada)"
-              disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Manifestar</span></button>
-
-            <button type="button" id="btnNfiDownloadXml" class="btn btn-toolbar btn-sm"
-              title="Baixar XML oficial (se disponível) da NF selecionada" disabled>📄 Baixar XML</button>
-
-            <button type="button" id="btnNfiDownloadXmlLote" class="btn btn-toolbar btn-sm"
-              title="Baixar XML oficial (se disponível) da NF selecionada" disabled>📄 Baixar XML Lote</button>
-
-            <!-- ✅ NOVO: PDF / DANFE -->
-            <button type="button" id="btnNfiDownloadPdf" class="btn btn-toolbar btn-sm"
-              title="Baixar DANFE (PDF) gerado a partir do XML da NF selecionada" disabled>🧾 Baixar PDF</button>
-
-            <button type="button" id="btnNfiEntrada" class="btn btn-toolbar btn-sm"
-              title="Iniciar processo de entrada de produtos para a NF selecionada" disabled>📥 Entrada NF</button>
-
-            <button type="button" id="btnNfiImportXml" class="btn btn-toolbar btn-sm">⬆️ Importar XML</button>
-
-            <!-- Dispara a sincronização DF-e sob demanda; o resultado aparece
-                 no indicador "Última sincronização" no topo dos filtros. -->
-            <button type="button" id="btnNfiSyncDfe" class="btn btn-toolbar btn-sm"
-              title="Buscar na SEFAZ as NF-e emitidas contra o CNPJ da empresa">🔄 Sincronizar DF-e</button>
-
-            <div class="fields fields-h-6 fields-w-20 fields-font-3">
-              <input id="nfi-file-input" type="file" accept=".xml,application/xml,text/xml" multiple hidden />
-            </div>
-          </div>
+          <input id="nfi-file-input" type="file" accept=".xml,application/xml,text/xml" multiple hidden />
         </div>
       </form>
 
@@ -139,10 +106,11 @@
       <!-- TABLE                                               -->
       <!-- =================================================== -->
 
-      <div class="table-scroll table-height-500 table-row-h-28" data-table-settings="nfeinbox.nfi-table">
-        <table id="nfi-table" class="table table-zebra table-zebra-hover table-sticky-head">
+      <div class="table-scroll table-height-flex table-row-h-28" data-table-settings="nfeinbox.lista2">
+        <table id="nfi-table" class="table table-zebra table-zebra-hover table-sticky-head table-grid-lines">
           <thead>
             <tr>
+              <th class="table-col-select"><input type="checkbox" id="nfi-check-page" title="Marcar todas da página" aria-label="Marcar todas da página"></th>
               <th class="table-sortable" data-sort-column="data_autorizacao" aria-sort="none">
                 <button type="button" class="table-sort-button" data-sort-button>
                   Data <span data-sort-icon aria-hidden="true">↕</span>
@@ -204,6 +172,8 @@
               0 Registros
             </span>
           </div>
+          <!-- Data/hora da última sincronização DF-e (preenchida via API) -->
+          <span id="nfi-sync-info" class="nfi-sync-info" data-sync-status="never">—</span>
         </div>
 
         <div class="table-footer__pagination">
@@ -265,7 +235,7 @@
 
           <div class="nfi-modal-actions menu-botoes">
             <button type="button" id="nfi-entry-confirm" class="btn btn-toolbar btn-sm">Iniciar Entrada</button>
-            <button type="button" id="nfi-entry-cancel" class="btn btn-toolbar btn-sm">Cancelar</button>
+            <button type="button" id="nfi-entry-cancel" class="btn btn-toolbar btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
           </div>
         </section>
       </div>
@@ -273,48 +243,55 @@
   </div>
 
   <!-- Modal de detalhes -->
-  <div id="nfi-detail-modal" class="nfi-modal" hidden>
-    <div class="nfi-modal-backdrop"></div>
-    <div class="nfi-modal-content">
-      <header class="nfi-modal-header">
-        <h3>Detalhes da NF-e</h3>
-        <button type="button" id="nfi-modal-close" class="nfi-modal-close" aria-label="Fechar">&times;</button>
-      </header>
+  <!-- ╭──────────────────────────────────────────────────────────────╮
+       │ Modal "Detalhes da NF-e" (duplo clique na linha)             │
+       │ Conteúdo montado a partir do XML em js/nfeInbox.detail.js.    │
+       ╰──────────────────────────────────────────────────────────────╯ -->
+  <div id="nfi-detail-modal" class="modal nfi-detail" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close></div>
 
-      <section class="nfi-modal-body">
-        <div class="nfi-modal-grid">
-          <div class="nfi-modal-block">
-            <h4>Identificação</h4>
-            <p><strong>Chave:</strong> <span id="nfi-detail-chave"></span></p>
-            <p><strong>Modelo/Série/Número:</strong> <span id="nfi-detail-mod-serie-num"></span></p>
-            <p><strong>Data Emissão:</strong> <span id="nfi-detail-emissao"></span></p>
-            <p><strong>Data Autorização:</strong> <span id="nfi-detail-autorizacao"></span></p>
+    <div class="modal__dialog">
+      <section class="modal__panel modal-width-11" role="dialog" aria-modal="true" aria-labelledby="nfiDetailTitle">
+
+        <div class="modal__header modal-header-color-3">
+          <div class="nfi-d-head">
+            <h2 id="nfiDetailTitle" class="modal__title">Detalhes da NF-e</h2>
+            <span id="nfiDetailSubtitle" class="nfi-d-head__sub"></span>
           </div>
+          <div id="nfiDetailBadges" class="nfi-d-head__badges"></div>
+          <button class="modal__close" type="button" data-modal-close aria-label="Fechar" title="Fechar">&times;</button>
+        </div>
 
-          <div class="nfi-modal-block">
-            <h4>Emitente</h4>
-            <p><strong>CNPJ:</strong> <span id="nfi-detail-emitente-cnpj"></span></p>
-            <p><strong>Razão:</strong> <span id="nfi-detail-emitente-razao"></span></p>
-          </div>
+        <nav class="tab-list nfi-d-tabs" role="tablist" aria-label="Detalhes da NF-e">
+          <button class="tab is-active" type="button" role="tab" data-tab="resumo" aria-selected="true">Resumo</button>
+          <button class="tab" type="button" role="tab" data-tab="itens" aria-selected="false" tabindex="-1">Itens</button>
+          <button class="tab" type="button" role="tab" data-tab="financeiro" aria-selected="false" tabindex="-1">Financeiro</button>
+          <button class="tab" type="button" role="tab" data-tab="transporte" aria-selected="false" tabindex="-1">Transporte</button>
+          <button class="tab" type="button" role="tab" data-tab="info" aria-selected="false" tabindex="-1">Informações adicionais</button>
+          <button class="tab" type="button" role="tab" data-tab="xml" aria-selected="false" tabindex="-1">XML</button>
+        </nav>
 
-          <div class="nfi-modal-block">
-            <h4>Destinatário</h4>
-            <p><strong>CNPJ:</strong> <span id="nfi-detail-dest-cnpj"></span></p>
-            <p><strong>Razão:</strong> <span id="nfi-detail-dest-razao"></span></p>
-          </div>
-
-          <div class="nfi-modal-block">
-            <h4>Resumo Fiscal</h4>
-            <p><strong>Situação:</strong> <span id="nfi-detail-situacao"></span></p>
-            <p><strong>Manifestação:</strong> <span id="nfi-detail-manifestacao"></span></p>
-            <p><strong>Valor Total:</strong> <span id="nfi-detail-valor"></span></p>
+        <div class="modal__body nfi-d-body">
+          <div id="nfiDetailNotice" class="nfi-d-notice" hidden></div>
+          <div class="tab-panel is-active" data-panel="resumo"></div>
+          <div class="tab-panel" data-panel="itens"></div>
+          <div class="tab-panel" data-panel="financeiro"></div>
+          <div class="tab-panel" data-panel="transporte"></div>
+          <div class="tab-panel" data-panel="info"></div>
+          <div class="tab-panel" data-panel="xml">
+            <div class="nfi-d-xml-bar">
+              <button type="button" id="nfiDetailCopyXml" class="btn btn-toolbar btn-sm">Copiar XML</button>
+            </div>
+            <pre id="nfiDetailXml" class="nfi-d-xml"></pre>
           </div>
         </div>
 
-        <details class="nfi-xml-toggle">
-          <summary>Ver XML (completo/resumido)</summary>
-          <pre id="nfi-detail-xml" class="nfi-xml-viewer"></pre>
-        </details>
+        <div class="modal__footer">
+          <button type="button" id="nfiDetailXmlDownload" class="btn btn-toolbar btn-sm">📄 Baixar XML</button>
+          <button type="button" id="nfiDetailPdf" class="btn btn-toolbar btn-sm">🧾 Baixar DANFE</button>
+          <button type="button" class="btn btn-cancel btn-sm" data-modal-close>Fechar</button>
+        </div>
+
       </section>
     </div>
   </div>
@@ -397,9 +374,87 @@
        duplicadas de módulo se um deles ficasse para trás; a correção certa
        é no servidor — enviar Cache-Control: no-cache para /public/**/*.js
        ou publicar com nomes de arquivo versionados. -->
+
+  <!-- ╭──────────────────────────────────────────────╮
+       │ MODAL — ENVIAR À CONTABILIDADE                 │
+       │ ZIP = XMLs das notas do filtro + relatório PDF │
+       ╰──────────────────────────────────────────────╯ -->
+  <div class="modal modal-width-7 modal-header-color-3 modal-footer-color-3" id="accModal" role="dialog"
+    aria-modal="true" aria-labelledby="accTitle" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="accTitle">Enviar à contabilidade</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
+
+        <form id="accForm" class="modal__body modal-section" autocomplete="off" novalidate>
+          <div class="modal-form-grid modal-form-grid--6 fields-value-bold">
+
+            <!-- NOTAS DO FILTRO -->
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>Notas do filtro atual</h4>
+              <small id="accFilterText">—</small>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="accCount">Notas</label>
+              <input id="accCount" type="text" readonly>
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="accAmount">Valor total</label>
+              <input id="accAmount" type="text" readonly>
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2">
+              <label for="accXmls">XMLs no arquivo</label>
+              <input id="accXmls" type="text" readonly>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-full">
+              <label for="accFile">Arquivo anexo (um só .zip)</label>
+              <input id="accFile" type="text" readonly>
+            </div>
+
+            <div class="modal-divider modal-divider--soft modal-field--span-full"></div>
+
+            <!-- E-MAIL -->
+            <div class="summary summary--between summary-gap-8 modal-field--span-full">
+              <h4>E-mail</h4>
+              <small id="accFromText">Enviado pela sua conta padrão (E-mails por Usuário)</small>
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-full">
+              <label for="accTo">Para (contabilidade) *</label>
+              <input id="accTo" type="text" required placeholder="contabilidade@escritorio.com.br"
+                autocomplete="email" inputmode="email">
+            </div>
+
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-full">
+              <label for="accSubject">Assunto *</label>
+              <input id="accSubject" type="text" maxlength="200" required>
+            </div>
+
+            <div class="fields fields-w-full fields-font-3 modal-field--span-full">
+              <label for="accMessage">Mensagem</label>
+              <textarea id="accMessage" rows="5"></textarea>
+            </div>
+          </div>
+        </form>
+
+        <footer class="modal__footer">
+          <button id="btnAccDownload" type="button" class="btn btn-toolbar btn-sm btn-position-left"
+            title="Baixar o mesmo arquivo para conferir antes de enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Baixar .zip</span></button>
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
+          <button id="btnAccSend" type="submit" form="accForm" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg><span>Enviar</span></button>
+        </footer>
+      </section>
+    </div>
+  </div>
+
   <script type="module" src="/public/includes/js/core.js"></script>
   <script type="module" src="/public/includes/js/date-range-field.js"></script>
-  <script type="module" src="./js/nfeInbox.init.js?v=13"></script>
+  <script type="module" src="./js/nfeInbox.init.js?v=16"></script>
   <script type="module" src="/public/modalsSearch/inboundModals.js"></script>
 </body>
 

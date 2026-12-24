@@ -5,6 +5,8 @@
 
 'use strict';
 
+import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+
 export const qs = (sel, root = document) => root.querySelector(sel);
 export const qsa = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
@@ -33,6 +35,12 @@ export function escapeHtml(value = '') {
 
 export function setMessage(text, type = '') {
   const el = qs('#importMessage');
+  // Com o modal "Nova devolução" fechado a mensagem não aparece: erros e
+  // sucessos da lista vão para o modal central (padrão Consart).
+  const modalOpen = qs('#modalNovaDevolucao')?.classList.contains('is-open');
+  if (!modalOpen && text && (type === 'error' || type === 'success')) {
+    showCenterModal({ variant: type, title: 'Devolução ao fornecedor', message: text });
+  }
   if (!el) return;
 
   el.textContent = text || '';

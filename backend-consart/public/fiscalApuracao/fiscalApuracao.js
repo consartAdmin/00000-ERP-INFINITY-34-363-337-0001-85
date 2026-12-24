@@ -8,6 +8,11 @@
 
 'use strict';
 
+import { Modal } from '/public/includes/js/modal.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { notify, askConfirm } from '/public/includes/js/listPage.js';
+
 const API_BASE = `${window.location.origin}/api`;
 
 const XML_IMPORT_MODES = {
@@ -18,6 +23,9 @@ const XML_IMPORT_MODES = {
 
 const state = {
   selectedApuracaoId: null,
+  selectedStatus: '',
+  apuracoes: [],
+  sort: { column: 'reference', direction: 'desc' },
   currentDocumentsEntrada: [],
   currentDocumentsSaida: []
 };
@@ -28,7 +36,6 @@ const dom = {
   regimeTypeSelect: document.getElementById('regimeTypeSelect'),
 
   btnCreateApuracao: document.getElementById('btnCreateApuracao'),
-  btnRefreshList: document.getElementById('btnRefreshList'),
   btnImportXml: document.getElementById('btnImportXml'),
   btnRebuildSummary: document.getElementById('btnRebuildSummary'),
   btnCloseApuracao: document.getElementById('btnCloseApuracao'),
@@ -43,7 +50,13 @@ const dom = {
 
   feedbackBox: document.getElementById('feedbackBox'),
 
+  tableApuracoes: document.getElementById('tableApuracoes'),
   tbodyApuracoes: document.getElementById('tbodyApuracoes'),
+  apuracoesCount: document.getElementById('apuracoesCount'),
+  badgeEntrada: document.getElementById('badgeEntrada'),
+  badgeSaida: document.getElementById('badgeSaida'),
+  badgeItems: document.getElementById('badgeItems'),
+  badgeDivergences: document.getElementById('badgeDivergences'),
   tbodyDocumentsEntrada: document.getElementById('tbodyDocumentsEntrada'),
   tbodyDocumentsSaida: document.getElementById('tbodyDocumentsSaida'),
   tbodyItems: document.getElementById('tbodyItems'),
@@ -121,20 +134,10 @@ function formatDateBR(dateValue) {
 }
 
 function setFeedback(message, type = 'success') {
-  if (!dom.feedbackBox) return;
-
-  dom.feedbackBox.hidden = false;
-  dom.feedbackBox.textContent = message;
-  dom.feedbackBox.className = `fa-feedback fa-feedback--${type}`;
+  notify(message, type === 'error' ? 'error' : 'success');
 }
 
-function clearFeedback() {
-  if (!dom.feedbackBox) return;
-
-  dom.feedbackBox.hidden = true;
-  dom.feedbackBox.textContent = '';
-  dom.feedbackBox.className = 'fa-feedback';
-}
+function clearFeedback() {}
 
 function setSelectedApuracaoId(id) {
   const normalizedId = Number(id);
@@ -161,14 +164,9 @@ function markSelectedApuracaoRow(id) {
 function setButtonLoading(button, loadingText, isLoading) {
   if (!button) return;
 
-  if (!button.dataset.originalText) {
-    button.dataset.originalText = button.textContent || '';
-  }
-
   button.disabled = isLoading;
-  button.textContent = isLoading
-    ? loadingText
-    : button.dataset.originalText;
+  button.classList.toggle('is-loading', isLoading);
+  button.setAttribute('aria-busy', isLoading ? 'true' : 'false');
 }
 
 function getCurrentFilters() {
@@ -225,24 +223,18 @@ function statusBadge(status) {
   const s = String(status || '').toUpperCase();
 
   if (s === 'CLOSED') {
-    return `<span class="fa-badge fa-badge--closed">${escapeHtml(s)}</span>`;
+    return '<span class="fa-badge fa-badge--closed">Fechada</span>';
   }
 
-  return `<span class="fa-badge fa-badge--open">${escapeHtml(s || 'OPEN')}</span>`;
+  return '<span class="fa-badge fa-badge--open">Aberta</span>';
 }
 
 function severityBadge(severity) {
   const s = String(severity || 'MEDIUM').toUpperCase();
+  const label = { HIGH: 'Alta', LOW: 'Baixa' }[s] || 'Média';
+  const cls = { HIGH: 'high', LOW: 'low' }[s] || 'medium';
 
-  if (s === 'HIGH') {
-    return `<span class="fa-badge fa-badge--high">${escapeHtml(s)}</span>`;
-  }
-
-  if (s === 'LOW') {
-    return `<span class="fa-badge fa-badge--low">${escapeHtml(s)}</span>`;
-  }
-
-  return `<span class="fa-badge fa-badge--medium">${escapeHtml(s)}</span>`;
+  return `<span class="fa-badge fa-badge--${cls}">${label}</span>`;
 }
 
 function toNumber(value, fallback = 0) {
@@ -337,27 +329,8 @@ function updateXmlImportModeBadge() {
   if (!dom.xmlImportModeBadge) return;
 
   const mode = getSelectedXmlImportMode();
-
-  if (mode === XML_IMPORT_MODES.ENTRADA) {
-    dom.xmlImportModeBadge.textContent = 'Modo: ENTRADA';
-    dom.xmlImportModeBadge.style.background = '#e8f7ee';
-    dom.xmlImportModeBadge.style.borderColor = '#b8e3c7';
-    dom.xmlImportModeBadge.style.color = '#1f6b3b';
-    return;
-  }
-
-  if (mode === XML_IMPORT_MODES.SAIDA) {
-    dom.xmlImportModeBadge.textContent = 'Modo: SAÍDA';
-    dom.xmlImportModeBadge.style.background = '#fff1f1';
-    dom.xmlImportModeBadge.style.borderColor = '#f3c4c4';
-    dom.xmlImportModeBadge.style.color = '#a33a3a';
-    return;
-  }
-
-  dom.xmlImportModeBadge.textContent = 'Modo: AUTO';
-  dom.xmlImportModeBadge.style.background = '#eef3ff';
-  dom.xmlImportModeBadge.style.borderColor = '#d7e2ff';
-  dom.xmlImportModeBadge.style.color = '#31456a';
+  dom.xmlImportModeBadge.dataset.mode = mode;
+  dom.xmlImportModeBadge.textContent = getXmlImportModeLabel(mode);
 }
 
 function getXmlImportModeLabel(mode) {
@@ -403,17 +376,17 @@ function splitDocumentsByDirection(rows = []) {
 
 function buildPartnerButtonCell(row) {
   const partnerName = escapeHtml(row.partner_name || 'Parceiro não informado');
+  const doc = row.partner_document || row.partner_cnpj || row.partner_cpf || '';
+  const docLine = doc ? `<span class="fa-sub">${escapeHtml(displayCpfCnpj(doc))}</span>` : '';
 
-  return `
-    <button
-      type="button"
-      class="fa-btn-partner"
-      title="${partnerName}"
-      aria-label="Parceiro: ${partnerName}"
-    >
-      👤
-    </button>
-  `;
+  return `<span class="fa-main" title="${partnerName}">${partnerName}</span>${docLine}`;
+}
+
+function displayCpfCnpj(value) {
+  const d = String(value || '').replace(/\D/g, '');
+  if (d.length === 14) return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+  if (d.length === 11) return d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+  return String(value || '');
 }
 
 function getExportRows() {
@@ -533,27 +506,46 @@ function resetSummary() {
 
   if (dom.tbodyDocumentsEntrada) {
     dom.tbodyDocumentsEntrada.innerHTML = `
-      <tr><td colspan="12" class="fa-empty">Nenhum documento de entrada carregado.</td></tr>
+      <tr><td colspan="9" class="fa-empty">Nenhum documento de entrada carregado.</td></tr>
     `;
   }
 
   if (dom.tbodyDocumentsSaida) {
     dom.tbodyDocumentsSaida.innerHTML = `
-      <tr><td colspan="12" class="fa-empty">Nenhum documento de saída carregado.</td></tr>
+      <tr><td colspan="9" class="fa-empty">Nenhum documento de saída carregado.</td></tr>
     `;
   }
 
   if (dom.tbodyItems) {
     dom.tbodyItems.innerHTML = `
-      <tr><td colspan="14" class="fa-empty">Nenhum item carregado.</td></tr>
+      <tr><td colspan="12" class="fa-empty">Nenhum item carregado.</td></tr>
     `;
   }
 
   if (dom.tbodyReconciliation) {
     dom.tbodyReconciliation.innerHTML = `
-      <tr><td colspan="10" class="fa-empty">Nenhuma divergência carregada.</td></tr>
+      <tr><td colspan="8" class="fa-empty">Nenhuma divergência carregada.</td></tr>
     `;
   }
+
+  updateTabCounts();
+}
+
+function updateTabCounts(entrada = 0, saida = 0, items = 0, divergences = 0) {
+  if (dom.badgeEntrada) dom.badgeEntrada.textContent = String(entrada);
+  if (dom.badgeSaida) dom.badgeSaida.textContent = String(saida);
+  if (dom.badgeItems) dom.badgeItems.textContent = String(items);
+  if (dom.badgeDivergences) {
+    dom.badgeDivergences.textContent = String(divergences);
+    dom.badgeDivergences.hidden = !divergences;
+  }
+}
+
+function setView(view) {
+  document.body.dataset.faView = view;
+  document.querySelectorAll('[data-fa-tab]').forEach(btn => {
+    btn.classList.toggle('is-active', btn.dataset.faTab === view);
+  });
 }
 
 
@@ -561,34 +553,61 @@ function resetSummary() {
    RENDER
    ====================================================================== */
 
-function renderApuracoes(rows = []) {
+const MONTHS_BR = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const REGIME_LABELS = {
+  LUCRO_REAL: 'Lucro Real',
+  LUCRO_PRESUMIDO: 'Lucro Presumido',
+  SIMPLES_NACIONAL: 'Simples Nacional'
+};
+
+function referenceKey(row) {
+  return Number(row.reference_year || 0) * 100 + Number(row.reference_month || 0);
+}
+
+function sortedApuracoes() {
+  const { column, direction } = state.sort;
+  const dir = direction === 'asc' ? 1 : -1;
+  const val = (row) => {
+    if (column === 'reference') return referenceKey(row);
+    if (column === 'fiscal_apuracao_id') return Number(row.fiscal_apuracao_id || 0);
+    return String(row[column] ?? '');
+  };
+
+  return [...state.apuracoes].sort((a, b) => {
+    const va = val(a);
+    const vb = val(b);
+    if (va < vb) return -1 * dir;
+    if (va > vb) return 1 * dir;
+    return 0;
+  });
+}
+
+function renderApuracoes(rows = state.apuracoes) {
   if (!dom.tbodyApuracoes) return;
 
-  if (!Array.isArray(rows) || !rows.length) {
+  state.apuracoes = Array.isArray(rows) ? rows : [];
+  if (dom.apuracoesCount) dom.apuracoesCount.textContent = String(state.apuracoes.length);
+
+  if (!state.apuracoes.length) {
     dom.tbodyApuracoes.innerHTML = `
-      <tr><td colspan="8" class="fa-empty">Nenhuma apuração carregada.</td></tr>
+      <tr><td colspan="5" class="fa-empty">Nenhuma apuração no período. Use ＋ Nova apuração.</td></tr>
     `;
     return;
   }
 
-  dom.tbodyApuracoes.innerHTML = rows.map(row => {
+  dom.tbodyApuracoes.innerHTML = sortedApuracoes().map(row => {
     const rowId = Number(row.fiscal_apuracao_id);
     const isSelected = rowId === Number(state.selectedApuracaoId);
+    const month = Number(row.reference_month);
+    const ref = month ? `${MONTHS_BR[month - 1] || month}/${row.reference_year ?? ''}` : '-';
 
     return `
-      <tr data-apuracao-id="${rowId}" class="${isSelected ? 'is-selected' : ''}">
-        <td>${row.fiscal_apuracao_id}</td>
-        <td>${row.reference_month ?? '-'}</td>
-        <td>${row.reference_year ?? '-'}</td>
-        <td>${formatDateBR(row.date_from)}</td>
-        <td>${formatDateBR(row.date_to)}</td>
-        <td>${escapeHtml(row.regime_type || '')}</td>
+      <tr data-apuracao-id="${rowId}" data-status="${escapeHtml(String(row.status || 'OPEN').toUpperCase())}" class="${isSelected ? 'is-selected' : ''}">
+        <td>${rowId}</td>
+        <td>${escapeHtml(ref)}</td>
+        <td>${formatDateBR(row.date_from)} até ${formatDateBR(row.date_to)}</td>
+        <td>${escapeHtml(REGIME_LABELS[row.regime_type] || row.regime_type || '-')}</td>
         <td>${statusBadge(row.status)}</td>
-        <td>
-          <button class="fa-btn-action" type="button" data-action="view" data-id="${rowId}">
-            Ver
-          </button>
-        </td>
       </tr>
     `;
   }).join('');
@@ -626,7 +645,12 @@ function renderSummary(data) {
   if (dom.detailApuracaoId) dom.detailApuracaoId.textContent = resolvedId ?? '-';
   if (dom.detailStatus) dom.detailStatus.innerHTML = statusBadge(header.status || '-');
   if (dom.detailPeriod) dom.detailPeriod.textContent = `${formatDateBR(header.date_from)} até ${formatDateBR(header.date_to)}`;
-  if (dom.detailRegime) dom.detailRegime.textContent = header.regime_type || '-';
+  if (dom.detailRegime) dom.detailRegime.textContent = REGIME_LABELS[header.regime_type] || header.regime_type || '-';
+
+  const isClosed = String(header.status || '').toUpperCase() === 'CLOSED';
+  state.selectedStatus = isClosed ? 'CLOSED' : 'OPEN';
+  if (dom.btnCloseApuracao) dom.btnCloseApuracao.hidden = isClosed;
+  if (dom.btnReopenApuracao) dom.btnReopenApuracao.hidden = !isClosed;
   if (dom.detailIcmsDebit) dom.detailIcmsDebit.textContent = moneyBR(summary.icms_debit_total);
   if (dom.detailIcmsCredit) dom.detailIcmsCredit.textContent = moneyBR(summary.icms_credit_total);
   if (dom.detailIcmsSt) dom.detailIcmsSt.textContent = moneyBR(summary.icms_st_total);
@@ -655,43 +679,37 @@ function renderDocuments(rows = []) {
   tbodyEntrada.innerHTML = entradaRows.length
     ? entradaRows.map(row => `
       <tr>
-        <td>${row.fiscal_apuracao_document_id ?? '-'}</td>
-        <td>${escapeHtml(row.document_type || '')}</td>
-        <td>${escapeHtml(row.model || '')}</td>
-        <td>${escapeHtml(row.number || '')}</td>
+        <td><span class="fa-main">${escapeHtml(row.number || '-')}</span><span class="fa-sub">${escapeHtml([row.document_type, row.model].filter(Boolean).join(' · '))}</span></td>
         <td>${formatDateBR(row.issue_date)}</td>
-        <td>${buildPartnerButtonCell(row)}</td>
-        <td>${moneyBR(row.total_nfe_value)}</td>
-        <td>${moneyBR(row.total_icms_value)}</td>
-        <td>${moneyBR(row.total_icms_st_value)}</td>
-        <td>${moneyBR(row.total_pis_value)}</td>
-        <td>${moneyBR(row.total_cofins_value)}</td>
-        <td>${moneyBR(row.total_ipi_value)}</td>
+        <td class="fa-left">${buildPartnerButtonCell(row)}</td>
+        <td class="td-right">${moneyBR(row.total_nfe_value)}</td>
+        <td class="td-right">${moneyBR(row.total_icms_value)}</td>
+        <td class="td-right">${moneyBR(row.total_icms_st_value)}</td>
+        <td class="td-right">${moneyBR(row.total_pis_value)}</td>
+        <td class="td-right">${moneyBR(row.total_cofins_value)}</td>
+        <td class="td-right">${moneyBR(row.total_ipi_value)}</td>
       </tr>
     `).join('')
     : `
-      <tr><td colspan="12" class="fa-empty">Nenhum documento de entrada carregado.</td></tr>
+      <tr><td colspan="9" class="fa-empty">Nenhum documento de entrada. Use Importar XML.</td></tr>
     `;
 
   tbodySaida.innerHTML = saidaRows.length
     ? saidaRows.map(row => `
       <tr>
-        <td>${row.fiscal_apuracao_document_id ?? '-'}</td>
-        <td>${escapeHtml(row.document_type || '')}</td>
-        <td>${escapeHtml(row.model || '')}</td>
-        <td>${escapeHtml(row.number || '')}</td>
+        <td><span class="fa-main">${escapeHtml(row.number || '-')}</span><span class="fa-sub">${escapeHtml([row.document_type, row.model].filter(Boolean).join(' · '))}</span></td>
         <td>${formatDateBR(row.issue_date)}</td>
-        <td>${buildPartnerButtonCell(row)}</td>
-        <td>${moneyBR(row.total_nfe_value)}</td>
-        <td>${moneyBR(row.total_icms_value)}</td>
-        <td>${moneyBR(row.total_icms_st_value)}</td>
-        <td>${moneyBR(row.total_pis_value)}</td>
-        <td>${moneyBR(row.total_cofins_value)}</td>
-        <td>${moneyBR(row.total_ipi_value)}</td>
+        <td class="fa-left">${buildPartnerButtonCell(row)}</td>
+        <td class="td-right">${moneyBR(row.total_nfe_value)}</td>
+        <td class="td-right">${moneyBR(row.total_icms_value)}</td>
+        <td class="td-right">${moneyBR(row.total_icms_st_value)}</td>
+        <td class="td-right">${moneyBR(row.total_pis_value)}</td>
+        <td class="td-right">${moneyBR(row.total_cofins_value)}</td>
+        <td class="td-right">${moneyBR(row.total_ipi_value)}</td>
       </tr>
     `).join('')
     : `
-      <tr><td colspan="12" class="fa-empty">Nenhum documento de saída carregado.</td></tr>
+      <tr><td colspan="9" class="fa-empty">Nenhum documento de saída. Use Importar XML.</td></tr>
     `;
 }
 
@@ -700,7 +718,7 @@ function renderItems(rows = []) {
 
   if (!Array.isArray(rows) || !rows.length) {
     dom.tbodyItems.innerHTML = `
-      <tr><td colspan="14" class="fa-empty">Nenhum item carregado.</td></tr>
+      <tr><td colspan="12" class="fa-empty">Nenhum item carregado.</td></tr>
     `;
     return;
   }
@@ -708,18 +726,16 @@ function renderItems(rows = []) {
   dom.tbodyItems.innerHTML = rows.map(row => `
     <tr>
       <td>${row.item_number ?? '-'}</td>
-      <td>${escapeHtml(row.sku || row.product_code || '')}</td>
-      <td>${escapeHtml(row.description || '')}</td>
-      <td>${escapeHtml(row.ncm_code || '')}</td>
-      <td>${escapeHtml(row.cfop || '')}</td>
-      <td>${numberBR(row.quantity, 4)}</td>
-      <td>${moneyBR(row.net_value)}</td>
-      <td>${moneyBR(row.icms_value)}</td>
-      <td>${moneyBR(row.icms_st_value)}</td>
-      <td>${moneyBR(row.fcp_value)}</td>
-      <td>${moneyBR(row.pis_value)}</td>
-      <td>${moneyBR(row.cofins_value)}</td>
-      <td>${moneyBR(row.ipi_value)}</td>
+      <td class="fa-left"><span class="fa-main" title="${escapeHtml(row.description || '')}">${escapeHtml(row.description || '-')}</span><span class="fa-sub">${escapeHtml(row.sku || row.product_code || '')}</span></td>
+      <td><span class="fa-main">${escapeHtml(row.ncm_code || '-')}</span><span class="fa-sub">CFOP ${escapeHtml(row.cfop || '-')}</span></td>
+      <td class="td-right">${numberBR(row.quantity, 4)}</td>
+      <td class="td-right">${moneyBR(row.net_value)}</td>
+      <td class="td-right">${moneyBR(row.icms_value)}</td>
+      <td class="td-right">${moneyBR(row.icms_st_value)}</td>
+      <td class="td-right">${moneyBR(row.fcp_value)}</td>
+      <td class="td-right">${moneyBR(row.pis_value)}</td>
+      <td class="td-right">${moneyBR(row.cofins_value)}</td>
+      <td class="td-right">${moneyBR(row.ipi_value)}</td>
       <td>${escapeHtml(row.source_type || '')}</td>
     </tr>
   `).join('');
@@ -730,23 +746,21 @@ function renderReconciliation(rows = []) {
 
   if (!Array.isArray(rows) || !rows.length) {
     dom.tbodyReconciliation.innerHTML = `
-      <tr><td colspan="10" class="fa-empty">Nenhuma divergência carregada.</td></tr>
+      <tr><td colspan="8" class="fa-empty">Nenhuma divergência.</td></tr>
     `;
     return;
   }
 
   dom.tbodyReconciliation.innerHTML = rows.map(row => `
     <tr>
-      <td>${row.fiscal_apuracao_reconciliation_id ?? '-'}</td>
-      <td>${escapeHtml(row.divergence_type || '')}</td>
+      <td class="fa-left"><span class="fa-main" title="${escapeHtml(row.divergence_type || '')}">${escapeHtml(row.divergence_type || '-')}</span></td>
       <td>${severityBadge(row.severity)}</td>
-      <td>${escapeHtml(row.document_key || '')}</td>
-      <td>${escapeHtml(row.product_code || row.sku || '')}</td>
-      <td>${row.expected_value == null ? '-' : moneyBR(row.expected_value)}</td>
-      <td>${row.actual_value == null ? '-' : moneyBR(row.actual_value)}</td>
-      <td>${row.difference_value == null ? '-' : moneyBR(row.difference_value)}</td>
-      <td>${escapeHtml(row.status || '')}</td>
-      <td>${escapeHtml(row.details || '')}</td>
+      <td class="fa-left"><span class="fa-main" title="${escapeHtml(row.document_key || '')}">${escapeHtml(row.document_key || '-')}</span><span class="fa-sub">${escapeHtml(row.product_code || row.sku || '')}</span></td>
+      <td class="td-right">${row.expected_value == null ? '-' : moneyBR(row.expected_value)}</td>
+      <td class="td-right">${row.actual_value == null ? '-' : moneyBR(row.actual_value)}</td>
+      <td class="td-right">${row.difference_value == null ? '-' : moneyBR(row.difference_value)}</td>
+      <td>${escapeHtml(String(row.status || '').toUpperCase() === 'RESOLVED' ? 'Resolvida' : (row.status ? 'Aberta' : '-'))}</td>
+      <td class="fa-left"><span class="fa-main" title="${escapeHtml(row.details || '')}">${escapeHtml(row.details || '')}</span></td>
     </tr>
   `).join('');
 }
@@ -1050,6 +1064,26 @@ async function loadApuracaoDetails(id) {
   renderDocuments(data.documents || []);
   renderItems(data.items || []);
   renderReconciliation(data.reconciliation || []);
+
+  const openDivergences = (data.reconciliation || [])
+    .filter(r => String(r.status || '').toUpperCase() !== 'RESOLVED').length;
+  updateTabCounts(
+    state.currentDocumentsEntrada.length,
+    state.currentDocumentsSaida.length,
+    (data.items || []).length,
+    openDivergences
+  );
+}
+
+async function openApuracao(id, view = 'entrada') {
+  try {
+    setView(view);
+    await loadApuracaoDetails(id);
+    Modal.open('apuracaoModal');
+  } catch (error) {
+    console.error(error);
+    setFeedback(`Erro ao abrir apuração: ${error.message}`, 'error');
+  }
 }
 
 async function handleCreateApuracaoClick() {
@@ -1075,7 +1109,7 @@ async function handleCreateApuracaoClick() {
     await loadApuracoesAndRender();
 
     if (result?.data?.fiscal_apuracao_id) {
-      await loadApuracaoDetails(result.data.fiscal_apuracao_id);
+      await openApuracao(result.data.fiscal_apuracao_id);
     }
   } catch (error) {
     console.error(error);
@@ -1085,34 +1119,6 @@ async function handleCreateApuracaoClick() {
   }
 }
 
-async function handleRefreshClick() {
-  try {
-    clearFeedback();
-
-    setButtonLoading(dom.btnRefreshList, 'Atualizando...', true);
-
-    const rows = await loadApuracoesAndRender();
-
-    if (Array.isArray(rows) && rows.length) {
-      const preferredRow = rows.find(row =>
-        Number(row.fiscal_apuracao_id) === Number(state.selectedApuracaoId)
-      ) || rows[0];
-
-      if (preferredRow?.fiscal_apuracao_id) {
-        await loadApuracaoDetails(preferredRow.fiscal_apuracao_id);
-      } else {
-        resetSummary();
-      }
-    } else {
-      resetSummary();
-    }
-  } catch (error) {
-    console.error(error);
-    setFeedback(`Erro ao atualizar lista: ${error.message}`, 'error');
-  } finally {
-    setButtonLoading(dom.btnRefreshList, 'Atualizando...', false);
-  }
-}
 
 function handleImportXmlClick() {
   try {
@@ -1247,13 +1253,18 @@ async function handleDeleteApuracaoClick() {
       throw new Error('Selecione uma apuração primeiro.');
     }
 
-    const confirmed = window.confirm('Deseja realmente excluir esta apuração?');
+    const confirmed = await askConfirm(
+      'Excluir esta apuração com os documentos e itens importados? Essa ação não pode ser desfeita.',
+      'Excluir apuração',
+      'Excluir'
+    );
     if (!confirmed) return;
 
     setButtonLoading(dom.btnDeleteApuracao, 'Excluindo...', true);
 
     await apiDeleteApuracao(state.selectedApuracaoId);
 
+    Modal.close('apuracaoModal');
     state.selectedApuracaoId = null;
     resetSummary();
     await loadApuracoesAndRender();
@@ -1267,24 +1278,53 @@ async function handleDeleteApuracaoClick() {
   }
 }
 
-async function handleApuracoesTableClick(event) {
-  const button = event.target.closest('button[data-action="view"]');
-  if (!button) return;
-
-  const id = Number(button.dataset.id);
+async function runOnRow(tr, handler) {
+  const id = Number(tr?.dataset?.apuracaoId);
   if (!Number.isFinite(id) || id <= 0) return;
 
-  try {
-    clearFeedback();
+  setSelectedApuracaoId(id);
+  markSelectedApuracaoRow(id);
+  await handler();
+}
 
-    setSelectedApuracaoId(id);
-    markSelectedApuracaoRow(id);
+function bindListInteractions() {
+  createSortableTable({
+    table: dom.tableApuracoes,
+    defaultColumn: state.sort.column,
+    defaultDirection: state.sort.direction,
+    onSort: ({ column, direction }) => {
+      state.sort = { column, direction };
+      renderApuracoes();
+    }
+  });
 
-    await loadApuracaoDetails(id);
-  } catch (error) {
-    console.error(error);
-    setFeedback(`Erro ao carregar apuração: ${error.message}`, 'error');
-  }
+  bindRowContextMenu(dom.tbodyApuracoes, {
+    rowSelector: 'tr[data-apuracao-id]',
+    onDoubleClick: (tr) => openApuracao(tr.dataset.apuracaoId),
+    getItems: (tr) => {
+      const closed = tr.dataset.status === 'CLOSED';
+      return [
+        { label: 'Abrir', icon: 'view', onSelect: () => openApuracao(tr.dataset.apuracaoId) },
+        closed ? null : { label: 'Importar XML', icon: 'xml', onSelect: () => runOnRow(tr, async () => { await openApuracao(tr.dataset.apuracaoId); handleImportXmlClick(); }) },
+        { label: 'Recalcular', icon: 'sync', onSelect: () => runOnRow(tr, handleRebuildSummaryClick) },
+        closed
+          ? { label: 'Reabrir apuração', icon: 'undo', onSelect: () => runOnRow(tr, handleReopenApuracaoClick) }
+          : { label: 'Fechar apuração', icon: 'confirm', onSelect: () => runOnRow(tr, handleCloseApuracaoClick) },
+        { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => runOnRow(tr, handleDeleteApuracaoClick) }
+      ];
+    }
+  });
+
+  document.querySelectorAll('[data-fa-tab]').forEach(btn => {
+    btn.addEventListener('click', () => setView(btn.dataset.faTab));
+  });
+
+  // período/regime: recarrega ao trocar (sem botão Atualizar)
+  [dom.dateFromInput, dom.dateToInput, dom.regimeTypeSelect].forEach(el => {
+    el?.addEventListener('change', () => {
+      loadApuracoesAndRender().catch(error => setFeedback(`Erro ao carregar apurações: ${error.message}`, 'error'));
+    });
+  });
 }
 
 function handleXmlImportModeChange() {
@@ -1365,8 +1405,10 @@ async function init() {
   }
 }
 
+Modal.setup();
+bindListInteractions();
+
 dom.btnCreateApuracao?.addEventListener('click', handleCreateApuracaoClick);
-dom.btnRefreshList?.addEventListener('click', handleRefreshClick);
 dom.btnImportXml?.addEventListener('click', handleImportXmlClick);
 dom.xmlFilesInput?.addEventListener('change', handleXmlFilesChange);
 dom.xmlImportModeSelect?.addEventListener('change', handleXmlImportModeChange);
@@ -1376,6 +1418,6 @@ dom.btnReopenApuracao?.addEventListener('click', handleReopenApuracaoClick);
 dom.btnDeleteApuracao?.addEventListener('click', handleDeleteApuracaoClick);
 dom.btnExportDocsPdf?.addEventListener('click', handleExportDocsPdfClick);
 dom.btnExportDocsExcel?.addEventListener('click', handleExportDocsExcelClick);
-dom.tbodyApuracoes?.addEventListener('click', handleApuracoesTableClick);
+
 
 init();

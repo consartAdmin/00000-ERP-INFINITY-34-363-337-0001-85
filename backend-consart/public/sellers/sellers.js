@@ -17,7 +17,12 @@
 
 'use strict';
 
+import { askConfirm, notify } from '/public/includes/js/listPage.js';
 import { fetchAllRows } from '/public/includes/js/fetchAllRows.js';
+import { Modal } from '/public/includes/js/modal.js';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { attachCpfCnpjMask, displayCpfCnpj, onlyDigits } from '/public/includes/js/documentMask.js';
 
 // ---------------------------------------------------------------------------
 // 1. CONFIGURAÇÃO DA API
@@ -41,8 +46,10 @@ const state = {
 
   filters: {
     q: '',
-    active: 'all', // all | active | inactive
+    active: 'active', // all | active | inactive
   },
+
+  sort: { column: 'name', direction: 'asc' },
 
   page: 1,
   pageSize: 50,
@@ -67,7 +74,10 @@ document.addEventListener('DOMContentLoaded', init);
 
 async function init() {
   cacheDom();
+  Modal.setup();
+  attachCpfCnpjMask(dom.fDocument);
   attachEvents();
+  state.filters.active = dom.activeSelect?.value || 'active';
 
   state.pageSize = Number(dom.pageSize?.value || 50);
 
@@ -88,7 +98,8 @@ function cacheDom() {
 
   // Tabela
   dom.tableBody = document.getElementById('tableBody');
-  dom.emptyState = document.getElementById('sellers-empty-state');
+  dom.table = document.getElementById('sellersTable');
+  dom.fActiveSelect = document.getElementById('seller-active-select');
 
   // Footer / paginação
   dom.tableInfo = document.getElementById('apTableInfo');
@@ -223,25 +234,36 @@ function attachEvents() {
     handleSave();
   });
 
-  // -------------------------------------------------------------------------
-  // ESC
-  // -------------------------------------------------------------------------
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    if (!isModalOpen()) return;
-
-    closeModal();
+  // Botão direito / duplo clique na linha (padrão Consart)
+  bindRowContextMenu(dom.tableBody, {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => openModalForEdit(tr.dataset.id),
+    getItems: (tr) => {
+      const seller = findSellerById(tr.dataset.id);
+      if (!seller) return [];
+      return [
+        { label: 'Editar', icon: 'edit', onSelect: () => openModalForEdit(tr.dataset.id) },
+        seller.active !== false
+          ? { label: 'Inativar', icon: 'pause', danger: true, onSelect: () => handleDelete(tr.dataset.id) }
+          : null,
+      ];
+    },
   });
 
-  // -------------------------------------------------------------------------
-  // Clique no backdrop
-  // -------------------------------------------------------------------------
+  if (dom.table) {
+    createSortableTable({
+      table: dom.table,
+      defaultColumn: 'name',
+      defaultDirection: 'asc',
+      onSort: ({ column, direction }) => {
+        state.sort = { column, direction };
+        applyFiltersAndRender();
+      },
+    });
+  }
 
-  dom.modal?.addEventListener('click', (event) => {
-    if (event.target === dom.modal) {
-      closeModal();
-    }
+  dom.fActiveSelect?.addEventListener('change', () => {
+    if (dom.fActive) dom.fActive.checked = dom.fActiveSelect.value === 'true';
   });
 
   // -------------------------------------------------------------------------
@@ -418,13 +440,36 @@ function applyFiltersAndRender() {
       .map(normalizeSearchText)
       .join(' ');
 
-    return searchableText.includes(query);
+    const digits = onlyDigits(state.filters.q);
+    const docDigits = onlyDigits(seller.document);
+
+    return searchableText.includes(query)
+      || (digits.length >= 3 && docDigits.includes(digits));
   });
+
+  sortSellers();
 
   calculatePagination();
 
   renderTable();
   renderPagination();
+}
+
+function sortSellers() {
+  const { column, direction } = state.sort;
+  const factor = direction === 'desc' ? -1 : 1;
+  const pick = (seller) => {
+    if (column === 'commission_value') return Number(seller.commission_value) || 0;
+    if (column === 'active') return seller.active !== false ? 1 : 0;
+    if (column === 'document') return onlyDigits(seller.document);
+    return String(seller[column] ?? '');
+  };
+  state.filteredSellers.sort((a, b) => {
+    const va = pick(a);
+    const vb = pick(b);
+    if (typeof va === 'number') return (va - vb) * factor;
+    return va.localeCompare(vb, 'pt-BR', { numeric: true, sensitivity: 'base' }) * factor;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -486,164 +531,40 @@ function renderTable() {
   // -------------------------------------------------------------------------
 
   if (!pageItems.length) {
-    if (dom.emptyState) {
-      dom.emptyState.style.display = 'block';
-    }
-
+    dom.tableBody.innerHTML = `<tr><td colspan="6" class="loading-cell">Nenhum vendedor encontrado com os filtros atuais.</td></tr>`;
     updateTableInfo();
-
     return;
   }
-
-  if (dom.emptyState) {
-    dom.emptyState.style.display = 'none';
-  }
-
-  // -------------------------------------------------------------------------
-  // Linhas
-  // -------------------------------------------------------------------------
 
   const fragment = document.createDocumentFragment();
 
   pageItems.forEach((seller) => {
     const tr = document.createElement('tr');
-
     const sellerId = getSellerId(seller);
-
-    const isActive =
-      seller.active !== false;
-
-    tr.dataset.id =
-      sellerId != null
-        ? String(sellerId)
-        : '';
+    tr.dataset.id = sellerId != null ? String(sellerId) : '';
+    const doc = displayCpfCnpj(seller.document);
+    const phones = [seller.phone, seller.mobile].filter(Boolean);
 
     tr.innerHTML = `
-      <td title="${escapeHtml(seller.name || '')}">
-        ${escapeHtml(seller.name || '')}
+      <td class="sl-left" title="${escapeHtml(seller.name || '')}">
+        <span class="sl-main">${escapeHtml(seller.name || '')}</span>
+        ${seller.nickname ? `<span class="sl-sub">${escapeHtml(seller.nickname)}</span>` : ''}
       </td>
-
-      <td title="${escapeHtml(seller.nickname || '')}">
-        ${escapeHtml(seller.nickname || '')}
-      </td>
-
-      <td title="${escapeHtml(seller.document || '')}">
-        ${escapeHtml(seller.document || '')}
-      </td>
-
-      <td title="${escapeHtml(seller.email || '')}">
-        ${escapeHtml(seller.email || '')}
-      </td>
-
+      <td>${escapeHtml(doc || '—')}</td>
+      <td class="sl-left" title="${escapeHtml(seller.email || '')}">${escapeHtml(seller.email || '')}</td>
       <td>
-        ${escapeHtml(seller.phone || '')}
+        <span class="sl-main">${escapeHtml(phones[0] || '—')}</span>
+        ${phones[1] ? `<span class="sl-sub">${escapeHtml(phones[1])}</span>` : ''}
       </td>
-
-      <td>
-        ${escapeHtml(seller.mobile || '')}
-      </td>
-
-      <td>
-        ${escapeHtml(
-      formatCommissionType(
-        seller.commission_type
-      )
-    )}
-      </td>
-
-      <td>
-        ${escapeHtml(
-      formatCommissionValue(
-        seller.commission_value,
-        seller.commission_type
-      )
-    )}
-      </td>
-
-      <td>
-        ${renderStatusPill(
-      seller.active
-    )}
-      </td>
-
-      <td class="sellers-table__actions-col">
-        <div class="sellers-actions">
-
-          <button
-            type="button"
-            class="btn btn-toolbar btn-sm sellers-actions__btn sellers-actions__btn--edit"
-            data-action="edit"
-            data-id="${escapeHtml(sellerId ?? '')}"
-            title="Editar vendedor"
-          >
-            ✏️
-          </button>
-
-          ${isActive
-        ? `
-                <button
-                  type="button"
-                  class="btn btn-delete btn-sm sellers-actions__btn sellers-actions__btn--delete"
-                  data-action="delete"
-                  data-id="${escapeHtml(sellerId ?? '')}"
-                  title="Desativar vendedor"
-                >
-                  ❌
-                </button>
-              `
-        : ''
-      }
-
-        </div>
-      </td>
+      <td title="${escapeHtml(formatCommissionType(seller.commission_type))}">${escapeHtml(formatCommissionValue(seller.commission_value, seller.commission_type))}</td>
+      <td>${renderStatusPill(seller.active)}</td>
     `;
 
     fragment.appendChild(tr);
   });
 
   dom.tableBody.appendChild(fragment);
-
-  bindRowActions();
-
   updateTableInfo();
-}
-
-// ---------------------------------------------------------------------------
-// 13. EVENTOS DAS LINHAS
-// ---------------------------------------------------------------------------
-
-function bindRowActions() {
-  if (!dom.tableBody) return;
-
-  dom.tableBody
-    .querySelectorAll(
-      '[data-action="edit"]'
-    )
-    .forEach((button) => {
-      button.addEventListener(
-        'click',
-        () => {
-          const id = button.dataset.id;
-
-          openModalForEdit(id);
-        }
-      );
-    });
-
-  dom.tableBody
-    .querySelectorAll(
-      '[data-action="delete"]'
-    )
-    .forEach((button) => {
-      button.addEventListener(
-        'click',
-        () => {
-          const id = button.dataset.id;
-
-          handleDelete(id);
-        }
-      );
-    });
 }
 
 // ---------------------------------------------------------------------------
@@ -738,22 +659,9 @@ function formatCommissionValue(
 // ---------------------------------------------------------------------------
 
 function renderStatusPill(active) {
-  const isActive =
-    active !== false;
-
-  const cssClass = isActive
-    ? 'sellers-status-pill sellers-status-pill--active'
-    : 'sellers-status-pill sellers-status-pill--inactive';
-
-  const label = isActive
-    ? 'Ativo'
-    : 'Inativo';
-
-  return `
-    <span class="${cssClass}">
-      ${label}
-    </span>
-  `;
+  return active !== false
+    ? '<span class="sl-badge sl-badge--ativo">Ativo</span>'
+    : '<span class="sl-badge sl-badge--inativo">Inativo</span>';
 }
 
 // ---------------------------------------------------------------------------
@@ -838,7 +746,7 @@ function openModalForEdit(id) {
 
   if (dom.fDocument) {
     dom.fDocument.value =
-      seller.document || '';
+      displayCpfCnpj(seller.document) || seller.document || '';
   }
 
   if (dom.fEmail) {
@@ -896,59 +804,12 @@ function openModalForEdit(id) {
 // ---------------------------------------------------------------------------
 
 function openModal() {
-  if (!dom.modal) {
-    console.warn(
-      '[sellers] #sellers-modal não encontrado.'
-    );
-
-    return;
-  }
-
-  dom.modal.classList.remove('hidden');
-  dom.modal.classList.add('is-open');
-
-  dom.modal.removeAttribute(
-    'aria-hidden'
-  );
-
-  document.body.classList.add(
-    'modal-open'
-  );
+  Modal.open('sellers-modal', { focusSelector: '#seller-name' });
 }
-
-// ---------------------------------------------------------------------------
-// 21. FECHAR MODAL
-// ---------------------------------------------------------------------------
 
 function closeModal() {
-  if (!dom.modal) return;
-
-  dom.modal.classList.add('hidden');
-  dom.modal.classList.remove('is-open');
-
-  dom.modal.setAttribute(
-    'aria-hidden',
-    'true'
-  );
-
-  document.body.classList.remove(
-    'modal-open'
-  );
-
+  Modal.close('sellers-modal');
   state.editingId = null;
-}
-
-// ---------------------------------------------------------------------------
-// 22. MODAL ESTÁ ABERTO?
-// ---------------------------------------------------------------------------
-
-function isModalOpen() {
-  if (!dom.modal) return false;
-
-  return (
-    !dom.modal.classList.contains('hidden') ||
-    dom.modal.classList.contains('is-open')
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -1016,7 +877,7 @@ async function handleSave() {
     validateForm();
 
   if (!validation.ok) {
-    alert(validation.message);
+    notify(validation.message, 'warning');
 
     validation.element?.focus();
 
@@ -1088,9 +949,10 @@ async function handleSave() {
       error
     );
 
-    alert(
+    notify(
       error.message ||
-      'Erro inesperado ao salvar vendedor.'
+      'Erro inesperado ao salvar vendedor.',
+      'error'
     );
   } finally {
     setSaveLoading(false);
@@ -1250,8 +1112,10 @@ async function handleDelete(id) {
     seller.name ||
     `#${sellerId}`;
 
-  const confirmed = confirm(
-    `Deseja desativar o vendedor "${sellerName}"?`
+  const confirmed = await askConfirm(
+    `Deseja inativar o vendedor "${escapeHtml(sellerName)}"?`,
+    'Inativar vendedor',
+    'Inativar'
   );
 
   if (!confirmed) return;
@@ -1296,9 +1160,10 @@ async function handleDelete(id) {
       error
     );
 
-    alert(
+    notify(
       error.message ||
-      'Erro inesperado ao desativar vendedor.'
+      'Erro inesperado ao inativar vendedor.',
+      'error'
     );
   }
 }
@@ -1334,24 +1199,8 @@ function getSellerId(seller) {
 // ---------------------------------------------------------------------------
 
 function updateActiveSwitchLabel() {
-  if (!dom.fActive) return;
-
-  const switchContainer =
-    dom.fActive.closest(
-      '.sellers-switch'
-    );
-
-  const label =
-    switchContainer?.querySelector(
-      '.sellers-switch__label'
-    );
-
-  if (!label) return;
-
-  label.textContent =
-    dom.fActive.checked
-      ? 'Ativo'
-      : 'Inativo';
+  if (!dom.fActive || !dom.fActiveSelect) return;
+  dom.fActiveSelect.value = dom.fActive.checked ? 'true' : 'false';
 }
 
 // ---------------------------------------------------------------------------
@@ -1405,16 +1254,10 @@ function setTableLoading(loading) {
 
   dom.tableBody.innerHTML = `
     <tr>
-      <td colspan="10" style="text-align:center;">
-        Carregando vendedores...
-      </td>
+      <td colspan="6" class="loading-cell">Carregando vendedores...</td>
     </tr>
   `;
 
-  if (dom.emptyState) {
-    dom.emptyState.style.display =
-      'none';
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1427,10 +1270,8 @@ function setSaveLoading(loading) {
   dom.modalSave.disabled =
     Boolean(loading);
 
-  dom.modalSave.textContent =
-    loading
-      ? 'Salvando...'
-      : 'Salvar';
+  const label = dom.modalSave.querySelector('span');
+  if (label) label.textContent = loading ? 'Salvando...' : 'Salvar';
 }
 
 // ---------------------------------------------------------------------------

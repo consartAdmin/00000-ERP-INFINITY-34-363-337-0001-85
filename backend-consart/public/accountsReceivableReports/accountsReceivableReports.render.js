@@ -1,3 +1,4 @@
+const STATUS_LABEL = { SEM_CONTA: 'Sem conta', DIVERGENTE: 'Divergente', CANCELADA: 'Cancelada', RECEBIDA: 'Recebida', VENCIDA: 'Vencida', A_RECEBER: 'A receber', OK: 'OK' };
 const money = (value) => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const date = (value) => value ? new Date(`${String(value).slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR') : '—';
 const text = (value) => String(value ?? '').replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]));
@@ -14,10 +15,10 @@ export function renderSummary(data = {}) {
 
 export function renderRows(items = []) {
   document.querySelector('#arrTableBody').innerHTML = items.length ? items.map((row) => `<tr>
-    <td>${text(row.order_number || row.order_id)}</td><td>${date(row.issue_date)}</td><td title="${text(row.customer_name)}">${text(row.customer_name)}</td><td>${text(row.nfe_number || '—')}</td>
+    <td>${text(row.order_number || row.order_id)}</td><td>${date(row.issue_date)}</td><td class="td-left arr-clamp" title="${text(row.customer_name)}">${text(row.customer_name)}</td><td>${text(row.nfe_number || '—')}</td>
     <td>${money(row.sale_total)}</td><td>${text(row.invoice_number || '—')}</td><td>${date(row.due_date)}</td><td>${money(row.receivable_value)}</td>
     <td>${money(row.received_value)}</td><td>${money(row.balance)}</td><td class="${Math.abs(Number(row.difference)) > .01 ? 'arr-danger' : ''}">${money(row.difference)}</td>
-    <td><span class="arr-status arr-status--${text(String(row.reconciliation_status).toLowerCase())}">${text(row.reconciliation_status)}</span></td></tr>`).join('') : '<tr><td colspan="12" class="arr-empty">Nenhuma venda encontrada.</td></tr>';
+    <td><span class="arr-status arr-status--${text(String(row.reconciliation_status).toLowerCase())}">${text(STATUS_LABEL[row.reconciliation_status] || row.reconciliation_status)}</span></td></tr>`).join('') : '<tr><td colspan="12" class="arr-empty">Nenhuma venda encontrada.</td></tr>';
 }
 
 export function renderPagination(state) {

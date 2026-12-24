@@ -16,6 +16,7 @@
 
 'use strict';
 
+import { takeSearchPreselect } from '/public/includes/js/searchPreselect.js';
 import {
   PRODUCT_IMAGES_FEATURE_CODE,
   resolveShowProductImages,
@@ -55,8 +56,14 @@ export function openProductsModalSearch({
 
   // se true, completa Estoque/Unidade/Preço mesmo que /api/products/search não traga
   autoHydrate = true,
+  // texto já digitado na tela de origem: preenche a busca e pesquisa ao abrir
+  initialQuery = '',
 } = {}) {
   apiBase = (apiBase || '').replace(/\/$/, '');
+
+  // escolhido na lista ao digitar (searchFields.js): completa unidade/estoque/preço
+  // como a tabela do modal faz e devolve sem mostrar a janela
+  const preselectedProduct = takeSearchPreselect('product');
 
   // começa exibindo (padrão atual); a feature pode ocultar logo após abrir
   const followImagesFeature = showImages == null;
@@ -233,6 +240,7 @@ export function openProductsModalSearch({
     </div>
   `;
 
+  if (preselectedProduct) overlay.style.display = 'none';
   document.body.appendChild(overlay);
 
   // ==========================================================
@@ -1914,8 +1922,74 @@ export function openProductsModalSearch({
     }
   }
 
+  if (preselectedProduct) {
+    pickPreselectedProduct(preselectedProduct);
+    return;
+  }
+
+  async function pickPreselectedProduct(raw) {
+    try {
+      const rows = await expandProductsWithUnits([normalizeProduct(raw)]);
+      const wantUnit = String(raw.__unit || '').toUpperCase();
+      const row =
+        (wantUnit && rows.find((r) => String(getUnit(r) || '').toUpperCase() === wantUnit)) ||
+        rows.find((r) => isStandardUnitRow(r)) ||
+        rows[0] ||
+        normalizeProduct(raw);
+      const product = normalizeProduct(row);
+      delete product.__unit;
+
+      if (autoHydrate) {
+        const lookupId = getProductIdentifierForLookups(product);
+        const priceLookupId = getProductIdentifierForPrices(product);
+        const productCode = getProductCode(product);
+
+        const currentStock = product.stock_qty ?? product.stock ?? product.estoque ?? null;
+        if ((currentStock === null || currentStock === '') && lookupId) {
+          const st = await resolveStock(lookupId);
+          product.stock_qty = st;
+          product.stock = st;
+          product.estoque = st;
+        }
+
+        if (!getUnit(product) && productCode) {
+          const unit = await resolveDefaultUnit(productCode);
+          if (unit) { product.unit = unit; product.unidade = unit; }
+        }
+
+        const currentPrice = product.price ?? product.sale_price ?? product.preco ?? product.preco_venda ?? null;
+        if (currentPrice === null || currentPrice === '' || toNum(currentPrice) == null) {
+          const pr = await resolvePrice(priceLookupId || lookupId, priceId, productCode);
+          product.price = pr;
+          product.sale_price = pr;
+          product.preco = pr;
+          product.preco_venda = pr;
+        }
+
+        if (productCode && !product.image_url) {
+          try {
+            product.image_url = (await resolveProductImage(productCode, product.barcode_id)) || getImageSrc(product) || '';
+          } catch { /* sem imagem */ }
+        }
+      }
+
+      onPick && onPick(normalizeProduct(product));
+    } catch (err) {
+      console.error('[productsModalSearch] produto escolhido na lista:', err);
+    } finally {
+      close();
+    }
+  }
+
   document.addEventListener('keydown', navKeyHandler, true);
 
   // foco inicial
-  setTimeout(() => q.focus(), 0);
+  setTimeout(() => {
+    q.focus();
+    const initial = String(initialQuery || '').trim();
+    if (initial) {
+      q.value = initial;
+      buscar();
+    }
+  }, 0);
 }

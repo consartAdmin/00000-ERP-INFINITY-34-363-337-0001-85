@@ -623,6 +623,9 @@ export async function searchSources(req, res) {
       const qNum = /^\d+$/.test(q) ? q : null;
       params.push(q ? `%${q}%` : null); // $1
       params.push(qNum);                // $2
+      // CNPJ/CPF digitado com máscara também encontra
+      const qDigits = q.replace(/[^0-9]/g, '');
+      params.push(/[./-]/.test(q) && qDigits.length >= 3 ? qDigits : null); // $3
 
       for (const src of [SOURCES.ORDER, SOURCES.BUDGET]) {
         if (source !== 'ALL' && source !== src.key) continue;
@@ -642,6 +645,7 @@ export async function searchSources(req, res) {
           SELECT ${pSrc}::text AS source,
                  h.${qid(src.headPk)} AS id,
                  ${has('customer_name') ? 'h.customer_name' : 'NULL::text'} AS customer_name,
+                 ${has('customer_tax_id') ? 'h.customer_tax_id::text' : 'NULL::text'} AS customer_tax_id,
                  ${has('issue_date') ? 'h.issue_date' : has('created_at') ? 'h.created_at::date' : 'NULL::date'} AS issue_date,
                  ${has('status') ? 'h.status' : 'NULL::text'} AS status,
                  ${has('total_amount') ? 'h.total_amount' : 'NULL::numeric'} AS total_amount,
@@ -665,6 +669,7 @@ export async function searchSources(req, res) {
              OR h.${qid(src.headPk)}::text = $2
              ${has('customer_name') ? `OR h.customer_name ILIKE $1` : ''}
              ${has('customer_tax_id') ? `OR h.customer_tax_id ILIKE $1` : ''}
+             ${has('customer_tax_id') ? `OR ($3::text IS NOT NULL AND REGEXP_REPLACE(COALESCE(h.customer_tax_id::text, ''), '[^0-9]', '', 'g') LIKE '%' || $3::text || '%')` : ''}
              ${has('status') ? `OR h.status ILIKE $1` : ''}
            )
         `);

@@ -2,6 +2,8 @@
 
 'use strict';
 
+import { takeSearchPreselect } from '/public/includes/js/searchPreselect.js';
+
 const MODAL_ID = 'chartAccountsModalSearch';
 const API_URL = '/api/chart-of-accounts';
 
@@ -564,6 +566,10 @@ function bindEvents() {
 }
 
 export async function openChartAccountsModalSearch(options = {}) {
+  // escolhido na lista ao digitar (searchFields.js): devolve sem abrir a janela
+  const preselected = takeSearchPreselect('chartAccount');
+  if (preselected) return preselected;
+
   ensureModal();
   bindEvents();
 

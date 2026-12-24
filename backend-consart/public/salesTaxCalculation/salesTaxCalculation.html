@@ -1,262 +1,143 @@
 <!-- ╔════════════════════════════════════════════════════════════════════╗
-     ║ FILE: salesTaxCalculation.html                                    ║
-     ║ MODULE: SALES TAX CALCULATION                                     ║
-     ║ CONSART ERP                                                       ║
-     ║ FRONTEND PAGE                                                     ║
+     ║ salesTaxCalculation.html — Cálculo de Impostos | CONSART ERP       ║
+     ║ Padrão Consart: barra única (Período + ícones), abas Pedidos /     ║
+     ║ Itens / Divergências na mesma tabela, totais em summary-pill,      ║
+     ║ botão direito/duplo clique no pedido abre o detalhe em modal.      ║
+     ║ API: /api/sales-tax                                                ║
      ╚════════════════════════════════════════════════════════════════════╝ -->
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SALES TAX CALCULATION | CONSART ERP</title>
-
-  <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="/public/imagens/brasaoConsartInfinity.png">
-  <link rel="icon" type="image/png" sizes="64x64" href="/public/imagens/brasaoConsartInfinity.png">
-
-  <link rel="stylesheet" href="/public/includes/css/style.css">
-  <link rel="stylesheet" href="./salesTaxCalculation.css">
+  <title>CÁLCULO DE IMPOSTOS | CONSART ERP</title>
+  <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png" />
+  <link rel="stylesheet" href="/public/includes/css/style.css" />
+  <link rel="stylesheet" href="/public/salesTaxCalculation/salesTaxCalculation.css?v=2" />
 </head>
-<body class="consart-theme c-page">
 
-  <main class="tax-page">
-    </header>
+<body class="consart-theme p-page pw-page--full ph-page--xr page-sales-tax" data-tax-view="orders">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <section class="tax-panel tax-panel--filters">
-      <div class="tax-grid tax-grid--filters">
-        <div class="tax-field">
-          <label for="dateFromInput">Data Inicial</label>
-          <input id="dateFromInput" type="date">
-        </div>
+    <section class="table-layout-integrated table-max-height-viewport">
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-gap-3 tax-toolbar">
+          <nav class="tax-tabs" aria-label="Visão">
+            <button type="button" class="btn btn-toolbar btn-sm is-active" data-tax-tab="orders">Documentos</button>
+            <button type="button" class="btn btn-toolbar btn-sm" data-tax-tab="items">Itens</button>
+            <button type="button" class="btn btn-toolbar btn-sm" data-tax-tab="reconciliation">Divergências <span id="badgeDivergences" class="tax-tab-badge" hidden>0</span></button>
+          </nav>
 
-        <div class="tax-field">
-          <label for="dateToInput">Data Final</label>
-          <input id="dateToInput" type="date">
-        </div>
-
-        <div class="tax-field tax-field--actions">
-            <label>&nbsp;</label>
-
-            <div class="tax-actions-row">
-                <button id="btnCalculatePeriod" class="btn btn-toolbar btn-sm" type="button">
-                    Calcular Período
-                </button>
-
-                <button id="btnRefreshList" class="btn btn-toolbar btn-sm" type="button">
-                    Atualizar Lista
-                </button>
-
-                <button id="btnGeneratePdf" class="btn btn-toolbar btn-sm" type="button">
-                    PDF
-                </button>
-
-                <button id="btnGenerateExcel" class="btn btn-toolbar btn-sm" type="button">
-                    EXCEL
-                </button>
-            </div>
-        </div>
-
-        <div id="feedbackBox" class="tax-feedback" hidden></div>
-    </section>
-
-    <section class="tax-cards">
-      <article class="tax-card">
-        <span class="tax-card__label">Venda Bruta</span>
-        <strong id="cardGrossTotal">R$ 0,00</strong>
-      </article>
-
-      <article class="tax-card">
-        <span class="tax-card__label">Desconto</span>
-        <strong id="cardDiscountTotal">R$ 0,00</strong>
-      </article>
-
-      <article class="tax-card">
-        <span class="tax-card__label">Venda Líquida</span>
-        <strong id="cardNetTotal">R$ 0,00</strong>
-      </article>
-
-      <article class="tax-card">
-        <span class="tax-card__label">Carga Tributária</span>
-        <strong id="cardTaxBurdenTotal">R$ 0,00</strong>
-      </article>
-
-      <article class="tax-card">
-        <span class="tax-card__label">Custo Total</span>
-        <strong id="cardCostTotal">R$ 0,00</strong>
-      </article>
-
-      <article class="tax-card">
-        <span class="tax-card__label">Lucro Bruto</span>
-        <strong id="cardGrossProfitTotal">R$ 0,00</strong>
-      </article>
-
-      <article class="tax-card">
-        <span class="tax-card__label">Margem (%)</span>
-        <strong id="cardMarginPercent">0,0000%</strong>
-      </article>
-    </section>
-
-    <section class="tax-layout">
-      <div class="tax-column tax-column--left">
-        <section class="tax-panel">
-          <div class="tax-panel__header">
-            <h2>Cálculos Recentes</h2>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="dateFromInput">Data inicial</label>
+            <input id="dateFromInput" type="date" />
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="dateToInput">Data final</label>
+            <input id="dateToInput" type="date" />
+          </div>
+          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+            <label for="searchInput">Buscar</label>
+            <input id="searchInput" type="search" placeholder="NF-e, NFC-e, cliente, SKU ou descrição..." autocomplete="off" />
           </div>
 
-          <div class="tax-table-wrap">
-            <table class="tax-table" id="tableCalculations">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Pedido</th>
-                  <th>Data</th>
-                  <th>Cliente</th>
-                  <th>Venda Líquida</th>
-                  <th>Carga Trib.</th>
-                  <th>Lucro Bruto</th>
-                  <th>Margem</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody id="tbodyCalculations">
-                <tr>
-                  <td colspan="9" class="tax-empty">Nenhum cálculo carregado.</td>
-                </tr>
-              </tbody>
-            </table>
+          <div id="feedbackBox" class="tax-feedback" hidden></div>
+
+          <div class="btn-inline btn-gap-2 tax-toolbar__actions">
+            <button id="btnCalculatePeriod" class="btn btn-toolbar btn-tool-icon" type="button" title="Calcular os impostos das NF-e emitidas e NFC-e do PDV no período" aria-label="Calcular período"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M8 6.5h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 14.5h.01M12 14.5h.01M16 14.5h.01M8 18h.01M12 18h4"/></svg><span class="btn-tool-label">Calcular período</span></button>
+            <button id="btnGeneratePdf" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar PDF" aria-label="Exportar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
+            <button id="btnGenerateExcel" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar Excel" aria-label="Exportar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
           </div>
-        </section>
+        </div>
       </div>
 
-      <div class="tax-column tax-column--right">
-        <section class="tax-panel">
-          <div class="tax-panel__header">
-            <h2>Resumo do Período</h2>
-          </div>
-
-          <div class="tax-summary-grid">
-            <div class="tax-summary-item">
-              <span>Data Inicial</span>
-              <strong id="detailDateFrom">-</strong>
-            </div>
-
-            <div class="tax-summary-item">
-              <span>Data Final</span>
-              <strong id="detailDateTo">-</strong>
-            </div>
-
-            <div class="tax-summary-item">
-              <span>Pedidos Calculados</span>
-              <strong id="detailCalculationsCount">0</strong>
-            </div>
-
-            <div class="tax-summary-item">
-              <span>Período</span>
-              <strong id="detailPeriodLabel">-</strong>
-            </div>
-
-            <div class="tax-summary-item">
-              <span>ICMS</span>
-              <strong id="detailIcmsTotal">R$ 0,00</strong>
-            </div>
-
-            <div class="tax-summary-item">
-              <span>PIS</span>
-              <strong id="detailPisTotal">R$ 0,00</strong>
-            </div>
-
-            <div class="tax-summary-item">
-              <span>COFINS</span>
-              <strong id="detailCofinsTotal">R$ 0,00</strong>
-            </div>
-
-            <div class="tax-summary-item">
-              <span>IPI</span>
-              <strong id="detailIpiTotal">R$ 0,00</strong>
-            </div>
-
-            <div class="tax-summary-item">
-              <span>FCP</span>
-              <strong id="detailFcpTotal">R$ 0,00</strong>
-            </div>
-
-            <div class="tax-summary-item">
-              <span>Frete</span>
-              <strong id="detailFreightTotal">R$ 0,00</strong>
-            </div>
-          </div>
-        </section>
-      </div>
-    </section>
-
-    <section class="tax-panel">
-      <div class="tax-panel__header">
-        <h2>Itens da Apuração</h2>
-      </div>
-
-      <div class="tax-table-wrap">
-        <table class="tax-table tax-table--dense" id="tableItems">
+      <!-- ABA PEDIDOS (cálculos do período) -->
+      <div class="table-scroll table-height-flex table-row-h-20 tax-view tax-view--orders" data-table-settings="salestaxcalculation.pedidos2">
+        <table id="tableCalculations" class="table table-fixed table-zebra table-zebra-hover table-sticky-head tax-orders-table">
           <thead>
             <tr>
-              <th>SKU</th>
-              <th>Descrição</th>
-              <th>Qtd</th>
-              <th>Un</th>
-              <th>Unitário</th>
-              <th>Líquido</th>
-              <th>Custo</th>
-              <th>ICMS</th>
-              <th>PIS</th>
-              <th>COFINS</th>
-              <th>IPI</th>
-              <th>FCP</th>
-              <th>Carga Est.</th>
-              <th>Lucro Bruto</th>
-              <th>Margem</th>
+              <th class="table-sortable tax-col-id" data-sort-column="sales_tax_calc_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Cálculo <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable tax-col-order" data-sort-column="order_number" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Documento <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable tax-col-date" data-sort-column="issue_date" aria-sort="descending"><button type="button" class="table-sort-button is-sorted" data-sort-button data-sort-direction="desc">Data <span data-sort-icon aria-hidden="true">↓</span></button></th>
+              <th class="table-sortable th-left" data-sort-column="customer_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Cliente <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-right tax-col-money" data-sort-column="net_total" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Venda líquida <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-right tax-col-money" data-sort-column="tax_burden_total" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Carga trib. <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-right tax-col-money" data-sort-column="gross_profit_total" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Lucro bruto <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable th-right tax-col-pct" data-sort-column="margin_percent" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Margem <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
-          <tbody id="tbodyItems">
-            <tr>
-              <td colspan="15" class="tax-empty">Nenhum item carregado.</td>
-            </tr>
+          <tbody id="tbodyCalculations">
+            <tr><td colspan="8" class="tax-empty">Carregando...</td></tr>
           </tbody>
         </table>
       </div>
-    </section>
 
-    <section class="tax-panel">
-      <div class="tax-panel__header">
-        <h2>Reconciliação Fiscal</h2>
-      </div>
-
-      <div class="tax-table-wrap">
-        <table class="tax-table tax-table--dense" id="tableReconciliation">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Order</th>
-              <th>Item</th>
-              <th>SKU</th>
-              <th>Tipo Divergência</th>
-              <th>Esperado</th>
-              <th>Atual</th>
-              <th>Diferença</th>
-              <th>Status</th>
-              <th>Detalhes</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyReconciliation">
-            <tr>
-              <td colspan="10" class="tax-empty">Nenhuma divergência carregada.</td>
-            </tr>
-          </tbody>
+      <!-- ABA ITENS DO PERÍODO -->
+      <div class="table-scroll table-height-flex table-row-h-20 tax-view tax-view--items" data-table-settings="salestaxcalculation.itens2">
+        <table class="table table-fixed table-zebra table-zebra-hover table-sticky-head tax-items-table">
+          <thead id="theadItems"></thead>
+          <tbody id="tbodyItems"></tbody>
         </table>
       </div>
+
+      <!-- ABA DIVERGÊNCIAS -->
+      <div class="table-scroll table-height-flex table-row-h-20 tax-view tax-view--reconciliation" data-table-settings="salestaxcalculation.divergencias2">
+        <table class="table table-fixed table-zebra table-zebra-hover table-sticky-head tax-rec-table">
+          <thead id="theadReconciliation"></thead>
+          <tbody id="tbodyReconciliation"></tbody>
+        </table>
+      </div>
+
+      <!-- RODAPÉ: totais do período -->
+      <footer class="table-footer tax-footer">
+        <div class="table-footer__info tax-pills">
+          <div class="summary-pill summary-pill--success"><span id="detailCalculationsCount">0</span>&nbsp;documentos</div>
+          <div class="summary-pill" title="Venda bruta − desconto">Líquida <b id="cardNetTotal">R$ 0,00</b><span class="tax-wide"> (bruta <b id="cardGrossTotal">R$ 0,00</b> − desc. <b id="cardDiscountTotal">R$ 0,00</b>)</span></div>
+          <div class="summary-pill summary-pill--warning" title="ICMS + PIS + COFINS + IPI + FCP">Carga <b id="cardTaxBurdenTotal">R$ 0,00</b></div>
+          <div class="summary-pill summary-pill--success">Custo <b id="cardCostTotal">R$ 0,00</b> · Lucro <b id="cardGrossProfitTotal">R$ 0,00</b> · <b id="cardMarginPercent">0,00%</b></div>
+          <div class="summary-pill tax-taxes" title="Impostos do período">ICMS <b id="detailIcmsTotal">R$ 0,00</b> · PIS <b id="detailPisTotal">R$ 0,00</b> · COFINS <b id="detailCofinsTotal">R$ 0,00</b> · IPI <b id="detailIpiTotal">R$ 0,00</b> · FCP <b id="detailFcpTotal">R$ 0,00</b> · Frete <b id="detailFreightTotal">R$ 0,00</b></div>
+        </div>
+      </footer>
     </section>
   </main>
 
+  <!-- MODAL: detalhe do pedido (itens + divergências) -->
+  <div id="orderModal" class="modal" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close></div>
+    <div class="modal__dialog">
+      <section class="modal__panel modal-width-12" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
+        <div class="modal__header modal-header-color-3">
+          <h2 id="orderModalTitle" class="modal__title">Documento</h2>
+          <button class="modal__close" type="button" data-modal-close aria-label="Fechar" title="Fechar">&times;</button>
+        </div>
+        <div class="modal__body">
+          <div id="orderModalPills" class="tax-pills tax-pills--modal"></div>
+          <h4 class="tax-subtitle">Itens</h4>
+          <div class="table-scroll tax-modal-scroll">
+            <table class="table table-fixed table-zebra table-sticky-head tax-items-table">
+              <thead id="theadOrderItems"></thead>
+              <tbody id="tbodyOrderItems"></tbody>
+            </table>
+          </div>
+          <h4 class="tax-subtitle">Divergências</h4>
+          <div class="table-scroll tax-modal-scroll tax-modal-scroll--small">
+            <table class="table table-fixed table-zebra table-sticky-head tax-rec-table">
+              <thead id="theadOrderRec"></thead>
+              <tbody id="tbodyOrderRec"></tbody>
+            </table>
+          </div>
+        </div>
+        <footer class="modal__footer modal-footer-color-3">
+          <span></span>
+          <button class="btn btn-cancel btn-sm" type="button" data-modal-close>Fechar</button>
+        </footer>
+      </section>
+    </div>
+  </div>
+
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="./salesTaxCalculation.js"></script>
+  <script type="module" src="/public/salesTaxCalculation/salesTaxCalculation.js?v=3"></script>
 </body>
+
 </html>

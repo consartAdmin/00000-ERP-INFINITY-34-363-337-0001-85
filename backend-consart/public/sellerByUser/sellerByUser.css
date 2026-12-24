@@ -1,0 +1,17 @@
+/* sellerByUser.css — Vendedor por Usuário (CONSART ERP): barra, larguras e campos de escolha */
+.sbu-toolbar { align-items: flex-end; width: 100%; flex-wrap: nowrap; }
+.sbu-toolbar__actions { margin-left: auto; width: auto; }
+.table-layout-integrated .table.sbu-table.table-fixed { width: 100%; }
+.sbu-col-id { width: 80px; }
+.sbu-col-primary { width: 120px; }
+.sbu-col-status { width: 110px; }
+.sbu-col-date { width: 170px; }
+.sbu-table td.sbu-left { text-align: left !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sbu-table .sbu-id { color: #64748b; font-size: 11px; margin-right: 6px; }
+.sbu-badge { padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.sbu-badge--ativo { background: rgba(22,163,74,.12); color: #15803d; }
+.sbu-badge--inativo { background: rgba(100,116,139,.14); color: #475569; }
+.sbu-badge--principal { background: rgba(234,179,8,.16); color: #a16207; }
+.sbu-pick { display: flex; gap: 6px; align-items: center; }
+.sbu-pick input[type="text"] { flex: 1; cursor: pointer; }
+.sbu-hint { margin: 4px 0 0; font-size: 12px; color: #64748b; }

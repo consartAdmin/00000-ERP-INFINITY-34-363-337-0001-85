@@ -1,78 +1,59 @@
+// Lista de Parâmetros de Etiqueta no padrão Consart (listPage.js):
+// busca ao digitar, ordenação nas colunas, paginação no navegador e
+// botão direito (Editar/Excluir) + duplo clique para editar.
+import { createListPage, dash, statusPill } from '/public/includes/js/listPage.js';
 import { fillForm } from './labelParameters.form.js';
 import { state } from './labelParameters.state.js';
-import { $, $$, escapeHtml, parseLayoutJson, safeNumber } from './labelParameters.utils.js';
+import { $, escapeHtml, parseLayoutJson, safeNumber } from './labelParameters.utils.js';
+
+const elementsOf = (item) => parseLayoutJson(item.layout_json)?.elements?.length || 0;
+const area = (w, h) => (Number(w) || 0) * (Number(h) || 0);
+
+const requestDelete = (item) => document.dispatchEvent(new CustomEvent('label-parameter-delete', {
+  detail: { id: item.id },
+}));
+
+let list = null;
+function getList() {
+  if (list) return list;
+  list = createListPage({
+    table: $('#labelParametersTable'), tbody: $('#labelParametersTbody'), info: $('#apTableInfo'),
+    pageInfo: $('#apPageInfo'), prev: $('#btnPreviousPage'), next: $('#btnNextPage'),
+    pageSize: $('#apRowsPerPage'), search: $('#filterLabelName'),
+    cols: 5, rowKey: 'id', orderBy: 'name', emptyText: 'Nenhum parâmetro de etiqueta encontrado.',
+    searchFields: ['name'],
+    sortValue: (r, col) => {
+      if (col === 'page_size') return area(r.page_width_mm, r.page_height_mm);
+      if (col === 'label_size') return area(r.label_width_mm, r.label_height_mm);
+      if (col === 'elements') return elementsOf(r);
+      return undefined;
+    },
+    renderRow: (item) => `
+      <tr data-id="${escapeHtml(item.id)}" style="white-space:nowrap;" title="Duplo clique para editar · botão direito para mais ações">
+        <td class="td-left"><strong>${escapeHtml(item.name)}</strong></td>
+        <td class="text-center">${safeNumber(item.page_width_mm)} × ${safeNumber(item.page_height_mm)}</td>
+        <td class="text-center">${safeNumber(item.label_width_mm)} × ${safeNumber(item.label_height_mm)}</td>
+        <td class="text-center">${elementsOf(item) || dash}</td>
+        <td class="text-center">${statusPill(item.active !== false)}</td>
+      </tr>`,
+    onDoubleClick: (item) => fillForm(item),
+    getItems: (item) => [
+      { label: 'Editar', icon: 'edit', onSelect: () => fillForm(item) },
+      { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => requestDelete(item) },
+    ],
+  });
+  return list;
+}
 
 export function renderLoading() {
   const tbody = $('#labelParametersTbody');
-  if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="lp-loading-row">Carregando parâmetros de etiquetas...</td></tr>';
-  if ($('#labelParametersEmpty')) $('#labelParametersEmpty').style.display = 'none';
+  if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Carregando parâmetros de etiquetas…</td></tr>';
 }
 
 export function renderLoadError() {
-  const tbody = $('#labelParametersTbody');
-  if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="lp-error-row">Erro ao carregar parâmetros. Tente novamente.</td></tr>';
+  getList().renderError('Erro ao carregar parâmetros. Tente novamente.');
 }
 
 export function renderCurrentPage() {
-  const totalRecords = state.currentList.length;
-  const rowsPerPage = Math.max(1, Number(state.pagination.rowsPerPage) || 50);
-  const totalPages = Math.max(1, Math.ceil(totalRecords / rowsPerPage));
-  state.pagination.page = Math.min(Math.max(1, state.pagination.page), totalPages);
-
-  const start = (state.pagination.page - 1) * rowsPerPage;
-  const pageItems = state.currentList.slice(start, start + rowsPerPage);
-
-  const tableInfo = $('#apTableInfo');
-  const pageInfo = $('#apPageInfo');
-  const previous = $('#btnPreviousPage');
-  const next = $('#btnNextPage');
-  const rowsSelect = $('#apRowsPerPage');
-
-  if (tableInfo) tableInfo.textContent = `${totalRecords} ${totalRecords === 1 ? 'Registro' : 'Registros'}`;
-  if (pageInfo) pageInfo.textContent = `Página ${state.pagination.page} de ${totalPages}`;
-  if (previous) previous.disabled = state.pagination.page <= 1 || totalRecords === 0;
-  if (next) next.disabled = state.pagination.page >= totalPages || totalRecords === 0;
-  if (rowsSelect) rowsSelect.value = String(rowsPerPage);
-
-  renderTable(pageItems);
-}
-
-export function renderTable(list) {
-  const tbody = $('#labelParametersTbody');
-  const empty = $('#labelParametersEmpty');
-  if (!tbody) return;
-  if (!list.length) {
-    tbody.innerHTML = '';
-    if (empty) empty.style.display = 'block';
-    return;
-  }
-  if (empty) empty.style.display = 'none';
-  tbody.innerHTML = list.map((item) => {
-    const elements = parseLayoutJson(item.layout_json)?.elements?.length || 0;
-    return `<tr data-id="${escapeHtml(item.id)}">
-      <td>${escapeHtml(item.name)}</td>
-      <td>${safeNumber(item.page_width_mm)} × ${safeNumber(item.page_height_mm)}</td>
-      <td>${safeNumber(item.label_width_mm)} × ${safeNumber(item.label_height_mm)}</td>
-      <td>${elements}</td><td>${item.active ? 'Sim' : 'Não'}</td>
-      <td class="lp-col-actions">
-        <button type="button" class="btn btn-sm btn-secondary lp-btn-edit"
-          data-id="${escapeHtml(item.id)}" title="Editar" aria-label="Editar ${escapeHtml(item.name)}">✏️</button>
-        <button type="button" class="btn btn-sm btn-danger lp-btn-delete"
-          data-id="${escapeHtml(item.id)}" title="Excluir" aria-label="Excluir ${escapeHtml(item.name)}">🗑️</button>
-      </td>
-    </tr>`;
-  }).join('');
-
-  const open = (id) => {
-    const found = state.currentList.find((item) => String(item.id) === String(id));
-    if (found) fillForm(found);
-  };
-  $$('.lp-btn-edit', tbody).forEach((button) =>
-    button.addEventListener('click', () => open(button.dataset.id)));
-  $$('.lp-btn-delete', tbody).forEach((button) =>
-    button.addEventListener('click', () => {
-      document.dispatchEvent(new CustomEvent('label-parameter-delete', {
-        detail: { id: button.dataset.id },
-      }));
-    }));
+  getList().setRows(state.currentList);
 }

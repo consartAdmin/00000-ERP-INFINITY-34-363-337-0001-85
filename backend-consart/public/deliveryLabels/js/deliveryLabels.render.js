@@ -4,11 +4,12 @@
 // ╚══════════════════════════════════════════════════════════════╝
 
 import { escapeHtml, statusLabel } from './deliveryLabels.utils.js';
+import { displayCpfCnpj } from '/public/includes/js/documentMask.js';
 
 export function renderLoading(elements) {
   elements.tableBody.innerHTML = `
     <tr>
-      <td colspan="10" class="dl-empty">Carregando...</td>
+      <td colspan="9" class="dl-empty">Carregando...</td>
     </tr>
   `;
 }
@@ -19,7 +20,7 @@ export function renderTable(elements, labels) {
   if (!labels.length) {
     elements.tableBody.innerHTML = `
       <tr>
-        <td colspan="10" class="dl-empty">Nenhuma etiqueta encontrada.</td>
+        <td colspan="9" class="dl-empty">Nenhuma etiqueta encontrada.</td>
       </tr>
     `;
     return;
@@ -54,14 +55,14 @@ function buildTableRow(item) {
   const safeStatus = escapeHtml(item.delivery_status || '');
 
   return `
-    <tr>
+    <tr data-id="${escapeHtml(id)}" style="white-space:nowrap">
       <td>
         <input class="checkEtiqueta" type="checkbox" value="${escapeHtml(id)}" />
       </td>
       <td>${escapeHtml(id)}</td>
-      <td>
-        <strong>${escapeHtml(item.customer_name || '-')}</strong><br />
-        <small>${escapeHtml(item.customer_tax_id || '')}</small>
+      <td class="td-left" title="${escapeHtml(item.customer_name || '')}">
+        <span style="display:block;max-width:clamp(200px,calc(30vw - 160px),640px);overflow:hidden;text-overflow:ellipsis"><strong>${escapeHtml(item.customer_name || '-')}</strong></span>
+        <small class="text-muted">${escapeHtml(displayCpfCnpj(item.customer_tax_id) || '')}</small>
       </td>
       <td>${escapeHtml(item.order_number || item.order_id || '-')}</td>
       <td>${escapeHtml(item.nfe_number || '-')}</td>
@@ -73,7 +74,7 @@ function buildTableRow(item) {
         </span>
       </td>
       <td>${escapeHtml(item.driver_name || '-')}</td>
-      <td>
+      <td class="row-actions-cell" style="display:none">
         <div class="dl-actions">
           <button type="button" class="dl-action-btn" data-action="edit" data-id="${escapeHtml(id)}"
             title="Editar" aria-label="Editar etiqueta #${escapeHtml(id)}">

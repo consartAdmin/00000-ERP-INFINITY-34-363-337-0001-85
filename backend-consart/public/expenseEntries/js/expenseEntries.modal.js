@@ -4,7 +4,7 @@
 // ║ Uses: backend/public/includes/js/modal.js                            ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
-import { Modal } from '/../includes/js/modal.js';
+import { Modal } from '/public/includes/js/modal.js';
 
 // ──────────────────────────────────────────────────────────────────────
 // 1. CONFIGURATION

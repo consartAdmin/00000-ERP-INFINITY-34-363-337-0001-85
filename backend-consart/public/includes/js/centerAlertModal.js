@@ -449,6 +449,12 @@ export function showCenterModal(opt = {}) {
 
             if (finished) return;
 
+            // keepOpen: executa a ação e mantém o modal aberto (ex.: imprimir prévia)
+            if (btn.keepOpen) {
+              button.disabled = false;
+              return;
+            }
+
             finish(
               actionResult !== undefined
                 ? actionResult

@@ -6,6 +6,7 @@
 'use strict';
 
 import { byId, $ } from './productsFiscal.utils.js';
+import { state } from './productsFiscal.state.js';
 
 const field = (label, value, className = '') =>
   `<div class="info-field ${className}"><span>${label}</span><strong>${value ?? '—'}</strong></div>`;
@@ -62,47 +63,42 @@ export function renderProfileCard(profile) {
   ].join('');
 }
 
+const esc = (v) => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const small = (t) => (t ? `<div class="muted" style="font-size:.75rem;">${esc(t)}</div>` : '');
+const fmtNcm = (v) => String(v || '').replace(/^(\d{4})(\d{2})(\d{2})$/, '$1.$2.$3');
+const fmtRate = (v) => `${String(Number(v) || 0).replace('.', ',')}%`;
+
 export function renderProductsFiscalTable(rows) {
   const tableBody = byId('tableBody');
   if (!tableBody) return;
-
-  tableBody.innerHTML = '';
-  rows.forEach((row) => {
-    const tableRow = document.createElement('tr');
-    const cell = (value) => {
-      const element = document.createElement('td');
-      element.textContent = value ?? '';
-      return element;
-    };
-
-    tableRow.append(
-      cell(row.products_fiscal_id ?? row.id),
-      cell(row.product_code ?? ''),
-      cell(row.classification_name ?? ''),
-      cell(row.ncm_code ?? ''),
-      cell(row.cest_code ?? ''),
-      cell(row.profile_name ?? ''),
-      cell(`${row.icms_cst ?? '-'} / ${row.icms_rate ?? 0}%`),
-      cell(row.is_current ? 'Sim' : 'Não'),
-      cell(row.version ?? ''),
-      cell(row.updated_at ? new Date(row.updated_at).toLocaleString('pt-BR') : ''),
-    );
-    tableBody.appendChild(tableRow);
-  });
+  state.rows = rows;
+  if (!rows.length) {
+    tableBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">Nenhum vínculo fiscal encontrado.</td></tr>';
+    return;
+  }
+  tableBody.innerHTML = rows.map((row) => `
+    <tr data-id="${esc(row.products_fiscal_id ?? row.id)}" style="white-space:nowrap;" title="Duplo clique para alterar o vínculo · botão direito para mais ações">
+      <td class="td-left"><strong>${esc(row.product_code)}</strong>${small(row.product_description || row.product_name)}</td>
+      <td class="td-left">${esc(row.classification_name || '—')}</td>
+      <td>${esc(fmtNcm(row.ncm_code) || '—')}${small(row.cest_code ? `CEST ${row.cest_code}` : '')}</td>
+      <td class="td-left">${esc(row.profile_name || '—')}</td>
+      <td>${esc(row.icms_cst ?? '—')}${small(fmtRate(row.icms_rate))}</td>
+      <td>${esc(row.version ?? '')}</td>
+      <td>${row.updated_at ? esc(new Date(row.updated_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })) : '—'}</td>
+    </tr>`).join('');
 }
 
-export function renderPageInfo(offset, limit, rowCount) {
+export function renderPageInfo(offset, limit, total) {
+  const page = Math.floor(offset / limit) + 1;
+  const pages = Math.max(1, Math.ceil(total / limit));
   const pageInfo = byId('pageInfo');
-  if (pageInfo) {
-    pageInfo.textContent = `Página ${Math.floor(offset / limit) + 1}`;
-  }
+  if (pageInfo) pageInfo.textContent = `Página ${page} de ${pages}`;
   const tableInfo = byId('apTableInfo');
   if (tableInfo) {
-    const start = rowCount ? offset + 1 : 0;
-    tableInfo.textContent = `${start}–${offset + rowCount} registro(s)`;
+    tableInfo.textContent = `${total.toLocaleString('pt-BR')} ${total === 1 ? 'registro' : 'registros'}`;
   }
   const previous = byId('prevPage');
   const next = byId('nextPage');
-  if (previous) previous.disabled = offset <= 0;
-  if (next) next.disabled = rowCount < limit;
+  if (previous) previous.disabled = page <= 1;
+  if (next) next.disabled = page >= pages;
 }

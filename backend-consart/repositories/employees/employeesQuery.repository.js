@@ -24,9 +24,16 @@ export async function list({ q = '', active = true, limit = 50, offset = 0 } = {
   if (q) {
     params.push(`%${String(q).toLowerCase()}%`);
     const p = `$${params.length}`;
+    // CPF digitado com ou sem máscara: compara só os dígitos
+    const digits = String(q).replace(/\D/g, '');
+    let digitsSql = '';
+    if (digits.length >= 3) {
+      params.push(`%${digits}%`);
+      digitsSql = `\n      OR REGEXP_REPLACE(COALESCE(cpf,''), '\\D', '', 'g') LIKE $${params.length}`;
+    }
     where += ` AND (
       LOWER(full_name) LIKE ${p}
-      OR LOWER(cpf) LIKE ${p}
+      OR LOWER(cpf) LIKE ${p}${digitsSql}
       OR LOWER(COALESCE(email,'')) LIKE ${p}
       OR LOWER(COALESCE(phone,'')) LIKE ${p}
       OR LOWER(COALESCE(mobile,'')) LIKE ${p}

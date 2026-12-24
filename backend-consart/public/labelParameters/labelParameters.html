@@ -18,123 +18,70 @@
 
 </head>
 
-<body class="consart-theme p-page pw-page--full ph-page--xr">
+<body class="page consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
-    <header class="header header-h-5">
-      <!-- Container for all vertical lines -->
-      <div class="fields-lines fields-gap-3">
-
-        <!-- Line 1: fields side by side -->
-        <div class="fields-inline">
-          <div>
-            <h2>Parâmetros Etiquetas de Produtos</h2>
-            <p>Configure o tamanho da etiqueta e monte visualmente o layout com arrastar e soltar.</p>
-          </div>
-
-          <div class="btn btn-inline btn-position-right">
-            <button id="btnNewParameter" class="btn btn-primary btn-sm btn-position-right" type="button">
-              + Novo parâmetro
-            </button>
-          </div>
-        </div>
-    </header>
-
-    <!-- ===================================================== -->
-    <!-- INTEGRATED TABLE                                      -->
-    <!-- ===================================================== -->
-
-    <section class="table-layout-integrated">
+    <section class="table-layout-integrated table-max-height-viewport">
+      <!-- FILTROS + AÇÕES (o título vem do topGradientBar) -->
       <div class="table-layout-integrated__filter">
-        <!-- LISTA -->
-        <div>
-          <h2>Parâmetros salvos</h2>
-        </div>
-
-        <div class="fields-inline fields-gap-3">
-
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
-            <label for="filterLabelName">Buscar etiqueta</label>
-            <input type="search" id="filterLabelName"
-              placeholder="Digite o nome da etiqueta..." autocomplete="off" />
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
+            <label for="filterLabelName">Buscar</label>
+            <input type="search" id="filterLabelName" placeholder="Nome da etiqueta…" autocomplete="off" />
           </div>
-
-          <div class="fields fields-h-6 fields-w-20 fields-font-3">
-            <span>Apenas ativos</span>
+          <div class="fields fields-h-6 fields-w-8 fields-font-3">
+            <label for="filterActive">Situação</label>
             <select id="filterActive">
+              <option value="true" selected>Ativos</option>
+              <option value="false">Inativos</option>
               <option value="">Todos</option>
-              <option value="true" selected>Sim</option>
-              <option value="false">Não</option>
             </select>
           </div>
 
-          <div class="btn btn-inline">
-            <button id="btnApplyFilters" class="btn btn-new btn-sm" type="button">
-              Aplicar
-            </button>
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnNewParameter" type="button" class="btn btn-new btn-tool-icon" title="Novo parâmetro de etiqueta" aria-label="Novo parâmetro de etiqueta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo parâmetro de etiqueta</span></button>
           </div>
         </div>
       </div>
 
-      <div class="table-scroll--rounded table-height-flex table-row-h-28" data-table-settings="labelparameters.labelparameterstbody">
-        <table class="table table-zebra table-zebra-hover table-sticky-head">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="labelparameters.lista2">
+        <table id="labelParametersTable" class="table table-zebra table-zebra-hover table-sticky-head">
           <thead>
             <tr>
-              <th>Nome</th>
-              <th>Página (L × A mm)</th>
-              <th>Etiqueta (L × A mm)</th>
-              <th>Elementos</th>
-              <th>Ativo</th>
-              <th class="lp-col-actions">Ações</th>
+              <th class="td-left table-sortable" data-sort-column="name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Nome <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="text-center table-sortable" data-sort-column="page_size" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Página (L × A mm) <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="text-center table-sortable" data-sort-column="label_size" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Etiqueta (L × A mm) <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="text-center table-sortable" data-sort-column="elements" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Elementos <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="text-center table-sortable" data-sort-column="active" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Status <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
-          <tbody id="labelParametersTbody"></tbody>
+          <tbody id="labelParametersTbody">
+            <tr><td colspan="5" class="text-center text-muted">Carregando…</td></tr>
+          </tbody>
         </table>
       </div>
 
-
-      <div class="lp-empty-state" id="labelParametersEmpty">
-        Nenhum parâmetro encontrado. Clique em <strong>+ Novo parâmetro</strong> para criar o primeiro.
-      </div>
-
       <footer class="table-footer">
-
         <div class="table-footer__info">
-          <div class="summary-pill summary-pill--success summary-width-4 summary-left-space-3">
-            <span id="apTableInfo">0 Registros </span>
+          <div class="summary-pill summary-pill-success summary-width-5 summary-left-space-3">
+            <span id="apTableInfo">0 registros</span>
           </div>
         </div>
-
         <div class="table-footer__pagination">
-          <button type="button" id="btnPreviousPage" class="btn btn-clean btn-sm">
-            Anterior
-          </button>
-
+          <button type="button" id="btnPreviousPage" class="btn btn-toolbar btn-sm">Anterior</button>
           <span id="apPageInfo">Página 1 de 1</span>
-
-          <button type="button" id="btnNextPage" class="btn btn-new btn-sm">
-            Próxima
-          </button>
+          <button type="button" id="btnNextPage" class="btn btn-toolbar btn-sm">Próxima</button>
         </div>
-
         <div class="table-footer__page-size">
           <label for="apRowsPerPage">Mostrar</label>
-
-          <select id="apRowsPerPage" class="table-footer__page-size-select" name="rowsPerPage">
-            <option value="10">10 linhas</option>
+          <select id="apRowsPerPage" class="table-footer__page-size-select">
             <option value="20">20 linhas</option>
-            <option value="30">30 linhas</option>
             <option value="50" selected>50 linhas</option>
             <option value="100">100 linhas</option>
           </select>
         </div>
-
       </footer>
-
     </section>
-
-
-
 
     <!-- FORMULÁRIO: fica oculto e é movido para o modal ao criar/editar -->
         <article id="labelParameterEditor" class="lp-card lp-form-card" hidden aria-hidden="true">
@@ -312,10 +259,10 @@
 
       <div class="btn-inline btn-gap-3 btn-p-5">
         <button type="submit" class="btn btn-new btn-sm" id="btnSaveParameter">
-          Salvar
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span>
         </button>
-        <button type="button" class="btn btn-new btn-sm" id="btnResetForm">
-          Limpar
+        <button type="button" class="btn btn-clean btn-sm" id="btnResetForm">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span>Limpar</span>
         </button>
         <button type="button" class="btn btn-new btn-sm" id="btnDeleteParameter" disabled>
           Excluir

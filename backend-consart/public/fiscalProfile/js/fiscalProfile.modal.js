@@ -26,9 +26,14 @@ export const toast = {
   },
 };
 
-export function confirmDeleteProfile(profile) {
-  return window.confirm(
-    `Deseja realmente desativar o perfil fiscal "${profile.profile_name}" ` +
-    `(ID ${profile.fiscal_profile_id})?`,
-  );
+export async function confirmDeleteProfile(profile) {
+  const name = String(profile.profile_name ?? '').replace(/[<>&]/g, '');
+  return (await showCenterModal({
+    variant: 'warning', title: 'Desativar perfil fiscal', timeoutMs: null,
+    message: `Desativar o perfil fiscal <strong>"${name}"</strong>? Ele deixa de aparecer para escolher nas classificações.`,
+    buttons: [
+      { label: 'Cancelar', variant: 'cancel', action: () => false },
+      { label: 'Desativar', variant: 'ok', action: () => true },
+    ],
+  })) === true;
 }

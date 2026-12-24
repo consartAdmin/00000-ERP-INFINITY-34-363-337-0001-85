@@ -1,85 +1,74 @@
-// ╔══════════════════════════════════════════════════════════════════════╗
-// ║ FILE: salesTaxCalculation.js                                         ║
-// ║ MODULE: SALES TAX CALCULATION                                        ║
-// ║ CONSART ERP                                                          ║
-// ║ FRONTEND LOGIC                                                       ║
-// ╚══════════════════════════════════════════════════════════════════════╝
+/* ╔════════════════════════════════════════════════════════════════════╗
+   ║ salesTaxCalculation.js — Cálculo de Impostos | CONSART ERP (ESM)   ║
+   ║ Abas Documentos / Itens / Divergências na mesma área da tabela.       ║
+   ║ Período aplica ao trocar a data; busca filtra ao digitar.          ║
+   ║ Documento: duplo clique ou botão dir. → detalhe em modal.          ║
+   ║ API: /api/sales-tax                                                ║
+   ╚════════════════════════════════════════════════════════════════════╝ */
 
 'use strict';
 
+import { Modal } from '/public/includes/js/modal.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
+import { createSortableTable } from '/public/includes/js/sortableTable.js';
+
 const API_BASE = `${window.location.origin}/api`;
+const $ = (id) => document.getElementById(id);
 
 const dom = {
-  dateFromInput: document.getElementById('dateFromInput'),
-  dateToInput: document.getElementById('dateToInput'),
-
-  btnCalculatePeriod: document.getElementById('btnCalculatePeriod'),
-  btnRefreshList: document.getElementById('btnRefreshList'),
-  btnGeneratePdf: document.getElementById('btnGeneratePdf'),
-  btnGenerateExcel: document.getElementById('btnGenerateExcel'),
-
-  feedbackBox: document.getElementById('feedbackBox'),
-
-  tbodyCalculations: document.getElementById('tbodyCalculations'),
-  tbodyItems: document.getElementById('tbodyItems'),
-  tbodyReconciliation: document.getElementById('tbodyReconciliation'),
-
-  cardGrossTotal: document.getElementById('cardGrossTotal'),
-  cardDiscountTotal: document.getElementById('cardDiscountTotal'),
-  cardNetTotal: document.getElementById('cardNetTotal'),
-  cardTaxBurdenTotal: document.getElementById('cardTaxBurdenTotal'),
-  cardCostTotal: document.getElementById('cardCostTotal'),
-  cardGrossProfitTotal: document.getElementById('cardGrossProfitTotal'),
-  cardMarginPercent: document.getElementById('cardMarginPercent'),
-
-  detailDateFrom: document.getElementById('detailDateFrom'),
-  detailDateTo: document.getElementById('detailDateTo'),
-  detailCalculationsCount: document.getElementById('detailCalculationsCount'),
-  detailPeriodLabel: document.getElementById('detailPeriodLabel'),
-  detailIcmsTotal: document.getElementById('detailIcmsTotal'),
-  detailPisTotal: document.getElementById('detailPisTotal'),
-  detailCofinsTotal: document.getElementById('detailCofinsTotal'),
-  detailIpiTotal: document.getElementById('detailIpiTotal'),
-  detailFcpTotal: document.getElementById('detailFcpTotal'),
-  detailFreightTotal: document.getElementById('detailFreightTotal')
+  dateFromInput: $('dateFromInput'),
+  dateToInput: $('dateToInput'),
+  searchInput: $('searchInput'),
+  btnCalculatePeriod: $('btnCalculatePeriod'),
+  btnGeneratePdf: $('btnGeneratePdf'),
+  btnGenerateExcel: $('btnGenerateExcel'),
+  feedbackBox: $('feedbackBox'),
+  badgeDivergences: $('badgeDivergences'),
+  tableCalculations: $('tableCalculations'),
+  tbodyCalculations: $('tbodyCalculations'),
+  theadItems: $('theadItems'),
+  tbodyItems: $('tbodyItems'),
+  theadReconciliation: $('theadReconciliation'),
+  tbodyReconciliation: $('tbodyReconciliation'),
+  orderModalTitle: $('orderModalTitle'),
+  orderModalPills: $('orderModalPills'),
+  theadOrderItems: $('theadOrderItems'),
+  tbodyOrderItems: $('tbodyOrderItems'),
+  theadOrderRec: $('theadOrderRec'),
+  tbodyOrderRec: $('tbodyOrderRec'),
 };
 
+const state = {
+  view: 'orders',
+  calculations: [],
+  items: [],
+  reconciliation: [],
+  sort: { column: 'issue_date', direction: 'desc' },
+};
 
-/* ======================================================================
-   HELPERS
-   ====================================================================== */
+/* ── utilitários ─────────────────────────────────────────────────── */
 
 function moneyBR(value) {
-  return Number(value || 0).toLocaleString('pt-BR', {
-    style: 'currency',
-    currency: 'BRL'
-  });
+  return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-function numberBR(value, digits = 4) {
-  return Number(value || 0).toLocaleString('pt-BR', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits
-  });
+function numberBR(value, digits = 2) {
+  return Number(value || 0).toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 function escapeHtml(value) {
   return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;');
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }
 
 function formatDateBR(dateValue) {
   if (!dateValue) return '-';
-
-  const date = new Date(dateValue);
-  if (Number.isNaN(date.getTime())) return String(dateValue);
-
-  return date.toLocaleDateString('pt-BR');
+  const [y, m, d] = String(dateValue).slice(0, 10).split('-');
+  return d ? `${d}/${m}/${y}` : String(dateValue);
 }
+
+const norm = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 function setFeedback(message, type = 'success') {
   if (!dom.feedbackBox) return;
@@ -96,432 +85,323 @@ function clearFeedback() {
 }
 
 async function fetchJSON(url, options = {}) {
-  const response = await fetch(url, {
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    ...options
-  });
-
+  const response = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...options });
   const text = await response.text();
   let data = null;
-
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = { raw: text };
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      data?.details ||
-      data?.error ||
-      `HTTP ${response.status}`
-    );
-  }
-
+  try { data = text ? JSON.parse(text) : null; } catch { data = { raw: text }; }
+  if (!response.ok) throw new Error(data?.details || data?.error || `HTTP ${response.status}`);
   return data;
 }
 
-function getCurrentPeriod() {
-  return {
-    date_from: dom.dateFromInput?.value?.trim() || '',
-    date_to: dom.dateToInput?.value?.trim() || ''
-  };
-}
-
 function validatePeriod() {
-  const { date_from, date_to } = getCurrentPeriod();
-
-  if (!date_from || !date_to) {
-    throw new Error('Informe a data inicial e a data final.');
-  }
-
-  if (date_from > date_to) {
-    throw new Error('A data inicial não pode ser maior que a data final.');
-  }
-
+  const date_from = dom.dateFromInput?.value?.trim() || '';
+  const date_to = dom.dateToInput?.value?.trim() || '';
+  if (!date_from || !date_to) throw new Error('Informe a data inicial e a data final.');
+  if (date_from > date_to) throw new Error('A data inicial não pode ser maior que a data final.');
   return { date_from, date_to };
 }
 
-function getCurrentPeriodOrThrow() {
-  return validatePeriod();
+/* ── colunas (itens e divergências: 15 → 11 e 10 → 7, cabem sem rolar de lado) ── */
+
+const ITEMS_HEAD = `
+  <tr>
+    <th class="th-left tax-col-product">Produto</th>
+    <th class="th-right">Qtd / Un</th>
+    <th class="th-right">Unitário</th>
+    <th class="th-right">Líquido</th>
+    <th class="th-right">Custo</th>
+    <th class="th-right">ICMS</th>
+    <th class="th-right" title="PIS + COFINS">PIS / COFINS</th>
+    <th class="th-right" title="IPI + FCP">IPI / FCP</th>
+    <th class="th-right">Carga est.</th>
+    <th class="th-right">Lucro bruto</th>
+    <th class="th-right tax-col-pct">Margem</th>
+  </tr>`;
+
+const REC_HEAD = `
+  <tr>
+    <th class="tax-col-id">ID</th>
+    <th>Documento</th>
+    <th class="th-left">SKU / Divergência</th>
+    <th class="th-right">Esperado</th>
+    <th class="th-right">Atual</th>
+    <th class="th-right">Diferença</th>
+    <th>Situação</th>
+    <th class="th-left">Detalhes</th>
+  </tr>`;
+
+const sub = (text) => (text ? `<span class="tax-sub">${text}</span>` : '');
+
+function itemRow(item) {
+  const marginClass = Number(item.gross_margin_percent || 0) < 0 ? 'tax-text-danger' : 'tax-text-success';
+  return `
+    <tr>
+      <td class="th-left tax-col-product" title="${escapeHtml(item.description)}"><span class="tax-main">${escapeHtml(item.description)}</span>${sub(`SKU ${escapeHtml(item.sku)}`)}</td>
+      <td class="td-right">${numberBR(item.quantity, 3)}${sub(escapeHtml(item.unit || ''))}</td>
+      <td class="td-right">${moneyBR(item.unit_price)}</td>
+      <td class="td-right">${moneyBR(item.net_value)}</td>
+      <td class="td-right">${moneyBR(item.cost_total)}</td>
+      <td class="td-right">${moneyBR(item.icms_value)}</td>
+      <td class="td-right">${moneyBR(item.pis_value)}${sub(moneyBR(item.cofins_value))}</td>
+      <td class="td-right">${moneyBR(item.ipi_value)}${sub(moneyBR(item.fcp_value))}</td>
+      <td class="td-right">${moneyBR(item.estimated_tax_burden)}</td>
+      <td class="td-right">${moneyBR(item.gross_profit_value)}</td>
+      <td class="td-right ${marginClass}">${numberBR(item.gross_margin_percent)}%</td>
+    </tr>`;
 }
 
-function setButtonLoading(button, loadingText, isLoading) {
-  if (!button) return;
-
-  if (!button.dataset.originalText) {
-    button.dataset.originalText = button.textContent || '';
-  }
-
-  button.disabled = isLoading;
-  button.textContent = isLoading
-    ? loadingText
-    : button.dataset.originalText;
+function recRow(row) {
+  const status = String(row.status || 'OPEN').toUpperCase();
+  const resolved = status === 'RESOLVED';
+  const money = (v) => (v == null ? '-' : moneyBR(v));
+  return `
+    <tr>
+      <td>${row.reconciliation_id ?? '-'}</td>
+      <td>${escapeHtml(recDocument(row))}</td>
+      <td class="th-left"><span class="tax-main">${escapeHtml(row.sku || '-')}</span>${sub(escapeHtml(row.divergence_type || ''))}</td>
+      <td class="td-right">${money(row.expected_value)}</td>
+      <td class="td-right">${money(row.actual_value)}</td>
+      <td class="td-right">${money(row.difference_value)}</td>
+      <td><span class="tax-badge ${resolved ? 'tax-badge--resolved' : 'tax-badge--open'}">${resolved ? 'Resolvida' : 'Aberta'}</span></td>
+      <td class="th-left" title="${escapeHtml(row.details || '')}">${escapeHtml(row.details || '')}</td>
+    </tr>`;
 }
 
-
-/* ======================================================================
-   RESET
-   ====================================================================== */
-
-function resetDetails() {
-  dom.cardGrossTotal.textContent = moneyBR(0);
-  dom.cardDiscountTotal.textContent = moneyBR(0);
-  dom.cardNetTotal.textContent = moneyBR(0);
-  dom.cardTaxBurdenTotal.textContent = moneyBR(0);
-  dom.cardCostTotal.textContent = moneyBR(0);
-  dom.cardGrossProfitTotal.textContent = moneyBR(0);
-  dom.cardMarginPercent.textContent = `${numberBR(0)}%`;
-
-  dom.detailDateFrom.textContent = '-';
-  dom.detailDateTo.textContent = '-';
-  dom.detailCalculationsCount.textContent = '0';
-  dom.detailPeriodLabel.textContent = '-';
-  dom.detailIcmsTotal.textContent = moneyBR(0);
-  dom.detailPisTotal.textContent = moneyBR(0);
-  dom.detailCofinsTotal.textContent = moneyBR(0);
-  dom.detailIpiTotal.textContent = moneyBR(0);
-  dom.detailFcpTotal.textContent = moneyBR(0);
-  dom.detailFreightTotal.textContent = moneyBR(0);
-
-  dom.tbodyItems.innerHTML = `
-    <tr><td colspan="15" class="tax-empty">Nenhum item carregado.</td></tr>
-  `;
-
-  dom.tbodyReconciliation.innerHTML = `
-    <tr><td colspan="10" class="tax-empty">Nenhuma divergência carregada.</td></tr>
-  `;
+/* Documento da divergência: pelo cálculo (NF-e / NFC-e) ou pedido antigo */
+function recDocument(row) {
+  const calc = state.calculations.find((c) => String(c.sales_tax_calc_id) === String(row.sales_tax_calc_id));
+  if (calc?.document_label) return calc.document_label;
+  if (row.reference_type === 'NFE') return `NF-e #${row.reference_id}`;
+  if (row.reference_type === 'NFCE') return `NFC-e #${row.reference_id}`;
+  return row.order_id != null ? `Pedido ${row.order_id}` : '-';
 }
 
+/* Origem do documento (linha de baixo da coluna Documento) */
+function documentOrigin(row) {
+  if (row.source_type === 'NFCE') return 'PDV';
+  if (row.source_type === 'NFE') return row.order_id != null ? `Pedido ${row.order_id}` : 'NF-e emitida';
+  return 'Pedido (cálculo antigo)';
+}
 
-/* ======================================================================
-   RENDER
-   ====================================================================== */
+const emptyRow = (cols, text) => `<tr><td colspan="${cols}" class="tax-empty">${text}</td></tr>`;
+
+/* ── render ──────────────────────────────────────────────────────── */
 
 function renderSummary(data) {
-  const summary = data?.summary || {};
-
-  dom.cardGrossTotal.textContent = moneyBR(summary.gross_total);
-  dom.cardDiscountTotal.textContent = moneyBR(summary.discount_total);
-  dom.cardNetTotal.textContent = moneyBR(summary.net_total);
-  dom.cardTaxBurdenTotal.textContent = moneyBR(summary.tax_burden_total);
-  dom.cardCostTotal.textContent = moneyBR(summary.cost_total);
-  dom.cardGrossProfitTotal.textContent = moneyBR(summary.gross_profit_total);
-  dom.cardMarginPercent.textContent = `${numberBR(summary.margin_percent)}%`;
-
-  dom.detailDateFrom.textContent = formatDateBR(data.date_from);
-  dom.detailDateTo.textContent = formatDateBR(data.date_to);
-  dom.detailCalculationsCount.textContent = String(summary.calculations_count || 0);
-  dom.detailPeriodLabel.textContent = `${formatDateBR(data.date_from)} até ${formatDateBR(data.date_to)}`;
-  dom.detailIcmsTotal.textContent = moneyBR(summary.icms_total);
-  dom.detailPisTotal.textContent = moneyBR(summary.pis_total);
-  dom.detailCofinsTotal.textContent = moneyBR(summary.cofins_total);
-  dom.detailIpiTotal.textContent = moneyBR(summary.ipi_total);
-  dom.detailFcpTotal.textContent = moneyBR(summary.fcp_total);
-  dom.detailFreightTotal.textContent = moneyBR(summary.freight_total);
+  const s = data?.summary || {};
+  $('cardGrossTotal').textContent = moneyBR(s.gross_total);
+  $('cardDiscountTotal').textContent = moneyBR(s.discount_total);
+  $('cardNetTotal').textContent = moneyBR(s.net_total);
+  $('cardTaxBurdenTotal').textContent = moneyBR(s.tax_burden_total);
+  $('cardCostTotal').textContent = moneyBR(s.cost_total);
+  $('cardGrossProfitTotal').textContent = moneyBR(s.gross_profit_total);
+  $('cardMarginPercent').textContent = `${numberBR(s.margin_percent)}%`;
+  $('detailCalculationsCount').textContent = String(s.calculations_count || 0);
+  $('detailIcmsTotal').textContent = moneyBR(s.icms_total);
+  $('detailPisTotal').textContent = moneyBR(s.pis_total);
+  $('detailCofinsTotal').textContent = moneyBR(s.cofins_total);
+  $('detailIpiTotal').textContent = moneyBR(s.ipi_total);
+  $('detailFcpTotal').textContent = moneyBR(s.fcp_total);
+  $('detailFreightTotal').textContent = moneyBR(s.freight_total);
 }
 
-function renderCalculations(rows = []) {
-  if (!Array.isArray(rows) || !rows.length) {
-    dom.tbodyCalculations.innerHTML = `
-      <tr><td colspan="9" class="tax-empty">Nenhum cálculo carregado.</td></tr>
-    `;
-    return;
-  }
-
-  dom.tbodyCalculations.innerHTML = rows.map(row => `
-    <tr>
-      <td>${row.sales_tax_calc_id}</td>
-      <td>${row.order_number ?? row.order_id ?? '-'}</td>
-      <td>${formatDateBR(row.issue_date)}</td>
-      <td>${escapeHtml(row.customer_name || '')}</td>
-      <td>${moneyBR(row.net_total)}</td>
-      <td>${moneyBR(row.tax_burden_total)}</td>
-      <td>${moneyBR(row.gross_profit_total)}</td>
-      <td>${numberBR(row.margin_percent)}%</td>
-      <td>
-        <button
-          class="btn-action"
-          type="button"
-          data-action="view"
-          data-id="${row.sales_tax_calc_id}">
-          Ver
-        </button>
-      </td>
-    </tr>
-  `).join('');
+function matches(row, fields) {
+  const q = norm(dom.searchInput?.value.trim());
+  if (!q) return true;
+  return fields.some((f) => norm(row[f]).includes(q));
 }
 
-function renderItems(items = []) {
-  if (!Array.isArray(items) || !items.length) {
-    dom.tbodyItems.innerHTML = `
-      <tr><td colspan="15" class="tax-empty">Nenhum item carregado.</td></tr>
-    `;
-    return;
-  }
-
-  dom.tbodyItems.innerHTML = items.map(item => {
-    const marginClass = Number(item.gross_margin_percent || 0) < 0
-      ? 'tax-text-danger'
-      : 'tax-text-success';
-
-    return `
-      <tr>
-        <td>${escapeHtml(item.sku)}</td>
-        <td>${escapeHtml(item.description)}</td>
-        <td>${numberBR(item.quantity, 3)}</td>
-        <td>${escapeHtml(item.unit || '')}</td>
-        <td>${moneyBR(item.unit_price)}</td>
-        <td>${moneyBR(item.net_value)}</td>
-        <td>${moneyBR(item.cost_total)}</td>
-        <td>${moneyBR(item.icms_value)}</td>
-        <td>${moneyBR(item.pis_value)}</td>
-        <td>${moneyBR(item.cofins_value)}</td>
-        <td>${moneyBR(item.ipi_value)}</td>
-        <td>${moneyBR(item.fcp_value)}</td>
-        <td>${moneyBR(item.estimated_tax_burden)}</td>
-        <td>${moneyBR(item.gross_profit_value)}</td>
-        <td class="${marginClass}">${numberBR(item.gross_margin_percent)}%</td>
-      </tr>
-    `;
-  }).join('');
-}
-
-function renderReconciliation(rows = []) {
-  if (!Array.isArray(rows) || !rows.length) {
-    dom.tbodyReconciliation.innerHTML = `
-      <tr><td colspan="10" class="tax-empty">Nenhuma divergência carregada.</td></tr>
-    `;
-    return;
-  }
-
-  dom.tbodyReconciliation.innerHTML = rows.map(row => {
-    const status = String(row.status || 'OPEN').toUpperCase();
-    const badgeClass = status === 'RESOLVED'
-      ? 'tax-badge tax-badge--resolved'
-      : 'tax-badge tax-badge--open';
-
-    return `
-      <tr>
-        <td>${row.reconciliation_id ?? '-'}</td>
-        <td>${row.order_id ?? '-'}</td>
-        <td>${row.order_item_id ?? '-'}</td>
-        <td>${escapeHtml(row.sku || '')}</td>
-        <td>${escapeHtml(row.divergence_type || '')}</td>
-        <td>${row.expected_value == null ? '-' : moneyBR(row.expected_value)}</td>
-        <td>${row.actual_value == null ? '-' : moneyBR(row.actual_value)}</td>
-        <td>${row.difference_value == null ? '-' : moneyBR(row.difference_value)}</td>
-        <td><span class="${badgeClass}">${escapeHtml(status)}</span></td>
-        <td>${escapeHtml(row.details || '')}</td>
-      </tr>
-    `;
-  }).join('');
-}
-
-
-/* ======================================================================
-   API
-   ====================================================================== */
-
-async function calculatePeriod(date_from, date_to) {
-  return fetchJSON(`${API_BASE}/sales-tax/calculate-period`, {
-    method: 'POST',
-    body: JSON.stringify({ date_from, date_to })
+function sortedCalculations() {
+  const { column, direction } = state.sort;
+  const dir = direction === 'asc' ? 1 : -1;
+  const rows = state.calculations.filter((r) => matches(r, ['order_number', 'document_label', 'order_id', 'customer_name', 'sales_tax_calc_id']));
+  return rows.sort((a, b) => {
+    const x = a[column]; const y = b[column];
+    const nx = Number(x); const ny = Number(y);
+    if (x != null && y != null && !Number.isNaN(nx) && !Number.isNaN(ny) && column !== 'issue_date') return (nx - ny) * dir;
+    return String(x ?? '').localeCompare(String(y ?? ''), 'pt-BR') * dir;
   });
 }
 
-async function loadPeriodSummary(date_from, date_to) {
-  const qs = new URLSearchParams({ date_from, date_to });
-  return fetchJSON(`${API_BASE}/sales-tax/period?${qs.toString()}`);
+function renderCalculations() {
+  const rows = sortedCalculations();
+  if (!rows.length) {
+    dom.tbodyCalculations.innerHTML = emptyRow(8, state.calculations.length ? 'Nenhum documento para esta busca.' : 'Nenhum cálculo no período. Use o ícone Calcular período.');
+    return;
+  }
+  dom.tbodyCalculations.innerHTML = rows.map((row) => `
+    <tr data-id="${escapeHtml(row.sales_tax_calc_id)}" title="Duplo clique ou botão direito: ver itens e divergências do documento">
+      <td>${escapeHtml(row.sales_tax_calc_id)}</td>
+      <td><span class="tax-main">${escapeHtml(row.order_number ?? row.order_id ?? '-')}</span>${sub(escapeHtml(documentOrigin(row)))}</td>
+      <td>${formatDateBR(row.issue_date)}</td>
+      <td class="th-left" title="${escapeHtml(row.customer_name || '')}">${escapeHtml(row.customer_name || '')}</td>
+      <td class="td-right">${moneyBR(row.net_total)}</td>
+      <td class="td-right">${moneyBR(row.tax_burden_total)}</td>
+      <td class="td-right">${moneyBR(row.gross_profit_total)}</td>
+      <td class="td-right ${Number(row.margin_percent) < 0 ? 'tax-text-danger' : ''}">${numberBR(row.margin_percent)}%</td>
+    </tr>`).join('');
 }
 
-async function loadCalculationById(id) {
-  return fetchJSON(`${API_BASE}/sales-tax/${id}`);
+function renderItems() {
+  const rows = state.items.filter((r) => matches(r, ['sku', 'description']));
+  dom.tbodyItems.innerHTML = rows.length ? rows.map(itemRow).join('') : emptyRow(11, 'Nenhum item no período.');
 }
 
+function renderReconciliation() {
+  const rows = state.reconciliation.filter((r) => matches(r, ['sku', 'divergence_type', 'details', 'order_id']));
+  dom.tbodyReconciliation.innerHTML = rows.length ? rows.map(recRow).join('') : emptyRow(8, 'Nenhuma divergência no período.');
+  const open = state.reconciliation.filter((r) => String(r.status || 'OPEN').toUpperCase() !== 'RESOLVED').length;
+  dom.badgeDivergences.hidden = !open;
+  dom.badgeDivergences.textContent = String(open);
+}
 
-/* ======================================================================
-   EXPORTS
-   ====================================================================== */
+function renderAll() {
+  renderCalculations();
+  renderItems();
+  renderReconciliation();
+}
 
-function handleGeneratePdf() {
+function setView(view) {
+  state.view = view;
+  document.body.dataset.taxView = view;
+  document.querySelectorAll('[data-tax-tab]').forEach((b) => b.classList.toggle('is-active', b.dataset.taxTab === view));
+}
+
+/* ── API ─────────────────────────────────────────────────────────── */
+
+const calculatePeriod = (date_from, date_to) => fetchJSON(`${API_BASE}/sales-tax/calculate-period`, {
+  method: 'POST',
+  body: JSON.stringify({ date_from, date_to }),
+});
+const loadPeriodSummary = (date_from, date_to) => fetchJSON(`${API_BASE}/sales-tax/period?${new URLSearchParams({ date_from, date_to })}`);
+const loadCalculationById = (id) => fetchJSON(`${API_BASE}/sales-tax/${encodeURIComponent(id)}`);
+
+async function loadPeriod() {
   try {
     clearFeedback();
-
-    const { date_from, date_to } = getCurrentPeriodOrThrow();
-    const qs = new URLSearchParams({ date_from, date_to });
-
-    window.open(`${API_BASE}/sales-tax/export/pdf?${qs.toString()}`, '_blank');
-
+    const { date_from, date_to } = validatePeriod();
+    const data = await loadPeriodSummary(date_from, date_to);
+    state.calculations = data.calculations || [];
+    state.items = data.items || [];
+    state.reconciliation = data.reconciliation || [];
+    renderSummary(data);
+    renderAll();
   } catch (error) {
     console.error(error);
-    setFeedback(`Erro ao gerar PDF: ${error.message}`, 'error');
+    setFeedback(`Erro ao carregar o período: ${error.message}`, 'error');
   }
 }
 
-function handleGenerateExcel() {
-  try {
-    clearFeedback();
-
-    const { date_from, date_to } = getCurrentPeriodOrThrow();
-    const qs = new URLSearchParams({ date_from, date_to });
-
-    window.open(`${API_BASE}/sales-tax/export/excel?${qs.toString()}`, '_blank');
-
-  } catch (error) {
-    console.error(error);
-    setFeedback(`Erro ao gerar Excel: ${error.message}`, 'error');
-  }
-}
-
-
-/* ======================================================================
-   EVENTS
-   ====================================================================== */
+/* ── ações ───────────────────────────────────────────────────────── */
 
 async function handleCalculatePeriodClick() {
+  const button = dom.btnCalculatePeriod;
   try {
     clearFeedback();
-
     const { date_from, date_to } = validatePeriod();
-
-    setButtonLoading(dom.btnCalculatePeriod, 'Calculando...', true);
-
+    button.disabled = true;
     const result = await calculatePeriod(date_from, date_to);
-
-    setFeedback(
-      `Período calculado com sucesso. Pedidos encontrados: ${result.orders_found}. Cálculos gerados: ${result.calculated_count}.`,
-      'success'
-    );
-
-    const periodData = await loadPeriodSummary(date_from, date_to);
-
-    renderSummary(periodData);
-    renderCalculations(periodData.calculations || []);
-    renderItems(periodData.items || []);
-    renderReconciliation(periodData.reconciliation || []);
-
+    await loadPeriod();
+    // mensagem depois do loadPeriod (ele limpa o aviso)
+    const skipped = Array.isArray(result.skipped) ? result.skipped : [];
+    let msg = `Período calculado: ${result.nfe_found ?? 0} NF-e e ${result.nfce_found ?? 0} NFC-e, ${result.calculated_count} cálculos gerados.`;
+    if (skipped.length) {
+      const first = skipped[0];
+      msg += ` ${skipped.length} não calculado(s). Ex.: ${first.document || ''}: ${first.error}`;
+    }
+    setFeedback(msg, skipped.length ? 'error' : 'success');
   } catch (error) {
     console.error(error);
     setFeedback(`Erro ao calcular período: ${error.message}`, 'error');
   } finally {
-    setButtonLoading(dom.btnCalculatePeriod, 'Calculando...', false);
+    button.disabled = false;
   }
 }
 
-async function handleRefreshClick() {
+function exportPeriod(kind) {
   try {
     clearFeedback();
-
     const { date_from, date_to } = validatePeriod();
-
-    setButtonLoading(dom.btnRefreshList, 'Atualizando...', true);
-
-    const periodData = await loadPeriodSummary(date_from, date_to);
-
-    renderSummary(periodData);
-    renderCalculations(periodData.calculations || []);
-    renderItems(periodData.items || []);
-    renderReconciliation(periodData.reconciliation || []);
-
+    window.open(`${API_BASE}/sales-tax/export/${kind}?${new URLSearchParams({ date_from, date_to })}`, '_blank');
   } catch (error) {
-    console.error(error);
-    setFeedback(`Erro ao atualizar período: ${error.message}`, 'error');
-  } finally {
-    setButtonLoading(dom.btnRefreshList, 'Atualizando...', false);
+    setFeedback(`Erro ao exportar: ${error.message}`, 'error');
   }
 }
 
-async function handleCalculationsTableClick(event) {
-  const button = event.target.closest('button[data-action="view"]');
-  if (!button) return;
-
-  const id = button.dataset.id;
-  if (!id) return;
-
+async function openOrder(id) {
   try {
     clearFeedback();
-
     const data = await loadCalculationById(id);
-
-    if (data?.header) {
-      dom.cardGrossTotal.textContent = moneyBR(data.header.gross_total);
-      dom.cardDiscountTotal.textContent = moneyBR(data.header.discount_total);
-      dom.cardNetTotal.textContent = moneyBR(data.header.net_total);
-      dom.cardTaxBurdenTotal.textContent = moneyBR(data.header.tax_burden_total);
-      dom.cardCostTotal.textContent = moneyBR(data.header.cost_total);
-      dom.cardGrossProfitTotal.textContent = moneyBR(data.header.gross_profit_total);
-      dom.cardMarginPercent.textContent = `${numberBR(data.header.margin_percent)}%`;
-
-      dom.detailDateFrom.textContent = formatDateBR(data.header.issue_date);
-      dom.detailDateTo.textContent = formatDateBR(data.header.issue_date);
-      dom.detailCalculationsCount.textContent = '1';
-      dom.detailPeriodLabel.textContent = `Pedido ${data.header.order_number ?? data.header.order_id ?? '-'}`;
-      dom.detailIcmsTotal.textContent = moneyBR(data.header.icms_total);
-      dom.detailPisTotal.textContent = moneyBR(data.header.pis_total);
-      dom.detailCofinsTotal.textContent = moneyBR(data.header.cofins_total);
-      dom.detailIpiTotal.textContent = moneyBR(data.header.ipi_total);
-      dom.detailFcpTotal.textContent = moneyBR(data.header.fcp_total);
-      dom.detailFreightTotal.textContent = moneyBR(data.header.freight_total);
-    }
-
-    renderItems(data.items || []);
-    renderReconciliation(data.reconciliation || []);
-
+    const h = data?.header || {};
+    dom.orderModalTitle.textContent = `${h.document_label || `Pedido ${h.order_number ?? h.order_id ?? id}`} · ${formatDateBR(h.issue_date)}${h.customer_name ? ` · ${h.customer_name}` : ''}`;
+    dom.orderModalPills.innerHTML = [
+      ['Líquida', moneyBR(h.net_total)],
+      ['Carga', moneyBR(h.tax_burden_total)],
+      ['Custo', moneyBR(h.cost_total)],
+      ['Lucro', `${moneyBR(h.gross_profit_total)} · ${numberBR(h.margin_percent)}%`],
+      ['ICMS', moneyBR(h.icms_total)], ['PIS', moneyBR(h.pis_total)], ['COFINS', moneyBR(h.cofins_total)],
+      ['IPI', moneyBR(h.ipi_total)], ['FCP', moneyBR(h.fcp_total)], ['Frete', moneyBR(h.freight_total)],
+    ].map(([label, value]) => `<div class="summary-pill">${label} <b>${value}</b></div>`).join('');
+    const items = data.items || [];
+    const rec = data.reconciliation || [];
+    dom.tbodyOrderItems.innerHTML = items.length ? items.map(itemRow).join('') : emptyRow(11, 'Nenhum item.');
+    dom.tbodyOrderRec.innerHTML = rec.length ? rec.map(recRow).join('') : emptyRow(8, 'Nenhuma divergência neste documento.');
+    Modal.open('orderModal');
   } catch (error) {
     console.error(error);
-    setFeedback(`Erro ao carregar apuração: ${error.message}`, 'error');
+    setFeedback(`Erro ao abrir o documento: ${error.message}`, 'error');
   }
 }
 
-
-/* ======================================================================
-   DEFAULT PERIOD
-   ====================================================================== */
+/* ── início ──────────────────────────────────────────────────────── */
 
 function setDefaultDates() {
   const now = new Date();
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const lastDay = String(new Date(year, now.getMonth() + 1, 0).getDate()).padStart(2, '0');
-
-  if (dom.dateFromInput) dom.dateFromInput.value = `${year}-${month}-01`;
-  if (dom.dateToInput) dom.dateToInput.value = `${year}-${month}-${lastDay}`;
+  dom.dateFromInput.value = `${year}-${month}-01`;
+  dom.dateToInput.value = `${year}-${month}-${lastDay}`;
 }
 
+function bind() {
+  document.querySelectorAll('[data-tax-tab]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.taxTab)));
+  dom.dateFromInput.addEventListener('change', loadPeriod);
+  dom.dateToInput.addEventListener('change', loadPeriod);
 
-/* ======================================================================
-   INIT
-   ====================================================================== */
+  let timer = null;
+  dom.searchInput.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(renderAll, 250);
+  });
 
-async function init() {
-  try {
-    resetDetails();
-    clearFeedback();
-    setDefaultDates();
+  dom.btnCalculatePeriod.addEventListener('click', handleCalculatePeriodClick);
+  dom.btnGeneratePdf.addEventListener('click', () => exportPeriod('pdf'));
+  dom.btnGenerateExcel.addEventListener('click', () => exportPeriod('excel'));
 
-    const { date_from, date_to } = getCurrentPeriod();
-    if (!date_from || !date_to) return;
+  [dom.theadItems, dom.theadOrderItems].forEach((el) => { el.innerHTML = ITEMS_HEAD; });
+  [dom.theadReconciliation, dom.theadOrderRec].forEach((el) => { el.innerHTML = REC_HEAD; });
 
-    const periodData = await loadPeriodSummary(date_from, date_to);
+  createSortableTable({
+    table: dom.tableCalculations,
+    defaultColumn: state.sort.column,
+    defaultDirection: state.sort.direction,
+    onSort: ({ column, direction }) => {
+      state.sort = { column, direction };
+      renderCalculations();
+    },
+  });
 
-    renderSummary(periodData);
-    renderCalculations(periodData.calculations || []);
-    renderItems(periodData.items || []);
-    renderReconciliation(periodData.reconciliation || []);
-
-  } catch (error) {
-    console.error(error);
-    setFeedback(`Erro ao inicializar módulo: ${error.message}`, 'error');
-  }
+  bindRowContextMenu(dom.tbodyCalculations, {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => openOrder(tr.dataset.id),
+    getItems: (tr) => [
+      { label: 'Ver itens e divergências', icon: 'view', onSelect: () => openOrder(tr.dataset.id) },
+    ],
+  });
 }
 
-dom.btnCalculatePeriod?.addEventListener('click', handleCalculatePeriodClick);
-dom.btnRefreshList?.addEventListener('click', handleRefreshClick);
-dom.btnGeneratePdf?.addEventListener('click', handleGeneratePdf);
-dom.btnGenerateExcel?.addEventListener('click', handleGenerateExcel);
-dom.tbodyCalculations?.addEventListener('click', handleCalculationsTableClick);
-
-init();
+Modal.setup();
+bind();
+setDefaultDates();
+loadPeriod();

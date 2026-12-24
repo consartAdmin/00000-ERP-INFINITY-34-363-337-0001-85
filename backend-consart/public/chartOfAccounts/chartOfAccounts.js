@@ -7,7 +7,8 @@
 
 'use strict';
 
-import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
+import { notify, askConfirm } from '/public/includes/js/listPage.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 const API_BASE = '/api/chart-of-accounts';
 
@@ -24,7 +25,7 @@ const state = {
     account_type: '',
     nature: '',
     allows_posting: '',
-    is_active: '',
+    is_active: 'true',
   },
 };
 
@@ -35,7 +36,6 @@ const els = {
   filterPosting: document.getElementById('filterPosting'),
   filterActive: document.getElementById('filterActive'),
 
-  btnReload: document.getElementById('btnReload'),
   btnNewAccount: document.getElementById('btnNewAccount'),
   btnFirstPage: document.getElementById('btnFirstPage'),
   btnPrevPage: document.getElementById('btnPreviousPage'),
@@ -68,19 +68,11 @@ function debounce(fn, wait = 350) {
 }
 
 function showToast(message, type = 'info') {
-  if (typeof window.showToast === 'function') {
-    window.showToast(message, type);
-    return;
-  }
-  if (typeof window.toast === 'function') {
-    window.toast(message, type);
-    return;
-  }
-  console.log(`[${type}] ${message}`);
+  notify(escapeHtml(message), type);
 }
 
-function confirmAction(message) {
-  return window.confirm(message);
+function confirmAction(message, title = 'Confirmar', okLabel = 'Confirmar') {
+  return askConfirm(escapeHtml(message).replace(/\n/g, '<br>'), title, okLabel);
 }
 
 async function fetchJson(url, options = {}) {
@@ -189,7 +181,7 @@ function renderLoadingRow(message = 'Carregando contas...') {
   if (!els.accountsTableBody) return;
   els.accountsTableBody.innerHTML = `
     <tr class="row-loading">
-      <td colspan="9">${escapeHtml(message)}</td>
+      <td colspan="8">${escapeHtml(message)}</td>
     </tr>
   `;
 }
@@ -198,7 +190,7 @@ function renderEmptyRow(message = 'Nenhuma conta encontrada.') {
   if (!els.accountsTableBody) return;
   els.accountsTableBody.innerHTML = `
     <tr class="row-empty">
-      <td colspan="9">${escapeHtml(message)}</td>
+      <td colspan="8">${escapeHtml(message)}</td>
     </tr>
   `;
 }
@@ -225,7 +217,7 @@ function renderRows(rows) {
       : '<span class="coa-muted">—</span>';
 
     return `
-      <tr class="${isActive ? '' : 'is-inactive'}" data-id="${row.id}">
+      <tr class="${isActive ? '' : 'is-inactive'}" data-id="${row.id}" data-active="${isActive ? 'true' : 'false'}">
         <td>
           <span class="coa-code">${escapeHtml(row.code)}</span>
         </td>
@@ -268,17 +260,6 @@ function renderRows(rows) {
           </span>
         </td>
 
-        <td>
-          ${actionIconsHtml([
-            { action: 'edit', title: 'Editar', attrs: { 'data-action': 'edit', 'data-id': row.id } },
-            {
-              action: isActive ? 'pause' : 'play',
-              title: isActive ? 'Inativar' : 'Ativar',
-              attrs: { 'data-action': 'toggle', 'data-id': row.id, 'data-active': isActive ? 'true' : 'false' },
-            },
-            { action: 'delete', title: 'Excluir', attrs: { 'data-action': 'delete', 'data-id': row.id } },
-          ])}
-        </td>
       </tr>
     `;
   }).join('');
@@ -443,8 +424,9 @@ function syncFiltersFromDom() {
 }
 
 async function handleDelete(id) {
-  const ok = confirmAction(
-    'Deseja realmente excluir esta conta?\n\nSe exclusão física não estiver habilitada no backend, a conta poderá apenas ser inativada.'
+  const ok = await confirmAction(
+    'Deseja realmente excluir esta conta?\n\nSe exclusão física não estiver habilitada no backend, a conta poderá apenas ser inativada.',
+    'Excluir conta', 'Excluir'
   );
   if (!ok) return;
 
@@ -465,7 +447,7 @@ async function handleToggle(id, currentlyActive) {
   const nextActive = !currentlyActive;
   const actionLabel = nextActive ? 'ativar' : 'inativar';
 
-  const ok = confirmAction(`Deseja ${actionLabel} esta conta?`);
+  const ok = await confirmAction(`Deseja ${actionLabel} esta conta?`, nextActive ? 'Ativar conta' : 'Inativar conta', nextActive ? 'Ativar' : 'Inativar');
   if (!ok) return;
 
   try {
@@ -503,10 +485,6 @@ function handleNewAccount() {
 }
 
 function bindToolbar() {
-  els.btnReload?.addEventListener('click', () => {
-    loadAccounts();
-  });
-
   els.btnNewAccount?.addEventListener('click', () => {
     handleNewAccount();
   });
@@ -572,30 +550,20 @@ function bindFilters() {
   });
 }
 
+// Sem coluna Ações: botão direito (Editar, Ativar/Inativar, Excluir) + duplo clique edita
 function bindTableActions() {
-  els.accountsTableBody?.addEventListener('click', async (event) => {
-    const button = event.target.closest('button[data-action]');
-    if (!button) return;
-
-    const action = button.dataset.action;
-    const id = Number(button.dataset.id);
-
-    if (!Number.isInteger(id) || id <= 0) return;
-
-    if (action === 'edit') {
-      handleEdit(id);
-      return;
-    }
-
-    if (action === 'toggle') {
-      const currentlyActive = String(button.dataset.active) === 'true';
-      await handleToggle(id, currentlyActive);
-      return;
-    }
-
-    if (action === 'delete') {
-      await handleDelete(id);
-    }
+  bindRowContextMenu(els.accountsTableBody, {
+    rowSelector: 'tr[data-id]',
+    onDoubleClick: (tr) => handleEdit(Number(tr.dataset.id)),
+    getItems: (tr) => {
+      const id = Number(tr.dataset.id);
+      const active = tr.dataset.active === 'true';
+      return [
+        { label: 'Editar', icon: 'edit', onSelect: () => handleEdit(id) },
+        { label: active ? 'Inativar' : 'Ativar', icon: 'toggle', onSelect: () => handleToggle(id, active) },
+        { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => handleDelete(id) },
+      ];
+    },
   });
 }
 

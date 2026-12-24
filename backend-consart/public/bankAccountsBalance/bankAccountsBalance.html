@@ -10,7 +10,7 @@
   <title>SALDOS BANCÁRIOS | CONSART ERP</title>
 
   <link rel="stylesheet" href="/public/includes/css/style.css">
-  <link rel="stylesheet" href="./css/bankAccountsBalance.css?v=1">
+  <link rel="stylesheet" href="./css/bankAccountsBalance.css?v=2">
 </head>
 
 
@@ -27,41 +27,38 @@
     </section>
 
 
-    <section class="table-layout-integrated">
+    <section class="table-layout-integrated table-max-height-viewport">
 
 
       <!-- ================================================================
            FILTERS
       ================================================================= -->
 
-      <div class="table-layout-integrated-filter">
+      <div class="table-layout-integrated__filter">
 
-        <form id="babFilterForm" class="header fields-inline fields-gap-3">
+        <form id="babFilterForm" class="fields-inline fields-inline-wrap fields-gap-3" autocomplete="off">
 
-          <div class="fields fields-w-20 fields-h-6">
+          <div class="fields fields-w-20 fields-h-6 fields-font-3">
             <label for="babFilterAccount">Conta bancária</label>
             <select id="babFilterAccount">
               <option value="">Todas</option>
             </select>
           </div>
 
-          <div class="fields fields-w-10 fields-h-6">
+          <div class="fields fields-w-10 fields-h-6 fields-font-3">
             <label for="babFilterFrom">De</label>
             <input id="babFilterFrom" type="date">
           </div>
 
-          <div class="fields fields-w-10 fields-h-6">
+          <div class="fields fields-w-10 fields-h-6 fields-font-3">
             <label for="babFilterTo">Até</label>
             <input id="babFilterTo" type="date">
           </div>
 
-          <div class="btn-inline">
-            <button class="btn btn-new btn-sm" type="submit">Aplicar</button>
-            <button class="btn btn-clean btn-sm" id="babFilterClear" type="button">Limpar</button>
-          </div>
+          <button class="btn btn-clean btn-tool-icon btn-tool-icon--field" id="babFilterClear" type="button" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
 
-          <div class="btn-inline btn-position-right">
-            <button class="btn btn-new btn-sm" id="babNew" type="button">Nova Conferência</button>
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button class="btn btn-new btn-tool-icon" id="babNew" type="button" title="Nova conferência" aria-label="Nova conferência"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova conferência</span></button>
           </div>
 
         </form>
@@ -73,20 +70,19 @@
            TABLE — HISTÓRICO DE CONFERÊNCIAS
       ================================================================= -->
 
-      <div class="table-scroll table-height-flex" data-table-settings="bankaccountsbalance.babtablebody">
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="bankaccountsbalance.lista2">
 
-        <table class="table table-zebra table-zebra-hover table-sticky-head">
+        <table id="babTable" class="table table-zebra table-zebra-hover table-sticky-head">
 
           <thead>
             <tr>
-              <th>Data</th>
-              <th>Conta</th>
-              <th>Saldo do extrato</th>
-              <th>Saldo do sistema</th>
-              <th>Diferença</th>
-              <th>Observação</th>
-              <th>Registrado por</th>
-              <th>Ações</th>
+              <th class="table-col-w-4 table-sortable" data-sort-column="balance_date" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Data <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="bank_account_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Conta <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-6 table-sortable" data-sort-column="balance" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Saldo do extrato <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-6 table-sortable" data-sort-column="system_balance" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Saldo do sistema <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-6 table-sortable" data-sort-column="difference" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Diferença <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="notes" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Observação <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-col-w-6 table-sortable" data-sort-column="created_by" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Registrado por <span data-sort-icon aria-hidden="true">↕</span></button></th>
             </tr>
           </thead>
 
@@ -172,7 +168,7 @@
 
         <footer class="modal__footer modal-footer-color-3">
           <button class="btn btn-cancel btn-sm" type="button" data-modal-close>Cancelar</button>
-          <button class="btn btn-save btn-sm" type="submit" form="babForm">Salvar</button>
+          <button class="btn btn-save btn-sm" type="submit" form="babForm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span></button>
         </footer>
 
       </section>

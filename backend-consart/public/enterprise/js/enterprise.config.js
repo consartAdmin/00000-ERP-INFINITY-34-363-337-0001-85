@@ -59,8 +59,15 @@ export const SELECTORS = Object.freeze({
   enterpriseLogoStatus: '#enterpriseLogoStatus',
   enterpriseLogoPreviewBox: '#enterpriseLogoPreviewBox',
   enterpriseLogoPreview: '#enterpriseLogoPreview',
+  logo_pdf_size: '#logo_pdf_size',
+  logoPdfSizeValue: '#logoPdfSizeValue',
   slogan: '#slogan',
   document_notes: '#document_notes',
+  accountant_name: '#accountant_name',
+  accountant_cpf: '#accountant_cpf',
+  accountant_crc: '#accountant_crc',
+  accountant_email: '#accountant_email',
+  accountant_phone: '#accountant_phone',
   is_active: '#is_active',
 });
 

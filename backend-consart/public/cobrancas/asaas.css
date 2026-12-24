@@ -1,158 +1,167 @@
-/* ════════════════════════════════════════════════
-   📋 asaas.css – Gestão de Cobranças (compat theme)
-   ════════════════════════════════════════════════ */
+/* ╔══════════════════════════════════════════════════════════════════════╗
+   ║ asaas.css — Cobranças Asaas                                         ║
+   ║ CONSART ERP | o layout vem do style.css; aqui só o que é da tela     ║
+   ╚══════════════════════════════════════════════════════════════════════╝ */
 
-/* ===== Cartão / seção padrão no estilo do tema ===== */
-.card{
-  background:#fff;
-  border:1px solid var(--c-input-bd, #cfe2ff);
-  border-radius:var(--radius, 8px);
-  padding:var(--c-space-6, 24px);
-  box-shadow:0 1px 0 rgba(0,0,0,.03);
-  margin-block: var(--c-space-6, 24px);
-}
-.page-header h1{ margin:0 0 var(--c-space-6, 24px); }
-
-/* ===== Grids utilitários ===== */
-.grid{ display:grid; gap: var(--c-space-4, 16px); }
-.grid-2{ grid-template-columns: 1fr; }
-.grid .span-2{ grid-column: span 2; }
-@media (min-width: 900px){ .grid-2{ grid-template-columns: repeat(2,1fr);} }
-
-/* ===== Ações (botões) ===== */
-.actions{ margin-top: var(--c-space-4,16px); display:flex; gap: var(--c-space-3,12px); }
-
-/* ===== Filtros ===== */
-.filtros-grid{
-  display:grid;
-  gap: var(--c-space-4,16px);
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-}
-.btns-filtro{ display:flex; gap: var(--c-space-3,12px); align-items:end; }
-
-/* ===== Totais / KPIs ===== */
-.totais-resumo{
-  display:grid;
-  gap: var(--c-space-4,16px);
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  margin-block: var(--c-space-6,24px);
-}
-.total-card,
-.bloco-confirmadas,
-.bloco-saldo{
-  background:#fff;
-  border:1px solid var(--c-input-bd, #cfe2ff);
-  border-radius:var(--radius, 8px);
-  padding: var(--c-space-4,16px);
-}
-.total-card h3,
-.bloco-confirmadas h3,
-.bloco-saldo h3{ margin: 0 0 .25rem; }
-
-.total-card.verde   { border-left:4px solid #16a34a; }
-.total-card.amarelo { border-left:4px solid #f59e0b; }
-.total-card.vermelho{ border-left:4px solid #ef4444; }
-
-.valor-principal{
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: #2e86de;
-}
-.valor-liquido{ color:#64748b; }
-
-/* ===== Painel de Cobranças ===== */
-/* grid base das colunas (caso use sem o wrapper) */
-.colunas-status{
-  display:grid;
-  gap: var(--c-space-4,16px);
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  width:100%;
-}
-.coluna{
-  background:#fff;
-  border:1px solid var(--c-input-bd, #cfe2ff);
-  border-radius:var(--radius, 8px);
-  padding: var(--c-space-4,16px);
-  min-width:0;
-  box-shadow:0 1px 0 rgba(0,0,0,.03);
-}
-.coluna h3{ margin:0 0 .5rem; }
-
-/* cartão individual de cobrança (itens injetados via JS) */
-.card-cobranca{
-  display:grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px,1fr));
-  gap: .6rem;
-  align-items:center;
-  background:#fff;
-  border:1px solid var(--c-input-bd, #cfe2ff);
-  border-radius:var(--radius, 8px);
-  padding: .75rem;
-  margin-top: .5rem;
-  font-size: .95rem;
-}
-.card-cobranca .acoes{ display:flex; flex-wrap:wrap; gap:.5rem; }
-
-/* ===== Scroll do painel usando o wrapper do tema ===== */
-.c-scroll--panel{
-  max-height: 520px;                 /* ajuste a gosto */
-  padding: var(--c-space-2, 8px);
-  border-radius: var(--radius, 8px);
-}
-/* grid interno quando estiver dentro do wrapper com scroll */
-.c-scroll--panel .colunas-status{
-  display: grid;
-  gap: var(--c-space-4, 16px);
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+.asaas-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
 }
 
-/* evitar “borda dupla” quando o wrapper estiver dentro de .card */
-.card .c-scroll--panel{
-  background: transparent;
-  border-color: transparent;
-  padding: 0;
-}
-.card .c-scroll--panel .colunas-status{
-  padding: var(--c-space-2,12px);
+.asaas-subtitle {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: #64748b;
 }
 
-/* ===== Voltar ===== */
-.voltar-container{ text-align:center; margin-block: var(--c-space-8,32px); }
-.btn-voltar{ display:inline-block; }
-
-/* ===== Dark-mode opcional ===== */
-body.dark-mode .card,
-body.dark-mode .total-card,
-body.dark-mode .bloco-confirmadas,
-body.dark-mode .bloco-saldo,
-body.dark-mode .coluna,
-body.dark-mode .card-cobranca{
-  background:#1f2937; border-color:#334155;
-}
-body.dark-mode .valor-liquido{ color:#94a3b8; }
-
-/* 🔄 Linha única de campos */
-.linha-form {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr); /* 6 colunas iguais */
-  gap: 12px;
-  align-items: end; /* alinha campos na base */
+/* Cabeçalho da lista + resumo */
+.asaas-list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
 }
 
-.linha-form label {
-  display: flex;
-  flex-direction: column;
-  font-size: 0.9rem;
+.asaas-summary {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 
-/* responsivo: quebra em 2 linhas no celular */
-@media (max-width: 1200px) {
-  .linha-form {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.asaas-summary__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #eef2f7;
+    color: #334155;
+    font-size: 12px;
+    white-space: nowrap;
 }
-@media (max-width: 600px) {
-  .linha-form {
-    grid-template-columns: 1fr;
-  }
+
+.asaas-summary__item strong {
+    font-size: 13px;
+    color: #0f172a;
 }
+
+.asaas-summary__item small {
+    font-size: 11px;
+    opacity: 0.85;
+}
+
+.asaas-summary__item--paid { background: #e7f6ec; color: #166534; }
+.asaas-summary__item--pending { background: #fef6e4; color: #92400e; }
+.asaas-summary__item--overdue { background: #fdecec; color: #991b1b; }
+.asaas-summary__item--confirmed { background: #e0f2fe; color: #075985; }
+.asaas-summary__item--balance { background: #eef2f7; color: #174a7e; }
+
+/* Tabela */
+.asaas-table .col-valor {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.asaas-table .col-acoes {
+    width: 110px;
+    text-align: center;
+}
+
+.asaas-table td.col-acoes .action-icons {
+    justify-content: center;
+}
+
+.asaas-table td.col-descricao {
+    max-width: 380px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.asaas-empty {
+    text-align: center;
+    opacity: 0.8;
+    padding: 18px 8px;
+}
+
+/* Badges de status */
+.asaas-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    white-space: nowrap;
+    background: #f1f5f9;
+    color: #334155;
+}
+
+.asaas-badge--received,
+.asaas-badge--received_in_cash { background: #dcfce7; color: #166534; }
+.asaas-badge--confirmed { background: #e0f2fe; color: #075985; }
+.asaas-badge--pending { background: #fef3c7; color: #92400e; }
+.asaas-badge--overdue { background: #fee2e2; color: #991b1b; }
+.asaas-badge--cancelled,
+.asaas-badge--deleted,
+.asaas-badge--refunded { background: #f1f5f9; color: #64748b; }
+
+/* Modal: campo com botão ao lado */
+.asaas-input-action {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.asaas-input-action input {
+    flex: 1;
+    min-width: 0;
+}
+
+.asaas-form-error {
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b42318;
+    font-size: 13px;
+}
+
+#cobrancaForm {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Status da conexão com o Asaas */
+.asaas-list-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.asaas-connection {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.asaas-connection::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.asaas-connection--ok { background: #dcfce7; color: #166534; }
+.asaas-connection--error { background: #fee2e2; color: #991b1b; }
+.asaas-connection--checking { background: #eef2f7; color: #64748b; }

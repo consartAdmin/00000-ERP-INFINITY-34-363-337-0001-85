@@ -1,166 +1,95 @@
-<!-- ╔══════════════════════════════════════════════════════════════════════════╗
-     ║ customersSegmentsBatch.html — Segmentos de Clientes em Lote | CONSART ERP ║
-     ║ - Lista clientes com paginação + busca + filtro                           ║
-     ║ - Seleção múltipla e aplicação de Segmento em lote                         ║
-     ║ - Desvincular segmento por cliente                                         ║
-     ╚══════════════════════════════════════════════════════════════════════════╝ -->
+<!-- ╔════════════════════════════════════════════════════════════════════╗
+     ║ 👥 public/customersSegmentsBatch — Segmentos de Clientes em lote    ║
+     ║ Padrão Consart: filtros + ação em lote numa barra, botão direito.  ║
+     ╚════════════════════════════════════════════════════════════════════╝ -->
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="UTF-8" />
+  <title>SEGMENTOS EM LOTE | CONSART ERP</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="/public/imagens/brasaoConsartInfinity.png">
-  <link rel="icon" type="image/png" sizes="64x64" href="/public/imagens/brasaoConsartInfinity.png">
-  <link rel="icon" href="/public/imagens/brasaoConsartInfinity.png">
-
-  <title>SEGMENTOS EM LOTE | CONSART ERP</title>
-
-  <!-- 🎨 Design System CONSART -->
-  <link rel="stylesheet" href="/public/includes/css/style.css"/>
-
-  <!-- CSS específico desta página -->
-  <link rel="stylesheet" href="./customersSegmentsBatch.css" />
+  <link rel="stylesheet" href="/public/includes/css/style.css" />
 </head>
 
-<body class="consart-theme c-page page" style="--consart-input-h: 30px;">
+<body class="page consart-theme p-page pw-page--full ph-page--xr">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
 
-  <main class="consart-container consart-container--fixed consart-container--full consart-container--vh-92 consart-lr">
-
-    <!-- 🔍 LEFT -->
-    <section class="csb-panel csb-left consart-lr-panel">
-
-      <div class="csb-panel-header">
-        <div class="csb-title-row">
-          <h2>Clientes</h2>
-
-          <div class="csb-header-actions">
-            <button id="csb-prev-page" type="button" class="btn btn-toolbar btn-sm" title="Página anterior">
-              &laquo; Anterior
-            </button>
-
-            <span id="csb-page-info" class="csb-page-pill">Página 1</span>
-
-            <button id="csb-next-page" type="button" class="btn btn-toolbar btn-sm" title="Próxima página">
-              Próxima &raquo;
-            </button>
+    <section class="table-layout-integrated table-max-height-viewport">
+      <!-- FILTROS + AÇÃO EM LOTE (o título vem do topGradientBar) -->
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
+            <label for="searchInput">Buscar</label>
+            <input id="searchInput" type="search" autocomplete="off" placeholder="Nome, CNPJ/CPF, e-mail ou telefone…" />
           </div>
-        </div>
-
-        <div class="csb-search-box">
-          <label for="csb-search-input">Buscar clientes</label>
-
-          <div class="csb-search-input-wrapper">
-            <input
-              id="csb-search-input"
-              type="text"
-              placeholder="Digite nome, documento, e-mail, telefone..."
-              autocomplete="off"
-            />
-
-            <button id="csb-search-btn" type="button" class="btn btn-toolbar btn-sm">
-              Buscar
-            </button>
+          <div class="fields fields-h-6 fields-w-12 fields-font-3">
+            <label for="segmentFilter">Mostrar</label>
+            <select id="segmentFilter"><option value="all">Todos os clientes</option><option value="linked">Com segmento</option><option value="unlinked">Sem segmento</option></select>
+          </div>
+          <div class="fields fields-h-6 fields-w-16 fields-font-3">
+            <label for="segmentSelect">Segmento a aplicar</label>
+            <select id="segmentSelect"><option value="">Selecione um segmento…</option></select>
           </div>
 
-          <small class="csb-help">
-            Dica: mínimo 3 caracteres para buscar. Você pode marcar vários clientes e aplicar o segmento de uma vez.
-          </small>
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnApply" type="button" class="btn btn-new btn-tool-icon" title="Aplicar o segmento aos clientes selecionados" aria-label="Aplicar o segmento aos clientes selecionados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="btn-tool-label">Aplicar o segmento aos clientes selecionados</span></button>
+            <button id="btnClearSelection" type="button" class="btn btn-toolbar btn-tool-icon" title="Limpar seleção" aria-label="Limpar seleção"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar seleção</span></button>
+          </div>
         </div>
+        <div class="muted" style="font-size:.75rem;margin-top:4px;">Marque os clientes, escolha o segmento e clique em ✓. Se o cliente já tiver segmento, ele é trocado. Botão direito numa linha: aplicar só nela ou desvincular.</div>
       </div>
 
-      <div class="csb-filter-row">
-        <label for="csb-segment-filter">Filtro de Segmento</label>
-        <select id="csb-segment-filter">
-          <option value="all">Todos os clientes</option>
-          <option value="linked">Somente com Segmento</option>
-          <option value="unlinked">Somente sem Segmento</option>
-        </select>
+      <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="customerssegmentsbatch.lista2">
+        <table id="customersTable" class="table table-zebra table-zebra-hover table-sticky-head">
+          <thead>
+            <tr>
+              <th class="table-col-select"><input type="checkbox" id="selectAll" aria-label="Selecionar todos da página"></th>
+              <th class="text-center table-sortable" data-sort-column="customer_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>ID <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="td-left table-sortable" data-sort-column="name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Cliente <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="text-center table-sortable" data-sort-column="tax_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>CNPJ / CPF <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="td-left table-sortable" data-sort-column="email" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>E-mail <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="text-center table-sortable" data-sort-column="phone" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Telefone <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="td-left table-sortable" data-sort-column="segment" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Segmento <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="text-center table-sortable" data-sort-column="has_segment" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
+            </tr>
+          </thead>
+          <tbody id="customersBody">
+            <tr><td colspan="8" class="text-center text-muted">Carregando…</td></tr>
+          </tbody>
+        </table>
       </div>
 
-      <div class="consart-lr-scroll">
-        <div class="csb-table-wrapper">
-          <table class="csb-table consart-table-sticky">
-            <thead>
-              <tr>
-                <th><input type="checkbox" id="csb-select-all" /></th>
-                <th>Cliente ID</th>
-                <th>Nome</th>
-                <th>Documento</th>
-                <th>E-mail</th>
-                <th>Telefone</th>
-                <th>Segmento</th>
-                <th>Vinculado?</th>
-                <th>Desvincular</th>
-              </tr>
-            </thead>
-            <tbody id="csb-customers-body"></tbody>
-          </table>
+      <footer class="table-footer">
+        <div class="table-footer__info">
+          <div class="summary-pill summary-pill-success summary-width-5 summary-left-space-3">
+            <span id="tableInfo">0 registros</span>
+          </div>
+          <div class="summary summary--center summary-gap-8">
+            <div class="summary-pill summary-pill--info" id="sumSelected">0 selecionados</div>
+          </div>
         </div>
-      </div>
-
-      <div class="csb-footer">
-        <div class="csb-selection-info">
-          <strong id="csb-selected-count">0</strong> clientes selecionados
+        <div class="table-footer__pagination">
+          <button id="prevPage" type="button" class="btn btn-toolbar btn-sm">Anterior</button>
+          <span id="pageInfo">Página 1 de 1</span>
+          <button id="nextPage" type="button" class="btn btn-toolbar btn-sm">Próxima</button>
         </div>
-
-        <div class="csb-footer-hint">
-          Selecione clientes e aplique o segmento no painel à direita.
+        <div class="table-footer__page-size">
+          <label for="pageSize">Mostrar</label>
+          <select id="pageSize" class="table-footer__page-size-select">
+            <option value="20">20 linhas</option>
+            <option value="50" selected>50 linhas</option>
+            <option value="100">100 linhas</option>
+            <option value="200">200 linhas</option>
+          </select>
         </div>
-      </div>
-
+      </footer>
     </section>
-
-    <!-- ⚙️ RIGHT -->
-    <section class="csb-panel csb-right consart-lr-panel">
-
-      <div class="csb-card">
-        <h2>Configuração de Segmento (Lote)</h2>
-
-        <div class="csb-field-group">
-          <label>Segmento do Cliente</label>
-          <div class="csb-inline">
-            <select id="csb-segment-select">
-              <option value="">Selecione um segmento...</option>
-            </select>
-          </div>
-
-          <small class="csb-help">
-            Segmentos cadastrados em <strong>customerSegments</strong>.
-          </small>
-        </div>
-
-        <div class="csb-alert-box">
-          <p>
-            <strong>Atenção:</strong> o segmento será aplicado
-            <strong>a todos os clientes selecionados</strong>.
-            Caso o cliente já tenha segmento, ele será atualizado.
-          </p>
-        </div>
-
-        <button id="csb-apply-batch" type="button" class="btn btn-toolbar btn-md csb-btn-full">
-          Aplicar segmento para selecionados
-        </button>
-
-        <button id="csb-clear-selection" type="button" class="btn btn-toolbar btn-sm csb-btn-full csb-muted-btn">
-          Limpar seleção
-        </button>
-      </div>
-
-      <div class="csb-card csb-summary-card">
-        <h3>Resumo rápido</h3>
-        <ul>
-          <li><strong>Clientes selecionados:</strong> <span id="csb-summary-selected">0</span></li>
-          <li><strong>Segmento:</strong> <span id="csb-summary-segment">-</span></li>
-        </ul>
-      </div>
-
-    </section>
-
   </main>
 
-<script src="/public/includes/js/apiBase.js"></script>
-<script type="module" src="/public/includes/js/core.js"></script>
-<script type="module" src="./customersSegmentsBatch.js"></script>
+  <script type="module" src="/public/includes/js/core.js"></script>
+  <script type="module" src="/public/customersSegmentsBatch/customersSegmentsBatch.js?v=20261224-totais"></script>
 </body>
+
 </html>

@@ -6,7 +6,7 @@
 
 'use strict';
 
-import { createActionIcons } from '/public/includes/js/actionIcons.js';
+import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { dom, state } from './productsFiscalBatch.state.js';
 import {
   isLinked,
@@ -15,7 +15,28 @@ import {
   updateSelectionSummary,
 } from './productsFiscalBatch.products.js';
 
-const COLUMNS = 10;
+const COLUMNS = 9;
+
+let currentHandlers = { onLink: () => {}, onUnlink: () => {} };
+
+// Sem coluna Ações: botão direito (Vincular/Trocar, Desvincular) + duplo clique.
+function bindContextMenuOnce() {
+  if (!dom.productsBody || dom.productsBody.__ctxBound) return;
+  dom.productsBody.__ctxBound = true;
+  const productOf = (tr) => state.products.find((p) => String(p.product_code || '').trim() === tr?.dataset.code);
+  bindRowContextMenu(dom.productsBody, {
+    rowSelector: 'tr[data-code]',
+    onDoubleClick: (tr) => { const p = productOf(tr); if (p) currentHandlers.onLink(p); },
+    getItems: (tr) => {
+      const p = productOf(tr);
+      if (!p) return [];
+      const linked = isLinked(p);
+      const items = [{ label: linked ? 'Trocar classificação fiscal' : 'Vincular classificação fiscal', icon: 'link', onSelect: () => currentHandlers.onLink(p) }];
+      if (linked) items.push({ label: 'Desvincular', icon: 'cancel', danger: true, onSelect: () => currentHandlers.onUnlink([p]) });
+      return items;
+    },
+  });
+}
 const nf = new Intl.NumberFormat('pt-BR');
 
 function createCell(value, className = '') {
@@ -44,8 +65,10 @@ function createStatusPill(linked) {
 /**
  * @param {{ onLink: Function, onUnlink: Function }} handlers
  */
-export function renderProducts({ onLink, onUnlink }) {
+export function renderProducts(handlers) {
   if (!dom.productsBody) return;
+  currentHandlers = handlers;
+  bindContextMenuOnce();
 
   dom.productsBody.replaceChildren();
 
@@ -77,21 +100,6 @@ export function renderProducts({ onLink, onUnlink }) {
     const statusCell = document.createElement('td');
     statusCell.appendChild(createStatusPill(linked));
 
-    const actionsCell = document.createElement('td');
-    actionsCell.appendChild(createActionIcons([
-      {
-        action: 'edit',
-        title: linked ? 'Trocar classificação fiscal' : 'Vincular classificação fiscal',
-        onClick: () => onLink(product),
-      },
-      {
-        action: 'cancel',
-        title: 'Desvincular',
-        disabled: !linked,
-        onClick: () => onUnlink([product]),
-      },
-    ]));
-
     row.append(
       checkboxCell,
       createCell(product.product_id),
@@ -102,8 +110,10 @@ export function renderProducts({ onLink, onUnlink }) {
       createCell(product.classification_name, 'td-left'),
       createCell(product.profile_name, 'td-left'),
       statusCell,
-      actionsCell,
     );
+    row.dataset.code = code;
+    row.style.whiteSpace = 'nowrap';
+    row.title = 'Duplo clique para vincular · botão direito para mais ações';
 
     fragment.appendChild(row);
   });
@@ -140,7 +150,7 @@ export function renderPagination() {
 export function setLoading(loading) {
   state.loading = loading;
 
-  [dom.searchButton, dom.clearButton, dom.reloadButton, dom.previousButton,
+  [dom.previousButton,
     dom.nextButton, dom.pageSize, dom.linkedFilter].forEach((element) => {
     if (element) element.disabled = loading;
   });

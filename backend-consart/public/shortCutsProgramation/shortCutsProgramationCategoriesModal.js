@@ -4,6 +4,8 @@
 
 'use strict';
 
+import { askConfirm, notify } from '/public/includes/js/listPage.js';
+
 const API_BASE =
   (typeof window !== 'undefined' && window.apiBase) || window.location.origin;
 
@@ -294,7 +296,7 @@ async function saveCategory() {
     active: $('#scpCategoryActive').checked,
   };
 
-  if (!payload.name) return alert('Nome da categoria é obrigatório.');
+  if (!payload.name) return notify('Nome da categoria é obrigatório.', 'warning');
 
   const data = await api(id ? ROUTES.categoryById(id) : ROUTES.categories, {
     method: id ? 'PUT' : 'POST',
@@ -316,8 +318,8 @@ async function saveSubcategory() {
     active: $('#scpSubcategoryActive').checked,
   };
 
-  if (!payload.category_id) return alert('Categoria é obrigatória.');
-  if (!payload.name) return alert('Nome da subcategoria é obrigatório.');
+  if (!payload.category_id) return notify('Categoria é obrigatória.', 'warning');
+  if (!payload.name) return notify('Nome da subcategoria é obrigatório.', 'warning');
 
   const data = await api(id ? ROUTES.subcategoryById(id) : ROUTES.subcategories, {
     method: id ? 'PUT' : 'POST',
@@ -330,8 +332,8 @@ async function saveSubcategory() {
 
 async function deleteCategory() {
   const id = $('#scpCategoryId').value;
-  if (!id) return alert('Selecione uma categoria.');
-  if (!confirm('Deseja inativar esta categoria?')) return;
+  if (!id) return notify('Selecione uma categoria.', 'warning');
+  if (!(await askConfirm('Deseja inativar esta categoria?', 'Inativar', 'Inativar'))) return;
 
   await api(ROUTES.categoryById(id), { method: 'DELETE' });
   clearCategoryForm();
@@ -340,8 +342,8 @@ async function deleteCategory() {
 
 async function deleteSubcategory() {
   const id = $('#scpSubcategoryId').value;
-  if (!id) return alert('Selecione uma subcategoria.');
-  if (!confirm('Deseja inativar esta subcategoria?')) return;
+  if (!id) return notify('Selecione uma subcategoria.', 'warning');
+  if (!(await askConfirm('Deseja inativar esta subcategoria?', 'Inativar', 'Inativar'))) return;
 
   await api(ROUTES.subcategoryById(id), { method: 'DELETE' });
   clearSubcategoryForm();

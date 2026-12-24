@@ -23,23 +23,19 @@ export function renderPaymentMethods() {
 
   tbody.innerHTML = rows.map(raw => {
     const row = normalizePaymentMethod(raw);
+    const gaps = formatGaps(row);
     return `
-      <tr>
+      <tr data-id="${escapeHtml(row.id)}" data-active="${row.active}">
         <td>${escapeHtml(row.id)}</td>
-        <td>${escapeHtml(row.name)}</td>
+        <td class="pm-left" title="${escapeHtml(row.name)}">${escapeHtml(row.name)}</td>
         <td>${escapeHtml(row.type)}</td>
         <td>${escapeHtml(row.installments)}</td>
         <td>${escapeHtml(row.nfe_tpag)}</td>
-        ${GAP_FIELDS.map(field => `<td>${escapeHtml(row[field])}</td>`).join('')}
+        <td class="pm-left${gaps ? '' : ' pm-muted'}" title="${escapeHtml(gaps)}">${escapeHtml(gaps || '—')}</td>
         <td>${row.active
-          ? '<span class="badge badge-ok">Ativo</span>'
-          : '<span class="badge badge-no">Inativo</span>'}</td>
+          ? '<span class="badge badge-ok">Ativa</span>'
+          : '<span class="badge badge-no">Inativa</span>'}</td>
         <td>${row.updated_at ? escapeHtml(prettyDate(row.updated_at)) : ''}</td>
-        <td class="actions">
-          <button class="btn btn-new btn-sm" type="button" title="Editar" data-edit="${escapeHtml(row.id)}">✏️</button>
-          <button class="btn btn-new btn-sm" type="button" title="${row.active ? 'Desativar' : 'Ativar'}" data-toggle="${escapeHtml(row.id)}" data-active="${row.active}">${row.active ? '⏸️' : '▶️'}</button>
-          <button class="btn btn-new btn-sm" type="button" title="Excluir" data-del="${escapeHtml(row.id)}">🗑️</button>
-        </td>
       </tr>
     `;
   }).join('');
@@ -69,4 +65,10 @@ export function renderPagination() {
   if (pageInfo) pageInfo.textContent = `Página ${paymentMethodsState.page} de ${totalPages}`;
   if (previous) previous.disabled = paymentMethodsState.page <= 1;
   if (next) next.disabled = paymentMethodsState.page >= totalPages;
+}
+
+// Prazos das parcelas em uma coluna só: "0 / 30 / 60" (até o número de parcelas)
+export function formatGaps(row) {
+  const count = Math.min(Math.max(Number(row.installments) || 1, 1), GAP_FIELDS.length);
+  return GAP_FIELDS.slice(0, count).map(field => Number(row[field]) || 0).join(' / ');
 }

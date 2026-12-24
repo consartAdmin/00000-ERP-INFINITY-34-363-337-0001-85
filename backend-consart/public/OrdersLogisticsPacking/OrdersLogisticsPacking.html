@@ -25,7 +25,7 @@
   <main class="consart-container consart-container--full consart-container--ultraslim">
 
     <!-- FILTROS + AÇÕES (div, não <header>: topGradientBar injeta o título) -->
-    <section class="table-layout-integrated">
+    <section class="table-layout-integrated" style="height:auto;max-height:none;overflow:visible">
       <div class="table-layout-integrated__filter">
         <div class="fields-inline fields-inline-wrap fields-gap-3">
           <div class="fields fields-h-6 fields-w-10 fields-font-3">
@@ -41,9 +41,9 @@
             <input id="fId" type="number" min="1" placeholder="Ex: 724" autocomplete="off" />
           </div>
 
-          <button id="btnSearch" type="button" class="btn btn-filter btn-sm" title="Pesquisar pedido ou orçamento (F2)">🔍 Pesquisar</button>
-          <button id="btnLoad" type="button" class="btn btn-new btn-sm">Carregar</button>
-          <button id="btnReload" type="button" class="btn btn-clean btn-sm" title="Recarregar">↻</button>
+          <button id="btnSearch" type="button" class="btn btn-toolbar btn-tool-icon btn-tool-icon--field" title="Pesquisar pedido ou orçamento (F2)" aria-label="Pesquisar pedido ou orçamento"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="btn-tool-label">Pesquisar (F2)</span></button>
+          <button id="btnLoad" type="button" class="btn btn-new btn-tool-icon btn-tool-icon--field" title="Carregar o pedido/orçamento informado (Enter)" aria-label="Carregar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg><span class="btn-tool-label">Carregar</span></button>
+          <button id="btnReload" type="button" class="btn btn-clean btn-tool-icon btn-tool-icon--field" title="Recarregar" aria-label="Recarregar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span class="btn-tool-label">Recarregar</span></button>
 
           <div class="fields fields-h-6 fields-w-20 fields-font-3">
             <label for="fScan" id="fScanLabel">Bipar código de barras</label>
@@ -51,21 +51,15 @@
           </div>
 
           <div class="btn-inline btn-gap-2 btn-position-right">
-            <button id="btnPdf" type="button" class="btn btn-toolbar btn-sm" title="Romaneio com volumes e itens" disabled>
-              <img src="/iconsImagens/pdf.png" alt="" width="20" height="20" aria-hidden="true" />
-              <span>Romaneio PDF</span>
-            </button>
-            <button id="btnLabels" type="button" class="btn btn-toolbar btn-sm" title="Etiquetas de todos os volumes (4 por folha)" disabled>
-              <img src="/iconsImagens/pdf.png" alt="" width="20" height="20" aria-hidden="true" />
-              <span>Etiquetas dos volumes</span>
-            </button>
-            <button id="btnNewVolume" type="button" class="btn btn-new btn-sm" disabled>+ Criar volume</button>
+            <button id="btnPdf" type="button" class="btn btn-toolbar btn-tool-icon" title="Romaneio com volumes e itens" aria-label="Romaneio PDF" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5"/><path d="M8.5 13h7M8.5 16.5h5"/></svg><span class="btn-tool-label">Romaneio PDF</span></button>
+            <button id="btnLabels" type="button" class="btn btn-toolbar btn-tool-icon" title="Etiquetas de todos os volumes (4 por folha)" aria-label="Etiquetas dos volumes" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8" r="1.5"/></svg><span class="btn-tool-label">Etiquetas dos volumes</span></button>
+            <button id="btnNewVolume" type="button" class="btn btn-new btn-tool-icon" title="Criar volume" aria-label="Criar volume" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Criar volume</span></button>
           </div>
         </div>
       </div>
 
       <div class="table-layout-integrated__filter">
-        <div class="summary summary--inline summary-gap-8" id="infoPills">
+        <div class="summary summary--inline summary-gap-8" id="infoPills" style="flex-wrap:wrap;row-gap:6px">
           <div class="summary-pill summary-pill--info summary-width-auto">Informe a origem e o número e clique em Carregar.</div>
         </div>
       </div>
@@ -78,7 +72,7 @@
         <div class="consart-lr-header">
           <div>
             <b id="itemsTitle">Itens do pedido</b>
-            <div class="text-muted">Arraste para um volume ou use ＋</div>
+            <div class="text-muted">Arraste para um volume, dê duplo clique ou use o botão direito</div>
           </div>
           <div class="fields fields-h-6 fields-w-10 fields-font-3">
             <select id="fItemsFilter" aria-label="Filtrar itens">
@@ -98,11 +92,10 @@
                 <th class="table-col-w-3 th-right">Pedido</th>
                 <th class="table-col-w-3 th-right">Embalado</th>
                 <th class="table-col-w-3 th-right">Restante</th>
-                <th class="table-col-w-2">Ações</th>
               </tr>
             </thead>
             <tbody id="itemsBody">
-              <tr><td colspan="6" class="text-muted">Nenhum pedido carregado.</td></tr>
+              <tr><td colspan="5" class="text-muted">Nenhum pedido carregado.</td></tr>
             </tbody>
           </table>
         </div>
@@ -126,7 +119,7 @@
         <div class="consart-lr-scroll">
           <div id="volumesGrid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap:12px; align-items:start;"></div>
           <div id="volumesEmpty" class="section section-gray section-border-thin section-center section-p-5 text-muted">
-            Nenhum volume criado ainda. Clique em <b>&nbsp;+ Criar volume</b>.
+            Nenhum volume criado ainda. Clique no <b>&nbsp;＋&nbsp;</b> (Criar volume).
           </div>
         </div>
       </section>
@@ -175,7 +168,7 @@
                 <tr>
                   <th class="table-col-w-5">Origem</th>
                   <th class="table-col-w-3">Nº</th>
-                  <th class="th-left">Cliente</th>
+                  <th class="th-left">Cliente / CNPJ-CPF</th>
                   <th class="table-col-w-5">Data</th>
                   <th class="table-col-w-5">Status</th>
                   <th class="table-col-w-5 th-right">Total</th>
@@ -189,7 +182,7 @@
 
         <footer class="modal__footer">
           <span class="text-muted btn-position-left" id="searchHint">↑/↓ e Enter para selecionar</span>
-          <button type="button" class="btn btn-clean btn-sm" data-modal-close>Fechar</button>
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Fechar</span></button>
         </footer>
       </section>
     </div>
@@ -255,8 +248,8 @@
         </form>
 
         <footer class="modal__footer">
-          <button type="button" class="btn btn-clean btn-sm" data-modal-close>Cancelar</button>
-          <button id="btnSaveVolume" type="submit" form="volumeForm" class="btn btn-new btn-sm">Criar volume</button>
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
+          <button id="btnSaveVolume" type="submit" form="volumeForm" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Criar volume</span></button>
         </footer>
       </section>
     </div>
@@ -310,15 +303,15 @@
         </form>
 
         <footer class="modal__footer">
-          <button type="button" class="btn btn-clean btn-sm" data-modal-close>Cancelar</button>
-          <button type="submit" form="itemForm" class="btn btn-new btn-sm">Adicionar ao volume</button>
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
+          <button type="submit" form="itemForm" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Adicionar ao volume</span></button>
         </footer>
       </section>
     </div>
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/OrdersLogisticsPacking/OrdersLogisticsPacking.js?v=2"></script>
+  <script type="module" src="/public/OrdersLogisticsPacking/OrdersLogisticsPacking.js?v=3"></script>
 </body>
 
 </html>

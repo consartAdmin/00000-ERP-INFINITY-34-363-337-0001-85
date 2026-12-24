@@ -9,9 +9,10 @@ export const paymentMethodsState = {
   filters: {
     type: '',
     installments: '',
-    status: '',
+    status: 'active',
     tpag: '',
   },
+  sort: { column: 'name', direction: 'asc' },
   page: 1,
   pageSize: 50,
 };
@@ -36,7 +37,7 @@ export function setFilter(name, value) {
 export function clearFilters() {
   paymentMethodsState.query = '';
   Object.keys(paymentMethodsState.filters).forEach(name => {
-    paymentMethodsState.filters[name] = '';
+    paymentMethodsState.filters[name] = name === 'status' ? 'active' : '';
   });
 }
 
@@ -60,4 +61,8 @@ export function getTotalPages() {
 export function getVisibleRows() {
   const start = (paymentMethodsState.page - 1) * paymentMethodsState.pageSize;
   return paymentMethodsState.filteredRows.slice(start, start + paymentMethodsState.pageSize);
+}
+
+export function setSort(column, direction) {
+  paymentMethodsState.sort = { column: column || 'name', direction: direction === 'desc' ? 'desc' : 'asc' };
 }

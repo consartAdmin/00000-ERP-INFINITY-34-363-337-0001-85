@@ -276,6 +276,40 @@
   display: none !important;
 }
 
+/* Campo de arquivo: o botão "Escolher arquivo" segue o visual do campo
+   (sem o botão cinza do navegador), encostado à esquerda e separado por um traço. */
+.fields input[type='file'] {
+  padding: 0 var(--fields-padding-x) 0 0;
+  line-height: var(--fields-height);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.fields input[type='file']::file-selector-button {
+  height: 100%;
+  margin: 0 10px 0 0;
+  padding: 0 14px;
+  border: 0;
+  border-right: var(--fields-border-width) solid var(--fields-border-color);
+  border-radius: 0;
+  background: #f1f5f9;
+  color: #1e3a8a;
+  font-family: inherit;
+  font-size: var(--fields-font-size);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--fields-transition-duration) ease;
+}
+
+.fields input[type='file']:hover::file-selector-button {
+  background: #e0ecff;
+}
+
+.fields input[type='file']:disabled::file-selector-button {
+  cursor: not-allowed;
+  color: var(--fields-color-disabled);
+}
+
 .fields input::placeholder,
 .fields textarea::placeholder {
   color: var(--fields-placeholder-color);

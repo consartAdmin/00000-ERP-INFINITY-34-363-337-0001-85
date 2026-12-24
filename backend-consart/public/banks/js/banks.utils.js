@@ -7,6 +7,7 @@ export function setBusy(element, busy, text = 'Salvando...') {
   element.disabled = busy;
 }
 export function notify(type, title, message) {
-  if (typeof window.showCenterModal === 'function') return window.showCenterModal({ type, title, message });
-  window.alert(`${title}\n\n${message}`);
+  return import('/public/includes/js/centerAlertModal.js')
+    .then((m) => m.showCenterModal({ variant: type, title, message, timeoutMs: type === 'success' ? 2500 : null }));
 }
+
