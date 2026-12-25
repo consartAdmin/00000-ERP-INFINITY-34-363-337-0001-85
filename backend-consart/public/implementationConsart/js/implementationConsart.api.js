@@ -2,10 +2,20 @@
 // ║ implementationConsart.api.js — /api/implementation-consart  ║
 // ╚════════════════════════════════════════════════════════════╝
 
+import { getAuthToken } from '/public/includes/js/apiFetch.js';
+
 export const BASE = '/api/implementation-consart';
 
+// JWT do login (Authorization: Bearer) — o requireAuth não aceita só o cookie de sessão
+function authHeaders(extra = {}) {
+  const headers = new Headers({ Accept: 'application/json', ...extra });
+  const token = getAuthToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  return headers;
+}
+
 async function request(url, options = {}) {
-  const headers = new Headers({ Accept: 'application/json', ...(options.headers || {}) });
+  const headers = authHeaders(options.headers || {});
   const isForm = options.body instanceof FormData;
   if (options.body !== undefined && !isForm) headers.set('Content-Type', 'application/json');
   const response = await fetch(url, { ...options, headers, credentials: 'include' });
@@ -69,4 +79,26 @@ export function uploadDemandDocs(demandId, files) {
   const form = new FormData();
   [...files].forEach((f) => form.append('files', f));
   return request(`${BASE}/demands/${id(demandId)}/docs`, { method: 'POST', body: form });
+}
+
+// Abre PDF/documento protegido em nova aba: window.open não envia o token,
+// então baixa com Authorization e abre o arquivo pelo endereço blob:.
+export async function openAuthed(url) {
+  const win = window.open('', '_blank');
+  try {
+    const response = await fetch(url, { headers: authHeaders({ Accept: '*/*' }), credentials: 'include' });
+    if (!response.ok) {
+      const text = await response.text().catch(() => '');
+      let message = text;
+      try { const p = JSON.parse(text); message = p?.error || p?.message || text; } catch { /* texto puro */ }
+      throw new Error(message || `HTTP ${response.status}`);
+    }
+    const blobUrl = URL.createObjectURL(await response.blob());
+    if (win) win.location.href = blobUrl;
+    else window.location.href = blobUrl;
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+  } catch (error) {
+    if (win) win.close();
+    throw error;
+  }
 }

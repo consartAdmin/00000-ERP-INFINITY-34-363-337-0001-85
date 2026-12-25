@@ -228,7 +228,7 @@ export function bindProjects() {
         { label: 'Editar implantação', icon: 'edit', onSelect: () => openEditProject(p) },
         { label: 'Demandas do cliente', icon: 'document', onSelect: () => state.onShowDemands?.({ customerId: p.customer_id }) },
         { label: 'Nova demanda', icon: 'add', onSelect: () => state.onNewDemand?.({ customer: { id: p.customer_id, name: p.customer_name, tax_id: p.customer_tax_id }, projectId: p.project_id }) },
-        { label: 'PDF para o cliente', icon: 'download', onSelect: () => window.open(api.projectPdfUrl(p.project_id), '_blank') },
+        { label: 'PDF para o cliente', icon: 'download', onSelect: () => api.openAuthed(api.projectPdfUrl(p.project_id)).catch((error) => showToast(error.message, 'error')) },
         ...(p.status !== 'CONCLUIDA' ? [{ label: 'Concluir implantação', icon: 'confirm', onSelect: () => concludeProject(p) }] : []),
         { label: 'Excluir', icon: 'delete', danger: true, onSelect: () => deleteProject(p) },
       ];
