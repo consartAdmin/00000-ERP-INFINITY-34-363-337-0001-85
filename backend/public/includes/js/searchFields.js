@@ -80,6 +80,29 @@ async function getJson(path, params = {}) {
   return res.json();
 }
 
+/**
+ * Produto com várias unidades (productsBarCode) vira uma linha por unidade.
+ * Código de barras digitado de uma unidade: só a linha dessa unidade.
+ */
+function expandProductUnits(rows, q) {
+  const typed = String(q || '').trim();
+  const typedDigits = typed.replace(/\D+/g, '');
+  const out = [];
+  for (const row of rows) {
+    const units = Array.isArray(row?.units) ? row.units : [];
+    if (units.length < 2) {
+      out.push(units.length && !row.unit ? { ...row, unit: units[0].unit } : row);
+      continue;
+    }
+    const hit = units.find((u) => {
+      const bc = String(u?.barcode || '').trim();
+      return bc && (bc === typed || (typedDigits.length >= 8 && bc.replace(/\D+/g, '') === typedDigits));
+    });
+    for (const u of hit ? [hit] : units) out.push({ ...row, unit: u.unit, unit_factor: u.fator });
+  }
+  return out;
+}
+
 function rowsOf(json) {
   const payload = json && json.ok && json.data ? json.data : json;
   if (Array.isArray(payload)) return payload;
@@ -138,7 +161,9 @@ const ENTITIES = {
     variant: 'suggest-list--product-link',
     empty: 'Nenhum produto encontrado para',
     async fetch(q) {
-      return rowsOf(await getJson('/api/products/search', { q, limit: LIMIT, sort: 'description', dir: 'asc' }));
+      const rows = rowsOf(await getJson('/api/products/search', { q, limit: LIMIT, sort: 'description', dir: 'asc', variants: 1 }));
+      // uma linha por unidade (U.M), igual ao modal Buscar Produto
+      return { rows: expandProductUnits(rows, q), more: rows.length >= LIMIT };
     },
     render(p) {
       const stock = Number(p.stock_qty ?? p.stock ?? 0) || 0;
@@ -339,8 +364,9 @@ function attachLookup(btn, input, entityKey) {
     fixed: true,
     emptyText: ent.empty,
     async fetchRows(q) {
-      const rows = await ent.fetch(q);
-      return { rows, more: rows.length >= LIMIT };
+      const res = await ent.fetch(q);
+      if (!Array.isArray(res)) return res;
+      return { rows: res, more: res.length >= LIMIT };
     },
     renderRow: (r) => ent.render(r),
     async onPick(row) {

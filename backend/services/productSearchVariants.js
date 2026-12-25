@@ -8,7 +8,7 @@ import pool from '../config/db.js';
 import { TB_PRODUCTS_BAR_CODE as PRODUCTS_BAR_CODE_TABLE } from '../repositories/productsBarCode/productsBarCode.constants.js';
 
 /**
- * product_code → { units: [{unit, fator, standard}], grades: [{product_grade_id, grade}] }
+ * product_code → { units: [{unit, fator, standard, barcode}], grades: [{product_grade_id, grade}] }
  */
 export async function getVariantsByProductCodes(codes = []) {
   const list = Array.from(new Set(
@@ -22,7 +22,8 @@ export async function getVariantsByProductCodes(codes = []) {
     `SELECT b.product_code,
             UPPER(COALESCE(NULLIF(TRIM(b.unit), ''), 'UN')) AS unit,
             COALESCE(b.fator, 1)::float AS fator,
-            COALESCE(b.standard, FALSE) AS standard
+            COALESCE(b.standard, FALSE) AS standard,
+            NULLIF(TRIM(b.barcode), '') AS barcode
        FROM ${PRODUCTS_BAR_CODE_TABLE} b
       WHERE b.product_code = ANY($1::text[])
         AND b.is_active IS TRUE
@@ -49,7 +50,7 @@ export async function getVariantsByProductCodes(codes = []) {
     if (!bucket) continue;
     const key = `${r.unit}|${r.fator}`;
     if (bucket.units.some((u) => `${u.unit}|${u.fator}` === key)) continue;
-    bucket.units.push({ unit: r.unit, fator: Number(r.fator) || 1, standard: !!r.standard });
+    bucket.units.push({ unit: r.unit, fator: Number(r.fator) || 1, standard: !!r.standard, barcode: r.barcode || null });
   }
   for (const r of grades.rows) {
     const bucket = out[String(r.product_code)];
