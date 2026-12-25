@@ -240,13 +240,21 @@ export function openProductsModalSearch({
     </div>
   `;
 
-  if (preselectedProduct) overlay.style.display = 'none';
+  // produto já escolhido na lista ao digitar: a janela nunca aparece.
+  // .modal.is-open usa display:block !important (modals.css), então o
+  // display:none inline sozinho não segurava e o modal piscava enquanto
+  // buscava unidade/estoque/preço. Não recebe is-open e fica oculto com !important.
+  if (preselectedProduct) {
+    overlay.style.setProperty('display', 'none', 'important');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
   document.body.appendChild(overlay);
 
   // ==========================================================
   // OPEN MODAL — CONSART GLOBAL MODAL
   // ==========================================================
   requestAnimationFrame(() => {
+    if (preselectedProduct) return;
     overlay.classList.add('is-open');
     overlay.setAttribute('aria-hidden', 'false');
   });
