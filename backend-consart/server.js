@@ -617,6 +617,8 @@ app.use('/api/contracts-consart', contractsConsartRoutes);
 import implementationConsartRoutes from './routes/implementationConsartRoutes.js';
 import { runMenuImplantacaoClientes20261224 } from './services/oneTime/menuImplantacaoClientes20261224.js';
 app.use('/api/implementation-consart', implementationConsartRoutes);
+import implantacaoScriptsRoutes from './routes/implantacaoScriptsRoutes.js';
+app.use('/api/implantacao-scripts', implantacaoScriptsRoutes);
 
 /* ╔══════════════════════════════════════════════════════════╗
    ║   ROTA: salesGoalsConsart (Metas de vendas)              ║

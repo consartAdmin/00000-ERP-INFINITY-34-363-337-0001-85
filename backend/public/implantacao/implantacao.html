@@ -4,9 +4,6 @@
      ║ outro), modelo/exemplo para baixar, botão Importar e as últimas    ║
      ║ importações (lotes) com Desfazer no botão direito.                 ║
      ║ Liberada pela funcionalidade IMPLANTACAO_EXCEL_IMPORT.             ║
-     ║ Aba "Scripts do banco": monta o .sql do banco de um cliente novo   ║
-     ║ (menu, Funcionalidades, cadastros padrão, trava dos jobs).         ║
-     ║ js/implantacaoScripts.js · /api/implantacao-scripts                ║
      ╚════════════════════════════════════════════════════════════════════╝ -->
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -21,15 +18,6 @@
 
 <body class="page consart-theme p-page pw-page--full ph-page--xr">
   <main class="consart-container consart-container--full consart-container--ultraslim">
-
-    <div class="tabs">
-      <div class="tab-list" role="tablist" style="justify-content:flex-start">
-        <button type="button" class="tab is-active" role="tab" aria-selected="true" data-imp-tab="imports">📥 Importações do Excel</button>
-        <button type="button" class="tab" role="tab" aria-selected="false" data-imp-tab="scripts">🗄️ Scripts do banco</button>
-      </div>
-    </div>
-
-    <div id="panelImports" style="margin-top:10px">
 
     <div id="impOff" class="modal-section" style="display:none">
       <div class="summary-pill summary-pill--warning">Importação do Excel desligada</div>
@@ -78,65 +66,10 @@
         </table>
       </div>
     </section>
-    </div>
-
-    <!-- ═══ Aba Scripts do banco ═══ -->
-    <div id="panelScripts" hidden style="margin-top:10px">
-      <div style="display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:14px;align-items:start">
-        <div class="modal-section">
-          <h4 class="section__title" style="margin:0 0 6px">Cliente e modelo</h4>
-          <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="scClient">Cliente (nome do script) *</label><input id="scClient" maxlength="150" placeholder="Ex.: WR DISTRIBUIDORA" /></div>
-          <div class="fields fields-h-5 fields-w-full fields-font-3" style="margin-top:6px"><label for="scModel">Modelo de partida</label><select id="scModel"></select></div>
-          <div class="fields fields-h-5 fields-w-full fields-font-3" style="margin-top:6px"><label for="scModelName">Salvar a seleção como modelo</label><input id="scModelName" maxlength="100" placeholder="Ex.: Comercial + Fiscal" /></div>
-          <div class="btn-inline btn-gap-2" style="margin-top:6px">
-            <button type="button" id="scBtnSaveModel" class="btn btn-toolbar btn-sm">Salvar como modelo</button>
-            <button type="button" id="scBtnDelModel" class="btn btn-toolbar btn-sm" style="display:none">Excluir modelo</button>
-          </div>
-
-          <h4 class="section__title" style="margin:12px 0 4px">O que vai no script</h4>
-          <div id="scParts"></div>
-
-          <h4 class="section__title" style="margin:12px 0 4px">Opções do menu</h4>
-          <label class="muted" style="display:flex;gap:6px;align-items:flex-start;margin:4px 0"><input type="checkbox" id="scGrantUsers" checked /> Liberar os menus para os usuários que já existem no banco novo</label>
-          <label class="muted" style="display:flex;gap:6px;align-items:flex-start;margin:4px 0"><input type="checkbox" id="scResetMenu" /> Limpar o menu do banco novo antes (apaga menu e acessos; use se o sistema já subiu nele)</label>
-        </div>
-
-        <div class="modal-section">
-          <div class="btn-inline btn-gap-2" style="justify-content:flex-end;margin-bottom:8px">
-            <button type="button" id="scBtnHistory" class="btn btn-toolbar btn-sm">Scripts gerados</button>
-            <button type="button" id="scBtnGenerate" class="btn btn-save btn-sm">⬇ Gerar .sql</button>
-          </div>
-          <div id="scView">Carregando…</div>
-        </div>
-      </div>
-    </div>
   </main>
-
-  <!-- MODAL — script gerado / histórico (modals.css) -->
-  <div id="scModal" class="modal">
-    <div class="modal__backdrop" data-sc-close></div>
-    <div class="modal__dialog">
-      <div class="modal__panel modal-width-10" role="dialog" aria-modal="true" aria-labelledby="scModalTitle">
-        <header class="modal__header modal-header-color-7">
-          <div>
-            <h3 id="scModalTitle" class="modal__title">Script de implantação</h3>
-            <div id="scModalSub" class="muted" style="font-size:.8rem"></div>
-          </div>
-          <button type="button" class="modal__close" data-sc-close aria-label="Fechar">&times;</button>
-        </header>
-        <div class="modal__body" id="scModalBody"></div>
-        <footer class="modal__footer modal-footer-color-2">
-          <button type="button" class="btn btn-cancel btn-sm" data-sc-close>Fechar</button>
-          <button type="button" id="scBtnCopy" class="btn btn-toolbar btn-sm">Copiar</button>
-          <button type="button" id="scBtnDownload" class="btn btn-save btn-sm">⬇ Baixar .sql</button>
-        </footer>
-      </div>
-    </div>
-  </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
   <script type="module" src="/public/implantacao/js/implantacao.js"></script>
-  <script type="module" src="/public/implantacao/js/implantacaoScripts.js"></script>
 </body>
 
 </html>

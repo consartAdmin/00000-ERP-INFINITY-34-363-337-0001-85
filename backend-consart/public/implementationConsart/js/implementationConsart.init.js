@@ -45,6 +45,10 @@ function bindModals() {
     const open = [...document.querySelectorAll('.modal.is-open')].pop();
     if (open) closeModal(open);
   });
+  document.getElementById('btnProjectScript')?.addEventListener('click', () => {
+    const name = state.current?.customer_name || '';
+    location.href = `../implantacaoScripts/implantacaoScripts.html?cliente=${encodeURIComponent(name)}`;
+  });
   document.querySelectorAll('[data-tab]').forEach((btn) => btn.addEventListener('click', () => {
     if (btn.dataset.tab === 'demands') showDemands();
     else { showView('projects'); loadProjects(); }

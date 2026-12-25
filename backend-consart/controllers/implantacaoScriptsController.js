@@ -1,7 +1,8 @@
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ implantacaoScriptsController.js — /api/implantacao-scripts          ║
-// ║ Implantação > Scripts do banco (menu, Funcionalidades, cadastros    ║
-// ║ padrão e trava dos jobs para o banco de um cliente novo).           ║
+// ║ Consart ERP > Implantação de Clientes > Scripts do banco (menu,     ║
+// ║ Funcionalidades, cadastros padrão, estoque e trava dos jobs para o  ║
+// ║ banco de um cliente novo, lidos de um banco do ERP).                ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import * as repo from '../repositories/implantacaoScripts/implantacaoScripts.repository.js';
@@ -17,16 +18,16 @@ function fail(res, e, ctx) {
   res.status(status).json({ ok: false, error: e?.message || 'Falha nos scripts do banco.' });
 }
 
-export async function source(_req, res) {
+export async function source(req, res) {
   try {
-    res.json({ ok: true, ...(await repo.getSource()) });
+    res.json({ ok: true, ...(await repo.getSource(req.query.source_db)) });
   } catch (e) { fail(res, e, 'source'); }
 }
 
 export async function generate(req, res) {
   try {
-    const { clientName, modelName, selection } = req.body || {};
-    const out = await repo.generateScript({ clientName, modelName, selection, user: userOf(req) });
+    const { clientName, modelName, sourceDb, selection } = req.body || {};
+    const out = await repo.generateScript({ clientName, modelName, sourceDb, selection, user: userOf(req) });
     res.json({ ok: true, ...out });
   } catch (e) { fail(res, e, 'generate'); }
 }
