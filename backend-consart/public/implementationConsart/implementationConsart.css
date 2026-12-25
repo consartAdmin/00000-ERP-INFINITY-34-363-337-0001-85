@@ -23,4 +23,6 @@
 .impl-tabs .btn.is-active { background:#1d4ed8; color:#fff; border-color:#1d4ed8; }
 .impl-section-title { display:flex; align-items:center; gap:8px; margin:0 0 6px; }
 .impl-section-title h4 { margin:0; }
+.impl-kind { display:inline-block; font-size:.66rem; font-weight:700; color:#7c3aed; background:#f3e8ff; border-radius:5px; padding:0 5px; vertical-align:1px; }
+.impl-where { display:block; font-size:.7rem; color:#6b7280; }
 [hidden] { display:none !important; }

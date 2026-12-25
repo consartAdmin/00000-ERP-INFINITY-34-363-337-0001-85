@@ -62,7 +62,7 @@ function renderModules(selectedKeys) {
   });
   box.innerHTML = [...byArea.entries()].map(([area, mods]) => `
     <div class="impl-area-head"><input type="checkbox" class="impl-check" data-area="${esc(area)}"> ${esc(area)} <span class="impl-muted" data-area-count="${esc(area)}"></span></div>
-    ${mods.map((m) => `<label><input type="checkbox" class="impl-check" data-key="${esc(m.key)}" data-of="${esc(area)}" ${selectedKeys.has(m.key) ? 'checked' : ''}> ${esc(m.name)}</label>`).join('')}
+    ${mods.map((m) => `<label><input type="checkbox" class="impl-check" data-key="${esc(m.key)}" data-of="${esc(area)}" ${selectedKeys.has(m.key) ? 'checked' : ''}> ${m.kind === 'PARAMETRO' ? '<span class="impl-kind">⚙</span> ' : ''}${esc(m.name)}</label>`).join('')}
   `).join('');
   syncModuleCounts();
 }

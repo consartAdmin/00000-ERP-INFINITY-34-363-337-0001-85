@@ -9,7 +9,7 @@ import {
   ensureImplementationTables,
   TB_PROJECTS, TB_ITEMS, TB_DOCS, TB_DEMANDS, TB_CUSTOMERS, TB_CONTRACTS,
 } from './implementationConsart.schema.js';
-import { flatCatalog, templateKeys, TEMPLATES, CATALOG } from './implementationConsart.catalog.js';
+import { flatCatalog, templateKeys, TEMPLATES, CATALOG, AREA_RENAMES, catalogItem } from './implementationConsart.catalog.js';
 
 export const PROJECT_STATUS = ['NAO_INICIADA', 'EM_ANDAMENTO', 'CONCLUIDA', 'CANCELADA'];
 export const ITEM_STATUS = ['NAO_INICIADO', 'EM_ANDAMENTO', 'CONCLUIDO', 'NAO_CONTRATADO'];
@@ -137,6 +137,7 @@ const projectSelect = `
 
 export async function listProjects({ status = 'OPEN' } = {}) {
   await ensureImplementationTables();
+  await syncAllProjectsOnce();
   const where = ['p.is_active'];
   if (status === 'OPEN') where.push(`p.status NOT IN ('CONCLUIDA', 'CANCELADA')`);
   else if (PROJECT_STATUS.includes(status)) where.push(`p.status = '${status}'`);
@@ -147,6 +148,7 @@ export async function listProjects({ status = 'OPEN' } = {}) {
 
 export async function getProject(projectId) {
   await ensureImplementationTables();
+  await syncAllProjectsOnce();
   const { rows } = await pool.query(`${projectSelect} WHERE p.project_id = $1 AND p.is_active`, [projectId]);
   return fixDates(rows[0]) || null;
 }
@@ -243,6 +245,89 @@ async function touchProjectStatus(projectId) {
   );
 }
 
+
+/* ══════════════════════════════════════════════════════════════════════
+   Sincronização do catálogo com as implantações abertas
+   Itens novos do catálogo entram nas implantações abertas sem mexer no
+   que já foi marcado. Item novo: "Não iniciado" se o item pai (parent)
+   está contratado (ou, sem pai, se o modelo da implantação inclui o
+   item); senão "Não contratado". Nome/área/ordem seguem o catálogo.
+   ══════════════════════════════════════════════════════════════════════ */
+
+export async function syncProjectItems(projectId, db = pool) {
+  const { rows: [project] } = await db.query(
+    `SELECT project_id, template_code, status FROM ${TB_PROJECTS} WHERE project_id = $1 AND is_active`, [projectId]);
+  if (!project) return { inserted: 0, updated: 0 };
+  const open = !['CONCLUIDA', 'CANCELADA'].includes(project.status);
+  const { rows: items } = await db.query(
+    `SELECT item_id, module_key, module_name, area, area_order, sort_order, status FROM ${TB_ITEMS} WHERE project_id = $1`, [projectId]);
+  const byKey = new Map(items.filter((i) => i.module_key).map((i) => [i.module_key, i]));
+  const tplKeys = templateKeys(project.template_code);
+  const areaOrder = new Map(CATALOG.map((g, i) => [g.area, i + 1]));
+  let inserted = 0;
+  let updated = 0;
+
+  for (const m of flatCatalog()) {
+    const cur = byKey.get(m.key);
+    if (cur) {
+      if (cur.module_name !== m.name || cur.area !== m.area || cur.area_order !== m.area_order || cur.sort_order !== m.sort_order) {
+        await db.query(
+          `UPDATE ${TB_ITEMS} SET module_name = $2, area = $3, area_order = $4, sort_order = $5, updated_at = NOW() WHERE item_id = $1`,
+          [cur.item_id, m.name, m.area, m.area_order, m.sort_order]);
+        updated += 1;
+      }
+      continue;
+    }
+    if (!open) continue;
+    const parent = m.parent ? byKey.get(m.parent) : null;
+    const contracted = parent ? parent.status !== 'NAO_CONTRATADO' : (project.template_code !== 'PERSONALIZADO' && tplKeys.has(m.key));
+    const status = contracted ? 'NAO_INICIADO' : 'NAO_CONTRATADO';
+    const { rows: [row] } = await db.query(
+      `INSERT INTO ${TB_ITEMS} (project_id, module_key, module_name, area, area_order, sort_order, status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING item_id, module_key, status`,
+      [projectId, m.key, m.name, m.area, m.area_order, m.sort_order, status]);
+    byKey.set(m.key, row);
+    inserted += 1;
+  }
+
+  // Etapas avulsas: acompanham a área renomeada e a ordem nova das áreas.
+  for (const i of items.filter((x) => !x.module_key)) {
+    const area = AREA_RENAMES[i.area] || i.area;
+    const order = areaOrder.get(area) ?? 99;
+    if (area !== i.area || order !== i.area_order) {
+      await db.query(`UPDATE ${TB_ITEMS} SET area = $2, area_order = $3, updated_at = NOW() WHERE item_id = $1`, [i.item_id, area, order]);
+      updated += 1;
+    }
+  }
+  return { inserted, updated };
+}
+
+// Uma vez por processo: passa todas as implantações pelo catálogo atual.
+let syncAllPromise = null;
+export function syncAllProjectsOnce() {
+  if (!syncAllPromise) {
+    syncAllPromise = (async () => {
+      await ensureImplementationTables();
+      const { rows } = await pool.query(`SELECT project_id FROM ${TB_PROJECTS} WHERE is_active ORDER BY project_id`);
+      let inserted = 0;
+      for (const r of rows) inserted += (await syncProjectItems(r.project_id)).inserted;
+      if (inserted) console.log(`[implantacao] catálogo sincronizado: ${inserted} itens novos em ${rows.length} implantações`);
+    })().catch((error) => {
+      syncAllPromise = null;
+      console.error('[implantacao] falha ao sincronizar catálogo:', error.message);
+    });
+  }
+  return syncAllPromise;
+}
+
+/** Junta o tipo (módulo/parâmetro) e onde fica no ERP, que vêm do catálogo. */
+function withCatalogInfo(row) {
+  const c = row.module_key ? catalogItem(row.module_key) : null;
+  row.item_kind = c ? c.kind : 'ETAPA';
+  row.where = c ? c.where : '';
+  return row;
+}
+
 /* ══════════════════════════════════════════════════════════════════════
    Checklist
    ══════════════════════════════════════════════════════════════════════ */
@@ -266,7 +351,7 @@ export async function listItems(projectId) {
       ORDER BY i.area_order, i.sort_order, i.item_id`,
     [projectId],
   );
-  return fixAll(rows);
+  return fixAll(rows).map(withCatalogInfo);
 }
 
 export async function getItem(itemId) {

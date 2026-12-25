@@ -73,9 +73,11 @@ export function renderChecklist() {
   const q = norm($('ckSearch').value);
   const area = $('ckArea').value;
   const st = $('ckStatus').value;
+  const kind = $('ckKind')?.value || '';
   const rows = state.items.filter((i) => {
     if (area && i.area !== area) return false;
-    if (q && !norm(i.module_name).includes(q)) return false;
+    if (kind && i.item_kind !== kind) return false;
+    if (q && !norm(`${i.module_name} ${i.where || ''}`).includes(q)) return false;
     if (st === 'CONTRACTED') return i.status !== 'NAO_CONTRATADO';
     if (st === 'PENDING') return i.status === 'NAO_INICIADO' || i.status === 'EM_ANDAMENTO';
     if (st) return i.status === st;
@@ -83,7 +85,7 @@ export function renderChecklist() {
   });
 
   const contracted = state.items.filter((i) => i.status !== 'NAO_CONTRATADO');
-  $('ckInfo').textContent = `${rows.length} de ${state.items.length} módulos`;
+  $('ckInfo').textContent = `${rows.length} de ${state.items.length} itens`;
 
   if (!rows.length) {
     $('ckBody').innerHTML = '<tr><td colspan="8" class="text-center text-muted">Nenhum módulo com esse filtro.</td></tr>';
@@ -102,7 +104,7 @@ export function renderChecklist() {
     html += `
       <tr data-id="${i.item_id}" class="${off ? 'impl-off' : ''}">
         <td><input type="checkbox" class="impl-check" data-toggle="${i.item_id}" ${i.status === 'CONCLUIDO' ? 'checked' : ''} ${off ? 'disabled' : ''} title="Marcar como concluído"></td>
-        <td class="th-left"><b>${esc(i.module_name)}</b>${i.module_key ? '' : ' <span class="impl-muted">(etapa)</span>'}</td>
+        <td class="th-left" style="text-align:left">${i.item_kind === 'PARAMETRO' ? '<span class="impl-kind" title="Parâmetro ou configuração do sistema">⚙ Parâmetro</span> ' : ''}<b>${esc(i.module_name)}</b>${i.module_key ? '' : ' <span class="impl-muted">(etapa)</span>'}${i.where ? `<span class="impl-where">${esc(i.where)}</span>` : ''}</td>
         <td>${statusPill(ITEM_STATUS, i.status)}</td>
         <td>${esc(i.responsible_name || '—')}</td>
         <td>${dateBR(i.completed_at)}</td>
@@ -267,7 +269,7 @@ export function bindChecklist() {
   $('btnProjectPdf').addEventListener('click', () => api.openAuthed(api.projectPdfUrl(state.current.project_id)).catch((error) => showToast(error.message, 'error')));
   $('btnProjectDemands').addEventListener('click', () => state.onShowDemands?.({ customerId: state.current.customer_id }));
   $('btnAddItem').addEventListener('click', addStep);
-  ['ckSearch', 'ckArea', 'ckStatus'].forEach((id) => $(id).addEventListener(id === 'ckSearch' ? 'input' : 'change', renderChecklist));
+  ['ckSearch', 'ckArea', 'ckKind', 'ckStatus'].forEach((id) => $(id).addEventListener(id === 'ckSearch' ? 'input' : 'change', renderChecklist));
 
   $('ckBody').addEventListener('change', (e) => {
     const cb = e.target.closest('[data-toggle]');
