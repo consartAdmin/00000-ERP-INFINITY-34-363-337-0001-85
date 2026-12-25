@@ -31,3 +31,4 @@ export {
   findOrCreateAutoParent,
 } from './mobilizedGroups.repository.js';
 export { listMobilizedItemsView } from './mobilizedItemsView.repository.js';
+export { getProductImageUrlBySku } from './mobilizedProductImage.repository.js';
