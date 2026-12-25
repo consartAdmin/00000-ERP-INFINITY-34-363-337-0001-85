@@ -9,7 +9,7 @@
 'use strict';
 
 import { formatCpfCnpj } from '/public/includes/js/documentMask.js';
-import { inboundStatusLabel, isInboundPosted } from './inboundInvoices.form.js?v=20261220-difal-1';
+import { inboundStatusLabel, isInboundPosted } from './inboundInvoices.form.js?v=20261225-carga-1';
 import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 
 function escapeListHtml(value) {

@@ -23,7 +23,6 @@ import { openProductsModalSearch } from '/public/modalsSearch/productsModalSearc
 
 import {
   buildLotOptionsHtml,
-  loadGradesByProductCode,
   loadLotsForItem,
   clearLotsCaches,
 } from './inboundInvoices.api.js';
@@ -114,6 +113,23 @@ function formatCest(value) {
   return d.length === 7 ? `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5)}` : d;
 }
 
+// Consultas simultâneas ao carregar os itens da nota.
+const ITEM_LOAD_CONCURRENCY = 8;
+
+/** Executa `task` para todos os itens, no máximo `limit` por vez, na ordem; para se `isCancelled()`. */
+async function mapWithLimit(list, limit, task, isCancelled) {
+  const results = new Array(list.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < list.length && !isCancelled()) {
+      const index = next++;
+      results[index] = await task(list[index], index);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
+  return results;
+}
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -190,6 +206,7 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
   attachCpfCnpjMask(refs.fldIssuer);
   attachCpfCnpjMask(refs.fldRec);
   let renderVersion = 0;
+  let openVersion = 0; // descarta a resposta de uma nota fechada ou trocada durante o carregamento
 
   function applyReadOnlyMode(readOnly) {
     const enabled = Boolean(readOnly);
@@ -269,6 +286,13 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
       clearItemLotState(item);
       return item;
     }
+    // Nota lançada sem lote gravado: não há o que consultar.
+    if (state.inboundInvoiceReadOnly && !item?.lot_id) {
+      item._lots = [];
+      item._grades = [];
+      item._lotsLoadError = null;
+      return item;
+    }
 
     const productCode = String(item?.product_code ?? '').trim();
     const stockId = item?.product_stock_id ?? item?.stock_id ?? item?.productStockId ?? null;
@@ -281,7 +305,7 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
 
     try {
       const lots = await loadLotsForItem({ core, ROUTES, state }, item, gradeId);
-      let grades = Array.from(new Map(
+      const grades = Array.from(new Map(
         lots.filter((lot) => lot.product_grade_id).map((lot) => [
           Number(lot.product_grade_id),
           {
@@ -291,9 +315,6 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
           },
         ])
       ).values());
-      if (!grades.length && productCode) {
-        grades = await loadGradesByProductCode({ core, ROUTES, state }, productCode);
-      }
       if (!isCurrent()) return item;
       item._lots = lots;
       item._grades = grades;
@@ -323,6 +344,21 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
   function hasSupplierLink(item) {
     const linked = String(item?.lm_ref_product_code ?? '').trim();
     return Boolean(linked) && linked === String(item?.product_code ?? '').trim();
+  }
+
+  // Lotes e unidades de um item. A nota lançada não usa a lista de unidades do produto.
+  async function loadItemData(originalItem) {
+    const item = await enrichItem(originalItem);
+    const productCode = String(item?.product_code ?? '').trim();
+    let productUnits = [];
+    if (productCode && !state.inboundInvoiceReadOnly) {
+      try {
+        productUnits = await loadProductUnits({ core, ROUTES, state }, productCode);
+      } catch (error) {
+        console.warn('[INBOUND][PRODUCT_UNITS]', { erpProductCode: productCode, error });
+      }
+    }
+    return { item, productUnits };
   }
 
   async function renderItemsTable(items) {
@@ -355,10 +391,12 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
       simpleMode,
     });
 
-    for (const [idx, originalItem] of items.entries()) {
-      const item = await enrichItem(originalItem);
-      if (currentRender !== renderVersion) return;
+    // Busca os dados de todos os itens em paralelo e só depois monta a tabela.
+    const isStale = () => currentRender !== renderVersion;
+    const loadedItems = await mapWithLimit([...items], ITEM_LOAD_CONCURRENCY, loadItemData, isStale);
+    if (isStale()) return;
 
+    for (const [idx, { item, productUnits }] of loadedItems.entries()) {
       const tr = document.createElement('tr');
 
       const finalLots = Array.isArray(item._lots) ? item._lots : [];
@@ -374,15 +412,6 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
         ''
       ).trim();
       // Com produto vinculado, a U.M lista só as unidades cadastradas nele.
-      let productUnits = [];
-      if (erpProductCode) {
-        try {
-          productUnits = await loadProductUnits({ core, ROUTES, state }, erpProductCode);
-        } catch (error) {
-          console.warn('[INBOUND][PRODUCT_UNITS]', { erpProductCode, error });
-        }
-        if (currentRender !== renderVersion) return;
-      }
       const useProductUnits = productUnits.length > 0 && !state.inboundInvoiceReadOnly;
       item._productUnits = useProductUnits ? productUnits : null;
       if (useProductUnits) {
@@ -397,7 +426,7 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
       const readOnly = Boolean(state.inboundInvoiceReadOnly);
       const lotDisabled = readOnly || !erpProductCode || Boolean(item._lotsLoadError);
       const lotEmptyLabel = item._lotsLoadError
-        || (erpProductCode ? 'Selecione o lote' : 'Vincule o produto');
+        || (readOnly ? '—' : (erpProductCode ? 'Selecione o lote' : 'Vincule o produto'));
       const unitOptionsHtml = useProductUnits
         ? buildProductUnitOptionsHtml(productUnits, item.unit)
         : buildUnitOptionsHtml({ state }, item.unit);
@@ -552,7 +581,15 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
     if (refs.instEmpty) refs.instEmpty.hidden = list.length > 0;
   }
 
+  function setLoading(loading) {
+    refs.editModal?.classList.toggle('is-loading', loading);
+    if (loading) refs.editModal?.setAttribute('aria-busy', 'true');
+    else refs.editModal?.removeAttribute('aria-busy');
+  }
+
   async function resetFormState() {
+    openVersion += 1;
+    setLoading(false);
     applyReadOnlyMode(false);
     refs.form?.reset?.();
 
@@ -589,12 +626,11 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
       return core.toast.error('Erro', 'Identificador da nota inválido.');
     }
 
+    const currentOpen = ++openVersion;
     clearLotsCaches(state);
     applyReadOnlyMode(true);
+    setLoading(true);
     switchTab('form');
-
-    refs.editModal?.classList.add('is-loading');
-    refs.editModal?.setAttribute('aria-busy', 'true');
 
     if (refs.editModalTitle) refs.editModalTitle.textContent = 'Carregando NF-e de entrada…';
     if (refs.editModalSubtitle) refs.editModalSubtitle.textContent = `Registro #${inboundId}`;
@@ -611,6 +647,8 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
         itemsRes.json().catch(() => []),
         installmentsRes.json().catch(() => []),
       ]);
+
+      if (currentOpen !== openVersion) return;
 
       if (!invoiceRes.ok || !row) {
         throw new Error(row?.error || row?.detail || 'Não foi possível abrir a nota.');
@@ -668,8 +706,9 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
         }))
         : [];
 
-      await renderItemsTable(state.currentItems);
       renderInstallmentsTable(state.currentInstallments);
+      await renderItemsTable(state.currentItems);
+      if (currentOpen !== openVersion) return;
       applyReadOnlyMode(isPosted);
 
       if (refs.editModalTitle) {
@@ -682,18 +721,18 @@ export function initForm({ core, ROUTES, state, refs, switchTab }) {
 
       refs.btnCloseInvoiceModal?.focus();
     } catch (error) {
+      if (currentOpen !== openVersion) return;
       console.error('[INBOUND][EDIT_MODAL][OPEN_ERROR]', error);
       switchTab('list');
       core.toast.error('Erro', error?.message || 'Não foi possível abrir a nota.');
     } finally {
-      refs.editModal?.classList.remove('is-loading');
-      refs.editModal?.removeAttribute('aria-busy');
+      if (currentOpen === openVersion) setLoading(false);
     }
   }
 
   async function closeEditModal({ reload = false } = {}) {
-    await resetFormState();
     switchTab('list');
+    await resetFormState();
     if (reload) await state.actions.loadInvoices?.();
   }
 
