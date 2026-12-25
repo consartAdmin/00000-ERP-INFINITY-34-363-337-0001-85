@@ -41,6 +41,8 @@ export const dom = {
   // modal detalhes
   detailsModal: $('#detailsModal'), detailsTitle: $('#detailsModalTitle'),
   btnSave: $('#btnSave'), btnDelete: $('#btnDelete'), btnAddItem: $('#btnAddItem'),
+  // etiquetas (caixa / produto)
+  btnLabelsAll: $('#btnLabelsAll'), btnItemsLabels: $('#btnItemsLabels'), btnItemLabel: $('#btnItemLabel'),
   btnPdfAll: $('#btnPdfAll'), btnPdfDownload: $('#btnPdfDownload'), btnOpenPdf: $('#btnOpenPdf'),
   btnPdfPickUpload: $('#btnPdfPickUpload'), btnPdfGenerateUpload: $('#btnPdfGenerateUpload'),
   pdfFile: $('#pdfFile'), pdfInfo: $('#pdfInfo'),

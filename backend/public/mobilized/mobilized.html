@@ -84,6 +84,7 @@
 
           <div class="btn-inline btn-gap-2 btn-position-right">
             <button id="btnGroups" type="button" class="btn btn-toolbar btn-tool-icon" title="Grupos e Subgrupos do Mobilizado" aria-label="Grupos e Subgrupos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3z"/></svg><span class="btn-tool-label">Grupos e Subgrupos</span></button>
+            <button id="btnLabelsAll" type="button" class="btn btn-toolbar btn-tool-icon" title="Etiquetas dos itens da tela (caixa ou produto)" aria-label="Etiquetas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span class="btn-tool-label">Etiquetas</span></button>
             <button id="btnNewItem" type="button" class="btn btn-toolbar btn-tool-icon" title="Novo item direto no Grupo/Subgrupo" aria-label="Novo item"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg><span class="btn-tool-label">Novo item</span></button>
             <button id="btnNew" type="button" class="btn btn-new btn-tool-icon" title="Novo mobilizado" aria-label="Novo mobilizado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo mobilizado</span></button>
             <button id="btnPdfAll" type="button" class="btn btn-toolbar btn-tool-icon" title="PDF com todos os mobilizados (respeita os filtros)" aria-label="Exportar PDF"><img src="/iconsImagens/pdf.png" alt="" width="20" height="20" aria-hidden="true" /><span class="btn-tool-label">Exportar PDF</span></button>
@@ -270,7 +271,10 @@
               <div class="summary-pill summary-pill--primary" id="kpiItemsTotal">Total R$ 0,00</div>
               <div class="summary-pill summary-pill--warning" id="kpiItemsMissing" hidden>0 sem valor unitário</div>
             </div>
+            <div class="btn-inline btn-gap-2">
+              <button id="btnItemsLabels" type="button" class="btn btn-toolbar btn-sm" disabled title="Etiquetas de todos os itens deste mobilizado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Etiquetas dos itens</span></button>
             <button id="btnAddItem" type="button" class="btn btn-new btn-sm" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Adicionar item</span></button>
+            </div>
           </div>
 
           <div class="table-scroll table-height-flex table-row-h-20" data-table-settings="mobilized.itens2">
@@ -555,14 +559,90 @@
 
         <footer class="modal__footer">
           <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
+          <button id="btnItemLabel" type="button" class="btn btn-toolbar btn-sm btn-position-left" title="Etiqueta deste item (caixa ou produto)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Etiqueta</span></button>
           <button id="btnItemSave" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar item</span></button>
         </footer>
       </section>
     </div>
   </div>
 
+
+  <!-- ╭──────────────────────────────────────────────╮
+       │ MODAL — ETIQUETAS (caixa / produto)           │
+       ╰──────────────────────────────────────────────╯ -->
+  <div class="modal modal-width-7 modal-header-color-3 modal-footer-color-3" id="labelsModal" role="dialog"
+    aria-modal="true" aria-labelledby="labelsModalTitle" aria-hidden="true">
+    <div class="modal__backdrop" data-modal-close="backdrop"></div>
+    <div class="modal__dialog">
+      <section class="modal__panel" role="document">
+        <header class="modal__header">
+          <h3 class="modal__title" id="labelsModalTitle">🏷️ Etiquetas do Mobilizado</h3>
+          <button type="button" class="modal__close" data-modal-close aria-label="Fechar">✕</button>
+        </header>
+
+        <div class="modal__body modal-section">
+          <div class="summary summary--inline summary-gap-8">
+            <div class="summary-pill summary-pill--primary" id="lblCount">0 etiquetas</div>
+            <small id="lblItemsInfo"></small>
+          </div>
+
+          <div class="modal-form-grid modal-form-grid--4 fields-value-bold">
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="lblType">Etiqueta</label>
+              <select id="lblType">
+                <option value="box">Caixa (grande)</option>
+                <option value="product">Produto (pequena)</option>
+              </select>
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="lblPaper">Papel</label>
+              <select id="lblPaper">
+                <option value="thermal">Térmica (1 por página)</option>
+                <option value="a4">Folha A4 (várias)</option>
+              </select>
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="lblCode">Código</label>
+              <select id="lblCode">
+                <option value="CODE128">Código de barras</option>
+                <option value="QR">QR Code</option>
+              </select>
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="lblCopies">Cópias</label>
+              <input id="lblCopies" type="number" min="1" max="50" step="1" value="1" />
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="lblWidth">Largura (mm)</label>
+              <input id="lblWidth" type="number" min="20" max="200" step="1" />
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3">
+              <label for="lblHeight">Altura (mm)</label>
+              <input id="lblHeight" type="number" min="15" max="200" step="1" />
+            </div>
+            <div class="fields fields-h-6 fields-w-full fields-font-3 modal-field--span-2" id="lblPerUnitWrap">
+              <label for="lblPerUnit">Quantidade</label>
+              <label class="checkbox"><input id="lblPerUnit" type="checkbox" checked /> Uma etiqueta por unidade (1 de 5, 2 de 5…)</label>
+            </div>
+          </div>
+
+          <div class="modal-divider modal-divider--soft"></div>
+          <h4>Pré-visualização</h4>
+          <div class="summary summary--center" id="lblPreview"></div>
+          <small>O código MOB-000123 é único de cada item. Leia o código na busca da tela para achar o item.</small>
+        </div>
+
+        <footer class="modal__footer">
+          <button type="button" class="btn btn-toolbar btn-sm" data-modal-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Fechar</span></button>
+          <button id="btnLblPdf" type="button" class="btn btn-toolbar btn-sm"><img src="/iconsImagens/pdf.png" alt="" width="18" height="18" aria-hidden="true" /><span>Baixar PDF</span></button>
+          <button id="btnLblPrint" type="button" class="btn btn-new btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><rect x="2" y="9" width="20" height="9" rx="2"/><path d="M6 14h12v8H6z"/></svg><span>Imprimir</span></button>
+        </footer>
+      </section>
+    </div>
+  </div>
+
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/mobilized/js/mobilized.init.js?v=10"></script>
+  <script type="module" src="/public/mobilized/js/mobilized.init.js?v=11"></script>
 </body>
 
 </html>

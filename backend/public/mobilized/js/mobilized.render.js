@@ -12,7 +12,7 @@ import {
 
 let handlers = {
   select: () => { }, pdf: () => { }, remove: () => { }, image: () => { }, openItem: () => { },
-  copyItemCard: () => { }, deleteItemCard: () => { },
+  copyItemCard: () => { }, deleteItemCard: () => { }, labelItemCard: () => { }, labelItem: () => { },
   editItem: () => { }, copyItem: () => { }, deleteItem: () => { },
 };
 export const configureRender = (next) => { handlers = { ...handlers, ...next }; };
@@ -66,6 +66,7 @@ export function applyViewMode() {
   toggle(dom.tableWrap, mode === 'list');
   // Itens por grupo: "Novo item" (sem título); visões por mobilizado: "Novo Mobilizado"
   toggle(dom.btnNewItem, mode === 'items');
+  toggle(dom.btnLabelsAll, mode === 'items');
   toggle(dom.btnNew, mode !== 'items');
   if (dom.viewMode && dom.viewMode.value !== mode) dom.viewMode.value = mode;
 }
@@ -103,6 +104,7 @@ function itemCardHtml(row) {
     ${price === 0 ? '<small title="Informe o valor unitário no item">⚠ sem valor unitário</small>' : ''}
     <div class="summary summary--right">${actionIconsHtml([
       { action: 'edit', title: 'Editar item', attrs: { 'data-action': 'item' } },
+      { action: 'label', title: 'Etiqueta (caixa / produto)', attrs: { 'data-action': 'label' } },
       { action: 'copy', title: 'Duplicar item (mesmos dados, outro S/N)', attrs: { 'data-action': 'copy' } },
       { action: 'delete', title: 'Excluir item', attrs: { 'data-action': 'delete' } },
     ])}</div>`;
@@ -152,6 +154,7 @@ function renderItemsView() {
         if (button) event.stopPropagation();
         const parent = { mobilized_id: row.mobilized_id, title: row.mobilized_title };
         if (action === 'image') handlers.image(parent);
+        else if (action === 'label') handlers.labelItemCard(row);
         else if (action === 'copy') handlers.copyItemCard(row);
         else if (action === 'delete') handlers.deleteItemCard(row);
         else handlers.openItem(row);
@@ -309,6 +312,7 @@ function loadItemImage(image, item) {
 }
 
 export function renderItems() {
+  if (dom.btnItemsLabels) dom.btnItemsLabels.disabled = !state.selectedId || !state.items.length;
   if (!dom.itemsBody) return;
   if (!state.selectedId || !state.items.length) {
     const message = state.selectedId
@@ -365,6 +369,7 @@ export function bindRowMenus() {
     onDoubleClick: (tr) => tr._item && handlers.editItem(tr._item),
     getItems: (tr) => (tr._item ? [
       { label: 'Editar item', icon: 'edit', onSelect: () => handlers.editItem(tr._item) },
+      { label: 'Etiqueta (caixa / produto)', icon: 'label', onSelect: () => handlers.labelItem(tr._item) },
       { label: 'Duplicar item (outro S/N)', icon: 'copy', onSelect: () => handlers.copyItem(tr._item) },
       { label: 'Excluir item', icon: 'delete', danger: true, onSelect: () => handlers.deleteItem(tr._item) },
     ] : []),

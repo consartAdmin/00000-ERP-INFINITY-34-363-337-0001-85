@@ -41,6 +41,15 @@ export function buildMobilizedWhere(filters = {}, params = [], { itemText = fals
           `i.serial_number ILIKE ${p}`, `i.nfe_ref ILIKE ${p}`,
           `EXISTS (SELECT 1 FROM ${TB_L} l WHERE l.mobilized_item_id = i.mobilized_item_id AND l.location_label ILIKE ${p})`);
       }
+      // código da etiqueta (MOB-000123 = id do item), lido pelo leitor na busca
+      const labelMatch = /^MOB[-\s]?0*(\d{1,9})$/i.exec(qtxt);
+      if (labelMatch) {
+        params.push(Number(labelMatch[1]));
+        const idp = `$${params.length}`;
+        base.push(itemText
+          ? `i.mobilized_item_id = ${idp}`
+          : `EXISTS (SELECT 1 FROM ${TB_I} ix WHERE ix.mobilized_id = m.mobilized_id AND ix.mobilized_item_id = ${idp})`);
+      }
       where.push(`(${base.join(' OR ')})`);
     }
   }

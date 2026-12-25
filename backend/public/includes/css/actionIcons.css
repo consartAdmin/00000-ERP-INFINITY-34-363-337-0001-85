@@ -81,6 +81,7 @@
 .action-icon--view:hover,
 .action-icon--search:hover,
 .action-icon--document:hover,
+.action-icon--label:hover,
 .action-icon--copy:hover { color: var(--action-icon-view); }
 .action-icon--pause:hover { color: var(--action-icon-warning); }
 .action-icon--add:hover,
