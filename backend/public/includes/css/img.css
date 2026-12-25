@@ -113,6 +113,34 @@
 }
 
 /* ====================================================================
+   FRAME (moldura fixa: toda foto ocupa o mesmo espaço, qualquer formato)
+   .img-frame      → largura do card, altura fixa, foto inteira (sem cortar)
+   .img-frame--lg  → foto ampliada em modal, inteira (sem recorte)
+   .img-fit-*      → troca o encaixe (cover = preenche recortando)
+==================================================================== */
+
+.img-frame {
+    display: block;
+    width: 100%;
+    height: var(--img-frame-height, 150px);
+    object-fit: contain;
+}
+
+.img-frame--lg {
+    width: min(560px, 100%);
+    height: min(420px, 60vh);
+    object-fit: contain;
+}
+
+.img-fit-cover {
+    object-fit: cover;
+}
+
+.img-fit-contain {
+    object-fit: contain;
+}
+
+/* ====================================================================
    WIDTH
 ==================================================================== */
 

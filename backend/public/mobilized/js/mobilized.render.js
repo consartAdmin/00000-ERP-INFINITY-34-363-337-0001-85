@@ -91,7 +91,7 @@ function itemCardHtml(row) {
   ].filter(Boolean);
   const qty = `${formatNumber(quantity, 4)} ${row.unit || 'UN'}`;
   return `
-    <div class="summary summary--center"><img class="img" alt="Imagem do item" width="100%" height="150" loading="lazy"></div>
+    <div class="summary summary--center"><img class="img img-frame" alt="Imagem do item" width="300" height="150" loading="lazy"></div>
     ${row.sku ? `<span class="kanban-card__group">SKU ${escapeHtml(row.sku)}</span>` : ''}
     <h4 class="kanban-card__title">${escapeHtml(row.description || '(sem descrição)')}</h4>
     ${meta.length ? `<div class="kanban-card__meta">${meta.map((text) => `<span>${escapeHtml(text)}</span>`).join('')}</div>` : ''}
@@ -180,7 +180,7 @@ function renderCards() {
     card.title = 'Clique para abrir os detalhes';
     const missing = Number(row.items_missing_price || 0);
     card.innerHTML = `
-      <div class="summary summary--center"><img class="img" alt="Imagem do mobilizado" width="100%" height="150" loading="lazy"></div>
+      <div class="summary summary--center"><img class="img img-frame" alt="Imagem do mobilizado" width="300" height="150" loading="lazy"></div>
       ${row.group_name ? `<span class="kanban-card__group">${escapeHtml([row.group_name, row.subgroup_name].filter(Boolean).join(' › '))}</span>` : ''}
       <h4 class="kanban-card__title">${escapeHtml(row.title || '(sem título)')}</h4>
       <div class="kanban-card__meta">
@@ -234,7 +234,7 @@ export function renderList() {
     const total = formatBRL(row.items_total);
 
     tr.innerHTML = `
-      <td><img class="img img-w-8 img-h-8" alt="Imagem do mobilizado" width="32" height="32" loading="lazy"></td>
+      <td><img class="img img-w-8 img-h-8 img-fit-cover" alt="Imagem do mobilizado" width="32" height="32" loading="lazy"></td>
       <td>${escapeHtml(formatDateBR(row.acquired_at))}</td>
       <td class="td-left">${escapeHtml(row.title || '(sem título)')}${row.group_name
         ? `<br><small>${escapeHtml([row.group_name, row.subgroup_name].filter(Boolean).join(' › '))}</small>` : ''}</td>
@@ -260,11 +260,12 @@ function loadRowThumb(image, urls) {
   setImageWithFallback(image, urls);
   const markReal = () => {
     if (image.src.endsWith(PLACEHOLDER_IMAGE)) {
-      // no card, o brasão fica pequeno e centralizado (a foto real ocupa a largura toda)
-      if (image.getAttribute('width') === '100%') image.setAttribute('width', '56');
+      // brasão inteiro (sem recorte) na mesma moldura da foto
+      image.classList.add('img-fit-contain');
       image.title = 'Sem imagem: abra o mobilizado e envie a foto no item';
       return;
     }
+    image.classList.remove('img-fit-contain');
     image.classList.add('img-action');
     image.dataset.action = 'image';
     image.title = 'Clique para ampliar a imagem';
@@ -289,7 +290,7 @@ export function renderImageGallery(row, images) {
   if (many) {
     list.forEach((entry) => {
       const thumb = document.createElement('img');
-      thumb.className = 'img img-action img-w-16 img-h-16';
+      thumb.className = 'img img-action img-w-16 img-h-16 img-fit-cover';
       thumb.width = 64; thumb.height = 64;
       thumb.alt = entry.caption || 'Imagem';
       thumb.title = entry.caption || '';
@@ -329,7 +330,7 @@ export function renderItems() {
     const noPrice = price === 0;
     const row = document.createElement('tr');
     row.innerHTML = `
-      <td><img alt="Imagem do item" width="32" height="32"></td>
+      <td><img class="img img-w-8 img-h-8 img-fit-cover" alt="Imagem do item" width="32" height="32"></td>
       <td>${escapeHtml(item.sku || '—')}</td>
       <td class="td-left">${escapeHtml(item.description || '')}${locationsSummary(item)
         ? `<br><small title="Localização com saldo">📍 ${escapeHtml(locationsSummary(item))}</small>` : ''}</td>
