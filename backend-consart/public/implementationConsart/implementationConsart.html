@@ -107,6 +107,7 @@
               <option value="PENDING">Pendentes</option>
               <option value="CONCLUIDO">Concluídos</option>
               <option value="NAO_CONTRATADO">Não contratados</option>
+              <option value="REMOVED">Retirados</option>
               <option value="">Todos</option>
             </select>
           </div>
@@ -309,6 +310,43 @@
     </div>
   </div>
 
+  <!-- ═══════════════ MODAL: EDITAR ÁREA (só nesta implantação) ═══════════════ -->
+  <div id="areaModal" class="modal">
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-8" role="dialog" aria-modal="true" aria-labelledby="areaModalTitle" style="max-height:92vh">
+        <header class="modal__header modal-header-color-7">
+          <div>
+            <h3 id="areaModalTitle" class="modal__title">Editar área</h3>
+            <div id="areaModalCaption" class="impl-muted"></div>
+          </div>
+          <button type="button" class="modal__close" data-close aria-label="Fechar">&times;</button>
+        </header>
+        <div class="modal__body">
+          <div class="modal-section">
+            <div class="modal-form-grid modal-form-grid--4">
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-3"><label for="amName">Nome da área</label><input id="amName" type="text" maxlength="120" /></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label>Posição da área</label>
+                <div class="btn-inline btn-gap-2"><button id="amUp" type="button" class="btn btn-toolbar btn-sm" title="Subir a área">↑ Subir</button><button id="amDown" type="button" class="btn btn-toolbar btn-sm" title="Descer a área">↓ Descer</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-section">
+            <div class="impl-section-title"><h4>Itens da área</h4><span class="impl-muted">renomeie, mude a ordem com ↑ ↓ ou retire o que não faz parte deste cliente</span>
+              <div class="btn-inline btn-gap-2 btn-position-right"><button id="amAdd" type="button" class="btn btn-new btn-sm">＋ Item</button></div>
+            </div>
+            <div class="table-scroll table-row-h-20" style="max-height:52vh"><table class="table table-zebra table-sticky-head"><thead><tr><th style="width:84px">Ordem</th><th class="th-left">Item</th><th style="width:110px">Tipo</th><th style="width:90px"></th></tr></thead><tbody id="amBody"></tbody></table></div>
+          </div>
+        </div>
+        <footer class="modal__footer modal-footer-color-2">
+          <span id="amInfo" class="impl-muted" style="margin-right:auto">Vale só para esta implantação. Os outros clientes não mudam.</span>
+          <button type="button" class="btn btn-cancel btn-sm" data-close>Cancelar</button>
+          <button type="button" id="amSave" class="btn btn-save btn-sm">Salvar</button>
+        </footer>
+      </div>
+    </div>
+  </div>
+
   <!-- ═══════════════ MODAL: NOVA / EDITAR DEMANDA ═══════════════ -->
   <div id="demandModal" class="modal">
     <div class="modal__backdrop" data-close></div>
@@ -375,7 +413,7 @@
   <script>window.ERP_COMPANY = 'CONSART';</script>
   <script src="/public/includes/js/erpCompany.js"></script>
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/implementationConsart/js/implementationConsart.init.js?v=impl-02"></script>
+  <script type="module" src="/public/implementationConsart/js/implementationConsart.init.js?v=impl-03"></script>
 </body>
 
 </html>

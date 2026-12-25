@@ -76,7 +76,7 @@ export const projectPdf = wrap(async (req, res) => {
   const project = await repo.getProject(toId(req.params.id));
   if (!project) return res.status(404).json({ ok: false, error: 'Implantação não encontrada.' });
   const [items, demands] = await Promise.all([
-    repo.listItems(project.project_id),
+    repo.listItems(project.project_id).then((rows) => rows.filter((i) => !i.is_removed)),
     repo.listDemands({ status: 'ALL', projectId: project.project_id }),
   ]);
   const pdf = await generateImplementationConsartPdf({ project, items, demands });
@@ -94,6 +94,10 @@ export const addItem = wrap(async (req, res) => {
 
 export const updateItem = wrap(async (req, res) => {
   res.json({ ok: true, data: await repo.updateItem(toId(req.params.itemId), req.body || {}, userIdOf(req)) });
+});
+
+export const saveArea = wrap(async (req, res) => {
+  res.json({ ok: true, items: await repo.saveArea(toId(req.params.id), req.body || {}, userIdOf(req)) });
 });
 
 export const removeItem = wrap(async (req, res) => {
@@ -282,7 +286,7 @@ export const createDemandDoc = wrap(async (req, res) => {
 export default {
   catalog, users, contracts,
   listProjects, getProject, createProject, updateProject, removeProject, projectPdf,
-  addItem, updateItem, removeItem,
+  addItem, updateItem, removeItem, saveArea,
   itemDocs, createItemDoc, attachDocFile, downloadDoc, removeDoc,
   listDemands, getDemand, createDemand, updateDemand, removeDemand, createDemandDoc,
 };

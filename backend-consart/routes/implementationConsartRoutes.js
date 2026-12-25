@@ -53,5 +53,6 @@ router.get('/:id/pdf', controller.projectPdf);
 router.put('/:id', controller.updateProject);
 router.delete('/:id', controller.removeProject);
 router.post('/:id/items', controller.addItem);
+router.put('/:id/areas', controller.saveArea);
 
 export default router;

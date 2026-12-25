@@ -6,7 +6,7 @@
 
 import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
-import * as api from './implementationConsart.api.js';
+import * as api from './implementationConsart.api.js?v=impl-03';
 import { state } from './implementationConsart.state.js';
 import {
   $, esc, norm, dateBR, isoDay, pill, bar, statusPill, ITEM_STATUS, TRAINING, PROJECT_STATUS,
@@ -75,6 +75,8 @@ export function renderChecklist() {
   const st = $('ckStatus').value;
   const kind = $('ckKind')?.value || '';
   const rows = state.items.filter((i) => {
+    if (st === 'REMOVED') return i.is_removed && (!area || i.area === area);
+    if (i.is_removed) return false;
     if (area && i.area !== area) return false;
     if (kind && i.item_kind !== kind) return false;
     if (q && !norm(`${i.module_name} ${i.where || ''}`).includes(q)) return false;
@@ -84,8 +86,9 @@ export function renderChecklist() {
     return true;
   });
 
-  const contracted = state.items.filter((i) => i.status !== 'NAO_CONTRATADO');
-  $('ckInfo').textContent = `${rows.length} de ${state.items.length} itens`;
+  const active = state.items.filter((i) => !i.is_removed);
+  const contracted = active.filter((i) => i.status !== 'NAO_CONTRATADO');
+  $('ckInfo').textContent = `${rows.length} de ${active.length} itens`;
 
   if (!rows.length) {
     $('ckBody').innerHTML = '<tr><td colspan="8" class="text-center text-muted">Nenhum módulo com esse filtro.</td></tr>';
@@ -98,14 +101,14 @@ export function renderChecklist() {
       lastArea = i.area;
       const inArea = contracted.filter((x) => x.area === i.area);
       const done = inArea.filter((x) => x.status === 'CONCLUIDO').length;
-      html += `<tr class="impl-area"><td colspan="8">${esc(i.area)} <span>· ${done} de ${inArea.length} concluídos</span></td></tr>`;
+      html += `<tr class="impl-area" data-area="${esc(i.area)}"><td colspan="8">${esc(i.area)} <span>· ${done} de ${inArea.length} concluídos</span>${st === 'REMOVED' ? '' : ` <button type="button" class="impl-area-edit" data-edit-area="${esc(i.area)}" title="Editar esta área só nesta implantação">✎ Editar área</button>`}</td></tr>`;
     }
-    const off = i.status === 'NAO_CONTRATADO';
+    const off = i.status === 'NAO_CONTRATADO' || i.is_removed;
     html += `
       <tr data-id="${i.item_id}" class="${off ? 'impl-off' : ''}">
         <td><input type="checkbox" class="impl-check" data-toggle="${i.item_id}" ${i.status === 'CONCLUIDO' ? 'checked' : ''} ${off ? 'disabled' : ''} title="Marcar como concluído"></td>
         <td class="th-left" style="text-align:left">${i.item_kind === 'PARAMETRO' ? '<span class="impl-kind" title="Parâmetro ou configuração do sistema">⚙ Parâmetro</span> ' : ''}<b>${esc(i.module_name)}</b>${i.module_key ? '' : ' <span class="impl-muted">(etapa)</span>'}${i.where ? `<span class="impl-where">${esc(i.where)}</span>` : ''}</td>
-        <td>${statusPill(ITEM_STATUS, i.status)}</td>
+        <td>${i.is_removed ? pill('Retirado', 'danger') : statusPill(ITEM_STATUS, i.status)}</td>
         <td>${esc(i.responsible_name || '—')}</td>
         <td>${dateBR(i.completed_at)}</td>
         <td class="th-left">${off ? '—' : docsCell(i)}</td>
@@ -263,6 +266,118 @@ async function removeStep(item) {
   try { await api.removeItem(item.item_id); await reloadChecklist(); } catch (error) { showToast(error.message, 'error'); }
 }
 
+
+/* ── Editar área (só nesta implantação) ───────────────────────── */
+
+const KIND_LABEL = { MODULO: 'Módulo', PARAMETRO: '⚙ Parâmetro', ETAPA: 'Etapa' };
+
+function renderAreaModal() {
+  const m = state.areaModal;
+  const visible = m.items.filter((it) => !it.remove);
+  $('amBody').innerHTML = visible.length ? visible.map((it, idx) => `
+    <tr data-key="${it.key}">
+      <td style="white-space:nowrap">
+        <button type="button" class="btn btn-toolbar btn-sm" data-am-up="${it.key}" ${idx === 0 ? 'disabled' : ''} title="Subir">↑</button>
+        <button type="button" class="btn btn-toolbar btn-sm" data-am-down="${it.key}" ${idx === visible.length - 1 ? 'disabled' : ''} title="Descer">↓</button>
+      </td>
+      <td class="th-left" style="text-align:left"><input type="text" class="impl-am-name" data-am-name="${it.key}" maxlength="200" value="${esc(it.module_name)}" placeholder="Nome do item">
+        ${it.where ? `<span class="impl-where">${esc(it.where)}</span>` : ''}</td>
+      <td>${it.isNew ? 'Novo' : (KIND_LABEL[it.item_kind] || '—')}</td>
+      <td><button type="button" class="btn btn-cancel btn-sm" data-am-del="${it.key}" title="${it.module_key ? 'Retirar desta implantação (dá para voltar em Situação > Retirados)' : 'Excluir'}">${it.module_key ? 'Retirar' : 'Excluir'}</button></td>
+    </tr>`).join('')
+    : '<tr><td colspan="4" class="text-center text-muted">Nenhum item. Use ＋ Item para incluir.</td></tr>';
+  const removed = m.items.filter((it) => it.remove && !it.isNew).length;
+  $('amInfo').textContent = `Vale só para esta implantação. Os outros clientes não mudam.${removed ? ` ${removed} item(ns) sai(em) ao salvar.` : ''}${m.move ? ` A área vai ${m.move === 'up' ? 'subir' : 'descer'} uma posição.` : ''}`;
+}
+
+export function openAreaModal(area) {
+  const items = state.items.filter((i) => i.area === area && !i.is_removed);
+  let n = 0;
+  state.areaModal = {
+    area,
+    move: null,
+    items: items.map((i) => ({ key: `i${i.item_id}`, item_id: i.item_id, module_key: i.module_key, module_name: i.module_name, item_kind: i.item_kind, where: i.where })),
+    nextKey: () => `n${(n += 1)}`,
+  };
+  $('areaModalTitle').textContent = `Editar área: ${area}`;
+  $('areaModalCaption').textContent = `${state.current.customer_name} · só nesta implantação`;
+  $('amName').value = area;
+  renderAreaModal();
+  openModal($('areaModal'));
+}
+
+function syncAreaNames() {
+  document.querySelectorAll('#amBody [data-am-name]').forEach((inp) => {
+    const it = state.areaModal.items.find((x) => x.key === inp.dataset.amName);
+    if (it) it.module_name = inp.value;
+  });
+}
+
+function onAreaModalClick(e) {
+  const m = state.areaModal;
+  if (!m) return;
+  const up = e.target.closest('[data-am-up]');
+  const down = e.target.closest('[data-am-down]');
+  const del = e.target.closest('[data-am-del]');
+  if (!up && !down && !del) return;
+  syncAreaNames();
+  const key = (up || down || del).dataset.amUp || (up || down || del).dataset.amDown || (up || down || del).dataset.amDel;
+  const visible = m.items.filter((it) => !it.remove);
+  const idx = visible.findIndex((it) => it.key === key);
+  if (del) {
+    const it = visible[idx];
+    if (it.isNew) m.items = m.items.filter((x) => x !== it);
+    else it.remove = true;
+  } else {
+    const j = up ? idx - 1 : idx + 1;
+    if (j < 0 || j >= visible.length) return;
+    const a = m.items.indexOf(visible[idx]);
+    const b = m.items.indexOf(visible[j]);
+    [m.items[a], m.items[b]] = [m.items[b], m.items[a]];
+  }
+  renderAreaModal();
+}
+
+async function saveAreaModal() {
+  const m = state.areaModal;
+  syncAreaNames();
+  const name = String($('amName').value || '').trim();
+  if (!name) { showToast('Informe o nome da área.', 'error'); return; }
+  const keep = m.items.filter((it) => !it.remove);
+  if (keep.some((it) => !String(it.module_name || '').trim())) { showToast('Preencha o nome de todos os itens.', 'error'); return; }
+  const btn = $('amSave');
+  btn.disabled = true;
+  try {
+    // Novos itens entram no fim; depois a ordem é aplicada pela lista completa.
+    await api.saveArea(state.current.project_id, {
+      area: m.area,
+      name,
+      move: m.move,
+      items: keep.filter((it) => !it.isNew).map((it) => ({ item_id: it.item_id, module_name: it.module_name })),
+      remove: m.items.filter((it) => it.remove && !it.isNew).map((it) => it.item_id),
+      add: keep.filter((it) => it.isNew).map((it) => it.module_name),
+    });
+    closeModal($('areaModal'));
+    state.areaModal = null;
+    await openChecklist(state.current.project_id);
+    if ($('ckArea').value && $('ckArea').value === m.area) $('ckArea').value = name;
+    showToast('Área salva nesta implantação.', 'success');
+  } catch (error) {
+    showToast(error.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function restoreItem(item) {
+  try { await api.updateItem(item.item_id, { is_removed: false }); await reloadChecklist(); } catch (error) { showToast(error.message, 'error'); }
+}
+
+async function removeCatalogItem(item) {
+  if (!(await askConfirm(`Retirar "${item.module_name}" desta implantação? Os outros clientes não mudam. Dá para voltar em Situação > Retirados.`, 'Retirar item', 'Retirar'))) return;
+  try { await api.removeItem(item.item_id); await reloadChecklist(); } catch (error) { showToast(error.message, 'error'); }
+}
+
 export function bindChecklist() {
   $('btnBackProjects').addEventListener('click', () => { state.current = null; state.onShowView?.('projects'); state.onReloadProjects?.(); });
   $('btnEditProject').addEventListener('click', () => state.onEditProject?.(state.current));
@@ -270,6 +385,22 @@ export function bindChecklist() {
   $('btnProjectDemands').addEventListener('click', () => state.onShowDemands?.({ customerId: state.current.customer_id }));
   $('btnAddItem').addEventListener('click', addStep);
   ['ckSearch', 'ckArea', 'ckKind', 'ckStatus'].forEach((id) => $(id).addEventListener(id === 'ckSearch' ? 'input' : 'change', renderChecklist));
+
+  $('ckBody').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-edit-area]');
+    if (btn) openAreaModal(btn.dataset.editArea);
+  });
+  $('amBody').addEventListener('click', onAreaModalClick);
+  $('amSave').addEventListener('click', saveAreaModal);
+  $('amUp').addEventListener('click', () => { state.areaModal.move = state.areaModal.move === 'down' ? null : 'up'; renderAreaModal(); });
+  $('amDown').addEventListener('click', () => { state.areaModal.move = state.areaModal.move === 'up' ? null : 'down'; renderAreaModal(); });
+  $('amAdd').addEventListener('click', () => {
+    syncAreaNames();
+    state.areaModal.items.push({ key: state.areaModal.nextKey(), isNew: true, module_name: '', item_kind: 'ETAPA' });
+    renderAreaModal();
+    const inputs = document.querySelectorAll('#amBody [data-am-name]');
+    inputs[inputs.length - 1]?.focus();
+  });
 
   $('ckBody').addEventListener('change', (e) => {
     const cb = e.target.closest('[data-toggle]');
@@ -294,6 +425,7 @@ export function bindChecklist() {
     getItems: (tr) => {
       const item = findItem(tr.dataset.id);
       if (!item) return [];
+      if (item.is_removed) return [{ label: 'Voltar para o checklist', icon: 'add', onSelect: () => restoreItem(item) }];
       const list = [
         { label: 'Documentos e detalhes', icon: 'document', onSelect: () => openItemModal(item) },
       ];
@@ -305,7 +437,9 @@ export function bindChecklist() {
         customer: { id: state.current.customer_id, name: state.current.customer_name, tax_id: state.current.customer_tax_id },
         projectId: state.current.project_id, moduleName: item.module_name,
       }) });
+      list.push({ label: 'Editar área deste item', icon: 'edit', onSelect: () => openAreaModal(item.area) });
       if (!item.module_key) list.push({ label: 'Excluir etapa', icon: 'delete', danger: true, onSelect: () => removeStep(item) });
+      else list.push({ label: 'Retirar desta implantação', icon: 'delete', danger: true, onSelect: () => removeCatalogItem(item) });
       return list;
     },
   });

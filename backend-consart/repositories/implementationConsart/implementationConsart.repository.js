@@ -128,7 +128,7 @@ const projectSelect = `
              COUNT(*) FILTER (WHERE status = 'EM_ANDAMENTO')    AS doing,
              COUNT(*) FILTER (WHERE status = 'NAO_INICIADO')    AS todo,
              COUNT(*) FILTER (WHERE status = 'NAO_CONTRATADO')  AS excluded
-        FROM ${TB_ITEMS} i WHERE i.project_id = p.project_id
+        FROM ${TB_ITEMS} i WHERE i.project_id = p.project_id AND NOT i.is_removed
     ) s ON true
     LEFT JOIN LATERAL (
       SELECT COUNT(*) AS open_demands FROM ${TB_DEMANDS} dm
@@ -260,7 +260,8 @@ export async function syncProjectItems(projectId, db = pool) {
   if (!project) return { inserted: 0, updated: 0 };
   const open = !['CONCLUIDA', 'CANCELADA'].includes(project.status);
   const { rows: items } = await db.query(
-    `SELECT item_id, module_key, module_name, area, area_order, sort_order, status FROM ${TB_ITEMS} WHERE project_id = $1`, [projectId]);
+    `SELECT item_id, module_key, module_name, area, area_order, sort_order, status, is_customized, is_removed
+       FROM ${TB_ITEMS} WHERE project_id = $1`, [projectId]);
   const byKey = new Map(items.filter((i) => i.module_key).map((i) => [i.module_key, i]));
   const tplKeys = templateKeys(project.template_code);
   const areaOrder = new Map(CATALOG.map((g, i) => [g.area, i + 1]));
@@ -270,6 +271,7 @@ export async function syncProjectItems(projectId, db = pool) {
   for (const m of flatCatalog()) {
     const cur = byKey.get(m.key);
     if (cur) {
+      if (cur.is_customized) continue; // o cliente editou nome/área/ordem nesta implantação
       if (cur.module_name !== m.name || cur.area !== m.area || cur.area_order !== m.area_order || cur.sort_order !== m.sort_order) {
         await db.query(
           `UPDATE ${TB_ITEMS} SET module_name = $2, area = $3, area_order = $4, sort_order = $5, updated_at = NOW() WHERE item_id = $1`,
@@ -280,7 +282,7 @@ export async function syncProjectItems(projectId, db = pool) {
     }
     if (!open) continue;
     const parent = m.parent ? byKey.get(m.parent) : null;
-    const contracted = parent ? parent.status !== 'NAO_CONTRATADO' : (project.template_code !== 'PERSONALIZADO' && tplKeys.has(m.key));
+    const contracted = parent ? (parent.status !== 'NAO_CONTRATADO' && !parent.is_removed) : (project.template_code !== 'PERSONALIZADO' && tplKeys.has(m.key));
     const status = contracted ? 'NAO_INICIADO' : 'NAO_CONTRATADO';
     const { rows: [row] } = await db.query(
       `INSERT INTO ${TB_ITEMS} (project_id, module_key, module_name, area, area_order, sort_order, status)
@@ -291,9 +293,10 @@ export async function syncProjectItems(projectId, db = pool) {
   }
 
   // Etapas avulsas: acompanham a área renomeada e a ordem nova das áreas.
-  for (const i of items.filter((x) => !x.module_key)) {
+  for (const i of items.filter((x) => !x.module_key && !x.is_customized)) {
     const area = AREA_RENAMES[i.area] || i.area;
-    const order = areaOrder.get(area) ?? 99;
+    if (!areaOrder.has(area)) continue; // área criada/renomeada pelo usuário: fica onde está
+    const order = areaOrder.get(area);
     if (area !== i.area || order !== i.area_order) {
       await db.query(`UPDATE ${TB_ITEMS} SET area = $2, area_order = $3, updated_at = NOW() WHERE item_id = $1`, [i.item_id, area, order]);
       updated += 1;
@@ -395,22 +398,121 @@ export async function updateItem(itemId, body = {}, userId = null) {
     `UPDATE ${TB_ITEMS}
         SET status = $2, completed_at = $3, responsible_id = $4, responsible_name = $5,
             training_status = $6, training_date = $7, notes = $8,
-            module_name = $9, updated_by = $10, updated_at = NOW()
+            module_name = $9::varchar, updated_by = $10, updated_at = NOW(),
+            is_customized = is_customized OR $9::varchar <> module_name,
+            is_removed = $11::boolean
       WHERE item_id = $1 RETURNING *`,
     [itemId, status, completedAt,
       pick('responsible_id', intOrNull), pick('responsible_name', (v) => strOrNull(v, 150)),
       trainingStatus, pick('training_date', dateOrNull), pick('notes', (v) => strOrNull(v)),
       body.module_name !== undefined && str(body.module_name, 200) ? str(body.module_name, 200) : current.module_name,
-      userId],
+      userId, body.is_removed !== undefined ? body.is_removed === true || body.is_removed === 'true' : current.is_removed],
   );
   await touchProjectStatus(item.project_id);
   return fixDates(item);
 }
 
+/**
+ * Edita uma área do checklist SÓ nesta implantação (os outros clientes não mudam).
+ * body: { area (nome atual), name (nome novo), move: 'up'|'down'|null,
+ *         items: [{ item_id, module_name }] na ordem nova, remove: [item_id], add: [nome] }
+ * Itens do catálogo retirados ficam is_removed (voltam em Situação > Retirados); etapas avulsas são apagadas.
+ */
+export async function saveArea(projectId, body = {}, userId = null) {
+  const project = await getProject(projectId);
+  if (!project) throw httpError(404, 'Implantação não encontrada.');
+  const area = str(body.area, 120);
+  const name = str(body.name, 120) || area;
+  if (!area) throw httpError(400, 'Área não informada.');
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows: current } = await client.query(
+      `SELECT item_id, module_key, area_order FROM ${TB_ITEMS} WHERE project_id = $1 AND area = $2`, [projectId, area]);
+    if (!current.length && !(Array.isArray(body.add) && body.add.length)) throw httpError(404, 'Área não encontrada nesta implantação.');
+    const ids = new Set(current.map((r) => r.item_id));
+    if (name !== area) {
+      const { rows: [dup] } = await client.query(
+        `SELECT 1 FROM ${TB_ITEMS} WHERE project_id = $1 AND area = $2 LIMIT 1`, [projectId, name]);
+      if (dup) throw httpError(409, `Já existe a área "${name}" nesta implantação.`);
+    }
+    let areaOrder = current.length ? Math.min(...current.map((r) => r.area_order)) : 99;
+
+    // Retirar / excluir
+    const remove = (Array.isArray(body.remove) ? body.remove : []).map(Number).filter((id) => ids.has(id));
+    for (const id of remove) {
+      const row = current.find((r) => r.item_id === id);
+      if (row.module_key) await client.query(`UPDATE ${TB_ITEMS} SET is_removed = true, is_customized = true, updated_at = NOW() WHERE item_id = $1`, [id]);
+      else await client.query(`DELETE FROM ${TB_ITEMS} WHERE item_id = $1`, [id]);
+    }
+
+    // Mover a área para cima/baixo: troca a ordem com a área vizinha.
+    if (body.move === 'up' || body.move === 'down') {
+      const { rows: areas } = await client.query(
+        `SELECT area, MIN(area_order) AS ord FROM ${TB_ITEMS} WHERE project_id = $1 AND NOT is_removed GROUP BY area ORDER BY MIN(area_order), area`, [projectId]);
+      const idx = areas.findIndex((a) => a.area === area);
+      const other = idx >= 0 ? areas[body.move === 'up' ? idx - 1 : idx + 1] : null;
+      if (other) {
+        // Renumera todas as áreas 1..n na ordem nova para não haver empate.
+        [areas[idx], areas[body.move === 'up' ? idx - 1 : idx + 1]] = [other, areas[idx]];
+        for (let k = 0; k < areas.length; k += 1) {
+          await client.query(
+            `UPDATE ${TB_ITEMS} SET area_order = $3, is_customized = true, updated_at = NOW() WHERE project_id = $1 AND area = $2`,
+            [projectId, areas[k].area, k + 1]);
+          if (areas[k].area === area) areaOrder = k + 1;
+        }
+      }
+    }
+
+    // Nome, ordem e nome dos itens
+    const list = (Array.isArray(body.items) ? body.items : []).filter((it) => ids.has(Number(it.item_id)) && !remove.includes(Number(it.item_id)));
+    let seq = areaOrder * 100;
+    for (const it of list) {
+      seq += 1;
+      const itemName = str(it.module_name, 200);
+      await client.query(
+        `UPDATE ${TB_ITEMS}
+            SET area = $2, sort_order = $3,
+                module_name = COALESCE(NULLIF($4, ''), module_name),
+                is_customized = true, updated_by = $5, updated_at = NOW()
+          WHERE item_id = $1`,
+        [Number(it.item_id), name, seq, itemName, userId]);
+    }
+    // Itens que não vieram na lista (ex.: retirados antes) acompanham o nome novo da área.
+    if (name !== area) {
+      await client.query(
+        `UPDATE ${TB_ITEMS} SET area = $3, is_customized = true, updated_at = NOW() WHERE project_id = $1 AND area = $2`,
+        [projectId, area, name]);
+    }
+    // Novos itens (etapas avulsas) no fim da área
+    for (const raw of (Array.isArray(body.add) ? body.add : [])) {
+      const itemName = str(raw, 200);
+      if (!itemName) continue;
+      seq += 1;
+      await client.query(
+        `INSERT INTO ${TB_ITEMS} (project_id, module_key, module_name, area, area_order, sort_order, status, is_customized)
+         VALUES ($1, NULL, $2, $3, $4, $5, 'NAO_INICIADO', true)`,
+        [projectId, itemName, name, areaOrder, seq]);
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+  return listItems(projectId);
+}
+
 export async function removeItem(itemId) {
   const current = await getItem(itemId);
   if (!current) throw httpError(404, 'Módulo do checklist não encontrado.');
-  if (current.module_key) throw httpError(409, 'Módulos do catálogo não são excluídos: marque como "Não contratado".');
+  if (current.module_key) {
+    // Item do catálogo: só sai desta implantação (dá para voltar em Situação > Retirados).
+    await pool.query(`UPDATE ${TB_ITEMS} SET is_removed = true, updated_at = NOW() WHERE item_id = $1`, [itemId]);
+    return;
+  }
   await pool.query(`DELETE FROM ${TB_ITEMS} WHERE item_id = $1`, [itemId]);
 }
 
@@ -607,7 +709,7 @@ export async function removeDemand(demandId, userId = null) {
 export default {
   getCatalog, listUsers, listContracts, getCustomer,
   listProjects, getProject, createProject, updateProject, removeProject,
-  listItems, getItem, addItem, updateItem, removeItem,
+  listItems, getItem, addItem, updateItem, removeItem, saveArea, syncProjectItems,
   listItemDocs, listDemandDocs, getDoc, insertDoc, attachFileToDoc, softDeleteDoc,
   listDemands, getDemand, createDemand, updateDemand, removeDemand,
 };

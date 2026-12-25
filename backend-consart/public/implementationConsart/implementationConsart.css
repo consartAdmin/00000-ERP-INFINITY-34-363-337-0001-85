@@ -25,4 +25,7 @@
 .impl-section-title h4 { margin:0; }
 .impl-kind { display:inline-block; font-size:.66rem; font-weight:700; color:#7c3aed; background:#f3e8ff; border-radius:5px; padding:0 5px; vertical-align:1px; }
 .impl-where { display:block; font-size:.7rem; color:#6b7280; }
+.impl-area-edit { margin-left:10px; border:1px solid #bfd3f5; background:#fff; color:#1d4ed8; border-radius:6px; padding:1px 8px; font-size:.7rem; font-weight:700; text-transform:none; letter-spacing:0; cursor:pointer; }
+.impl-area-edit:hover { background:#1d4ed8; color:#fff; }
+.impl-am-name { width:100%; border:1px solid #d6dee9; border-radius:6px; padding:4px 8px; font-size:.82rem; }
 [hidden] { display:none !important; }
