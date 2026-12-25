@@ -86,6 +86,16 @@ function buildWhere({ q = '', storeId = '', corredor = '', kind = '' } = {}) {
       p.product_code ILIKE $${i} OR p.description ILIKE $${i} OR l.lot_code ILIKE $${i}
       OR ll.name ILIKE $${i} OR pl.corredor ILIKE $${i} OR pl.prateleira ILIKE $${i}
       OR pl.bandeja ILIKE $${i} OR pl.box ILIKE $${i}
+      -- código de barras: products.barcode ou qualquer unidade (productsBarCode)
+      -- de qualquer produto do mesmo estoque (EXISTS: não duplica a linha)
+      OR EXISTS (
+        SELECT 1 FROM public."products" pq
+         WHERE pq.product_stock_id = sl.product_stock_id
+           AND (pq.barcode ILIKE $${i}
+             OR EXISTS (SELECT 1 FROM public."productsBarCode" pbq
+                         WHERE pbq.product_code = pq.product_code
+                           AND pbq.barcode ILIKE $${i}))
+      )
     )`);
   }
 
