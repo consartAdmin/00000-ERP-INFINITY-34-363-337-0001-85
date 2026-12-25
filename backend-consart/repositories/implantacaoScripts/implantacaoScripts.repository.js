@@ -1,15 +1,18 @@
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ implantacaoScripts.repository.js — Implantação > Scripts do banco   ║
-// ║ Monta o .sql para preparar o banco de um cliente novo a partir do   ║
-// ║ banco atual (menu, Funcionalidades, cadastros padrão, trava dos     ║
-// ║ jobs de boot). O script pode rodar mais de uma vez: não duplica.    ║
-// ║ Tabelas próprias: implantacaoScripts (histórico) e                  ║
+// ║ (Consart ERP) Monta o .sql para preparar o banco de um cliente novo ║
+// ║ a partir de um banco do ERP (menu, Funcionalidades, cadastros       ║
+// ║ padrão, estoque dos produtos, trava dos jobs). Roda mais de 1 vez.  ║
+// ║ Tabelas próprias (banco consart): implantacaoScripts (histórico) e  ║
 // ║ implantacaoScriptModels (modelos salvos), criadas no 1º uso.        ║
 // ║ Nunca leva dados de movimento (clientes, produtos, vendas) nem      ║
 // ║ usuários/senhas: só configuração.                                   ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import pg from 'pg';
 import pool from '../../config/db.js';
+
+const { Pool } = pg;
 
 const T_MENU = 'public."moduleSystem"';
 const T_HIST = 'public."implantacaoScripts"';
@@ -78,6 +81,7 @@ export async function ensureTables() {
       id              BIGSERIAL PRIMARY KEY,
       client_name     VARCHAR(150) NOT NULL,
       model_name      VARCHAR(100) NULL,
+      source_db       VARCHAR(100) NULL,
       selection       JSONB        NOT NULL DEFAULT '{}'::jsonb,
       summary         JSONB        NOT NULL DEFAULT '{}'::jsonb,
       lines           INTEGER      NOT NULL DEFAULT 0,
@@ -95,20 +99,45 @@ export async function ensureTables() {
       updated_at TIMESTAMPTZ  NOT NULL DEFAULT now()
     );
   `);
+  await pool.query(`ALTER TABLE ${T_HIST} ADD COLUMN IF NOT EXISTS source_db VARCHAR(100) NULL;`);
   await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS uq_implantacaoScriptModels_name ON ${T_MODELS} (lower(name));`);
   ensured = true;
 }
 
-async function tableExists(name, run = pool) {
+
+/* ───────────────────────── Banco de origem (ERP) ───────────────────────── */
+// O menu, as Funcionalidades e os cadastros padrão vêm de um banco do ERP
+// Infinity no mesmo servidor PostgreSQL (mesmo usuário/senha deste banco).
+// IMPLANTACAO_SOURCE_DBS = lista separada por vírgula; o 1º é o padrão.
+export function sourceDbs() {
+  const raw = String(process.env.IMPLANTACAO_SOURCE_DBS || 'erp-infinity-00000,erp-demo');
+  const list = raw.split(',').map((s) => s.trim()).filter((s) => /^[A-Za-z0-9_-]{1,63}$/.test(s));
+  return [...new Set(list)];
+}
+
+const sourcePools = new Map();
+function sourcePool(name) {
+  const list = sourceDbs();
+  const db = name && list.includes(String(name)) ? String(name) : list[0];
+  if (!db) { const e = new Error('Nenhum banco de origem configurado (IMPLANTACAO_SOURCE_DBS).'); e.status = 400; throw e; }
+  if (!sourcePools.has(db)) {
+    const p = new Pool({ ...pool.options, database: db, max: 3 });
+    p.on('error', (err) => console.error('[implantacaoScripts] banco de origem', db, err?.message));
+    sourcePools.set(db, p);
+  }
+  return { name: db, src: sourcePools.get(db) };
+}
+
+async function tableExists(name, run) {
   const { rows } = await run.query('SELECT to_regclass($1) AS t', [tbl(name)]);
   return Boolean(rows[0]?.t);
 }
 
 /* ───────────────────────── Leitura do banco atual ───────────────────────── */
 
-export async function getMenu() {
-  if (!(await tableExists('moduleSystem'))) return [];
-  const { rows } = await pool.query(`
+export async function getMenu(src) {
+  if (!(await tableExists('moduleSystem', src))) return [];
+  const { rows } = await src.query(`
     SELECT id, name, path, menu_type, parent_id, sort_order, is_active, feature
       FROM ${T_MENU}
      ORDER BY parent_id NULLS FIRST, sort_order, id`);
@@ -124,9 +153,9 @@ export async function getMenu() {
   }));
 }
 
-export async function getFeatures() {
-  if (!(await tableExists('appFeatures'))) return [];
-  const { rows: feats } = await pool.query(`
+export async function getFeatures(src) {
+  if (!(await tableExists('appFeatures', src))) return [];
+  const { rows: feats } = await src.query(`
     SELECT f.feature_id, f.feature_code, f.feature_name, f.description, f.value_type,
            f.default_value, f.is_active,
            a.scope_id AS global_scope_id, a.is_enabled AS global_enabled,
@@ -140,7 +169,7 @@ export async function getFeatures() {
       ) a ON true
       LEFT JOIN public."appFeatureOptions" o ON o.feature_option_id = a.feature_option_id
      ORDER BY f.feature_code`);
-  const { rows: opts } = await pool.query(`
+  const { rows: opts } = await src.query(`
     SELECT feature_id, option_code, option_name, description, option_config, sort_order, is_active
       FROM public."appFeatureOptions"
      ORDER BY feature_id, sort_order, option_code`);
@@ -174,36 +203,37 @@ export async function getFeatures() {
   }));
 }
 
-export async function getStandardTables() {
+export async function getStandardTables(src) {
   const out = [];
   for (const t of STANDARD_TABLES) {
-    if (!(await tableExists(t.key))) continue;
-    const { rows } = await pool.query(`SELECT COUNT(*)::int AS n FROM ${tbl(t.key)}`);
+    if (!(await tableExists(t.key, src))) continue;
+    const { rows } = await src.query(`SELECT COUNT(*)::int AS n FROM ${tbl(t.key)}`);
     out.push({ ...t, count: rows[0]?.n ?? 0 });
   }
   return out;
 }
 
-export async function getMenuJobs() {
-  if (!(await tableExists('oneTimeJobs'))) return [];
-  const { rows } = await pool.query(
+export async function getMenuJobs(src) {
+  if (!(await tableExists('oneTimeJobs', src))) return [];
+  const { rows } = await src.query(
     `SELECT job_key FROM public."oneTimeJobs" WHERE job_key ILIKE 'menu%' ORDER BY job_key`,
   );
   return rows.map((r) => r.job_key);
 }
 
-export async function getSource() {
+export async function getSource(sourceDb) {
+  const { name, src } = sourcePool(sourceDb);
   const [menu, features, tables, jobs] = await Promise.all([
-    getMenu(), getFeatures(), getStandardTables(), getMenuJobs(),
+    getMenu(src), getFeatures(src), getStandardTables(src), getMenuJobs(src),
   ]);
-  return { menu, features, tables, jobs };
+  return { source_db: name, source_dbs: sourceDbs(), menu, features, tables, jobs };
 }
 
 /* ───────────────────────── Montagem do script ───────────────────────── */
 
 /** Colunas da tabela (sem geradas), com identidade e sequência da PK. */
-async function columnsOf(table) {
-  const { rows } = await pool.query(`
+async function columnsOf(src, table) {
+  const { rows } = await src.query(`
     SELECT column_name, is_identity, identity_generation, is_generated, column_default
       FROM information_schema.columns
      WHERE table_schema = 'public' AND table_name = $1
@@ -211,8 +241,8 @@ async function columnsOf(table) {
   return rows.filter((c) => c.is_generated !== 'ALWAYS');
 }
 
-async function primaryKeyOf(table) {
-  const { rows } = await pool.query(`
+async function primaryKeyOf(src, table) {
+  const { rows } = await src.query(`
     SELECT a.attname AS col
       FROM pg_index i
       JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey)
@@ -221,11 +251,11 @@ async function primaryKeyOf(table) {
 }
 
 /** Linhas da tabela como literais SQL prontos (o Postgres converte o texto). */
-async function dumpRows(table, cols, where = '', params = []) {
+async function dumpRows(src, table, cols, where = '', params = []) {
   const select = cols.map((c) => `quote_nullable(${qi(c.column_name)}::text) AS ${qi(c.column_name)}`).join(', ');
-  const pk = await primaryKeyOf(table);
+  const pk = await primaryKeyOf(src, table);
   const order = pk.length ? ` ORDER BY ${pk.map(qi).join(', ')}` : '';
-  const { rows } = await pool.query(`SELECT ${select} FROM ${tbl(table)} ${where}${order}`, params);
+  const { rows } = await src.query(`SELECT ${select} FROM ${tbl(table)} ${where}${order}`, params);
   return rows;
 }
 
@@ -274,16 +304,16 @@ function depthOf(menu, id) {
   return d;
 }
 
-async function menuSection(sel, summary) {
+async function menuSection(src, sel, summary) {
   const L = [];
-  const menu = await getMenu();
+  const menu = await getMenu(src);
   const ids = withAncestors(menu, sel.ids);
   if (!ids.size) return L;
   const chosen = menu.filter((m) => ids.has(m.id))
     .sort((a, b) => depthOf(menu, a.id) - depthOf(menu, b.id) || a.id - b.id);
-  const cols = (await columnsOf('moduleSystem'))
+  const cols = (await columnsOf(src, 'moduleSystem'))
     .filter((c) => !['created_at', 'updated_at', 'company'].includes(c.column_name));
-  const rows = await dumpRows('moduleSystem', cols, 'WHERE id = ANY($1::bigint[])', [[...ids]]);
+  const rows = await dumpRows(src, 'moduleSystem', cols, 'WHERE id = ANY($1::bigint[])', [[...ids]]);
   const byId = new Map(rows.map((r) => [String(r.id).replace(/'/g, ''), r]));
   const ordered = chosen.map((m) => byId.get(String(m.id))).filter(Boolean);
   const idList = chosen.map((m) => m.id).join(',');
@@ -327,11 +357,11 @@ async function menuSection(sel, summary) {
   return L;
 }
 
-async function featuresSection(sel, summary) {
+async function featuresSection(src, sel, summary) {
   const L = [];
   const wanted = new Map((sel.items || []).map((i) => [String(i.code || '').toUpperCase(), i]));
   if (!wanted.size) return L;
-  const all = (await getFeatures()).filter((f) => wanted.has(f.feature_code));
+  const all = (await getFeatures(src)).filter((f) => wanted.has(f.feature_code));
   if (!all.length) return L;
   L.push(`-- ═══ 2. FUNCIONALIDADES (${all.length}) ═══`);
   L.push('-- Funcionalidade + todas as opções; a escolha da tela vira a atribuição GLOBAL.');
@@ -369,7 +399,7 @@ async function featuresSection(sel, summary) {
   return L;
 }
 
-async function tablesSection(keys, summary) {
+async function tablesSection(src, keys, summary) {
   const L = [];
   const allowed = new Map(STANDARD_TABLES.map((t) => [t.key, t]));
   const list = (keys || []).filter((k) => allowed.has(k));
@@ -378,9 +408,9 @@ async function tablesSection(keys, summary) {
   L.push('-- Mesmos ids do banco de origem; o que já existir no banco novo fica como está.');
   summary.tables = {};
   for (const key of list) {
-    if (!(await tableExists(key))) continue;
-    const cols = await columnsOf(key);
-    const rows = await dumpRows(key, cols);
+    if (!(await tableExists(key, src))) continue;
+    const cols = await columnsOf(src, key);
+    const rows = await dumpRows(src, key, cols);
     L.push('');
     L.push(`-- ${allowed.get(key).title} (${key}): ${rows.length} registro(s)`);
     L.push(...insertLines(key, cols, rows));
@@ -390,11 +420,58 @@ async function tablesSection(keys, summary) {
   return L;
 }
 
-async function jobsSection(summary) {
-  const jobs = await getMenuJobs();
+/**
+ * Estoque dos produtos: cria o registro em productsStock (saldo 0) para todo
+ * produto do banco onde o script roda que ainda não tem, e recria o registro
+ * que o produto aponta e não existe. Não mexe em saldo que já existe.
+ * Não depende do banco de origem: vale para os produtos já importados no
+ * banco do cliente (rode de novo depois de importar produtos).
+ */
+function stockSection(summary) {
+  summary.stock = true;
+  return [
+    '-- ═══ 4. ESTOQUE DOS PRODUTOS ═══',
+    '-- Cria o registro de estoque (saldo 0) de todo produto que ainda não tem e recria o',
+    '-- registro que o produto aponta e não existe. Saldo que já existe não é alterado.',
+    '-- Vale para os produtos que já estão no banco novo: rode de novo depois de importar produtos.',
+    'DO $$',
+    'DECLARE',
+    '  r record;',
+    '  new_id integer;',
+    '  n_new integer := 0;',
+    '  n_fix integer := 0;',
+    'BEGIN',
+    `  IF to_regclass('public."products"') IS NULL OR to_regclass('public."productsStock"') IS NULL THEN`,
+    `    RAISE NOTICE 'Estoque: tabelas products/productsStock não existem neste banco, nada feito.';`,
+    '    RETURN;',
+    '  END IF;',
+    '',
+    '  INSERT INTO public."productsStock" (product_stock_id, stock_qty)',
+    '  SELECT DISTINCT p.product_stock_id, 0',
+    '    FROM public."products" p',
+    '    LEFT JOIN public."productsStock" s ON s.product_stock_id = p.product_stock_id',
+    '   WHERE p.product_stock_id IS NOT NULL AND s.product_stock_id IS NULL;',
+    '  GET DIAGNOSTICS n_fix = ROW_COUNT;',
+    '',
+    `  PERFORM setval(pg_get_serial_sequence('public."productsStock"', 'product_stock_id'),`,
+    '    GREATEST((SELECT COALESCE(MAX(product_stock_id), 0) FROM public."productsStock"), 1));',
+    '',
+    '  FOR r IN SELECT product_id FROM public."products" WHERE product_stock_id IS NULL ORDER BY product_id LOOP',
+    '    INSERT INTO public."productsStock" (stock_qty) VALUES (0) RETURNING product_stock_id INTO new_id;',
+    '    UPDATE public."products" SET product_stock_id = new_id, updated_at = now() WHERE product_id = r.product_id;',
+    '    n_new := n_new + 1;',
+    '  END LOOP;',
+    '',
+    `  RAISE NOTICE 'Estoque: % produto(s) ganharam registro de estoque, % registro(s) recriados.', n_new, n_fix;`,
+    'END $$;',
+  ];
+}
+
+async function jobsSection(src, summary) {
+  const jobs = await getMenuJobs(src);
   const L = [];
   if (!jobs.length) return L;
-  L.push(`-- ═══ 4. TRAVA DOS JOBS DE BOOT (${jobs.length}) ═══`);
+  L.push(`-- ═══ 5. TRAVA DOS JOBS DE BOOT (${jobs.length}) ═══`);
   L.push('-- Marca os jobs que mexem no menu como já rodados, para o sistema não criar itens');
   L.push('-- repetidos na primeira subida (o menu já veio pronto neste script).');
   L.push(`CREATE TABLE IF NOT EXISTS public."oneTimeJobs" (
@@ -413,28 +490,29 @@ const slug = (s) => String(s || 'cliente').normalize('NFD').replace(/[\u0300-\u0
 /**
  * Gera o script e grava no histórico.
  * selection = { menu:{enabled, ids[], resetMenu, grantAllUsers},
- *               features:{enabled, items:[{code, option}]}, tables:[keys], lockJobs }
+ *               features:{enabled, items:[{code, option}]}, tables:[keys], stock, lockJobs }
  */
-export async function generateScript({ clientName, modelName, selection = {}, user = {} }) {
+export async function generateScript({ clientName, modelName, sourceDb, selection = {}, user = {} }) {
   await ensureTables();
+  const { name: dbName, src } = sourcePool(sourceDb);
   const name = String(clientName || '').trim();
   if (!name) { const e = new Error('Informe o nome do cliente.'); e.status = 400; throw e; }
 
   const summary = {};
   const parts = [];
-  if (selection.menu?.enabled) parts.push(await menuSection(selection.menu, summary));
-  if (selection.features?.enabled) parts.push(await featuresSection(selection.features, summary));
-  if (Array.isArray(selection.tables) && selection.tables.length) parts.push(await tablesSection(selection.tables, summary));
-  if (selection.lockJobs) parts.push(await jobsSection(summary));
+  if (selection.menu?.enabled) parts.push(await menuSection(src, selection.menu, summary));
+  if (selection.features?.enabled) parts.push(await featuresSection(src, selection.features, summary));
+  if (Array.isArray(selection.tables) && selection.tables.length) parts.push(await tablesSection(src, selection.tables, summary));
+  if (selection.stock) parts.push(stockSection(summary));
+  if (selection.lockJobs) parts.push(await jobsSection(src, summary));
   const body = parts.filter((p) => p.length);
   if (!body.length) { const e = new Error('Nada marcado para o script.'); e.status = 400; throw e; }
 
   const now = new Date();
   const when = now.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-  const { rows: dbr } = await pool.query('SELECT current_database() AS db');
   const head = [
     `-- Script de implantação · ${name.replace(/\n/g, ' ')}`,
-    `-- Gerado em ${when} por ${String(user.name || '—').replace(/\n/g, ' ')} · origem: banco ${dbr[0]?.db || ''}`,
+    `-- Gerado em ${when} por ${String(user.name || '—').replace(/\n/g, ' ')} · origem: banco ${dbName}`,
     '-- Rode no banco NOVO do cliente (pgAdmin ou psql), de preferência antes da primeira subida do sistema.',
     '-- Pode rodar mais de uma vez: o que já existir não é duplicado. Tudo numa transação.',
     '',
@@ -447,9 +525,9 @@ export async function generateScript({ clientName, modelName, selection = {}, us
   const filename = `implantacao-${slug(name)}-${stamp}.sql`;
 
   const { rows } = await pool.query(
-    `INSERT INTO ${T_HIST} (client_name, model_name, selection, summary, lines, created_by_id, created_by_name)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, created_at`,
-    [name.slice(0, 150), modelName ? String(modelName).slice(0, 100) : null,
+    `INSERT INTO ${T_HIST} (client_name, model_name, source_db, selection, summary, lines, created_by_id, created_by_name)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, created_at`,
+    [name.slice(0, 150), modelName ? String(modelName).slice(0, 100) : null, dbName,
       JSON.stringify(selection), JSON.stringify(summary), lines,
       Number.isFinite(Number(user.id)) ? Number(user.id) : null, user.name ? String(user.name).slice(0, 150) : null],
   );
@@ -461,7 +539,7 @@ export async function generateScript({ clientName, modelName, selection = {}, us
 export async function listHistory(limit = 50) {
   await ensureTables();
   const { rows } = await pool.query(
-    `SELECT id, client_name, model_name, selection, summary, lines, created_by_name, created_at
+    `SELECT id, client_name, model_name, source_db, selection, summary, lines, created_by_name, created_at
        FROM ${T_HIST} ORDER BY created_at DESC, id DESC LIMIT $1`,
     [Math.min(Math.max(Number(limit) || 50, 1), 200)],
   );

@@ -1,14 +1,16 @@
 // ╔══════════════════════════════════════════════════════════════════════╗
-// ║ implantacaoScripts.js — Implantação > aba "Scripts do banco"        ║
-// ║ Monta o .sql do banco de um cliente novo a partir deste banco:      ║
+// ║ implantacaoScripts.js — Consart ERP > Scripts do banco              ║
+// ║ Monta o .sql do banco de um cliente novo a partir de um banco do    ║
+// ║ ERP Infinity (escolhido em "Banco de origem"):                      ║
 // ║ menu (árvore com caixinhas), Funcionalidades (opção por cliente),   ║
-// ║ cadastros padrão e trava dos jobs de boot.                          ║
+// ║ cadastros padrão, estoque dos produtos e trava dos jobs de boot.    ║
 // ║ API: /api/implantacao-scripts (source, generate, history, models)   ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 'use strict';
 
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
+import { getAuthToken } from '/public/includes/js/apiFetch.js';
 
 const API = '/api/implantacao-scripts';
 const $ = (id) => document.getElementById(id);
@@ -19,7 +21,7 @@ const pill = (txt, tone) => `<span class="summary-pill summary-pill--${tone}">${
 const fmtDate = (v) => (v ? new Date(v).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '');
 
 function authHeaders() {
-  const token = localStorage.getItem('token') || sessionStorage.getItem('token') || '';
+  const token = getAuthToken() || '';
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
@@ -40,6 +42,7 @@ const PARTS = [
   { key: 'menu', title: 'Menu (Criação de Módulos)' },
   { key: 'features', title: 'Funcionalidades (appFeatures)' },
   { key: 'tables', title: 'Cadastros padrão' },
+  { key: 'stock', title: 'Estoque dos produtos' },
   { key: 'jobs', title: 'Trava dos jobs de boot' },
 ];
 
@@ -49,11 +52,13 @@ const st = {
   models: [],
   view: 'menu',
   search: '',
-  parts: { menu: true, features: true, tables: true, jobs: true },
+  parts: { menu: true, features: true, tables: true, stock: true, jobs: true },
   menuIds: new Set(),
   features: new Map(), // code -> { on, option }
   tables: new Set(),
   last: null, // último script gerado
+  sourceDb: '',
+  sourceDbs: [],
 };
 
 /* ───────────────────────── Seleção / modelos ───────────────────────── */
@@ -69,7 +74,7 @@ function children() {
 }
 
 function applyComplete() {
-  st.parts = { menu: true, features: true, tables: true, jobs: true };
+  st.parts = { menu: true, features: true, tables: true, stock: true, jobs: true };
   st.menuIds = new Set(st.source.menu.filter((m) => m.is_active).map((m) => m.id));
   st.features = new Map(st.source.features.map((f) => [f.feature_code, { on: true, option: f.current_option }]));
   st.tables = new Set(st.source.tables.filter((t) => t.on).map((t) => t.key));
@@ -86,6 +91,7 @@ function currentSelection() {
       items: [...st.features.entries()].filter(([, v]) => v.on).map(([code, v]) => ({ code, option: v.option ?? null })),
     },
     tables: st.parts.tables ? [...st.tables] : [],
+    stock: st.parts.stock,
     lockJobs: st.parts.jobs,
   };
 }
@@ -95,6 +101,7 @@ function applySelection(sel = {}) {
   st.parts.menu = sel.menu?.enabled !== false;
   st.parts.features = sel.features?.enabled !== false;
   st.parts.tables = Array.isArray(sel.tables) && sel.tables.length > 0;
+  st.parts.stock = sel.stock === true;
   st.parts.jobs = sel.lockJobs !== false;
   if (Array.isArray(sel.menu?.ids)) {
     const known = new Set(st.source.menu.map((m) => m.id));
@@ -131,6 +138,7 @@ function counts() {
     menu: `${st.menuIds.size} de ${activeMenu} itens marcados`,
     features: `${[...st.features.values()].filter((v) => v.on).length} de ${st.source.features.length} funcionalidades`,
     tables: `${st.tables.size} de ${st.source.tables.length} tabelas`,
+    stock: 'registro de estoque (saldo 0) para todo produto sem estoque',
     jobs: `${st.source.jobs.length} jobs de menu marcados como rodados`,
   };
 }
@@ -232,6 +240,13 @@ function renderTables() {
     </div>`;
 }
 
+function renderStock() {
+  return `
+    <h4 class="section__title" style="margin:0 0 6px">Estoque dos produtos</h4>
+    <p class="muted" style="margin:0 0 8px">Cria o registro de estoque (productsStock) com saldo 0 para <b>todo produto do banco novo</b> que ainda não tem, e recria o registro que o produto aponta e não existe. Saldo que já existe não é alterado.</p>
+    <p class="muted" style="margin:0">Vale para os produtos que já estão no banco onde o script roda. Se os produtos forem importados depois, gere e rode o script de novo só com esta parte marcada.</p>`;
+}
+
 function renderJobs() {
   return `
     <h4 class="section__title" style="margin:0 0 6px">Trava dos jobs de boot</h4>
@@ -242,7 +257,8 @@ function renderJobs() {
 function render() {
   renderParts();
   const v = st.view;
-  $('scView').innerHTML = v === 'features' ? renderFeatures() : v === 'tables' ? renderTables() : v === 'jobs' ? renderJobs() : renderMenu();
+  $('scView').innerHTML = v === 'features' ? renderFeatures() : v === 'tables' ? renderTables()
+    : v === 'stock' ? renderStock() : v === 'jobs' ? renderJobs() : renderMenu();
   if (v === 'menu') {
     const inp = $('scMenuSearch');
     if (inp && st.search) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
@@ -284,6 +300,7 @@ function summaryPills(s = {}) {
     const regs = Object.values(s.tables).reduce((a, b) => a + Number(b || 0), 0);
     out.push(pill(`Cadastros ${n} (${regs.toLocaleString('pt-BR')} reg.)`, 'success'));
   }
+  if (s.stock) out.push(pill('Estoque dos produtos', 'success'));
   if (s.jobs) out.push(pill(`Jobs travados ${s.jobs}`, 'info'));
   return out.join(' ');
 }
@@ -323,7 +340,7 @@ async function showHistory() {
     const body = rows.map((r) => `<tr>
         <td>${esc(fmtDate(r.created_at))}</td>
         <td class="th-left" style="text-align:left"><b>${esc(r.client_name)}</b></td>
-        <td>${esc(r.model_name || 'Completo')}</td>
+        <td>${esc(r.model_name || 'Completo')}<span class="muted" style="display:block;font-size:.72rem">${esc(r.source_db || '')}</span></td>
         <td class="th-left" style="text-align:left">${summaryPills(r.summary)}</td>
         <td>${esc(r.created_by_name || '—')}</td>
         <td><button type="button" class="btn btn-toolbar btn-sm" data-sc-repeat="${r.id}">Repetir</button></td>
@@ -343,7 +360,7 @@ async function generate() {
   const clientName = $('scClient').value.trim();
   if (!clientName) { warn('Informe o nome do cliente.'); $('scClient').focus(); return; }
   const selection = currentSelection();
-  if (!selection.menu.enabled && !selection.features.enabled && !selection.tables.length && !selection.lockJobs) {
+  if (!selection.menu.enabled && !selection.features.enabled && !selection.tables.length && !selection.stock && !selection.lockJobs) {
     warn('Marque pelo menos uma parte para o script.');
     return;
   }
@@ -351,7 +368,7 @@ async function generate() {
   btn.disabled = true;
   try {
     const modelName = st.models.find((m) => String(m.id) === $('scModel').value)?.name || 'Completo';
-    const out = await api('/generate', { method: 'POST', body: JSON.stringify({ clientName, modelName, selection }) });
+    const out = await api('/generate', { method: 'POST', body: JSON.stringify({ clientName, modelName, sourceDb: st.sourceDb, selection }) });
     showScript(out);
   } catch (e) { showError(e); } finally { btn.disabled = false; }
 }
@@ -389,39 +406,29 @@ async function deleteModel() {
   } catch (e) { showError(e); }
 }
 
-async function load() {
-  if (st.loaded) return;
+async function load(sourceDb = st.sourceDb) {
+  $('scView').innerHTML = 'Carregando…';
   try {
-    const [src, mods] = await Promise.all([api('/source'), api('/models')]);
+    const qs = sourceDb ? `?source_db=${encodeURIComponent(sourceDb)}` : '';
+    const [src, mods] = await Promise.all([api(`/source${qs}`), st.loaded ? { rows: st.models } : api('/models')]);
     st.source = { menu: src.menu || [], features: src.features || [], tables: src.tables || [], jobs: src.jobs || [] };
+    st.sourceDb = src.source_db || '';
+    st.sourceDbs = src.source_dbs || [];
+    $('scSourceDb').innerHTML = st.sourceDbs.map((d) => `<option value="${esc(d)}" ${d === st.sourceDb ? 'selected' : ''}>${esc(d)}</option>`).join('');
     st.models = mods.rows || [];
+    const keep = st.loaded ? currentSelection() : null;
     st.loaded = true;
-    applyComplete();
-    renderModels('');
+    if (keep) applySelection(keep); else { applyComplete(); renderModels(''); }
     render();
   } catch (e) {
-    $('scView').innerHTML = `<span class="muted">Não foi possível carregar: ${esc(e.message)}</span>`;
+    $('scView').innerHTML = `<span class="muted">Não foi possível ler o banco de origem: ${esc(e.message)}</span>`;
   }
 }
 
 /* ───────────────────────── Eventos ───────────────────────── */
 
-function switchTab(tab) {
-  document.querySelectorAll('[data-imp-tab]').forEach((b) => {
-    const on = b.dataset.impTab === tab;
-    b.classList.toggle('is-active', on);
-    b.setAttribute('aria-selected', on ? 'true' : 'false');
-  });
-  $('panelImports').hidden = tab !== 'imports';
-  $('panelScripts').hidden = tab !== 'scripts';
-  if (tab === 'scripts') load();
-  try { history.replaceState(null, '', tab === 'scripts' ? '#scripts' : location.pathname + location.search); } catch { /* ignora */ }
-}
-
 document.addEventListener('click', (ev) => {
   const t = ev.target;
-  const tab = t.closest('[data-imp-tab]');
-  if (tab) { switchTab(tab.dataset.impTab); return; }
   if (t.closest('[data-sc-close]')) { closeModal(); return; }
   const rep = t.closest('[data-sc-repeat]');
   if (rep) {
@@ -467,6 +474,8 @@ document.addEventListener('change', (ev) => {
   } else if (t.dataset.scTable) {
     if (t.checked) st.tables.add(t.dataset.scTable); else st.tables.delete(t.dataset.scTable);
     renderParts();
+  } else if (t.id === 'scSourceDb') {
+    load(t.value);
   } else if (t.id === 'scModel') {
     const m = st.models.find((x) => String(x.id) === t.value);
     if (m) applySelection(m.selection || {}); else applyComplete();
@@ -500,4 +509,6 @@ $('scBtnCopy').addEventListener('click', async () => {
   } catch (e) { showError(e); }
 });
 
-if (location.hash === '#scripts') switchTab('scripts');
+const qp = new URLSearchParams(location.search);
+if (qp.get('cliente')) $('scClient').value = qp.get('cliente');
+load();
