@@ -1,5 +1,5 @@
-import { fetchLabelParameters, fetchPriceTables } from './labels.api.js';
-import { addProduct, addProductSelectedInModal, generateLabels } from './labels.actions.js';
+import { fetchLabelParameters, fetchPriceTables } from './labels.api.js?v=3';
+import { addProduct, addProductSelectedInModal, generateLabels } from './labels.actions.js?v=3';
 import { applyPreset, loadSavedConfig, readLabelsForm } from './labels.form.js';
 import { bindProductSearch } from './labels.modal.js';
 import { focusQuantity, removeItem, renderItems } from './labels.render.js';
