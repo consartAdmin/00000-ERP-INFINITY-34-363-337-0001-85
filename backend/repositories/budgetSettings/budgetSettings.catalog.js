@@ -3,6 +3,8 @@
 // ║ CONSART ERP | PostgreSQL | ESM                                       ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 //
+import { BUDGET_PDF_MODELS } from '../../generationPdf/generationBudgetsPdf/generationBudgetsPdf.templates.js';
+
 // Fonte única da estrutura de public."budgetSettings" (tabela singleton:
 // sempre existe no máximo uma linha, com setting_id = 1).
 
@@ -128,6 +130,14 @@ export const COLUMNS = Object.freeze({
         default: 'portrait',
         enum: BUDGET_PDF_ORIENTATIONS,
     }),
+    // Modelo do PDF do orçamento. Com ou sem imagens vem de Funcionalidades (BUDGET_PDF_TEMPLATE).
+    budget_pdf_model: Object.freeze({
+        type: 'character varying',
+        maxLength: 30,
+        nullable: false,
+        default: 'STANDARD',
+        enum: BUDGET_PDF_MODELS,
+    }),
     // Como a tabela de preços do cliente entra no orçamento.
     price_table_mode: Object.freeze({
         type: 'character varying',
@@ -173,6 +183,7 @@ export const DEFAULTS = Object.freeze({
     direct_sale_ticket_format: 'BOBINA_80',
     direct_sale_print_settings: {},
     budget_pdf_orientation: 'portrait',
+    budget_pdf_model: 'STANDARD',
     price_table_mode: 'LINK_ONLY',
     commission_source: 'PRICE_COMMISSIONS',
     receivable_by_operation: {},
@@ -221,6 +232,7 @@ CREATE TABLE IF NOT EXISTS public."budgetSettings" (
   direct_sale_ticket_format character varying(20) NOT NULL DEFAULT 'BOBINA_80'::character varying,
   direct_sale_print_settings jsonb NOT NULL DEFAULT '{}'::jsonb,
   budget_pdf_orientation character varying(20) NOT NULL DEFAULT 'portrait'::character varying,
+  budget_pdf_model character varying(30) NOT NULL DEFAULT 'STANDARD'::character varying,
   price_table_mode character varying(20) NOT NULL DEFAULT 'LINK_ONLY'::character varying,
   commission_source character varying(20) NOT NULL DEFAULT 'PRICE_COMMISSIONS'::character varying,
   receivable_by_operation jsonb NOT NULL DEFAULT '{}'::jsonb,
@@ -252,6 +264,8 @@ export const MIGRATIONS = Object.freeze([
        ADD COLUMN IF NOT EXISTS direct_sale_print_settings jsonb NOT NULL DEFAULT '{}'::jsonb`,
     `ALTER TABLE public."budgetSettings"
        ADD COLUMN IF NOT EXISTS budget_pdf_orientation character varying(20) NOT NULL DEFAULT 'portrait'`,
+    `ALTER TABLE public."budgetSettings"
+       ADD COLUMN IF NOT EXISTS budget_pdf_model character varying(30) NOT NULL DEFAULT 'STANDARD'`,
     `ALTER TABLE public."budgetSettings"
        ADD COLUMN IF NOT EXISTS price_table_mode character varying(20) NOT NULL DEFAULT 'LINK_ONLY'`,
     `ALTER TABLE public."budgetSettings"

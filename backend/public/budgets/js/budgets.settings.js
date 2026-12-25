@@ -1,4 +1,5 @@
 import { openDocumentNumberingModal, loadDocNumberFormats } from '/public/includes/js/documentNumbering.js';
+import { Modal } from '/public/includes/js/modal.js';
 import {
   $,
   ROUTES,
@@ -13,6 +14,12 @@ function normalizeCommissionSource(value) {
   const v = String(value || '').trim().toUpperCase();
   return COMMISSION_SOURCES.includes(v) ? v : 'PRICE_COMMISSIONS';
 }
+import {
+  initBudgetPdfModels,
+  fillBudgetPdfModel,
+  selectedBudgetPdfModel,
+} from './budgets.pdfModels.js';
+
 import {
   initReceivableByOperation,
   resetReceivableByOperationDraft,
@@ -273,6 +280,8 @@ function fillModal() {
       budgetSettings.budget_pdf_orientation === 'landscape' ? 'landscape' : 'portrait';
   }
 
+  fillBudgetPdfModel();
+
   const directSaleTicketFormat = $('#settingDirectSaleTicketFormat');
   if (directSaleTicketFormat) {
     directSaleTicketFormat.value =
@@ -303,11 +312,7 @@ async function openModal() {
     console.warn('[budgets][settings] padrões:', error?.message || error);
   }
 
-  $('#budgetSettingsBackdrop')
-    ?.classList.remove('hidden');
-
-  $('#budgetSettingsModal')
-    ?.classList.remove('hidden');
+  Modal.open('budgetSettingsModal');
 }
 
 // ⚙ Numeração dos orçamentos: mostra o próximo número e abre o modal comum
@@ -340,11 +345,7 @@ function initNumberingSetting() {
 }
 
 function closeModal() {
-  $('#budgetSettingsBackdrop')
-    ?.classList.add('hidden');
-
-  $('#budgetSettingsModal')
-    ?.classList.add('hidden');
+  Modal.close('budgetSettingsModal');
 }
 
 export async function loadBudgetSettings() {
@@ -434,6 +435,12 @@ export async function loadBudgetSettings() {
 
     budget_pdf_orientation:
       data.budget_pdf_orientation === 'landscape' ? 'landscape' : 'portrait',
+
+    budget_pdf_model:
+      data.budget_pdf_model || 'STANDARD',
+
+    budget_pdf_with_images:
+      data.budget_pdf_with_images === true,
 
     price_table_mode:
       normalizePriceTableMode(data.price_table_mode),
@@ -525,6 +532,9 @@ async function saveSettings() {
 
     budget_pdf_orientation:
       $('#settingBudgetPdfOrientation')?.value === 'landscape' ? 'landscape' : 'portrait',
+
+    budget_pdf_model:
+      selectedBudgetPdfModel(),
 
     price_table_mode:
       normalizePriceTableMode($('#settingPriceTableMode')?.value),
@@ -797,8 +807,8 @@ function initDirectSalePrintModal() {
 export function initBudgetSettings() {
   // O modal fica dentro do painel do editor no HTML; move para o <body>
   // para abrir também pela engrenagem da lista (editor oculto).
-  ['#budgetSettingsBackdrop', '#budgetSettingsModal', '#separationPrintBackdrop', '#separationPrintModal',
-    '#directSalePrintBackdrop', '#directSalePrintModal'].forEach((sel) => {
+  ['#budgetSettingsModal', '#separationPrintBackdrop', '#separationPrintModal',
+    '#directSalePrintBackdrop', '#directSalePrintModal', '#pdfModelsModal'].forEach((sel) => {
     const el = $(sel);
     if (el && el.parentElement !== document.body) document.body.appendChild(el);
   });
@@ -811,6 +821,7 @@ export function initBudgetSettings() {
 
   initSeparationPrintModal();
   initDirectSalePrintModal();
+  initBudgetPdfModels();
   initReceivableByOperation();
 
   $('#btnBudgetSettingsList')
@@ -819,23 +830,12 @@ export function initBudgetSettings() {
       openModal
     );
 
-  $('#btnCloseBudgetSettings')
-    ?.addEventListener(
-      'click',
-      closeModal
-    );
-
-  $('#btnCancelBudgetSettings')
-    ?.addEventListener(
-      'click',
-      closeModal
-    );
-
-  $('#budgetSettingsBackdrop')
-    ?.addEventListener(
-      'click',
-      closeModal
-    );
+  // Esc fecha os parâmetros: os sub-modais abertos por cima vão junto.
+  $('#budgetSettingsModal')?.addEventListener('modal:close', () => {
+    showSeparationPrint(false);
+    showDirectSalePrint(false);
+    ['#finOpBackdrop', '#finOpModal'].forEach((sel) => $(sel)?.classList.add('hidden'));
+  });
 
   $('#btnSaveBudgetSettings')
     ?.addEventListener(

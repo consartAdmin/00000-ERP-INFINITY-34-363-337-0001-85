@@ -7,6 +7,7 @@
 
 import * as api from '../repositories/budgetSettings/budgetSettings.index.js';
 import { defaultSeparationPrintSettings } from '../services/separationPrintSettings.js';
+import { BUDGET_PDF_TEMPLATES, resolveBudgetPdfTemplate } from '../generationPdf/generationBudgetsPdf/generationBudgetsPdf.manager.js';
 import { defaultDirectSalePrintSettings } from '../services/directSaleTicketSettings.js';
 
 const VALID_MODES = new Set(['BLOCK', 'PASSWORD', 'ALLOW']);
@@ -88,6 +89,17 @@ function updatedByValue(req) {
     ).trim().slice(0, 150);
 }
 
+// Com ou sem imagens: definido na tela Funcionalidades.
+async function pdfWithImages() {
+    try {
+        const { template } = await resolveBudgetPdfTemplate();
+        return template === BUDGET_PDF_TEMPLATES.WITH_IMAGES;
+    } catch (error) {
+        console.error('[budgetSettings] funcionalidade do PDF:', error?.message || error);
+        return false;
+    }
+}
+
 export function createBudgetSettingsController(db) {
     if (!db?.query) {
         throw new TypeError('A conexão com o banco de dados não foi informada.');
@@ -102,6 +114,7 @@ export function createBudgetSettingsController(db) {
                     ...settings,
                     separation_print_defaults: defaultSeparationPrintSettings(),
                     direct_sale_print_defaults: defaultDirectSalePrintSettings(),
+                    budget_pdf_with_images: await pdfWithImages(),
                     can_manage: isAdministrator(req),
                 });
             } catch (error) {
@@ -159,6 +172,8 @@ export function createBudgetSettingsController(db) {
                         direct_sale_print_settings: req.body?.direct_sale_print_settings,
                         // Orientação do PDF do orçamento (ausente mantém).
                         budget_pdf_orientation: req.body?.budget_pdf_orientation,
+                        // Modelo do PDF do orçamento (ausente mantém).
+                        budget_pdf_model: req.body?.budget_pdf_model,
                         // Tabela de preços do cliente (ausente mantém).
                         price_table_mode: req.body?.price_table_mode,
                         // Origem da comissão dos vendedores (ausente mantém).
@@ -171,6 +186,7 @@ export function createBudgetSettingsController(db) {
 
                 return res.json({
                     ...settings,
+                    budget_pdf_with_images: await pdfWithImages(),
                     can_manage: true,
                 });
             } catch (error) {

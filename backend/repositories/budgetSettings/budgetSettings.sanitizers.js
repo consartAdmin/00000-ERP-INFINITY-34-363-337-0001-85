@@ -3,6 +3,7 @@
 // ║ normalizeMode / resolveMode / resolveMaxDiscount / resolveBoolean    ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { BUDGET_PDF_MODELS } from '../../generationPdf/generationBudgetsPdf/generationBudgetsPdf.templates.js';
 import {
   OUT_OF_STOCK_MODES,
   SEPARATION_PDF_FORMATS,
@@ -111,6 +112,28 @@ export function resolveBudgetPdfOrientation(settings, current) {
     return normalizeBudgetPdfOrientation(current.budget_pdf_orientation);
   }
   return normalizeBudgetPdfOrientation(raw);
+}
+
+// Modelo do PDF do orçamento: STANDARD (padrão) ou um dos modelos da engrenagem.
+export function normalizeBudgetPdfModel(value) {
+  const v = String(value || '').trim().toUpperCase();
+  return BUDGET_PDF_MODELS.includes(v) ? v : DEFAULTS.budget_pdf_model;
+}
+
+// Ausente mantém o valor atual; enviado precisa ser um dos modelos.
+export function resolveBudgetPdfModel(settings, current) {
+  const raw = settings.budget_pdf_model;
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    return normalizeBudgetPdfModel(current.budget_pdf_model);
+  }
+  const model = String(raw).trim().toUpperCase();
+  if (!BUDGET_PDF_MODELS.includes(model)) {
+    throw httpError(
+      `Modelo do PDF do orçamento inválido. Use: ${BUDGET_PDF_MODELS.join(', ')}.`,
+      'INVALID_BUDGET_PDF_MODEL',
+    );
+  }
+  return model;
 }
 
 // Modo da tabela de preços do cliente: LINK_ONLY (padrão), LINK_EDITABLE ou MANUAL.

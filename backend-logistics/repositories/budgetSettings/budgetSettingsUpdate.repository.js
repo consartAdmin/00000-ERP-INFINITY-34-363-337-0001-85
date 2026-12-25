@@ -11,6 +11,8 @@ import {
   resolveMaxDiscount,
   resolveBoolean,
   normalizeUpdatedBy,
+  resolveBudgetPdfOrientation,
+  resolveBudgetPdfModel,
 } from './budgetSettings.sanitizers.js';
 import { normalizeRow } from './budgetSettings.mappers.js';
 import { getBudgetSettings } from './budgetSettingsGet.repository.js';
@@ -32,16 +34,20 @@ export async function updateBudgetSettings(db, settings = {}, updatedBy = null) 
       require_stock_lot,
       allow_manual_unit_price,
       max_discount_percent,
+      budget_pdf_orientation,
+      budget_pdf_model,
       updated_at,
       updated_by
     )
-    VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7)
+    VALUES ($1, $2, $3, $4, $5, $6, $8, $9, NOW(), $7)
     ON CONFLICT (setting_id) DO UPDATE SET
       out_of_stock_mode = EXCLUDED.out_of_stock_mode,
       allow_out_of_stock = EXCLUDED.allow_out_of_stock,
       require_stock_lot = EXCLUDED.require_stock_lot,
       allow_manual_unit_price = EXCLUDED.allow_manual_unit_price,
       max_discount_percent = EXCLUDED.max_discount_percent,
+      budget_pdf_orientation = EXCLUDED.budget_pdf_orientation,
+      budget_pdf_model = EXCLUDED.budget_pdf_model,
       updated_at = NOW(),
       updated_by = EXCLUDED.updated_by
     RETURNING
@@ -54,6 +60,8 @@ export async function updateBudgetSettings(db, settings = {}, updatedBy = null) 
     resolveBoolean(settings, current, 'allow_manual_unit_price'),
     maxDiscount,
     normalizeUpdatedBy(updatedBy),
+    resolveBudgetPdfOrientation(settings, current),
+    resolveBudgetPdfModel(settings, current),
   ]);
 
   return normalizeRow(rows[0]);

@@ -3,8 +3,10 @@
 // ║ normalizeMode / resolveMode / resolveMaxDiscount / resolveBoolean    ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 
+import { BUDGET_PDF_MODELS } from '../../generationPdf/generationBudgetsPdf/generationBudgetsPdf.templates.js';
 import {
   OUT_OF_STOCK_MODES,
+  BUDGET_PDF_ORIENTATIONS,
   MAX_DISCOUNT_PERCENT_RANGE,
   UPDATED_BY_MAX_LENGTH,
   DEFAULTS,
@@ -63,6 +65,43 @@ export function resolveMaxDiscount(settings, current) {
 
 export function resolveBoolean(settings, current, key) {
   return typeof settings[key] === 'boolean' ? settings[key] : current[key];
+}
+
+// Orientação do PDF principal do orçamento: 'portrait' (padrão) ou 'landscape'.
+export function normalizeBudgetPdfOrientation(value) {
+  const v = String(value || '').trim().toLowerCase();
+  return BUDGET_PDF_ORIENTATIONS.includes(v) ? v : DEFAULTS.budget_pdf_orientation;
+}
+
+// Ausente mantém o valor atual; enviado é normalizado.
+export function resolveBudgetPdfOrientation(settings, current) {
+  const raw = settings.budget_pdf_orientation;
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    return normalizeBudgetPdfOrientation(current.budget_pdf_orientation);
+  }
+  return normalizeBudgetPdfOrientation(raw);
+}
+
+// Modelo do PDF do orçamento: STANDARD (padrão) ou um dos modelos da engrenagem.
+export function normalizeBudgetPdfModel(value) {
+  const v = String(value || '').trim().toUpperCase();
+  return BUDGET_PDF_MODELS.includes(v) ? v : DEFAULTS.budget_pdf_model;
+}
+
+// Ausente mantém o valor atual; enviado precisa ser um dos modelos.
+export function resolveBudgetPdfModel(settings, current) {
+  const raw = settings.budget_pdf_model;
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    return normalizeBudgetPdfModel(current.budget_pdf_model);
+  }
+  const model = String(raw).trim().toUpperCase();
+  if (!BUDGET_PDF_MODELS.includes(model)) {
+    throw httpError(
+      `Modelo do PDF do orçamento inválido. Use: ${BUDGET_PDF_MODELS.join(', ')}.`,
+      'INVALID_BUDGET_PDF_MODEL',
+    );
+  }
+  return model;
 }
 
 export function normalizeUpdatedBy(updatedBy) {

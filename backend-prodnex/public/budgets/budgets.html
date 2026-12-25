@@ -1012,23 +1012,18 @@
     </div>
 
     <!-- Modal de parâmetros globais do orçamento -->
-    <div id="budgetSettingsBackdrop" class="c-modal-backdrop hidden"></div>
+    <div id="budgetSettingsModal" class="modal" aria-hidden="true">
+      <div class="modal__backdrop" data-modal-close></div>
+      <div class="modal__dialog">
+      <section class="modal__panel modal-width-5" role="dialog" aria-modal="true"
+        aria-labelledby="budgetSettingsTitle" tabindex="-1">
 
-    <div id="budgetSettingsModal" class="c-modal hidden" role="dialog" aria-modal="true"
-      aria-labelledby="budgetSettingsTitle">
-      <div class="c-modal__card budget-settings-modal__card">
+        <header class="modal__header modal-header-color-7">
+          <h2 id="budgetSettingsTitle" class="modal__title">Parâmetros globais do orçamento</h2>
+          <button type="button" class="modal__close" data-modal-close title="Fechar" aria-label="Fechar">&times;</button>
+        </header>
 
-        <div class="c-modal__header">
-          <h3 id="budgetSettingsTitle">
-            ⚙️ Parâmetros globais do orçamento
-          </h3>
-
-          <button type="button" id="btnCloseBudgetSettings" class="btn btn-toolbar btn-sm" aria-label="Fechar">
-            ✖
-          </button>
-        </div>
-
-        <div class="c-modal__body budget-settings-form">
+        <div class="modal__body budget-settings-body">
 
           <label class="budget-setting-row" for="settingOutOfStockMode">
             <span>
@@ -1086,14 +1081,74 @@
             <input id="settingMaxDiscountPercent" type="number" min="0" max="100" step="0.01" value="100" />
           </label>
 
+          <label class="budget-setting-row" for="settingBudgetPdfModel">
+            <span>
+              <strong>Modelo de PDF</strong>
+              <small>
+                <b id="budgetPdfImagesHint" class="pdf-models-hint">PDF sem imagens</b>, definido em Funcionalidades.
+              </small>
+            </span>
+
+            <span class="budget-setting-inline">
+              <button type="button" id="btnBudgetPdfModels" class="btn btn-toolbar budget-setting-gear"
+                title="Modelos de PDF" aria-label="Modelos de PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="8" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+              <select id="settingBudgetPdfModel"></select>
+            </span>
+          </label>
+
+          <label class="budget-setting-row" for="settingBudgetPdfOrientation">
+            <span>
+              <strong>Orientação do PDF do orçamento</strong>
+              <small>
+                Orientação da folha A4 do PDF do orçamento: retrato (em pé) ou paisagem (deitada).
+              </small>
+            </span>
+
+            <select id="settingBudgetPdfOrientation">
+              <option value="portrait">Retrato (em pé)</option>
+              <option value="landscape">Paisagem (deitada)</option>
+            </select>
+          </label>
+
         </div>
 
-        <div class="c-modal__footer">
-          <button type="button" id="btnSaveBudgetSettings" class="btn btn-new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span></button>
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" class="btn btn-cancel btn-sm" data-modal-close>Cancelar</button>
+          <button type="button" id="btnSaveBudgetSettings" class="btn btn-save btn-sm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg><span>Salvar</span>
+          </button>
+        </footer>
 
-          <button type="button" id="btnCancelBudgetSettings" class="btn btn-toolbar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Cancelar</span></button>
-        </div>
+      </section>
+      </div>
+    </div>
 
+    <!-- Modelos de PDF do orçamento (cartões criados em budgets.pdfModels.js) -->
+    <div id="pdfModelsModal" class="modal" aria-hidden="true">
+      <div class="modal__backdrop" data-modal-close></div>
+      <div class="modal__dialog">
+        <section class="modal__panel modal-width-8" role="dialog" aria-modal="true"
+          aria-labelledby="pdfModelsTitle" tabindex="-1">
+          <header class="modal__header modal-header-color-7">
+            <h2 id="pdfModelsTitle" class="modal__title">Modelos de PDF <span id="pdfModelsTag" class="sep-format-tag">sem imagens</span></h2>
+            <button type="button" class="modal__close" data-modal-close title="Fechar" aria-label="Fechar">&times;</button>
+          </header>
+
+          <div class="modal__body">
+            <nav id="pdfModelsTabs" class="tab-list pdf-models-tabs" role="tablist" aria-label="Orientação da folha">
+              <button type="button" class="tab" role="tab" data-orientation="portrait">Retrato</button>
+              <button type="button" class="tab" role="tab" data-orientation="landscape">Paisagem</button>
+            </nav>
+            <div id="pdfModelsGrid" class="pdf-models-grid"></div>
+          </div>
+
+          <footer class="modal__footer modal-footer-color-2">
+            <button type="button" class="btn btn-cancel btn-sm" data-modal-close>Cancelar</button>
+            <button type="button" id="btnApplyPdfModel" class="btn btn-save btn-sm">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Aplicar</span>
+            </button>
+          </footer>
+        </section>
       </div>
     </div>
 

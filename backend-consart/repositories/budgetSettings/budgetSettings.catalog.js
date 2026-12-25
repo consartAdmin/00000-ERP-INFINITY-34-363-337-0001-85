@@ -3,6 +3,8 @@
 // ║ CONSART ERP | PostgreSQL | ESM                                       ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 //
+import { BUDGET_PDF_MODELS } from '../../generationPdf/generationBudgetsPdf/generationBudgetsPdf.templates.js';
+
 // Fonte única da estrutura de public."budgetSettings" (tabela singleton:
 // sempre existe no máximo uma linha, com setting_id = 1).
 
@@ -15,6 +17,9 @@ export const TABLE = Object.freeze({
 export const SETTINGS_ID = 1;
 
 export const OUT_OF_STOCK_MODES = Object.freeze(['BLOCK', 'PASSWORD', 'ALLOW']);
+
+// Orientação da folha A4 dos modelos do PDF do orçamento.
+export const BUDGET_PDF_ORIENTATIONS = Object.freeze(['portrait', 'landscape']);
 
 export const MAX_DISCOUNT_PERCENT_RANGE = Object.freeze({ min: 0, max: 100 });
 
@@ -70,6 +75,21 @@ export const COLUMNS = Object.freeze({
         default: 'BLOCK',
         enum: OUT_OF_STOCK_MODES,
     }),
+    budget_pdf_orientation: Object.freeze({
+        type: 'character varying',
+        maxLength: 20,
+        nullable: false,
+        default: 'portrait',
+        enum: BUDGET_PDF_ORIENTATIONS,
+    }),
+    // Modelo do PDF do orçamento. Com ou sem imagens vem de Funcionalidades (BUDGET_PDF_TEMPLATE).
+    budget_pdf_model: Object.freeze({
+        type: 'character varying',
+        maxLength: 30,
+        nullable: false,
+        default: 'STANDARD',
+        enum: BUDGET_PDF_MODELS,
+    }),
 });
 
 // Ordem física das colunas na tabela.
@@ -84,6 +104,8 @@ export const DEFAULTS = Object.freeze({
     max_discount_percent: 100,
     updated_by: null,
     out_of_stock_mode: 'BLOCK',
+    budget_pdf_orientation: 'portrait',
+    budget_pdf_model: 'STANDARD',
 });
 
 export const CONSTRAINTS = Object.freeze({
@@ -121,6 +143,8 @@ CREATE TABLE IF NOT EXISTS public."budgetSettings" (
   updated_at              timestamp with time zone NOT NULL DEFAULT now(),
   updated_by              character varying(100),
   out_of_stock_mode       character varying(20)    NOT NULL DEFAULT 'BLOCK'::character varying,
+  budget_pdf_orientation  character varying(20)    NOT NULL DEFAULT 'portrait'::character varying,
+  budget_pdf_model        character varying(30)    NOT NULL DEFAULT 'STANDARD'::character varying,
   CONSTRAINT "budgetSettings_pkey" PRIMARY KEY (setting_id),
   CONSTRAINT "budgetSettings_max_discount_percent_check"
     CHECK (max_discount_percent >= 0::numeric AND max_discount_percent <= 100::numeric),
@@ -130,6 +154,14 @@ CREATE TABLE IF NOT EXISTS public."budgetSettings" (
     CHECK (out_of_stock_mode::text = ANY (ARRAY['BLOCK'::character varying, 'PASSWORD'::character varying, 'ALLOW'::character varying]::text[]))
 );
 `.trim();
+
+// Colunas novas em tabelas já existentes.
+export const MIGRATIONS = Object.freeze([
+    `ALTER TABLE public."budgetSettings"
+       ADD COLUMN IF NOT EXISTS budget_pdf_orientation character varying(20) NOT NULL DEFAULT 'portrait'`,
+    `ALTER TABLE public."budgetSettings"
+       ADD COLUMN IF NOT EXISTS budget_pdf_model character varying(30) NOT NULL DEFAULT 'STANDARD'`,
+]);
 
 export default {
     TABLE,
@@ -142,4 +174,5 @@ export default {
     DEFAULTS,
     CONSTRAINTS,
     DDL,
+    MIGRATIONS,
 };

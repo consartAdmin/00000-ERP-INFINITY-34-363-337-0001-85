@@ -210,6 +210,10 @@ export const budgetSettings = {
   require_stock_lot: false,
   allow_manual_unit_price: true,
   max_discount_percent: 100,
+  budget_pdf_orientation: 'portrait',
+  budget_pdf_model: 'STANDARD',
+  // Vem de Funcionalidades: PDF com ou sem imagens.
+  budget_pdf_with_images: false,
   can_manage: false,
 };
 

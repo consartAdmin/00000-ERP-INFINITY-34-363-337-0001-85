@@ -16,6 +16,7 @@ import ordersApi from '../repositories/orders/orders.index.js';
 import paymentMethodsApi from '../repositories/paymentMethods/paymentMethods.index.js';
 import budgetsPaymentsApi from '../repositories/budgetsPayments/budgetsPayments.index.js';
 import budgetsPaymentInstallmentsApi from '../repositories/budgetsPaymentInstallments/budgetsPaymentInstallments.index.js';
+import sellersApi from '../repositories/sellers/sellers.index.js';
 import enterpriseApi from '../repositories/enterprise/enterprise.index.js';
 import * as ordersKanbanApi from '../repositories/ordersKanban/ordersKanban.index.js';
 
@@ -1536,6 +1537,35 @@ function joinCompanyAddress(enterprise = {}) {
     .join(', ');
 }
 
+// Inscrição estadual do cliente (só no PDF): sem ela o PDF sai do mesmo jeito.
+async function getCustomerStateRegistration(customerId) {
+  if (!customerId) return null;
+
+  try {
+    const { rows } = await pool.query(
+      'SELECT state_registration FROM public."customers" WHERE customer_id = $1 LIMIT 1',
+      [customerId],
+    );
+    return rows[0]?.state_registration || null;
+  } catch (err) {
+    console.error('[budgets][pdf] inscrição estadual do cliente:', err?.message || err);
+    return null;
+  }
+}
+
+// Nome do vendedor no PDF; sem ele o PDF sai do mesmo jeito.
+async function resolveSellerName(sellerId) {
+  if (!sellerId) return '';
+
+  try {
+    const seller = await sellersApi.getById(sellerId);
+    return seller?.nickname || seller?.name || '';
+  } catch (err) {
+    console.error('[budgets][pdf] vendedor:', err?.message || err);
+    return '';
+  }
+}
+
 function mapEnterpriseToPdfCompany(enterprise) {
   if (!enterprise) {
     const error = new Error('Nenhuma empresa ativa foi encontrada para gerar o PDF.');
@@ -1557,6 +1587,7 @@ function mapEnterpriseToPdfCompany(enterprise) {
 
     streetName: enterprise.address || '',
     streetNumber: enterprise.address_number || '',
+    streetComplement: enterprise.address_complement || '',
     neighborhood: enterprise.district || '',
     city: enterprise.city || '',
     state: enterprise.state || '',
@@ -1570,6 +1601,9 @@ function mapEnterpriseToPdfCompany(enterprise) {
     site: enterprise.website || '',
     logoPath: enterprise.logo_url || '',
     logoUrl: enterprise.logo_url || '',
+    logoPdfSize: Number(enterprise.logo_pdf_size) || 100,
+    stateRegistration: enterprise.state_registration || '',
+    municipalRegistration: enterprise.municipal_registration || '',
     pdfFooter: enterprise.pdf_footer || '',
   };
 }
@@ -1590,6 +1624,9 @@ export async function getBudgetPdf(req, res) {
     }
 
     const budget = await attachPaymentsToBudget(baseBudget);
+    budget.seller_name = budget.seller_name || await resolveSellerName(budget.seller_id);
+    budget.customer_state_registration = await getCustomerStateRegistration(budget.customer_id);
+
     const enterprise = await enterpriseApi.findActive();
     const company = mapEnterpriseToPdfCompany(enterprise);
 
@@ -1605,6 +1642,17 @@ export async function getBudgetPdf(req, res) {
       }
     };
 
+    // Modelo e orientação da folha (Parâmetros globais do orçamento).
+    let orientation = 'portrait';
+    let pdfModel = null;
+    try {
+      const settings = await getBudgetSettings(pool);
+      if (settings?.budget_pdf_orientation === 'landscape') orientation = 'landscape';
+      pdfModel = settings?.budget_pdf_model || null;
+    } catch (err) {
+      console.error('[PDF] parâmetros do orçamento indisponíveis, usando o modelo padrão:', err?.message || err);
+    }
+
     // Content-Type e Content-Disposition ("<número> - <cliente>.pdf") são
     // definidos pelo gerador do template
     await generateBudgetPdf(budget, {
@@ -1612,6 +1660,8 @@ export async function getBudgetPdf(req, res) {
       output: 'response',
       res,
       paymentMethodResolver,
+      orientation,
+      pdfModel,
       debug: false,
     });
   } catch (err) {

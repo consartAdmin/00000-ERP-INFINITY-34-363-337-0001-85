@@ -7,6 +7,8 @@ import {
 import {
   generateBudgetPdf as generateBudgetPdfWithImages,
 } from './generationBudgetsPdf.withImages.js';
+import { createModelGenerator } from './generationBudgetsPdf.models.js';
+import { MODEL_TEMPLATES, applicableModel } from './generationBudgetsPdf.templates.js';
 
 export const BUDGET_PDF_FEATURE_CODE = 'BUDGET_PDF_TEMPLATE';
 
@@ -19,6 +21,11 @@ const generators = Object.freeze({
   [BUDGET_PDF_TEMPLATES.SIMPLE]: generateBudgetPdfSimple,
   [BUDGET_PDF_TEMPLATES.WITH_IMAGES]: generateBudgetPdfWithImages,
 });
+
+// Modelos da engrenagem dos Orçamentos; saem com ou sem imagens conforme a funcionalidade.
+const modelGenerators = Object.freeze(
+  Object.fromEntries(MODEL_TEMPLATES.map((code) => [code, createModelGenerator(code)])),
+);
 
 function normalizeTemplate(value) {
   const template = String(value ?? '').trim().toUpperCase();
@@ -58,19 +65,22 @@ export async function resolveBudgetPdfTemplate(options = {}) {
 
 export async function generateBudgetPdf(budget = {}, options = {}) {
   const selection = await resolveBudgetPdfTemplate(options);
-  const generator = generators[selection.template];
+  const withImages = selection.template === BUDGET_PDF_TEMPLATES.WITH_IMAGES;
+  const model = applicableModel(options.pdfModel, withImages);
+  const generator = model ? modelGenerators[model] : generators[selection.template];
 
   if (options.debug) {
     console.log('[BUDGET_PDF_TEMPLATE]', {
       featureCode: BUDGET_PDF_FEATURE_CODE,
       template: selection.template,
+      model,
       source: selection.source,
       scopeType: options.featureScopeType ?? 'GLOBAL',
       scopeId: options.featureScopeId ?? 1,
     });
   }
 
-  return generator(budget, options);
+  return generator(budget, { ...options, withImages });
 }
 
 export default {

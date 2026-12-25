@@ -218,6 +218,9 @@ export const budgetSettings = {
   max_discount_percent: 100,
   separation_pdf_format: 'A4',
   budget_pdf_orientation: 'portrait',
+  budget_pdf_model: 'STANDARD',
+  // Vem de Funcionalidades: PDF com ou sem imagens.
+  budget_pdf_with_images: false,
   price_table_mode: 'LINK_ONLY',
   commission_source: 'PRICE_COMMISSIONS',
   // Padrões do novo orçamento (null = regra automática antiga).

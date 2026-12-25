@@ -32,8 +32,14 @@
   margin-left: 8px;
 }
 
-.budget-settings-modal__card {
-  width: min(620px, calc(100vw - 32px));
+/* Título e rodapé fixos, rolagem no corpo; folga para a busca e a barra de status. */
+#budgetSettingsModal .modal__panel,
+#pdfModelsModal .modal__panel {
+  max-height: calc(calc(100vh / var(--ui-zoom, 1)) - 136px);
+}
+.budget-settings-body {
+  display: grid;
+  gap: 10px;
 }
 
 .budget-settings-form {
@@ -97,3 +103,75 @@ tbody input[type="number"]::-webkit-outer-spin-button {
   appearance: none;
   -webkit-appearance: none;
 }
+
+.budget-setting-row select {
+  max-width: 300px;
+}
+
+/* Botão ao lado de um campo dos parâmetros */
+.budget-setting-inline {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+}
+.btn.budget-setting-gear {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+}
+.btn.budget-setting-gear > svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+
+/* Modelos de PDF */
+.sep-format-tag { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: #e0ecff; color: #1d4ed8; font-size: 12px; font-weight: 600; vertical-align: middle; }
+.pdf-models-hint { font-weight: inherit; }
+.pdf-models-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+.pdf-models-tabs { margin-bottom: 12px; }
+.pdf-models-grid.is-landscape { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+.pdf-models-grid.is-landscape img { height: 205px; }
+.pdf-model-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #dbe4ee;
+  border-radius: 8px;
+  background: #fff;
+}
+.pdf-model-card:hover { border-color: #93c5fd; }
+.pdf-model-card.is-selected { border-color: #1d4ed8; box-shadow: 0 0 0 1px #1d4ed8; }
+.pdf-model-card__pick {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  align-content: start;
+  padding: 8px 8px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pdf-model-card__pick img {
+  width: 100%;
+  height: 230px;
+  object-fit: contain;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  background: #f1f5f9;
+}
+.pdf-model-card__pick small { color: #64748b; }
+.pdf-model-card__zoom { align-self: start; padding: 4px 8px 8px; font-size: 12px; color: #1d4ed8; }

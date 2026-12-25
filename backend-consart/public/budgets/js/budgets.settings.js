@@ -1,3 +1,4 @@
+import { Modal } from '/public/includes/js/modal.js';
 import {
   $,
   ROUTES,
@@ -10,6 +11,12 @@ import {
   fetchSafe,
   toast,
 } from './budgets.infra.js';
+
+import {
+  initBudgetPdfModels,
+  fillBudgetPdfModel,
+  selectedBudgetPdfModel,
+} from './budgets.pdfModels.js';
 
 const OUT_OF_STOCK_MODES = Object.freeze({
   BLOCK: 'BLOCK',
@@ -131,6 +138,14 @@ function fillModal() {
       budgetSettings.max_discount_percent ?? 0
     );
   }
+
+  const budgetPdfOrientation = $('#settingBudgetPdfOrientation');
+  if (budgetPdfOrientation) {
+    budgetPdfOrientation.value =
+      budgetSettings.budget_pdf_orientation === 'landscape' ? 'landscape' : 'portrait';
+  }
+
+  fillBudgetPdfModel();
 }
 
 function openModal() {
@@ -145,19 +160,11 @@ function openModal() {
 
   fillModal();
 
-  $('#budgetSettingsBackdrop')
-    ?.classList.remove('hidden');
-
-  $('#budgetSettingsModal')
-    ?.classList.remove('hidden');
+  Modal.open('budgetSettingsModal');
 }
 
 function closeModal() {
-  $('#budgetSettingsBackdrop')
-    ?.classList.add('hidden');
-
-  $('#budgetSettingsModal')
-    ?.classList.add('hidden');
+  Modal.close('budgetSettingsModal');
 }
 
 export async function loadBudgetSettings() {
@@ -216,6 +223,15 @@ export async function loadBudgetSettings() {
         )
       ),
 
+    budget_pdf_orientation:
+      data.budget_pdf_orientation === 'landscape' ? 'landscape' : 'portrait',
+
+    budget_pdf_model:
+      data.budget_pdf_model || 'STANDARD',
+
+    budget_pdf_with_images:
+      data.budget_pdf_with_images === true,
+
     can_manage:
       !!data.can_manage,
   });
@@ -271,6 +287,12 @@ async function saveSettings() {
 
     max_discount_percent:
       maxDiscount,
+
+    budget_pdf_orientation:
+      $('#settingBudgetPdfOrientation')?.value === 'landscape' ? 'landscape' : 'portrait',
+
+    budget_pdf_model:
+      selectedBudgetPdfModel(),
   };
 
   const out = await fetchSafe(
@@ -336,28 +358,18 @@ async function saveSettings() {
 }
 
 export function initBudgetSettings() {
+  // Os modais ficam dentro do painel do editor no HTML; no <body> abrem por cima de tudo.
+  ['#budgetSettingsModal', '#pdfModelsModal'].forEach((sel) => {
+    const el = $(sel);
+    if (el && el.parentElement !== document.body) document.body.appendChild(el);
+  });
+
+  initBudgetPdfModels();
+
   $('#btnBudgetSettings')
     ?.addEventListener(
       'click',
       openModal
-    );
-
-  $('#btnCloseBudgetSettings')
-    ?.addEventListener(
-      'click',
-      closeModal
-    );
-
-  $('#btnCancelBudgetSettings')
-    ?.addEventListener(
-      'click',
-      closeModal
-    );
-
-  $('#budgetSettingsBackdrop')
-    ?.addEventListener(
-      'click',
-      closeModal
     );
 
   $('#btnSaveBudgetSettings')

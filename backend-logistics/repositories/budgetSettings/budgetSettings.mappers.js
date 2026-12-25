@@ -3,7 +3,7 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 
 import { SETTINGS_ID, DEFAULTS } from './budgetSettings.catalog.js';
-import { normalizeMode } from './budgetSettings.sanitizers.js';
+import { normalizeMode, normalizeBudgetPdfOrientation, normalizeBudgetPdfModel } from './budgetSettings.sanitizers.js';
 
 export function normalizeRow(row) {
   if (!row) return null;
@@ -19,5 +19,7 @@ export function normalizeRow(row) {
     allow_manual_unit_price: row.allow_manual_unit_price !== false,
     // numeric chega do driver pg como string.
     max_discount_percent: Number(row.max_discount_percent ?? DEFAULTS.max_discount_percent),
+    budget_pdf_orientation: normalizeBudgetPdfOrientation(row.budget_pdf_orientation),
+    budget_pdf_model: normalizeBudgetPdfModel(row.budget_pdf_model),
   };
 }

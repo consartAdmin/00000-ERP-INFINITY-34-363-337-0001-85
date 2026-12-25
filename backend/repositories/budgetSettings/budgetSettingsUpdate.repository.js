@@ -14,6 +14,7 @@ import {
   normalizeUpdatedBy,
   resolveOptionalId,
   resolveBudgetPdfOrientation,
+  resolveBudgetPdfModel,
   resolvePriceTableMode,
   resolveCommissionSource,
 } from './budgetSettings.sanitizers.js';
@@ -54,10 +55,11 @@ export async function updateBudgetSettings(db, settings = {}, updatedBy = null) 
       price_table_mode,
       receivable_by_operation,
       commission_source,
+      budget_pdf_model,
       updated_at,
       updated_by
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $9, $10, $11, $12::jsonb, $13, $14::jsonb, $15, $16, $17::jsonb, $18, NOW(), $8)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $9, $10, $11, $12::jsonb, $13, $14::jsonb, $15, $16, $17::jsonb, $18, $19, NOW(), $8)
     ON CONFLICT (setting_id) DO UPDATE SET
       out_of_stock_mode = EXCLUDED.out_of_stock_mode,
       allow_out_of_stock = EXCLUDED.allow_out_of_stock,
@@ -72,6 +74,7 @@ export async function updateBudgetSettings(db, settings = {}, updatedBy = null) 
       direct_sale_ticket_format = EXCLUDED.direct_sale_ticket_format,
       direct_sale_print_settings = EXCLUDED.direct_sale_print_settings,
       budget_pdf_orientation = EXCLUDED.budget_pdf_orientation,
+      budget_pdf_model = EXCLUDED.budget_pdf_model,
       price_table_mode = EXCLUDED.price_table_mode,
       receivable_by_operation = EXCLUDED.receivable_by_operation,
       commission_source = EXCLUDED.commission_source,
@@ -114,6 +117,7 @@ export async function updateBudgetSettings(db, settings = {}, updatedBy = null) 
         : settings.receivable_by_operation,
     )),
     resolveCommissionSource(settings, current),
+    resolveBudgetPdfModel(settings, current),
   ]);
 
   return normalizeRow(rows[0]);
