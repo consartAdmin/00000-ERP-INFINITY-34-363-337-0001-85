@@ -39,7 +39,8 @@ function renderPills() {
   const free = qty - total;
   if (ui.total) ui.total.textContent = `Em locais ${qtyText(total)}`;
   if (ui.free) {
-    ui.free.hidden = Math.abs(free) < 1e-9;
+    // summary-pill ignora [hidden]: esconde pelo style
+    ui.free.style.display = Math.abs(free) < 1e-9 ? 'none' : '';
     ui.free.className = `summary-pill ${free < 0 ? 'summary-pill--danger' : 'summary-pill--warning'}`;
     ui.free.textContent = free < 0 ? `Passou ${qtyText(-free)} da quantidade` : `Sem local ${qtyText(free)}`;
   }
