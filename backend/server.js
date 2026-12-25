@@ -917,6 +917,8 @@ app.use('/api/budgets-shipping', budgetsShippingRoutes);
 import customersRoutes from './routes/customersRoutes.js';
 import excelImportRoutes from './routes/excelImportRoutes.js';
 app.use('/api/excel-import', excelImportRoutes);
+import implantacaoScriptsRoutes from './routes/implantacaoScriptsRoutes.js';
+app.use('/api/implantacao-scripts', implantacaoScriptsRoutes);
 import documentNumberingRoutes from './routes/documentNumberingRoutes.js';
 app.use('/api/document-numbering', documentNumberingRoutes);
 app.use('/api/customers', customersRoutes);;
