@@ -611,6 +611,14 @@ import contractsConsartRoutes from './routes/contractsConsartRoutes.js';
 app.use('/api/contracts-consart', contractsConsartRoutes);
 
 /* ╔══════════════════════════════════════════════════════════╗
+   ║   ROTA: implementationConsart (Implantação de Clientes)  ║
+   ║   checklist de módulos, documentos e demandas            ║
+   ╚══════════════════════════════════════════════════════════╝ */
+import implementationConsartRoutes from './routes/implementationConsartRoutes.js';
+import { runMenuImplantacaoClientes20261224 } from './services/oneTime/menuImplantacaoClientes20261224.js';
+app.use('/api/implementation-consart', implementationConsartRoutes);
+
+/* ╔══════════════════════════════════════════════════════════╗
    ║   ROTA: salesGoalsConsart (Metas de vendas)              ║
    ╚══════════════════════════════════════════════════════════╝ */
 import salesGoalsConsartRoutes from './routes/salesGoalsConsartRoutes.js';
@@ -1676,6 +1684,7 @@ async function runStartupJobs() {
       { name: "initNfeInboxController", fn: () => initNfeInboxController() },
       { name: "initEcommerceOrdersController", fn: () => ecommerceOrdersController.initEcommerceOrdersController() },
       { name: "initOrdersBillingController", fn: () => initOrdersBillingController() },
+      { name: "menuImplantacaoClientes20261224", fn: async () => console.log("[boot] menuImplantacaoClientes20261224:", JSON.stringify(await runMenuImplantacaoClientes20261224())) },
    ];
 
    for (const job of jobs) {

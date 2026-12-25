@@ -1,0 +1,26 @@
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║ implementationConsart.css — só o que o design system não tem:    ║
+   ║ barra de progresso, linha de área, chips de documento.           ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+.impl-bar { display:inline-block; width:110px; height:8px; border-radius:6px; background:#e5eaf2; vertical-align:middle; overflow:hidden; }
+.impl-bar > i { display:block; height:100%; background:#3B8BFF; }
+.impl-bar.is-done > i { background:#16a34a; }
+.impl-pct { font-size:.78rem; font-weight:700; margin-left:4px; }
+.impl-sub { display:block; font-size:.72rem; color:#2563eb; }
+.impl-muted { color:#6b7280; font-size:.78rem; }
+.impl-area td { font-size:.74rem !important; font-weight:700; color:#1d4ed8; letter-spacing:.04em; text-transform:uppercase; padding:7px 10px !important; background:#eef5ff !important; text-align:left !important; }
+.impl-area td span { text-transform:none; font-weight:600; color:#6b7280; }
+.impl-doc { display:inline-flex; align-items:center; gap:3px; border:1px solid #d6dee9; border-radius:6px; padding:1px 6px; font-size:.72rem; background:#fff; margin:1px; white-space:nowrap; }
+.impl-doc.is-missing { border-style:dashed; color:#b45309; background:#fffbeb; }
+.impl-off td { opacity:.5; }
+.impl-check { width:16px; height:16px; accent-color:#16a34a; cursor:pointer; }
+.impl-kpis { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
+.impl-kpis .impl-title { font-size:1rem; font-weight:700; }
+.impl-modules { columns: 2; column-gap: 18px; font-size:.82rem; }
+.impl-modules label { display:flex; gap:6px; align-items:flex-start; break-inside:avoid; margin:2px 0; }
+.impl-area-head { display:flex; align-items:center; gap:8px; font-weight:700; color:#1d4ed8; font-size:.8rem; margin:10px 0 4px; break-inside:avoid; column-span:all; }
+.impl-tabs { display:flex; gap:6px; margin-bottom:8px; }
+.impl-tabs .btn.is-active { background:#1d4ed8; color:#fff; border-color:#1d4ed8; }
+.impl-section-title { display:flex; align-items:center; gap:8px; margin:0 0 6px; }
+.impl-section-title h4 { margin:0; }
+[hidden] { display:none !important; }

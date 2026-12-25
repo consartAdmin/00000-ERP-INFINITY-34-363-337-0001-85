@@ -1,0 +1,372 @@
+<!-- ╔════════════════════════════════════════════════════════════════════╗
+     ║ implementationConsart.html — Implantação de Clientes (Consart ERP) ║
+     ║ 3 visões na mesma tela:                                            ║
+     ║  • Implantações: uma por cliente, com progresso                    ║
+     ║  • Checklist: módulos por área, documentos e treinamento           ║
+     ║  • Demandas: pedidos dos clientes para a Consart                   ║
+     ║ API: /api/implementation-consart. Clientes: customersConsart.      ║
+     ╚════════════════════════════════════════════════════════════════════╝ -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>IMPLANTAÇÃO DE CLIENTES | CONSART ERP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png">
+  <link rel="stylesheet" href="/public/includes/css/style.css" />
+  <link rel="stylesheet" href="/public/implementationConsart/implementationConsart.css?v=impl-01" />
+</head>
+
+<body class="page consart-theme p-page pw-page--full ph-page--xr">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
+
+    <!-- ═══════════════ VISÃO 1: IMPLANTAÇÕES ═══════════════ -->
+    <section id="viewProjects" class="table-layout-integrated table-max-height-viewport">
+      <div class="table-layout-integrated__filter">
+        <div class="impl-tabs">
+          <button type="button" class="btn btn-toolbar btn-sm is-active" data-tab="projects">Implantações</button>
+          <button type="button" class="btn btn-toolbar btn-sm" data-tab="demands">Demandas <span data-open-demands></span></button>
+        </div>
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
+            <label for="prjSearch">Buscar</label>
+            <input id="prjSearch" type="search" autocomplete="off" placeholder="Cliente, contrato ou responsável" />
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="prjStatus">Situação</label>
+            <select id="prjStatus">
+              <option value="OPEN" selected>Em aberto</option>
+              <option value="LATE">Atrasadas</option>
+              <option value="NAO_INICIADA">Não iniciadas</option>
+              <option value="EM_ANDAMENTO">Em andamento</option>
+              <option value="CONCLUIDA">Concluídas</option>
+              <option value="CANCELADA">Canceladas</option>
+              <option value="ALL">Todas</option>
+            </select>
+          </div>
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnNewProject" type="button" class="btn btn-new btn-tool-icon" title="Nova implantação" aria-label="Nova implantação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova implantação</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-scroll table-height-flex table-row-h-20">
+        <table id="prjTable" class="table table-zebra table-zebra-hover table-sticky-head">
+          <thead>
+            <tr>
+              <th class="th-left table-sortable" data-sort-column="customer_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Cliente <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="start_date" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Início <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="due_date" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Previsão <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="responsible_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Responsável <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="pct" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Progresso <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="open_demands" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Demandas <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="status_label" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
+            </tr>
+          </thead>
+          <tbody id="prjBody"><tr><td colspan="7" class="text-center text-muted">Carregando…</td></tr></tbody>
+        </table>
+      </div>
+      <footer class="table-footer">
+        <div class="table-footer__info"><div class="summary-pill summary-pill-success summary-width-5 summary-left-space-3"><span id="prjInfo">0 implantações</span></div></div>
+        <div class="table-footer__pagination"><span class="impl-muted">Duplo clique abre o checklist · botão direito para mais ações</span></div>
+        <div class="table-footer__page-size"></div>
+      </footer>
+    </section>
+
+    <!-- ═══════════════ VISÃO 2: CHECKLIST ═══════════════ -->
+    <section id="viewChecklist" class="table-layout-integrated table-max-height-viewport" hidden>
+      <div class="table-layout-integrated__filter">
+        <div class="impl-kpis">
+          <span id="ckCustomer" class="impl-title"></span>
+          <span id="ckMeta" class="impl-muted"></span>
+          <span id="ckKpis" class="btn-inline btn-gap-2 btn-position-right"></span>
+        </div>
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+            <label for="ckSearch">Buscar módulo</label>
+            <input id="ckSearch" type="search" autocomplete="off" placeholder="Nome do módulo" />
+          </div>
+          <div class="fields fields-h-6 fields-w-12 fields-font-3">
+            <label for="ckArea">Área</label>
+            <select id="ckArea"><option value="">Todas</option></select>
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="ckStatus">Situação</label>
+            <select id="ckStatus">
+              <option value="CONTRACTED" selected>Contratados</option>
+              <option value="PENDING">Pendentes</option>
+              <option value="CONCLUIDO">Concluídos</option>
+              <option value="NAO_CONTRATADO">Não contratados</option>
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnBackProjects" type="button" class="btn btn-toolbar btn-sm">← Implantações</button>
+            <button id="btnProjectDemands" type="button" class="btn btn-toolbar btn-sm">Demandas</button>
+            <button id="btnEditProject" type="button" class="btn btn-toolbar btn-sm">Editar implantação</button>
+            <button id="btnAddItem" type="button" class="btn btn-toolbar btn-sm" title="Etapa fora do catálogo (ex.: migração de dados)">＋ Etapa</button>
+            <button id="btnProjectPdf" class="btn btn-toolbar btn-tool-icon" type="button" title="PDF para o cliente" aria-label="PDF para o cliente"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">PDF para o cliente</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-scroll table-height-flex table-row-h-20">
+        <table id="ckTable" class="table table-zebra table-zebra-hover table-sticky-head">
+          <thead>
+            <tr>
+              <th class="table-col-w-2">✔</th>
+              <th class="th-left">Módulo</th>
+              <th>Situação</th>
+              <th>Responsável</th>
+              <th>Concluído em</th>
+              <th class="th-left">Documentos</th>
+              <th>Treinamento</th>
+              <th class="th-left">Observação</th>
+            </tr>
+          </thead>
+          <tbody id="ckBody"></tbody>
+        </table>
+      </div>
+      <footer class="table-footer">
+        <div class="table-footer__info"><div class="summary-pill summary-pill-success summary-width-5 summary-left-space-3"><span id="ckInfo">0 módulos</span></div></div>
+        <div class="table-footer__pagination"><span class="impl-muted">Marque ✔ quando terminar · duplo clique abre documentos e detalhes</span></div>
+        <div class="table-footer__page-size"></div>
+      </footer>
+    </section>
+
+    <!-- ═══════════════ VISÃO 3: DEMANDAS ═══════════════ -->
+    <section id="viewDemands" class="table-layout-integrated table-max-height-viewport" hidden>
+      <div class="table-layout-integrated__filter">
+        <div class="impl-tabs">
+          <button type="button" class="btn btn-toolbar btn-sm" data-tab="projects">Implantações</button>
+          <button type="button" class="btn btn-toolbar btn-sm is-active" data-tab="demands">Demandas <span data-open-demands></span></button>
+        </div>
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+            <label for="dmSearch">Buscar</label>
+            <input id="dmSearch" type="search" autocomplete="off" placeholder="Nº, cliente, módulo ou título" />
+          </div>
+          <div class="fields fields-h-6 fields-w-12 fields-font-3">
+            <label for="dmCustomer">Cliente</label>
+            <select id="dmCustomer"><option value="">Todos</option></select>
+          </div>
+          <div class="fields fields-h-6 fields-w-8 fields-font-3">
+            <label for="dmType">Tipo</label>
+            <select id="dmType">
+              <option value="">Todos</option>
+              <option value="MELHORIA">Melhoria</option>
+              <option value="CUSTOMIZACAO">Customização</option>
+              <option value="ERRO">Erro</option>
+              <option value="DUVIDA">Dúvida</option>
+            </select>
+          </div>
+          <div class="fields fields-h-6 fields-w-10 fields-font-3">
+            <label for="dmStatus">Situação</label>
+            <select id="dmStatus">
+              <option value="OPEN" selected>Em aberto</option>
+              <option value="ABERTA">Aberta</option>
+              <option value="EM_ANALISE">Em análise</option>
+              <option value="EM_DESENVOLVIMENTO">Em desenvolvimento</option>
+              <option value="ENTREGUE">Entregue</option>
+              <option value="RECUSADA">Recusada</option>
+              <option value="ALL">Todas</option>
+            </select>
+          </div>
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button id="btnNewDemand" type="button" class="btn btn-new btn-tool-icon" title="Nova demanda" aria-label="Nova demanda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Nova demanda</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-scroll table-height-flex table-row-h-20">
+        <table id="dmTable" class="table table-zebra table-zebra-hover table-sticky-head">
+          <thead>
+            <tr>
+              <th class="table-sortable" data-sort-column="demand_id" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Nº <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="customer_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Cliente / Módulo <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="demand_type" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Tipo <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="th-left table-sortable" data-sort-column="title" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Título <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="priority_order" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Prioridade <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="responsible_name" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Responsável <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="due_date" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Prazo <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="status" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Situação <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="attachments_count" aria-sort="none"><button type="button" class="table-sort-button" data-sort-button>Anexos <span data-sort-icon aria-hidden="true">↕</span></button></th>
+            </tr>
+          </thead>
+          <tbody id="dmBody"></tbody>
+        </table>
+      </div>
+      <footer class="table-footer">
+        <div class="table-footer__info"><div class="summary-pill summary-pill-success summary-width-5 summary-left-space-3"><span id="dmInfo">0 demandas</span></div></div>
+        <div class="table-footer__pagination"><span id="dmFilterNote" class="impl-muted">Duplo clique abre a demanda · botão direito para mais ações</span></div>
+        <div class="table-footer__page-size"></div>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ═══════════════ MODAL: NOVA / EDITAR IMPLANTAÇÃO ═══════════════ -->
+  <div id="projectModal" class="modal">
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-10" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle" style="max-height:92vh">
+        <header class="modal__header modal-header-color-7">
+          <div>
+            <h3 id="projectModalTitle" class="modal__title">Nova implantação</h3>
+            <div id="projectModalCaption" class="impl-muted">Escolha o cliente e os módulos contratados. O checklist é criado com esses módulos.</div>
+          </div>
+          <button type="button" class="modal__close" data-close aria-label="Fechar">&times;</button>
+        </header>
+        <div class="modal__body">
+          <div class="modal-section">
+            <div class="modal-form-grid modal-form-grid--4">
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                <label for="pfCustomer">Cliente *</label>
+                <div class="btn-inline btn-gap-2"><input id="pfCustomer" type="text" readonly placeholder="Clique em Buscar" style="flex:1" /><button id="pfPickCustomer" type="button" class="btn btn-search btn-sm">Buscar</button></div>
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                <label for="pfContract">Contrato / Proposta</label>
+                <select id="pfContract"><option value="">Sem contrato</option></select>
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="pfStart">Início</label><input id="pfStart" type="date" /></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="pfDue">Previsão de conclusão</label><input id="pfDue" type="date" /></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="pfResponsible">Responsável</label><select id="pfResponsible"><option value="">—</option></select></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3" data-only-new><label for="pfTemplate">Modelo de checklist</label><select id="pfTemplate"></select></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3" data-only-edit hidden><label for="pfStatus">Situação</label>
+                <select id="pfStatus"><option value="NAO_INICIADA">Não iniciada</option><option value="EM_ANDAMENTO">Em andamento</option><option value="CONCLUIDA">Concluída</option><option value="CANCELADA">Cancelada</option></select>
+              </div>
+              <div class="fields fields-w-full fields-font-3 modal-field--span-4"><label for="pfNotes">Observações</label><textarea id="pfNotes" rows="2"></textarea></div>
+            </div>
+          </div>
+          <div class="modal-section" data-only-new>
+            <div class="impl-section-title"><h4>Módulos que entram no checklist</h4><span class="impl-muted">O que ficar desmarcado aparece como "Não contratado" (dá para mudar depois).</span><span id="pfCount" class="summary-pill summary-pill--primary" style="margin-left:auto"></span></div>
+            <div id="pfModules" class="impl-modules" style="max-height:38vh;overflow:auto"></div>
+          </div>
+        </div>
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" class="btn btn-cancel btn-sm" data-close>Cancelar</button>
+          <button type="button" id="pfSave" class="btn btn-save btn-sm">Criar implantação</button>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ MODAL: DOCUMENTOS / DETALHES DO MÓDULO ═══════════════ -->
+  <div id="itemModal" class="modal">
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-10" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle" style="max-height:92vh">
+        <header class="modal__header modal-header-color-7">
+          <div>
+            <h3 id="itemModalTitle" class="modal__title">Módulo</h3>
+            <div id="itemModalCaption" class="impl-muted"></div>
+          </div>
+          <button type="button" class="modal__close" data-close aria-label="Fechar">&times;</button>
+        </header>
+        <div class="modal__body">
+          <div class="modal-section" id="imStdSection">
+            <div class="impl-section-title"><h4>Documentos padrão do módulo</h4><span class="impl-muted">valem para todo cliente (manual, modelo de planilha, roteiro)</span>
+              <div class="btn-inline btn-gap-2 btn-position-right"><button id="imAddStd" type="button" class="btn btn-toolbar btn-sm">Anexar documento padrão</button></div>
+            </div>
+            <div class="table-scroll table-row-h-20"><table class="table table-zebra table-sticky-head"><thead><tr><th class="th-left">Documento</th><th>Tipo</th><th>Enviado por</th><th>Data</th><th>Situação</th><th></th></tr></thead><tbody id="imStdBody"></tbody></table></div>
+          </div>
+          <div class="modal-section">
+            <div class="impl-section-title"><h4>Documentos deste cliente</h4><span class="impl-muted">planilhas preenchidas, certificados, autorizações</span>
+              <div class="btn-inline btn-gap-2 btn-position-right"><button id="imAskDoc" type="button" class="btn btn-toolbar btn-sm">＋ Pedir documento</button><button id="imAddCli" type="button" class="btn btn-new btn-sm">Anexar arquivo</button></div>
+            </div>
+            <div class="table-scroll table-row-h-20"><table class="table table-zebra table-sticky-head"><thead><tr><th class="th-left">Documento</th><th>Tipo</th><th>Enviado por</th><th>Data</th><th>Situação</th><th></th></tr></thead><tbody id="imCliBody"></tbody></table></div>
+          </div>
+          <div class="modal-section">
+            <div class="modal-form-grid modal-form-grid--4">
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="imStatus">Situação do módulo</label>
+                <select id="imStatus"><option value="NAO_INICIADO">Não iniciado</option><option value="EM_ANDAMENTO">Em andamento</option><option value="CONCLUIDO">Concluído</option><option value="NAO_CONTRATADO">Não contratado</option></select>
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="imResponsible">Responsável</label><select id="imResponsible"><option value="">—</option></select></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="imCompleted">Concluído em</label><input id="imCompleted" type="date" /></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="imTraining">Treinamento</label>
+                <select id="imTraining"><option value="">—</option><option value="AGENDADO">Agendado</option><option value="FEITO">Feito</option><option value="NAO_PRECISA">Não precisa</option></select>
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="imTrainingDate">Data do treinamento</label><input id="imTrainingDate" type="date" /></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-3"><label for="imNotes">Observação</label><input id="imNotes" type="text" maxlength="500" placeholder="Ex.: falta o cliente mandar a planilha" /></div>
+            </div>
+          </div>
+        </div>
+        <footer class="modal__footer modal-footer-color-2">
+          <a href="/public/customerTrainings/customerTrainings.html" target="_blank" rel="noopener" class="btn btn-toolbar btn-sm" style="margin-right:auto">Agendar treinamento</a>
+          <button type="button" class="btn btn-cancel btn-sm" data-close>Fechar</button>
+          <button type="button" id="imSave" class="btn btn-save btn-sm">Salvar</button>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ MODAL: NOVA / EDITAR DEMANDA ═══════════════ -->
+  <div id="demandModal" class="modal">
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-10" role="dialog" aria-modal="true" aria-labelledby="demandModalTitle" style="max-height:92vh">
+        <header class="modal__header modal-header-color-7">
+          <div>
+            <h3 id="demandModalTitle" class="modal__title">Nova demanda</h3>
+            <div class="impl-muted">Pedido do cliente para a Consart desenvolver ou resolver</div>
+          </div>
+          <button type="button" class="modal__close" data-close aria-label="Fechar">&times;</button>
+        </header>
+        <div class="modal__body">
+          <div class="modal-section">
+            <div class="modal-form-grid modal-form-grid--4">
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2">
+                <label for="dfCustomer">Cliente *</label>
+                <div class="btn-inline btn-gap-2"><input id="dfCustomer" type="text" readonly placeholder="Clique em Buscar" style="flex:1" /><button id="dfPickCustomer" type="button" class="btn btn-search btn-sm">Buscar</button></div>
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-2"><label for="dfModule">Módulo</label><input id="dfModule" type="text" list="dfModuleList" maxlength="200" placeholder="Escolha ou digite" /><datalist id="dfModuleList"></datalist></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="dfType">Tipo *</label>
+                <select id="dfType"><option value="MELHORIA">Melhoria</option><option value="CUSTOMIZACAO">Customização</option><option value="ERRO">Erro</option><option value="DUVIDA">Dúvida</option></select>
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="dfPriority">Prioridade</label>
+                <select id="dfPriority"><option value="ALTA">Alta</option><option value="MEDIA" selected>Média</option><option value="BAIXA">Baixa</option></select>
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="dfRequestedBy">Pedido por</label><input id="dfRequestedBy" type="text" maxlength="150" placeholder="Quem do cliente pediu" /></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="dfChannel">Recebido por</label>
+                <select id="dfChannel"><option value="">—</option><option value="WHATSAPP">WhatsApp</option><option value="TELEFONE">Telefone</option><option value="EMAIL">E-mail</option><option value="TREINAMENTO">Treinamento</option><option value="VISITA">Visita</option><option value="OUTRO">Outro</option></select>
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3 modal-field--span-4"><label for="dfTitle">Título *</label><input id="dfTitle" type="text" maxlength="200" placeholder="Resumo do pedido" /></div>
+              <div class="fields fields-w-full fields-font-3 modal-field--span-4"><label for="dfDescription">O que o cliente pediu</label><textarea id="dfDescription" rows="3"></textarea></div>
+            </div>
+          </div>
+          <div class="modal-section">
+            <div class="modal-form-grid modal-form-grid--4">
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="dfStatus">Situação</label>
+                <select id="dfStatus"><option value="ABERTA">Aberta</option><option value="EM_ANALISE">Em análise</option><option value="EM_DESENVOLVIMENTO">Em desenvolvimento</option><option value="ENTREGUE">Entregue</option><option value="RECUSADA">Recusada</option></select>
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="dfResponsible">Responsável</label><select id="dfResponsible"><option value="">—</option></select></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="dfDue">Prazo combinado</label><input id="dfDue" type="date" /></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="dfBilling">Cobrança</label>
+                <select id="dfBilling"><option value="INCLUSO">Incluso no contrato</option><option value="A_PARTE">Cobrar à parte</option></select>
+              </div>
+            </div>
+            <div class="impl-kpis" style="margin-top:8px">
+              <span id="dfDocs"></span>
+              <input id="dfFiles" type="file" multiple hidden />
+              <button id="dfAttach" type="button" class="btn btn-toolbar btn-sm">Anexar arquivo</button>
+              <label class="impl-muted" style="margin-left:auto;font-size:.82rem;display:flex;gap:6px;align-items:center"><input id="dfNotify" type="checkbox" /> Avisar o cliente por e-mail quando mudar a situação</label>
+            </div>
+          </div>
+        </div>
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" class="btn btn-cancel btn-sm" data-close>Cancelar</button>
+          <button type="button" id="dfSave" class="btn btn-save btn-sm">Salvar demanda</button>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <input id="fileInputGeneric" type="file" hidden />
+
+  <script>window.ERP_COMPANY = 'CONSART';</script>
+  <script src="/public/includes/js/erpCompany.js"></script>
+  <script type="module" src="/public/includes/js/core.js"></script>
+  <script type="module" src="/public/implementationConsart/js/implementationConsart.init.js?v=impl-01"></script>
+</body>
+
+</html>
