@@ -7,7 +7,7 @@ import { dom, state } from './mobilized.state.js';
 import { locationsSummary } from './mobilized.locations.js';
 import {
   computeItemsTotal, countMissingPrice, escapeHtml, formatBRL, formatDateBR, formatNumber,
-  imageCandidates, PLACEHOLDER_IMAGE, setImageWithFallback, toNumber,
+  itemImageUrl, mobilizedImageUrl, PLACEHOLDER_IMAGE, setImageWithFallback, toNumber,
 } from './mobilized.utils.js';
 
 let handlers = {
@@ -150,16 +150,13 @@ function renderItemsView() {
         const button = event.target.closest('[data-action]');
         const action = button?.dataset.action || 'item';
         if (button) event.stopPropagation();
-        const parent = {
-          mobilized_id: row.mobilized_id, title: row.mobilized_title,
-          image_url: row.image_url, first_sku: row.sku,
-        };
+        const parent = { mobilized_id: row.mobilized_id, title: row.mobilized_title };
         if (action === 'image') handlers.image(parent);
         else if (action === 'copy') handlers.copyItemCard(row);
         else if (action === 'delete') handlers.deleteItemCard(row);
         else handlers.openItem(row);
       });
-      loadRowThumb(card.querySelector('img'), { image_url: row.image_url, first_sku: row.sku });
+      loadRowThumb(card.querySelector('img'), [itemImageUrl(row.mobilized_item_id)]);
       grid.append(card);
     });
     dom.itemsView.append(header, grid);
@@ -198,7 +195,7 @@ function renderCards() {
         { action: 'delete', title: 'Excluir', attrs: { 'data-action': 'delete' } },
       ])}</div>`;
     card.addEventListener('click', (event) => handleRowClick(event, row));
-    loadRowThumb(card.querySelector('img'), row);
+    loadRowThumb(card.querySelector('img'), [mobilizedImageUrl(row.mobilized_id)]);
     dom.cards.append(card);
   });
 }
@@ -248,17 +245,15 @@ export function renderList() {
     // a imagem continua abrindo o modal ampliado com 1 clique
     tr.addEventListener('click', (event) => { if (event.target.closest('[data-action="image"]')) handleRowClick(event, row); });
 
-    loadRowThumb(tr.querySelector('img'), row);
+    loadRowThumb(tr.querySelector('img'), [mobilizedImageUrl(row.mobilized_id)]);
     dom.list.append(tr);
   });
 }
 
-// Miniatura da lista: foto enviada no item (GCS) → imagem do produto pelo SKU → brasão.
+// Miniatura: foto pela API (enviada no item → IMG_PATH → produto) → brasão.
 // Só vira botão (abre o modal ampliado) quando existe uma imagem de verdade.
-function loadRowThumb(image, row) {
+function loadRowThumb(image, urls) {
   if (!image) return;
-  // foto enviada que não abrir (ex.: removida do GCS) ainda tenta a do produto
-  const urls = [row.image_url, ...imageCandidates(row.first_sku)];
   setImageWithFallback(image, urls);
   const markReal = () => {
     if (image.src.endsWith(PLACEHOLDER_IMAGE)) {
@@ -310,7 +305,7 @@ function loadItemImage(image, item) {
     entry.is_primary &&
     entry.status === 'ACTIVE'
   );
-  setImageWithFallback(image, attachment?.public_url ? [attachment.public_url] : imageCandidates(item.sku));
+  setImageWithFallback(image, [itemImageUrl(item.mobilized_item_id, attachment?.mobilized_attachment_id)]);
 }
 
 export function renderItems() {

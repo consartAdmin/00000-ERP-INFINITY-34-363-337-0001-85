@@ -307,17 +307,148 @@ export async function listItemsView(req, res) {
   }
 }
 
-/**
- * Foto do produto pelo SKU (cadastro de produtos, productsImages).
- * Usada pelo <img> dos cards/lista/modal quando o item não tem foto enviada:
- * redireciona para a URL da imagem; 404 → a tela cai no brasão.
- */
+/* ──────────────────────────────────────────────────────────────
+   Imagens (bucket privado → o servidor busca e entrega a foto)
+   O link público do GCS dá "Access denied"; aqui baixamos com a conta do
+   Cloud Run e devolvemos a imagem pela própria API.
+   Ordem da foto do item:
+     1) foto enviada na tela (mobilizedAttachments, principal primeiro)
+     2) IMG_PATH / IMG_URL gravados na Observação do item (importação antiga)
+     3) imagem do cadastro do produto (productsImages, product_code = SKU)
+────────────────────────────────────────────────────────────── */
+function productsBucketName() {
+  return process.env.GCS_BUCKET_PRODUCTS || process.env.GCS_BUCKET || process.env.GOOGLE_CLOUD_BUCKET
+    || process.env.UPLOAD_BUCKET || process.env.GCS_BUCKET_MOBILIZED || '';
+}
+
+// "gs://b/k", "https://storage.googleapis.com/b/k" ou só a key → { bucket, key }
+function parseGcsRef(raw, defaultBucket) {
+  const s = String(raw || '').trim().split('?')[0];
+  if (!s) return null;
+  let bucket = defaultBucket || '';
+  let key = s;
+  const gs = s.match(/^gs:\/\/([^/]+)\/(.+)$/i);
+  const http = s.match(/^https?:\/\/storage\.(?:googleapis|cloud\.google)\.com\/([^/]+)\/(.+)$/i);
+  if (gs) { bucket = gs[1]; key = gs[2]; }
+  else if (http) { bucket = http[1]; key = decodeURIComponent(http[2]); }
+  else if (/^https?:\/\//i.test(s)) return null;
+  key = key.replace(/^\/+/, '');
+  // IMG_PATH antigo vem como "bh3Distribuidora/productsImagens/SKU/arquivo": o arquivo
+  // fica em productsImagens/SKU/arquivo no bucket de produtos
+  const idx = key.indexOf('productsImagens/');
+  if (idx > 0) { key = key.slice(idx); bucket = defaultBucket || bucket; }
+  return bucket && key ? { bucket, key } : null;
+}
+
+function notesRef(notes, tag) {
+  const m = String(notes || '').match(new RegExp(`(?:^|\\n)\\s*${tag}:\\s*(\\S+)`, 'i'));
+  return m ? m[1].trim() : null;
+}
+
+function attachmentRef(attachment) {
+  if (!attachment) return null;
+  const bucket = attachment.bucket_name || process.env.GCS_BUCKET_MOBILIZED || process.env.GCS_BUCKET;
+  if (bucket && attachment.object_path) return { bucket, key: attachment.object_path };
+  return parseGcsRef(attachment.public_url, bucket);
+}
+
+function isImageAttachment(a) {
+  return a && a.status === 'ACTIVE' && String(a.attachment_type || '').toUpperCase() === 'IMAGE';
+}
+
+async function itemImageRefs(item, attachments) {
+  const refs = [];
+  const own = (attachments || [])
+    .filter((a) => isImageAttachment(a) && Number(a.mobilized_item_id) === Number(item.mobilized_item_id))
+    .sort((a, b) => Number(Boolean(b.is_primary)) - Number(Boolean(a.is_primary))
+      || Number(a.mobilized_attachment_id) - Number(b.mobilized_attachment_id));
+  own.forEach((a) => refs.push(attachmentRef(a)));
+  const bucket = productsBucketName();
+  refs.push(parseGcsRef(notesRef(item.notes, 'IMG_PATH'), bucket));
+  refs.push(parseGcsRef(notesRef(item.notes, 'IMG_URL'), bucket));
+  if (String(item.sku || '').trim()) {
+    try {
+      const img = await api.getProductImageBySku(item.sku);
+      if (img) refs.push(parseGcsRef(img.image_path, bucket), parseGcsRef(img.image_url, bucket));
+    } catch (err) {
+      if (!isPgMissingTable(err)) console.warn('[mobilized][image] productsImages:', err?.message || err);
+    }
+  }
+  return refs.filter(Boolean);
+}
+
+// Entrega o primeiro arquivo que existir; false se nenhum.
+async function sendFirstImage(res, refs) {
+  for (const ref of refs) {
+    try {
+      const file = storage.bucket(ref.bucket).file(ref.key);
+      const [meta] = await file.getMetadata();
+      const [buffer] = await file.download();
+      if (!buffer?.length) continue;
+      res.set('Content-Type', meta?.contentType || 'image/jpeg');
+      res.set('Cache-Control', 'private, max-age=300');
+      res.send(buffer);
+      return true;
+    } catch (err) {
+      if (Number(err?.code) !== 404) console.warn('[mobilized][image]', ref.bucket, ref.key, err?.message || err);
+    }
+  }
+  return false;
+}
+
+/** GET /api/mobilized/items/:itemId/image — foto do item (ou 404). */
+export async function itemImage(req, res) {
+  try {
+    const item = await api.getMobilizedItemById(req.params.itemId);
+    if (!item) return res.status(404).end();
+    const attachments = await api.listMobilizedAttachments(item.mobilized_id).catch(() => []);
+    if (await sendFirstImage(res, await itemImageRefs(item, attachments))) return undefined;
+    return res.status(404).end();
+  } catch (err) {
+    console.error('[mobilized][itemImage] error', err);
+    return res.status(404).end();
+  }
+}
+
+/** GET /api/mobilized/:id/image — miniatura do mobilizado: foto do 1º item que tiver. */
+export async function mobilizedImage(req, res) {
+  try {
+    const [items, attachments] = await Promise.all([
+      api.listMobilizedItems(req.params.id),
+      api.listMobilizedAttachments(req.params.id).catch(() => []),
+    ]);
+    const refs = (attachments || []).filter((a) => isImageAttachment(a) && a.is_primary).map(attachmentRef);
+    for (const item of items) refs.push(...await itemImageRefs(item, attachments));
+    (attachments || []).filter((a) => isImageAttachment(a) && a.mobilized_item_id == null).forEach((a) => refs.push(attachmentRef(a)));
+    if (await sendFirstImage(res, refs.filter(Boolean))) return undefined;
+    return res.status(404).end();
+  } catch (err) {
+    console.error('[mobilized][mobilizedImage] error', err);
+    return res.status(404).end();
+  }
+}
+
+/** GET /api/mobilized/attachments/:attachmentId/file — arquivo de um anexo. */
+export async function attachmentFile(req, res) {
+  try {
+    const attachment = await api.getMobilizedAttachmentById(req.params.attachmentId);
+    if (!attachment || attachment.status === 'DELETED') return res.status(404).end();
+    if (await sendFirstImage(res, [attachmentRef(attachment)].filter(Boolean))) return undefined;
+    return res.status(404).end();
+  } catch (err) {
+    console.error('[mobilized][attachmentFile] error', err);
+    return res.status(404).end();
+  }
+}
+
+/** GET /api/mobilized/product-image/:sku — foto do cadastro do produto (item ainda sem id). */
 export async function productImage(req, res) {
   try {
-    const url = await api.getProductImageUrlBySku(req.params.sku);
-    if (!url) return res.status(404).end();
-    res.set('Cache-Control', 'private, max-age=300');
-    return res.redirect(302, url);
+    const bucket = productsBucketName();
+    const img = await api.getProductImageBySku(req.params.sku);
+    const refs = img ? [parseGcsRef(img.image_path, bucket), parseGcsRef(img.image_url, bucket)].filter(Boolean) : [];
+    if (await sendFirstImage(res, refs)) return undefined;
+    return res.status(404).end();
   } catch (err) {
     console.error('[mobilized][productImage] error', err);
     return res.status(404).end();
