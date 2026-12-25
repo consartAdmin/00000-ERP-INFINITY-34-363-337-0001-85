@@ -46,6 +46,7 @@ export const projectPdfUrl = (projectId) => `${BASE}/${id(projectId)}/pdf`;
 
 export const addItem = (projectId, data) => request(`${BASE}/${id(projectId)}/items`, { method: 'POST', body: json(data) });
 export const updateItem = (itemId, data) => request(`${BASE}/items/${id(itemId)}`, { method: 'PUT', body: json(data) });
+export const saveArea = (projectId, data) => request(`${BASE}/${id(projectId)}/areas`, { method: 'PUT', body: json(data) });
 export const removeItem = (itemId) => request(`${BASE}/items/${id(itemId)}`, { method: 'DELETE' });
 
 export const getItemDocs = (itemId) => request(`${BASE}/items/${id(itemId)}/docs`);

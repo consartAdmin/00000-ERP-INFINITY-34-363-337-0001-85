@@ -63,6 +63,10 @@ export function ensureImplementationTables() {
         updated_at        TIMESTAMP NOT NULL DEFAULT NOW()
       );
       CREATE INDEX IF NOT EXISTS idx_impl_items_project ON ${TB_ITEMS} (project_id);
+      -- Edição por implantação: is_customized = nome/área/ordem do cliente (o catálogo não sobrescreve);
+      -- is_removed = item do catálogo retirado desta implantação (não volta na sincronização).
+      ALTER TABLE ${TB_ITEMS} ADD COLUMN IF NOT EXISTS is_customized BOOLEAN NOT NULL DEFAULT false;
+      ALTER TABLE ${TB_ITEMS} ADD COLUMN IF NOT EXISTS is_removed BOOLEAN NOT NULL DEFAULT false;
 
       CREATE TABLE IF NOT EXISTS ${TB_DEMANDS} (
         demand_id         SERIAL PRIMARY KEY,

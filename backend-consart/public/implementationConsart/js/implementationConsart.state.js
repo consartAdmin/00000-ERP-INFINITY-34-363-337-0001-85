@@ -15,6 +15,7 @@ export const state = {
   current: null,   // implantação aberta no checklist
   items: [],
   itemModal: { item: null },
+  areaModal: null,
 
   demands: [],
   dmSort: { col: 'priority_order', dir: 'asc' },

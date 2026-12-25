@@ -9,7 +9,7 @@ import * as api from './implementationConsart.api.js';
 import { state } from './implementationConsart.state.js';
 import { $, closeModal, showToast } from './implementationConsart.utils.js';
 import { bindProjects, loadProjects, openEditProject } from './implementationConsart.projects.js?v=impl-01';
-import { bindChecklist, openChecklist, reloadChecklist } from './implementationConsart.checklist.js?v=impl-01';
+import { bindChecklist, openChecklist, reloadChecklist } from './implementationConsart.checklist.js?v=impl-03';
 import { bindDemands, loadDemands, openDemand, refreshOpenCount } from './implementationConsart.demands.js?v=impl-01';
 
 const VIEWS = { projects: 'viewProjects', checklist: 'viewChecklist', demands: 'viewDemands' };
