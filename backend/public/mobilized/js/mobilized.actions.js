@@ -13,6 +13,19 @@ import {
 } from './mobilized.utils.js';
 import { validateItem, validateMobilized } from './mobilized.validation.js';
 import { bindGroups, fillFilterSubgroups, loadGroups } from './mobilized.groups.js';
+import { openLabelsModal } from './mobilized.labels.js';
+
+/* ──────────────────────────────────────────────────────────────
+   Etiquetas (caixa / produto) — itens do mobilizado aberto levam o título
+────────────────────────────────────────────────────────────── */
+const withTitle = (item) => ({ ...item, mobilized_title: item.mobilized_title || fields.title?.value || '' });
+const labelItems = (items) => openLabelsModal(items.map(withTitle));
+function labelCurrentItem() {
+  const id = Number(itemFields.mobilized_item_id.value) || null;
+  const item = id && state.items.find((entry) => Number(entry.mobilized_item_id) === id);
+  if (!item) return notify('Salve o item antes de imprimir a etiqueta.', 'warning');
+  labelItems([item]);
+}
 
 /* ──────────────────────────────────────────────────────────────
    Filtros → querystring (lista e PDF da lista)
@@ -328,6 +341,8 @@ export function bindActions() {
     openItem: (row) => openItemFromCard(row),
     copyItemCard: (row) => openItemFromCard(row, { copy: true }),
     deleteItemCard: deleteItemFromCard,
+    labelItemCard: (row) => labelItems([row]),
+    labelItem: (item) => labelItems([item]),
     editItem: (item) => { state.standaloneItem = false; openItemModal(item); },
     copyItem: (item) => { state.standaloneItem = false; openItemModal(item, { copy: true }); },
     deleteItem,
@@ -336,6 +351,11 @@ export function bindActions() {
 
   dom.btnNew?.addEventListener('click', newMobilized);
   dom.btnNewItem?.addEventListener('click', newStandaloneItem);
+  dom.btnLabelsAll?.addEventListener('click', () => (state.itemRows.length
+    ? labelItems(state.itemRows)
+    : notify('Nenhum item na tela. Ajuste os filtros.', 'warning')));
+  dom.btnItemsLabels?.addEventListener('click', () => labelItems(state.items));
+  dom.btnItemLabel?.addEventListener('click', labelCurrentItem);
   dom.viewMode?.addEventListener('change', () => {
     state.viewMode = ['items', 'cards', 'list'].includes(dom.viewMode.value) ? dom.viewMode.value : 'items';
     try { localStorage.setItem('mobilized.viewMode2', state.viewMode); } catch { /* sem storage */ }

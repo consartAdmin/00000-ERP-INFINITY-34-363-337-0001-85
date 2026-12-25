@@ -29,6 +29,8 @@ export function openItemModal(row = null, { copy = false, groupId, subgroupId, t
     dom.itemModalTitle.textContent = title || (copy ? 'Duplicar item' : (row ? 'Editar item' : 'Novo item'));
   }
   onItemImageRefresh();
+  // Etiqueta só para item já salvo (o código MOB-000123 é o id do item)
+  if (dom.btnItemLabel) dom.btnItemLabel.hidden = !(data && Number(data.mobilized_item_id));
   Modal.open(dom.itemModal, { focusSelector: copy ? '#item_serial_number' : '#item_description' });
 }
 
