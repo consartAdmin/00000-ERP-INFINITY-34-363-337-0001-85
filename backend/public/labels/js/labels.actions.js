@@ -1,5 +1,5 @@
 import { DEFAULT_TEMPLATE } from './labels.config.js';
-import { findProductByCode, requestLabelsPdf } from './labels.api.js';
+import { fetchActiveUnits, findProductByCode, requestLabelsPdf } from './labels.api.js?v=3';
 import { readLabelsForm, saveConfig } from './labels.form.js';
 import { resetSelectedProduct, state } from './labels.state.js';
 import { buildUnitKey, renderItems, selectedUnit, setLoading, syncSearchDisplay } from './labels.render.js';
@@ -13,18 +13,46 @@ function unitLabel(unitCode, unitName, factor) {
   return label;
 }
 
+function mapUnit(unit) {
+  const unitCode = unit.unit_code || unit.unit || unit.unidade || unit.sigla || unit.code || 'UN';
+  const unitName = unit.unit_name || unit.name || unit.nome || unitCode;
+  const factor = unit.factor ?? unit.fator ?? unit.multiplier ?? null;
+  const barCode = unit.bar_code || unit.barcode || unit.ean || unit.codigo_barras || unit.gtin || '';
+  return { unitCode: String(unitCode), unitName: String(unitName), factor, barCode: String(barCode), unitLabel: unitLabel(unitCode, unitName, factor) };
+}
+
+/**
+ * O modal e a lista ao digitar devolvem só a unidade escolhida. Aqui o item
+ * passa a ter todas as unidades ativas do produto (select na coluna Unidade),
+ * já marcando a que veio escolhida.
+ */
+async function loadAllUnits(item, product, typedCode = '') {
+  const rows = await fetchActiveUnits(item.productCode);
+  if (rows.length < 2) return item;
+  const units = rows.map(mapUnit);
+  const picked = item.units[0] || {};
+  const pickedBarcode = String(picked.barCode || '').trim();
+  const pickedUnit = String(picked.unitCode || '').toUpperCase();
+  const explicit = Boolean(product?.matched_unit || product?.barcode_id || product?.product_unit_id);
+  let index = -1;
+  const typed = String(typedCode || '').trim();
+  if (typed) index = units.findIndex((u) => u.barCode && u.barCode === typed);
+  if (index < 0 && pickedBarcode) index = units.findIndex((u) => u.barCode === pickedBarcode && u.unitCode.toUpperCase() === pickedUnit);
+  if (index < 0 && pickedBarcode) index = units.findIndex((u) => u.barCode === pickedBarcode);
+  if (index < 0 && explicit && pickedUnit) index = units.findIndex((u) => u.unitCode.toUpperCase() === pickedUnit);
+  if (index < 0) index = 0;
+  item.units = units;
+  item.selectedUnitKey = buildUnitKey(units[index], index);
+  item.barCode = units[index]?.barCode || item.barCode;
+  return item;
+}
+
 function extractUnits(product) {
   const collections = [
     product.units, product.unit_options, product.sale_units, product.unidades,
     product.product_units, product.multiples_units, product.barcode_units,
   ].filter(Array.isArray);
-  const units = collections.flatMap((list) => list.map((unit) => {
-    const unitCode = unit.unit_code || unit.unit || unit.unidade || unit.sigla || unit.code || 'UN';
-    const unitName = unit.unit_name || unit.name || unit.nome || unitCode;
-    const factor = unit.factor ?? unit.fator ?? unit.multiplier ?? null;
-    const barCode = unit.bar_code || unit.barcode || unit.ean || unit.codigo_barras || unit.gtin || '';
-    return { unitCode: String(unitCode), unitName: String(unitName), factor, barCode: String(barCode), unitLabel: unitLabel(unitCode, unitName, factor) };
-  }));
+  const units = collections.flatMap((list) => list.map(mapUnit));
   if (units.length) return units;
   const unitCode = product.sale_unit || product.unit || product.unidade || 'UN';
   const unitName = product.sale_unit_name || product.unit_name || unitCode;
@@ -94,6 +122,7 @@ export async function addProduct() {
     if (!product) return showModal({ variant: 'warning', title: 'Produto não encontrado', message: 'Nenhum produto foi localizado com o código informado.' });
     const item = normalizeProduct(product, quantity, code);
     if (!item) return showModal({ variant: 'warning', title: 'Produto inválido', message: 'O produto não possui dados suficientes para impressão.' });
+    await loadAllUnits(item, product, state.selectedProduct ? '' : code);
     mergeItem(item);
     resetSelectedProduct();
     if (input) input.value = '';

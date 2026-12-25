@@ -8,6 +8,7 @@ export const ROUTES = Object.freeze({
   parameters: `${API_BASE}/api/label-parameters?active=true`,
   prices: `${API_BASE}/api/prices?active=true`,
   productsSearch: `${API_BASE}/api/products/search`,
+  activeUnits: `${API_BASE}/api/barcodes/active-units`,
   generate: `${API_BASE}/api/labels/products`,
 });
 

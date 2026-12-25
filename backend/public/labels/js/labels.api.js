@@ -1,4 +1,4 @@
-import { ROUTES } from './labels.config.js';
+import { ROUTES } from './labels.config.js?v=3';
 import { state } from './labels.state.js';
 import {
   defaultPdfName,
@@ -44,6 +44,21 @@ export async function findProductByCode(code) {
       return internal === target || barcode === target;
     }) || list[0]
   );
+}
+
+/** Todas as unidades ativas do produto (productsBarCode), padrão primeiro. */
+export async function fetchActiveUnits(productCode) {
+  const code = String(productCode ?? '').trim();
+  if (!code) return [];
+  const params = new URLSearchParams({ product_code: code });
+  try {
+    return normalizeArray(
+      await readJson(await fetch(`${ROUTES.activeUnits}?${params}`), 'Erro ao carregar unidades'),
+    );
+  } catch (error) {
+    console.warn('[labels] unidades do produto indisponíveis:', error);
+    return [];
+  }
 }
 
 export async function requestLabelsPdf(apiPayload, uiPayload) {
