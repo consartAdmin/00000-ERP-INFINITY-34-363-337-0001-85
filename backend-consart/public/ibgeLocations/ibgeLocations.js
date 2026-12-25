@@ -2,7 +2,8 @@
 // ║ ibgeLocations.js — UFs e Cidades IBGE (Frontend) | CONSART ERP | ESM ║
 // ║ - Consome /api/ibge-locations (+ count-by-state, import, ensure)     ║
 // ║ - Estados: as 27 UFs (nome fixo) com nº de cidades da tabela;        ║
-// ║   clicar numa UF filtra as cidades (clicar de novo desfaz)           ║
+// ║   clicar numa UF filtra as cidades (clicar de novo desfaz);          ║
+// ║   as caixas marcam várias UFs para importar de uma vez               ║
 // ║ - Cidades: busca, Status, ordenação no servidor (sort/dir) e         ║
 // ║   paginação no rodapé (table-footer)                                 ║
 // ║ - Cadastro/edição em modal (modal.js), botão direito (rowContextMenu),   ║
@@ -134,6 +135,8 @@ function sortRows(rows, { column, direction }) {
 const state = {
   ufs: [],               // [{ uf, name, active, total, imported }]
   selectedUF: '',
+  checkedUFs: new Set(), // UFs marcadas para importar (valem mesmo fora do filtro)
+  importing: false,
   ufsSort: { column: 'uf', direction: 'asc' },
 
   cities: [],
@@ -169,7 +172,7 @@ async function loadUFs() {
     }));
   } catch (err) {
     state.ufs = [];
-    $('#ufsTableBody').innerHTML = messageRow(4, `Erro ao carregar UFs: ${err.message}`);
+    $('#ufsTableBody').innerHTML = messageRow(5, `Erro ao carregar UFs: ${err.message}`);
     $('#ufsInfo').textContent = 'Erro';
     return;
   }
@@ -203,7 +206,7 @@ function renderUFs() {
   const rows = filteredUFs();
 
   if (!rows.length) {
-    tbody.innerHTML = messageRow(4, 'Nenhuma UF encontrada.');
+    tbody.innerHTML = messageRow(5, 'Nenhuma UF encontrada.');
   } else {
     tbody.innerHTML = rows.map((u) => {
       const selected = state.selectedUF === u.uf;
@@ -211,6 +214,7 @@ function renderUFs() {
       const count = `${fmtInt(u.active)}${inactive > 0 ? ` <small title="Inativas">+${fmtInt(inactive)}</small>` : ''}`;
       return `
         <tr data-uf="${u.uf}" class="${selected ? 'is-selected' : ''}" style="cursor:pointer">
+          <td class="table-cell-select"><input type="checkbox" data-uf-check="${u.uf}" aria-label="Marcar ${escapeHtml(u.name)}"${state.checkedUFs.has(u.uf) ? ' checked' : ''}${state.importing ? ' disabled' : ''}></td>
           <td><b>${u.uf}</b></td>
           <td class="td-left">${escapeHtml(u.name)}</td>
           <td>${count}</td>
@@ -222,6 +226,27 @@ function renderUFs() {
   const imported = state.ufs.filter((u) => u.imported).length;
   const cities = state.ufs.reduce((acc, u) => acc + u.active, 0);
   $('#ufsInfo').textContent = `${imported} de ${state.ufs.length} UFs importadas · ${fmtInt(cities)} cidades ativas`;
+  renderChecks(rows);
+}
+
+/** Caixa do cabeçalho e botão "Importar marcadas" conforme as UFs marcadas. */
+function renderChecks(rows = filteredUFs()) {
+  const visible = rows.filter((u) => state.checkedUFs.has(u.uf)).length;
+  const all = $('#ufsCheckAll');
+  all.checked = rows.length > 0 && visible === rows.length;
+  all.indeterminate = visible > 0 && visible < rows.length;
+  all.disabled = state.importing || !rows.length;
+
+  if (state.importing) return; // o botão mostra o andamento
+  const count = state.checkedUFs.size;
+  $('#btnImportChecked').disabled = count === 0;
+  $('#btnImportCheckedLabel').textContent = count ? `Importar marcadas (${count})` : 'Importar marcadas';
+}
+
+function toggleCheckedUF(uf, checked) {
+  if (checked) state.checkedUFs.add(uf);
+  else state.checkedUFs.delete(uf);
+  renderChecks();
 }
 
 function selectUF(uf) {
@@ -239,7 +264,58 @@ function renderFilterBar() {
   $('#citiesFilterLabel').textContent = `UF: ${state.selectedUF} · ${ufName(state.selectedUF)}`;
 }
 
+const requestImport = (uf) =>
+  fetchJson(`${API}/import/state`, { method: 'POST', body: JSON.stringify({ state: uf }) });
+
+/** Importa as UFs marcadas, uma por vez. As que falharem continuam marcadas. */
+async function importCheckedUFs() {
+  if (state.importing) return;
+  const ufs = state.ufs.filter((u) => state.checkedUFs.has(u.uf))
+    .sort((a, b) => a.uf.localeCompare(b.uf));
+  if (!ufs.length) return;
+
+  const existing = ufs.filter((u) => u.imported);
+  const inactive = ufs.reduce((acc, u) => acc + (u.total - u.active), 0);
+  const lines = [`Buscar no IBGE as cidades de ${ufs.length} UF(s)?`, `<b>${ufs.map((u) => escapeHtml(u.uf)).join(', ')}</b>`];
+  if (existing.length) lines.push(`Já importadas, serão atualizadas: ${existing.map((u) => escapeHtml(u.uf)).join(', ')}.`);
+  if (inactive) lines.push(`${fmtInt(inactive)} cidade(s) inativa(s) dessas UFs podem voltar a ficar ativas.`);
+  const ok = await confirmCenter(lines.join('<br>'), { title: 'Importar UFs marcadas', confirmLabel: 'Importar' });
+  if (!ok || state.importing) return;
+
+  state.importing = true;
+  $('#btnImportChecked').disabled = true;
+  $('#btnImportUf').disabled = true;
+  renderUFs();
+
+  const failures = [];
+  let inserted = 0;
+  let updated = 0;
+  for (const [i, u] of ufs.entries()) {
+    $('#btnImportCheckedLabel').textContent = `Importando ${u.uf} (${i + 1} de ${ufs.length})...`;
+    try {
+      const d = (await requestImport(u.uf))?.data || {};
+      inserted += Number(d.inserted) || 0;
+      updated += Number(d.updated) || 0;
+      state.checkedUFs.delete(u.uf);
+    } catch (err) {
+      failures.push(`${u.uf}: ${err.message}`);
+    }
+  }
+
+  state.importing = false;
+  $('#btnImportUf').disabled = false;
+  state.citiesPage = 1;
+  await Promise.all([loadUFs(), loadCities()]);
+  renderChecks();
+
+  const summary = `${ufs.length - failures.length} de ${ufs.length} UF(s) importada(s): ${fmtInt(inserted)} cidade(s) nova(s), ${fmtInt(updated)} atualizada(s).`;
+  if (!failures.length) return notify(summary);
+  notify(`${summary}<br>Não importadas (continuam marcadas):<br>${failures.map(escapeHtml).join('<br>')}`,
+    failures.length === ufs.length ? 'error' : 'warning');
+}
+
 async function importUF(uf) {
+  if (state.importing) return;
   const info = state.ufs.find((u) => u.uf === uf);
   const ok = await confirmCenter(
     info?.imported
@@ -250,7 +326,7 @@ async function importUF(uf) {
   if (!ok) return;
 
   try {
-    const res = await fetchJson(`${API}/import/state`, { method: 'POST', body: JSON.stringify({ state: uf }) });
+    const res = await requestImport(uf);
     const d = res?.data || {};
     const detail = Number.isFinite(Number(d.total))
       ? ` ${fmtInt(d.total)} cidade(s): ${fmtInt(d.inserted)} nova(s), ${fmtInt(d.updated)} atualizada(s).`
@@ -315,7 +391,7 @@ function renderCities() {
 
   if (!state.cities.length) {
     const hint = state.selectedUF && !state.ufs.find((u) => u.uf === state.selectedUF)?.imported
-      ? `Nenhuma cidade de ${ufName(state.selectedUF)}. Use "Importar da UF" para buscar no IBGE.`
+      ? `Nenhuma cidade de ${ufName(state.selectedUF)}. Marque a UF e use "Importar marcadas" para buscar no IBGE.`
       : 'Nenhuma cidade encontrada.';
     tbody.innerHTML = messageRow(5, hint);
   } else {
@@ -439,9 +515,21 @@ function bindEvents() {
   $('#ufsSituation').addEventListener('change', renderUFs);
 
   $('#ufsTableBody').addEventListener('click', (ev) => {
+    if (ev.target.closest('.table-cell-select')) return; // marcar não filtra as cidades
     const tr = ev.target.closest('tr[data-uf]');
     if (tr) selectUF(tr.dataset.uf);
   });
+
+  $('#ufsTableBody').addEventListener('change', (ev) => {
+    const uf = ev.target.dataset?.ufCheck;
+    if (uf) toggleCheckedUF(uf, ev.target.checked);
+  });
+  // Marca/desmarca só as UFs que o filtro está mostrando
+  $('#ufsCheckAll').addEventListener('change', (ev) => {
+    filteredUFs().forEach((u) => (ev.target.checked ? state.checkedUFs.add(u.uf) : state.checkedUFs.delete(u.uf)));
+    renderUFs();
+  });
+  $('#btnImportChecked').addEventListener('click', importCheckedUFs);
 
   // Botão direito na UF: ver cidades / nova cidade / importar do IBGE
   bindRowContextMenu($('#ufsTableBody'), {
