@@ -930,6 +930,9 @@ app.use('/api/nfe-receipts', nfeReceiptsRoutes);
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ Módulo: Caixa                                                        ║
 // ╚══════════════════════════════════════════════════════════════════════╝
+import cashReconciliationRoutes from './routes/cashReconciliationRoutes.js';
+app.use('/api/caixa/conciliacao', cashReconciliationRoutes);
+
 import cashMovimentsRoutes from './routes/cashMovimentsRoutes.js';
 app.use('/api/caixa', cashMovimentsRoutes);
 

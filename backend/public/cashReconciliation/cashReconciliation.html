@@ -1,0 +1,222 @@
+<!-- ╔════════════════════════════════════════════════════════════════════╗
+     ║ cashReconciliation.html — Conciliação Bancária — CONSART ERP       ║
+     ║ Extrato do banco (OFX, Excel/CSV ou PDF) x Caixa (cashMoviments): ║
+     ║ Faltam no Caixa / Valor diferente / Só no Caixa / Conciliados.     ║
+     ║ Aberta pelo botão "Conciliar extrato" do Caixa.                    ║
+     ║ Só classes do design system (style.css).                           ║
+     ╚════════════════════════════════════════════════════════════════════╝ -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>CONCILIAÇÃO BANCÁRIA | CONSART ERP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/public/imagens/brasaoConsartInfinity.png">
+  <link rel="stylesheet" href="/public/includes/css/style.css" />
+</head>
+
+<body class="page consart-theme p-page pw-page--full ph-page--xr"
+  data-page-bar-title="CONCILIAÇÃO BANCÁRIA" data-page-bar-subtitle="Financeiro › Caixa › Conciliar extrato">
+  <main class="consart-container consart-container--full consart-container--ultraslim">
+
+    <section class="table-layout-integrated table-max-height-viewport">
+      <div class="table-layout-integrated__filter">
+        <div class="fields-inline fields-inline-wrap fields-gap-3">
+          <div class="fields fields-h-6 fields-w-15 fields-font-3">
+            <label for="crAccount">Conta bancária</label>
+            <select id="crAccount"><option value="">Carregando…</option></select>
+          </div>
+          <div class="fields fields-h-6 fields-w-25 fields-font-3">
+            <label for="crImport">Extrato importado</label>
+            <select id="crImport"><option value="">Nenhum extrato importado</option></select>
+          </div>
+          <div class="fields fields-h-6 fields-w-12 fields-font-3">
+            <label for="crTolerance">Diferença de data</label>
+            <select id="crTolerance">
+              <option value="0">Mesmo dia</option>
+              <option value="1">Até 1 dia</option>
+              <option value="2">Até 2 dias</option>
+              <option value="3" selected>Até 3 dias</option>
+              <option value="5">Até 5 dias</option>
+              <option value="7">Até 7 dias</option>
+            </select>
+          </div>
+          <div class="fields fields-h-6 fields-w-20 fields-font-3">
+            <label for="crSearch">Buscar</label>
+            <input id="crSearch" type="search" autocomplete="off" placeholder="Histórico, nome ou valor" />
+          </div>
+
+          <div class="btn-inline btn-gap-2 btn-position-right">
+            <button type="button" id="crPostSelected" class="btn btn-save btn-tool-icon" disabled
+              title="Lançar no Caixa as linhas marcadas, com o plano de contas sugerido">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Lançar selecionados (0)</span>
+            </button>
+            <button type="button" id="crDeleteImport" class="btn btn-toolbar btn-tool-icon" disabled title="Excluir esta importação (o que já foi lançado no Caixa continua lá)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg><span class="btn-tool-label">Excluir importação</span>
+            </button>
+            <a href="/public/cashMoviments/cashMoviments.html" class="btn btn-toolbar btn-tool-icon" title="Voltar ao Caixa">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="btn-tool-label">Voltar ao Caixa</span>
+            </a>
+            <button type="button" id="crOpenImport" class="btn btn-new btn-tool-icon" title="Importar extrato do banco (OFX, Excel/CSV ou PDF)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18"/><path d="M12 3 3 8h18z"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8"/><path d="M3 20h18"/></svg><span class="btn-tool-label">Importar extrato</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary summary--inline summary-gap-8 summary-left-space-3" id="crSummary"></div>
+
+      <div class="tab-list" role="tablist" id="crTabs">
+        <button type="button" class="tab is-active" data-tab="missing" role="tab">Faltam no Caixa (0)</button>
+        <button type="button" class="tab" data-tab="value_diff" role="tab">Valor diferente (0)</button>
+        <button type="button" class="tab" data-tab="only_cash" role="tab">Só no Caixa (0)</button>
+        <button type="button" class="tab" data-tab="matched" role="tab">Conciliados (0)</button>
+        <button type="button" class="tab" data-tab="ignored" role="tab">Ignorados (0)</button>
+      </div>
+
+      <div class="table-scroll table-height-flex table-row-h-20">
+        <table id="crTable" class="table table-zebra table-zebra-hover table-sticky-head">
+          <thead id="crThead"></thead>
+          <tbody id="crTbody">
+            <tr><td>Escolha a conta e importe o extrato do banco.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="table-footer">
+        <div class="table-footer__info">
+          <div class="summary-pill summary-pill--success summary-left-space-3"><span id="crInfo">0 registros</span></div>
+        </div>
+        <div class="table-footer__pagination"><span class="fields-help" id="crHint"></span></div>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ════════════════ MODAL — IMPORTAR EXTRATO ════════════════ -->
+  <div id="crImportModal" class="modal">
+    <div class="modal__backdrop"></div>
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-8" role="dialog" aria-modal="true" aria-labelledby="crImportTitle">
+        <header class="modal__header modal-header-color-7">
+          <h3 id="crImportTitle" class="modal__title">🏦 Conciliar extrato bancário</h3>
+          <button type="button" class="modal__close" data-cr-close aria-label="Fechar">&times;</button>
+        </header>
+        <div class="modal__body">
+          <div class="modal-section">
+            <div class="modal-form-grid modal-form-grid--3">
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
+                <label for="crImpAccount">Conta bancária</label>
+                <select id="crImpAccount"></select>
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
+                <label for="crImpFormat">Formato do extrato</label>
+                <select id="crImpFormat">
+                  <option value="OFX" selected>OFX (recomendado)</option>
+                  <option value="EXCEL">Excel / CSV</option>
+                  <option value="PDF">PDF</option>
+                </select>
+              </div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3">
+                <label for="crImpFile">Arquivo</label>
+                <input id="crImpFile" type="file" accept=".ofx,.OFX" />
+              </div>
+            </div>
+            <p class="fields-help" id="crImpFormatHelp"></p>
+          </div>
+
+          <div class="modal-section" id="crImpMappingBox" style="display:none">
+            <h4 class="section__title">Colunas da planilha (o sistema lembra para esta conta)</h4>
+            <div class="modal-form-grid modal-form-grid--5">
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="crMapDate">Data</label><select id="crMapDate" data-map="date"></select></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="crMapDesc">Histórico</label><select id="crMapDesc" data-map="description"></select></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="crMapMode">Saída é</label>
+                <select id="crMapMode" data-map="mode"><option value="signed">Valor negativo (uma coluna)</option><option value="split">Colunas Débito / Crédito</option></select></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3" data-mode="signed"><label for="crMapAmount">Valor</label><select id="crMapAmount" data-map="amount"></select></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3" data-mode="split"><label for="crMapDebit">Débito (saída)</label><select id="crMapDebit" data-map="debit"></select></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3" data-mode="split"><label for="crMapCredit">Crédito (entrada)</label><select id="crMapCredit" data-map="credit"></select></div>
+              <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="crMapDoc">Documento (opcional)</label><select id="crMapDoc" data-map="document"></select></div>
+            </div>
+          </div>
+
+          <div class="modal-section" id="crImpPreviewBox" style="display:none">
+            <div class="summary-pill summary-pill--info" id="crImpInfo"></div>
+            <div class="table-scroll" id="crImpPreviewScroll">
+              <table class="table table-zebra">
+                <thead><tr><th>Data</th><th class="th-left">Histórico</th><th>Valor</th><th>Tipo</th><th>Leitura</th></tr></thead>
+                <tbody id="crImpPreview"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" class="btn btn-cancel btn-sm" data-cr-close>Cancelar</button>
+          <button type="button" class="btn btn-save btn-sm" id="crImpConfirm" disabled>🏦 Conciliar</button>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════ MODAL — LANÇAR UMA LINHA ════════════════ -->
+  <div id="crPostModal" class="modal">
+    <div class="modal__backdrop"></div>
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-6" role="dialog" aria-modal="true" aria-labelledby="crPostTitle">
+        <header class="modal__header modal-header-color-7">
+          <h3 id="crPostTitle" class="modal__title">➕ Lançar no Caixa pela linha do extrato</h3>
+          <button type="button" class="modal__close" data-cr-close aria-label="Fechar">&times;</button>
+        </header>
+        <form class="modal__body" id="crPostForm" autocomplete="off" novalidate>
+          <div class="summary-pill summary-pill--info" id="crPostLine"></div>
+          <div class="modal-form-grid modal-form-grid--2">
+            <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="crPostDate">Data</label><input id="crPostDate" type="date" /></div>
+            <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="crPostAmount">Tipo / Valor</label><input id="crPostAmount" readonly /></div>
+            <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="crPostName">Cliente / Fornecedor</label><input id="crPostName" maxlength="120" /></div>
+            <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="crPostChart">Plano de contas</label><select id="crPostChart"></select></div>
+            <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="crPostDocType">Tipo Doc.</label><select id="crPostDocType"></select></div>
+            <div class="fields fields-h-5 fields-w-full fields-font-3"><label for="crPostNotes">Observação</label><input id="crPostNotes" maxlength="250" /></div>
+          </div>
+          <label class="fields-font-3" id="crPostPayableWrap" style="display:none">
+            <input type="checkbox" id="crPostPayable" checked /> <span id="crPostPayableText"></span>
+          </label>
+        </form>
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" class="btn btn-cancel btn-sm" data-cr-close>Cancelar</button>
+          <button type="button" class="btn btn-save btn-sm" id="crPostConfirm">Registrar e conciliar</button>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════ MODAL — VINCULAR A UM LANÇAMENTO DO CAIXA ════════════════ -->
+  <div id="crLinkModal" class="modal">
+    <div class="modal__backdrop"></div>
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-7" role="dialog" aria-modal="true" aria-labelledby="crLinkTitle">
+        <header class="modal__header modal-header-color-7">
+          <h3 id="crLinkTitle" class="modal__title">🔗 Vincular a um lançamento do Caixa</h3>
+          <button type="button" class="modal__close" data-cr-close aria-label="Fechar">&times;</button>
+        </header>
+        <div class="modal__body">
+          <div class="summary-pill summary-pill--info" id="crLinkLine"></div>
+          <p class="fields-help">Lançamentos da mesma conta, do mesmo tipo, até 10 dias antes ou depois, ainda sem linha do extrato. O mais parecido no valor vem primeiro.</p>
+          <div class="table-scroll">
+            <table class="table table-zebra table-zebra-hover">
+              <thead><tr><th></th><th>Data</th><th class="th-left">Nome</th><th class="th-left">Plano de contas</th><th>Total</th><th>Diferença</th></tr></thead>
+              <tbody id="crLinkList"></tbody>
+            </table>
+          </div>
+        </div>
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" class="btn btn-cancel btn-sm" data-cr-close>Cancelar</button>
+          <button type="button" class="btn btn-save btn-sm" id="crLinkConfirm" disabled>🔗 Vincular</button>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/public/includes/js/core.js"></script>
+  <script type="module" src="/public/cashReconciliation/js/cashReconciliation.js?v=1"></script>
+</body>
+
+</html>
