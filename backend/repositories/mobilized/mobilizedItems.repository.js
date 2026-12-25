@@ -8,6 +8,17 @@ import { asInt, asNumericStr, safeStr } from './mobilized.sanitizers.js';
 import { q } from './mobilized.utils.js';
 import { TB_M } from './mobilized.constants.js';
 import { ensureMobilizedGroupsSchema, resolveGroupPair } from './mobilizedGroups.repository.js';
+import { attachLocations, checkLocationsTotal, replaceItemLocations } from './mobilizedItemLocations.repository.js';
+
+const hasLocations = (data) => data && Array.isArray(data.locations);
+
+/** Grava as localizações (se vieram) e devolve o item com `locations`. */
+async function withLocations(row, data) {
+  if (!row) return row;
+  if (hasLocations(data)) await replaceItemLocations(row.mobilized_item_id, data.locations);
+  const [out] = await attachLocations([row]);
+  return out;
+}
 
 const hasGroupKeys = (data) => data && (data.mobilized_group_id !== undefined || data.mobilized_subgroup_id !== undefined);
 
@@ -46,7 +57,7 @@ export async function listMobilizedItems(mobilized_id) {
     `SELECT * FROM ${TB_I} WHERE mobilized_id = $1 ORDER BY mobilized_item_id ASC`,
     [id]
   );
-  return res.rows;
+  return attachLocations(res.rows);
 }
 
 export async function getMobilizedItemById(mobilized_item_id) {
@@ -54,7 +65,7 @@ export async function getMobilizedItemById(mobilized_item_id) {
   if (!id) throw new Error('invalid mobilized_item_id');
 
   const res = await q(`SELECT * FROM ${TB_I} WHERE mobilized_item_id = $1`, [id]);
-  return res.rows[0] || null;
+  return res.rows[0] ? (await attachLocations([res.rows[0]]))[0] : null;
 }
 
 export async function addMobilizedItem(mobilized_id, item = {}) {
@@ -67,6 +78,7 @@ export async function addMobilizedItem(mobilized_id, item = {}) {
   const qtyStr = asNumericStr(item.quantity, { allowNull: false });
   if (qtyStr === null) throw new Error('invalid quantity');
   if (Number(qtyStr) < 0) throw new Error('quantity must be >= 0');
+  if (hasLocations(item)) checkLocationsTotal(item.locations, qtyStr);
 
   const unitPriceStr = asNumericStr(item.unit_price);
   if (unitPriceStr !== null && Number(unitPriceStr) < 0) throw new Error('unit_price must be >= 0');
@@ -152,7 +164,8 @@ export async function addMobilizedItem(mobilized_id, item = {}) {
 
   const res = await q(sql, params);
   const created = res.rows[0];
-  return (created && await applyItemGroups(created.mobilized_item_id, item)) || created;
+  const grouped = (created && await applyItemGroups(created.mobilized_item_id, item)) || created;
+  return withLocations(grouped, item);
 }
 
 export async function updateMobilizedItem(mobilized_item_id, patch = {}) {
@@ -208,7 +221,26 @@ export async function updateMobilizedItem(mobilized_item_id, patch = {}) {
     add('mobilized_subgroup_id', groups.subgroup_id);
   }
 
-  if (!set.length) return await getMobilizedItemById(id);
+  // soma dos saldos por localização × quantidade (nova ou a atual)
+  if (hasLocations(patch)) {
+    let qty = patch.quantity;
+    if (qty === undefined) {
+      const current = await q(`SELECT quantity FROM ${TB_I} WHERE mobilized_item_id = $1`, [id]);
+      if (!current.rowCount) return null;
+      qty = current.rows[0].quantity;
+    }
+    checkLocationsTotal(patch.locations, qty);
+  } else if (patch.quantity !== undefined) {
+    const located = (await attachLocations([{ mobilized_item_id: id }]))[0].located_quantity;
+    if (located - Number(asNumericStr(patch.quantity) || 0) > 1e-9) {
+      throw new Error(`Localização: o item tem ${located} nas localizações; a quantidade não pode ser menor.`);
+    }
+  }
+
+  if (!set.length) {
+    const row = await getMobilizedItemById(id);
+    return withLocations(row, patch);
+  }
 
   const sql = `
     UPDATE ${TB_I}
@@ -219,7 +251,7 @@ export async function updateMobilizedItem(mobilized_item_id, patch = {}) {
   params.push(id);
 
   const res = await q(sql, params);
-  return res.rows[0] || null;
+  return withLocations(res.rows[0] || null, patch);
 }
 
 export async function deleteMobilizedItem(mobilized_item_id) {
