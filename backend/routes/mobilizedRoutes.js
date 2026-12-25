@@ -23,6 +23,9 @@ router.delete('/groups/:groupId', c.removeGroup);
 router.get('/items-view', c.listItemsView);
 router.post('/items', c.addStandaloneItem);
 router.get('/product-image/:sku', c.productImage);
+router.get('/items/:itemId/image', c.itemImage);
+router.get('/attachments/:attachmentId/file', c.attachmentFile);
+router.get('/:id/image', c.mobilizedImage);
 
 /* PDF ALL — keep before parameterized routes */
 router.get('/pdf/all', c.downloadAllPdf);

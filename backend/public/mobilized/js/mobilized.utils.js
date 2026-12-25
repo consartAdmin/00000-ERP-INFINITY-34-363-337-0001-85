@@ -1,6 +1,6 @@
 'use strict';
 
-import { API_BASE, IMAGE_EXTENSIONS, MOBILIZED_API } from './mobilized.config.js';
+import { MOBILIZED_API } from './mobilized.config.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 
 export const $ = (selector, root = document) => root.querySelector(selector);
@@ -70,14 +70,18 @@ export async function confirmCenter(message, { title = 'Confirmar', confirmLabel
 
 export const computeItemsTotal = (items = []) => items.reduce((sum, item) => sum + toNumber(item.total_value), 0);
 export const countMissingPrice = (items = []) => items.filter((item) => toNumber(item.unit_price) === 0).length;
+// O bucket é privado: as fotos vêm pela API (o servidor baixa do GCS e entrega).
+// Foto do item: enviada na tela → IMG_PATH da Observação → cadastro do produto.
+export const itemImageUrl = (itemId, version = '') =>
+  (itemId ? `${MOBILIZED_API}/items/${encodeURIComponent(itemId)}/image${version ? `?v=${encodeURIComponent(version)}` : ''}` : '');
+export const mobilizedImageUrl = (mobilizedId) =>
+  (mobilizedId ? `${MOBILIZED_API}/${encodeURIComponent(mobilizedId)}/image` : '');
+export const attachmentFileUrl = (attachmentId) =>
+  (attachmentId ? `${MOBILIZED_API}/attachments/${encodeURIComponent(attachmentId)}/file` : '');
+// Item ainda sem id (novo): só a foto do cadastro do produto pelo SKU.
 export const imageCandidates = (sku) => {
   const code = String(sku || '').trim();
-  if (!code) return [];
-  // 1º a foto do cadastro do produto (productsImages/GCS); depois o legado /public/imagens/SKU.ext
-  return [
-    `${MOBILIZED_API}/product-image/${encodeURIComponent(code)}`,
-    ...IMAGE_EXTENSIONS.map((ext) => `${API_BASE}/public/imagens/${encodeURIComponent(code)}.${ext}`),
-  ];
+  return code ? [`${MOBILIZED_API}/product-image/${encodeURIComponent(code)}`] : [];
 };
 export const PLACEHOLDER_IMAGE = '/public/imagens/brasaoConsartInfinity.png';
 export function setImageWithFallback(image, urls = [], placeholder = PLACEHOLDER_IMAGE) {

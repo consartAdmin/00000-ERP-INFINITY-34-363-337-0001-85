@@ -8,7 +8,9 @@ import {
 } from './mobilized.modal.js';
 import { applyViewMode, bindRowMenus, configureRender, renderImageGallery, renderItems, renderList, renderTotals } from './mobilized.render.js';
 import { dom, fields, itemFields, itemImageFile, state } from './mobilized.state.js';
-import { confirmCenter, imageCandidates, notify, setImageWithFallback } from './mobilized.utils.js';
+import {
+  attachmentFileUrl, confirmCenter, imageCandidates, itemImageUrl, mobilizedImageUrl, notify, setImageWithFallback,
+} from './mobilized.utils.js';
 import { validateItem, validateMobilized } from './mobilized.validation.js';
 import { bindGroups, fillFilterSubgroups, loadGroups } from './mobilized.groups.js';
 
@@ -196,7 +198,7 @@ export async function refreshItemImage() {
   const attachment = primaryAttachment(itemId);
   setImageWithFallback(
     dom.itemImgPreview,
-    attachment?.public_url ? [attachment.public_url] : imageCandidates(itemFields.sku.value),
+    itemId ? [itemImageUrl(itemId, attachment?.mobilized_attachment_id || 'sem-foto')] : imageCandidates(itemFields.sku.value),
   );
   if (dom.btnItemSetImageUrl) dom.btnItemSetImageUrl.disabled = !itemId;
   if (dom.btnItemClearImageUrl) dom.btnItemClearImageUrl.disabled = !attachment;
@@ -272,7 +274,7 @@ async function openRowImages(row) {
   imageModalRowId = row.mobilized_id;
   const fallback = [{
     index: 0,
-    urls: row.image_url ? [row.image_url] : imageCandidates(row.first_sku),
+    urls: [mobilizedImageUrl(row.mobilized_id)],
     caption: row.title || '',
   }];
   let entries = [];
@@ -283,17 +285,18 @@ async function openRowImages(row) {
     ]);
     const items = itemsOut.data || [];
     const images = (attachmentsOut.data || []).filter((entry) =>
-      entry.status === 'ACTIVE' && String(entry.attachment_type || '').toUpperCase() === 'IMAGE' && entry.public_url);
+      entry.status === 'ACTIVE' && String(entry.attachment_type || '').toUpperCase() === 'IMAGE');
     items.forEach((item) => {
       const own = images.filter((entry) => Number(entry.mobilized_item_id) === Number(item.mobilized_item_id));
       const photo = own.find((entry) => entry.is_primary) || own[0];
-      const urls = photo ? [photo.public_url] : imageCandidates(item.sku);
-      if (!urls.length) return;
+      // sem foto enviada: só entra se tiver IMG_PATH/IMG_URL na Observação ou SKU (foto do produto)
+      if (!photo && !/IMG_(PATH|URL)\s*:/i.test(item.notes || '') && !String(item.sku || '').trim()) return;
+      const urls = [itemImageUrl(item.mobilized_item_id, photo?.mobilized_attachment_id)];
       const extra = [item.model, item.serial_number ? `S/N ${item.serial_number}` : ''].filter(Boolean).join(' · ');
       entries.push({ uploaded: Boolean(photo), urls, caption: [item.description || item.sku || 'Item', extra].filter(Boolean).join(' — ') });
     });
     images.filter((entry) => entry.mobilized_item_id == null).forEach((entry) => {
-      entries.push({ uploaded: true, urls: [entry.public_url], caption: row.title || '' });
+      entries.push({ uploaded: true, urls: [attachmentFileUrl(entry.mobilized_attachment_id)], caption: row.title || '' });
     });
   } catch (error) {
     console.warn('[mobilized] Não foi possível carregar as imagens:', error);
