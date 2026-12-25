@@ -4,6 +4,7 @@ import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 import { bindRowContextMenu } from '/public/includes/js/rowContextMenu.js?v=2';
 import { STATUS_LABELS } from './mobilized.config.js';
 import { dom, state } from './mobilized.state.js';
+import { locationsSummary } from './mobilized.locations.js';
 import {
   computeItemsTotal, countMissingPrice, escapeHtml, formatBRL, formatDateBR, formatNumber,
   imageCandidates, PLACEHOLDER_IMAGE, setImageWithFallback, toNumber,
@@ -94,6 +95,7 @@ function itemCardHtml(row) {
     <h4 class="kanban-card__title">${escapeHtml(row.description || '(sem descrição)')}</h4>
     ${meta.length ? `<div class="kanban-card__meta">${meta.map((text) => `<span>${escapeHtml(text)}</span>`).join('')}</div>` : ''}
     <small>Qtd ${escapeHtml(qty)}</small>
+    ${locationsSummary(row) ? `<small title="Localização com saldo">📍 ${escapeHtml(locationsSummary(row))}</small>` : ''}
     <div class="summary summary--between">
       ${statusPill(row.status)}
       <b>${escapeHtml(formatBRL(total))}</b>
@@ -329,7 +331,8 @@ export function renderItems() {
     row.innerHTML = `
       <td><img alt="Imagem do item" width="32" height="32"></td>
       <td>${escapeHtml(item.sku || '—')}</td>
-      <td class="td-left">${escapeHtml(item.description || '')}</td>
+      <td class="td-left">${escapeHtml(item.description || '')}${locationsSummary(item)
+        ? `<br><small title="Localização com saldo">📍 ${escapeHtml(locationsSummary(item))}</small>` : ''}</td>
       <td>${escapeHtml(item.model || '—')}</td>
       <td>${escapeHtml(item.serial_number || '—')}</td>
       <td>${escapeHtml(item.nfe_ref || '—')}</td>

@@ -426,6 +426,14 @@ function computeDescBlockLines(item) {
   extras.push(`MODELO: ${model || '—'}`);
   extras.push(`S/N: ${sn || '—'}`);
   extras.push(`NF-e: ${nfe || '—'}`);
+  const locs = Array.isArray(item?.locations) ? item.locations : [];
+  if (locs.length) {
+    const fmt = (v) => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 4 });
+    const parts = locs.map((l) => `${safeStr(l.location_label, 80)}: ${fmt(l.quantity)}`);
+    const free = Number(item?.quantity || 0) - locs.reduce((s, l) => s + Number(l.quantity || 0), 0);
+    if (free > 1e-9) parts.push(`Sem local: ${fmt(free)}`);
+    extras.push(safeStr(`LOCAL: ${parts.join(' · ')}`, 260));
+  }
   if (obs) extras.push(`OBS: ${obs}`);
 
   return { baseDesc, extras };

@@ -4,10 +4,11 @@
 // ║ Grupo › Subgrupo › Mobilizado › Item.                              ║
 // ╚════════════════════════════════════════════════════════════════════╝
 
-import { TB_A, TB_G, TB_I, TB_M } from './mobilized.constants.js';
+import { TB_A, TB_G, TB_I, TB_L, TB_M } from './mobilized.constants.js';
 import { asInt, parseLimit, parseOffset, safeStr } from './mobilized.sanitizers.js';
 import { q } from './mobilized.utils.js';
 import { ensureMobilizedGroupsSchema } from './mobilizedGroups.repository.js';
+import { attachLocations, ensureMobilizedLocationsSchema } from './mobilizedItemLocations.repository.js';
 
 /**
  * Filtros comuns (lista de mobilizados e visão de itens) sobre o alias "m".
@@ -37,7 +38,8 @@ export function buildMobilizedWhere(filters = {}, params = [], { itemText = fals
       const base = [`m.title ILIKE ${p}`, `m.notes ILIKE ${p}`, `m.external_ref ILIKE ${p}`];
       if (itemText) {
         base.push(`i.description ILIKE ${p}`, `i.sku ILIKE ${p}`, `i.model ILIKE ${p}`,
-          `i.serial_number ILIKE ${p}`, `i.nfe_ref ILIKE ${p}`);
+          `i.serial_number ILIKE ${p}`, `i.nfe_ref ILIKE ${p}`,
+          `EXISTS (SELECT 1 FROM ${TB_L} l WHERE l.mobilized_item_id = i.mobilized_item_id AND l.location_label ILIKE ${p})`);
       }
       where.push(`(${base.join(' OR ')})`);
     }
@@ -65,6 +67,7 @@ export function buildMobilizedWhere(filters = {}, params = [], { itemText = fals
 
 export async function listMobilizedItemsView(filters = {}) {
   await ensureMobilizedGroupsSchema();
+  await ensureMobilizedLocationsSchema();
   const params = [];
   const whereSql = buildMobilizedWhere(filters, params, { itemText: true });
   const limit = parseLimit(filters.limit, 100, 500);
@@ -111,7 +114,7 @@ export async function listMobilizedItemsView(filters = {}) {
   const [rowsRes, countRes] = await Promise.all([q(sql, params), q(countSql, params)]);
   const summary = countRes.rows[0] || {};
   return {
-    rows: rowsRes.rows,
+    rows: await attachLocations(rowsRes.rows),
     total: summary.total ?? 0,
     limit,
     offset,

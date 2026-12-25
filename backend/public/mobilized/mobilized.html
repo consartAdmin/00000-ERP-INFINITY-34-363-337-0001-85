@@ -23,6 +23,8 @@
 
   <!-- Design system CONSART (importa modals, summary, sortableTable, actionIcons...) -->
   <link rel="stylesheet" href="/public/includes/css/style.css" />
+  <!-- modal global de busca de localizações (mesmo da Edição de Produtos) -->
+  <link rel="stylesheet" href="/public/includes/css/productsLocationsModals.css" />
 </head>
 
 <body class="consart-theme p-page pw-page--full ph-page--xr">
@@ -514,6 +516,31 @@
 
           <div class="modal-divider modal-divider--soft"></div>
 
+          <!-- LOCALIZAÇÃO COM SALDO (public."mobilizedItemLocations") -->
+          <div class="summary summary--between summary-gap-8">
+            <div class="summary summary--inline summary-gap-8">
+              <h4>📍 Localização com saldo</h4>
+              <div class="summary-pill summary-pill--primary" id="itemLocTotal">Em locais 0</div>
+              <div class="summary-pill summary-pill--warning" id="itemLocFree">Sem local 1</div>
+            </div>
+            <button id="btnItemAddLocation" type="button" class="btn btn-new btn-sm" title="Adicionar uma localização com o saldo que está nela"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Adicionar localização</span></button>
+          </div>
+
+          <div class="table-scroll" data-table-settings="off">
+            <table class="table table-zebra table-fixed fields-value-bold">
+              <thead>
+                <tr>
+                  <th class="th-left">Localização</th>
+                  <th class="table-col-w-4">Saldo</th>
+                  <th class="table-col-w-3">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="itemLocationsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="modal-divider modal-divider--soft"></div>
+
           <div class="summary summary-gap-8">
             <img id="item_img_preview" alt="Imagem do item" width="72" height="72" />
             <small id="itemImageHint">Salve o item e envie uma imagem JPG, PNG ou WEBP.</small>
@@ -533,7 +560,9 @@
   </div>
 
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/mobilized/js/mobilized.init.js?v=8"></script>
+  <!-- Busca no mapa de localizações (window.ProductsLocationsModal) -->
+  <script type="module" src="/public/includes/js/productsLocationsModals.js"></script>
+  <script type="module" src="/public/mobilized/js/mobilized.init.js?v=9"></script>
 </body>
 
 </html>

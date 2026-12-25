@@ -289,7 +289,7 @@ export async function addStandaloneItem(req, res) {
     return ok(res, row);
   } catch (err) {
     console.error('[mobilized][addStandaloneItem] error', err);
-    const status = /required|invalid|empty|quantity|unit_price/i.test(err.message || '') ? 400 : 500;
+    const status = /required|invalid|empty|quantity|unit_price|localiza|saldo/i.test(err.message || '') ? 400 : 500;
     return fail(res, status, err.message || 'Failed to add item');
   }
 }
@@ -327,7 +327,7 @@ export async function addItem(req, res) {
     return ok(res, row);
   } catch (err) {
     console.error('[mobilized][addItem] error', err);
-    const status = /required|invalid|empty/i.test(err.message || '') ? 400 : 500;
+    const status = /required|invalid|empty|localiza|saldo/i.test(err.message || '') ? 400 : 500;
     return fail(res, status, err.message || 'Failed to add mobilized item');
   }
 }
@@ -339,7 +339,7 @@ export async function updateItem(req, res) {
     return ok(res, row);
   } catch (err) {
     console.error('[mobilized][updateItem] error', err);
-    const status = /invalid|empty|required/i.test(err.message || '') ? 400 : 500;
+    const status = /invalid|empty|required|localiza|saldo/i.test(err.message || '') ? 400 : 500;
     return fail(res, status, err.message || 'Failed to update mobilized item');
   }
 }

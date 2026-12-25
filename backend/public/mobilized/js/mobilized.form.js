@@ -3,6 +3,7 @@
 import { DEFAULT_STATUS } from './mobilized.config.js';
 import { dom, fields, itemFields, state } from './mobilized.state.js';
 import { setEditorGroups, setItemGroups } from './mobilized.groups.js';
+import { collectItemLocations, fillItemLocations } from './mobilized.locations.js';
 import { formatBRL, formatDateBR, formatDateTime, parseDateTimeLocal, setDisabled, toNumber } from './mobilized.utils.js';
 
 // O <input type=datetime-local> pode estar com a máscara dd/mm/aaaa do
@@ -82,6 +83,7 @@ export function fillItem(row = null, { groupId, subgroupId } = {}) {
   itemFields.quantity.value = row?.quantity != null ? toNumber(row.quantity) : 1;
   itemFields.unit_price.value = row?.unit_price != null && row.unit_price !== '' ? toNumber(row.unit_price) : '';
   recalcItemTotal();
+  fillItemLocations(row);
 }
 export function collectItem() {
   const quantity = toNumber(itemFields.quantity.value); const unitPrice = toNumber(itemFields.unit_price.value);
@@ -94,6 +96,7 @@ export function collectItem() {
     notes: itemFields.notes.value.trim() || null,
     mobilized_group_id: Number(itemFields.mobilized_group_id?.value) || null,
     mobilized_subgroup_id: Number(itemFields.mobilized_subgroup_id?.value) || null,
+    locations: collectItemLocations(), // localização com saldo (substitui as gravadas)
   };
 }
 export function recalcItemTotal() {
