@@ -223,7 +223,7 @@ async function onDocsClick(e) {
   const open = e.target.closest('[data-doc-open]');
   const attach = e.target.closest('[data-doc-attach]');
   const del = e.target.closest('[data-doc-del]');
-  if (open) window.open(api.docUrl(open.dataset.docOpen), '_blank');
+  if (open) api.openAuthed(api.docUrl(open.dataset.docOpen)).catch((error) => showToast(error.message, 'error'));
   if (attach) {
     const file = await pickFile();
     if (!file) return;
@@ -264,7 +264,7 @@ async function removeStep(item) {
 export function bindChecklist() {
   $('btnBackProjects').addEventListener('click', () => { state.current = null; state.onShowView?.('projects'); state.onReloadProjects?.(); });
   $('btnEditProject').addEventListener('click', () => state.onEditProject?.(state.current));
-  $('btnProjectPdf').addEventListener('click', () => window.open(api.projectPdfUrl(state.current.project_id), '_blank'));
+  $('btnProjectPdf').addEventListener('click', () => api.openAuthed(api.projectPdfUrl(state.current.project_id)).catch((error) => showToast(error.message, 'error')));
   $('btnProjectDemands').addEventListener('click', () => state.onShowDemands?.({ customerId: state.current.customer_id }));
   $('btnAddItem').addEventListener('click', addStep);
   ['ckSearch', 'ckArea', 'ckStatus'].forEach((id) => $(id).addEventListener(id === 'ckSearch' ? 'input' : 'change', renderChecklist));

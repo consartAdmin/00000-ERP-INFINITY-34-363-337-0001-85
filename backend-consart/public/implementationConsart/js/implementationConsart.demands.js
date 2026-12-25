@@ -89,7 +89,7 @@ function setCustomer(customer) {
 
 function renderDocs(docs = []) {
   const pending = state.df.pendingFiles.map((f, i) => `<span class="impl-doc">📎 ${esc(f.name)} <button type="button" class="btn btn-cancel btn-sm" data-pending-del="${i}" title="Tirar">✕</button></span>`);
-  const saved = docs.map((d) => `<span class="impl-doc"><a href="${api.docUrl(d.doc_id)}" target="_blank" rel="noopener">📎 ${esc(d.title)}</a> <button type="button" class="btn btn-cancel btn-sm" data-doc-del="${d.doc_id}" title="Excluir">✕</button></span>`);
+  const saved = docs.map((d) => `<span class="impl-doc"><a href="#" data-doc-open="${d.doc_id}">📎 ${esc(d.title)}</a> <button type="button" class="btn btn-cancel btn-sm" data-doc-del="${d.doc_id}" title="Excluir">✕</button></span>`);
   $('dfDocs').innerHTML = [...saved, ...pending].join(' ') || '<span class="impl-muted">Sem anexos</span>';
 }
 
@@ -207,6 +207,12 @@ export function bindDemands() {
   $('dfDocs').addEventListener('click', async (e) => {
     const pend = e.target.closest('[data-pending-del]');
     const del = e.target.closest('[data-doc-del]');
+    const open = e.target.closest('[data-doc-open]');
+    if (open) {
+      e.preventDefault();
+      api.openAuthed(api.docUrl(open.dataset.docOpen)).catch((error) => showToast(error.message, 'error'));
+      return;
+    }
     if (pend) { state.df.pendingFiles.splice(Number(pend.dataset.pendingDel), 1); renderDocs(state.df.docs); }
     if (del) {
       if (!(await askConfirm('Excluir este anexo?', 'Excluir anexo', 'Excluir'))) return;
