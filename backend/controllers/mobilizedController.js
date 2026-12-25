@@ -307,6 +307,23 @@ export async function listItemsView(req, res) {
   }
 }
 
+/**
+ * Foto do produto pelo SKU (cadastro de produtos, productsImages).
+ * Usada pelo <img> dos cards/lista/modal quando o item não tem foto enviada:
+ * redireciona para a URL da imagem; 404 → a tela cai no brasão.
+ */
+export async function productImage(req, res) {
+  try {
+    const url = await api.getProductImageUrlBySku(req.params.sku);
+    if (!url) return res.status(404).end();
+    res.set('Cache-Control', 'private, max-age=300');
+    return res.redirect(302, url);
+  } catch (err) {
+    console.error('[mobilized][productImage] error', err);
+    return res.status(404).end();
+  }
+}
+
 /* ──────────────────────────────────────────────────────────────
    Mobilized Items
 ────────────────────────────────────────────────────────────── */

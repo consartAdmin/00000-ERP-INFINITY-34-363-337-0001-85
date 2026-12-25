@@ -1,6 +1,6 @@
 'use strict';
 
-import { API_BASE, IMAGE_EXTENSIONS } from './mobilized.config.js';
+import { API_BASE, IMAGE_EXTENSIONS, MOBILIZED_API } from './mobilized.config.js';
 import { showCenterModal } from '/public/includes/js/centerAlertModal.js';
 
 export const $ = (selector, root = document) => root.querySelector(selector);
@@ -72,7 +72,12 @@ export const computeItemsTotal = (items = []) => items.reduce((sum, item) => sum
 export const countMissingPrice = (items = []) => items.filter((item) => toNumber(item.unit_price) === 0).length;
 export const imageCandidates = (sku) => {
   const code = String(sku || '').trim();
-  return code ? IMAGE_EXTENSIONS.map((ext) => `${API_BASE}/public/imagens/${encodeURIComponent(code)}.${ext}`) : [];
+  if (!code) return [];
+  // 1º a foto do cadastro do produto (productsImages/GCS); depois o legado /public/imagens/SKU.ext
+  return [
+    `${MOBILIZED_API}/product-image/${encodeURIComponent(code)}`,
+    ...IMAGE_EXTENSIONS.map((ext) => `${API_BASE}/public/imagens/${encodeURIComponent(code)}.${ext}`),
+  ];
 };
 export const PLACEHOLDER_IMAGE = '/public/imagens/brasaoConsartInfinity.png';
 export function setImageWithFallback(image, urls = [], placeholder = PLACEHOLDER_IMAGE) {

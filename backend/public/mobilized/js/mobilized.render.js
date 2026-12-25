@@ -255,7 +255,8 @@ export function renderList() {
 // Só vira botão (abre o modal ampliado) quando existe uma imagem de verdade.
 function loadRowThumb(image, row) {
   if (!image) return;
-  const urls = row.image_url ? [row.image_url] : imageCandidates(row.first_sku);
+  // foto enviada que não abrir (ex.: removida do GCS) ainda tenta a do produto
+  const urls = [row.image_url, ...imageCandidates(row.first_sku)];
   setImageWithFallback(image, urls);
   const markReal = () => {
     if (image.src.endsWith(PLACEHOLDER_IMAGE)) {
