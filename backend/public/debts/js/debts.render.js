@@ -30,7 +30,31 @@ function formatInstallmentAmounts(row) {
   const amounts = Array.isArray(row.installment_amounts) && row.installment_amounts.length
     ? row.installment_amounts
     : [row.installment_avg_amount];
-  return amounts.map((value) => escapeHtml(formatMoney(value))).join('<br>');
+  // Destaca o valor da próxima parcela a pagar
+  const next = row.next_installment_amount != null ? toNumber(row.next_installment_amount) : null;
+  let marked = false;
+  return amounts.map((value) => {
+    const text = escapeHtml(formatMoney(value));
+    if (!marked && amounts.length > 1 && next != null && Math.abs(toNumber(value) - next) < 0.005) {
+      marked = true;
+      return `<strong title="Valor da próxima parcela">${text}</strong>`;
+    }
+    return text;
+  }).join('<br>');
+}
+
+// Próxima parcela em aberto; em vermelho com "N em atraso" quando há parcelas vencidas
+function formatNextDue(row) {
+  const due = row.next_due_date || (toNumber(row.open_amount) > 0 ? row.due_date : null);
+  if (!due) return '<span class="text-muted">-</span>';
+  const overdue = Number(row.overdue_installments || 0);
+  const total = Math.max(Number(row.installments_count || row.installment_total || 1), 1);
+  if (overdue > 0) {
+    const label = overdue === 1 ? '1 parcela em atraso' : `${overdue} parcelas em atraso`;
+    return `${escapeHtml(formatDate(due))}<br><span class="summary-pill summary-pill--danger" title="Valor em atraso: ${escapeHtml(formatMoney(row.overdue_amount))}">${label}</span>`;
+  }
+  const n = row.next_installment_number;
+  return `${escapeHtml(formatDate(due))}${n && total > 1 ? `<br><small>Parcela ${escapeHtml(n)}/${total}</small>` : ''}`;
 }
 
 export function renderTable() {
@@ -58,6 +82,7 @@ export function renderTable() {
       const description = escapeHtml(row.description || '');
       const paidAmount = toNumber(row.paid_amount);
       const status = String(row.status || '').toUpperCase();
+      const isOverdue = status !== 'PAGO' && (status === 'VENCIDO' || Number(row.overdue_installments || 0) > 0);
 
       return `
         <tr data-id="${debtId}" data-description="${description}" title="Duplo clique edita · botão direito: mais ações">
@@ -78,7 +103,7 @@ export function renderTable() {
           </td>
 
           <td>
-            ${escapeHtml(formatDate(row.due_date))}
+            ${formatNextDue(row)}
           </td>
 
           <td>
@@ -97,12 +122,12 @@ export function renderTable() {
             ${escapeHtml(formatMoney(row.paid_amount))}
           </td>
 
-          <td class="${status === 'VENCIDO' ? 'money-danger' : ''}">
+          <td class="${isOverdue ? 'money-danger' : ''}">
             ${escapeHtml(formatMoney(row.open_amount))}
           </td>
 
           <td>
-            ${getStatusBadge(row.status)}
+            ${getStatusBadge(isOverdue ? 'VENCIDO' : row.status)}
           </td>
 
           <td class="row-actions-cell" style="display:none">

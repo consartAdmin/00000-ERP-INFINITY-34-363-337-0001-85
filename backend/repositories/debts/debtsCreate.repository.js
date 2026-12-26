@@ -6,10 +6,12 @@
 import pool from '../../config/db.js';
 import { ensureCashCategoryColumns, setCashCategoryLink } from '../cashCategories/cashCategoryLink.repository.js';
 import { TB_DEBTS } from './debts.constants.js';
+import { ensureDebtChartAccountColumn, setDebtChartAccount } from './debtsChartAccount.repository.js';
 import { mapDebtPayload } from './debts.sanitizers.js';
 
 export async function create(payload = {}) {
   await ensureCashCategoryColumns(TB_DEBTS);
+  await ensureDebtChartAccountColumn(); // antes da transação (ALTER TABLE)
   const data = mapDebtPayload(payload);
 
   if (!data.description) {
@@ -109,6 +111,7 @@ export async function create(payload = {}) {
   const row = res.rows[0];
   if (row) {
     await setCashCategoryLink(TB_DEBTS, row.id, payload);
+    await setDebtChartAccount(row.id, payload);
     row.cash_category_id = payload.cash_category_id ?? null;
     row.cash_subcategory_id = payload.cash_subcategory_id ?? null;
   }

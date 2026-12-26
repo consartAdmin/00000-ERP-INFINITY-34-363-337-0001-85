@@ -188,6 +188,25 @@ async function syncWithClient(client, debtId) {
     );
   }
 
+  // Plano de contas do Compromisso vai para as parcelas (só quando escolhido,
+  // para não apagar o que foi definido direto no Contas a Pagar)
+  const { rows: chartCol } = debt.chart_account_id
+    ? await client.query(
+      `SELECT 1 FROM pg_attribute
+        WHERE attrelid = to_regclass($1) AND attname = 'chart_account_id' AND NOT attisdropped`,
+      [TB_PAYABLE]
+    )
+    : { rows: [] };
+  if (chartCol.length) {
+    await client.query(
+      `UPDATE ${TB_PAYABLE}
+          SET chart_account_id = $2, updated_at = NOW()
+        WHERE debt_id = $1
+          AND chart_account_id IS DISTINCT FROM $2`,
+      [debt.id, debt.chart_account_id]
+    );
+  }
+
   // Parcelas que deixaram de existir (total de parcelas diminuiu)
   const del = await client.query(
     `DELETE FROM ${TB_PAYABLE}

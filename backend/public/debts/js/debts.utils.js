@@ -169,11 +169,18 @@ export function getStatusBadge(status) {
 
   const label = map[normalizedStatus] || normalizedStatus;
 
-  return `
-    <span class="badge badge--${escapeHtml(normalizedStatus)}">
-      ${escapeHtml(label)}
-    </span>
-  `;
+  // Selo colorido da Situação (summary-pill do padrão Consart, igual Contas a Pagar)
+  const tones = {
+    EM_ABERTO: 'info',
+    PARCIAL: 'warning',
+    PAGO: 'success',
+    PAGA: 'success',
+    VENCIDO: 'danger',
+    VENCIDA: 'danger'
+  };
+  const tone = tones[normalizedStatus] || 'info';
+
+  return `<span class="summary-pill summary-pill--${tone}">${escapeHtml(label)}</span>`;
 }
 
 // Avisos no centro da tela (centerAlertModal): o antigo #toast não tinha estilo

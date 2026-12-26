@@ -6,6 +6,7 @@
 
 import pool from '../../config/db.js';
 import { ensureCashCategoryColumns } from '../cashCategories/cashCategoryLink.repository.js';
+import { ensureDebtChartAccountColumn, chartAccountSelectSql } from './debtsChartAccount.repository.js';
 
 // Categoria/Subcategoria do Caixa: NULL se as colunas ainda não existirem
 const cashColumnsSql = ({ columns } = {}) => (columns
@@ -26,7 +27,8 @@ const SORT_COLUMNS = Object.freeze({
   open_amount: 'open_amount',
   status: 'status',
   installments_paid: 'installments_paid',
-  installment_avg_amount: 'installment_avg_amount'
+  installment_avg_amount: 'installment_avg_amount',
+  next_due_date: 'next_due_date'
 });
 
 // Parcelas pagas = nº de parcelas distintas com pagamento; total = installment_total (mín. 1).
@@ -42,7 +44,12 @@ const INSTALLMENT_COLUMNS_SQL = `
             AND p.installment_number IS NOT NULL
         )::int AS installments_paid,
         inst.installment_avg_amount,
-        inst.installment_amounts`;
+        inst.installment_amounts,
+        sched.next_installment_number,
+        sched.next_due_date,
+        sched.next_installment_amount,
+        COALESCE(sched.overdue_installments, 0)::int AS overdue_installments,
+        COALESCE(sched.overdue_amount, 0)::numeric(14,2) AS overdue_amount`;
 
 const INSTALLMENT_JOIN_SQL = `
         LEFT JOIN LATERAL (
@@ -68,7 +75,55 @@ const INSTALLMENT_JOIN_SQL = `
             ) v
             GROUP BY v.amount
           ) g
-        ) inst ON true`;
+        ) inst ON true
+        -- Próxima parcela em aberto e parcelas atrasadas (mesmo cronograma de
+        -- debtsPayables.schedule.js: 1ª parcela + N meses no dia de vencimento).
+        -- Parcela paga = tem pagamento em debt_payments (mesma regra de installments_paid).
+        LEFT JOIN LATERAL (
+          SELECT
+            MIN(s.n) AS next_installment_number,
+            MIN(s.due) AS next_due_date,
+            (ARRAY_AGG(s.amount ORDER BY s.n))[1] AS next_installment_amount,
+            COUNT(*) FILTER (WHERE s.due < CURRENT_DATE) AS overdue_installments,
+            ROUND(COALESCE(SUM(s.amount) FILTER (WHERE s.due < CURRENT_DATE), 0)::numeric, 2) AS overdue_amount
+          FROM (
+            SELECT
+              gs.n,
+              CASE
+                WHEN d.parent_debt_id IS NOT NULL AND d.installment_number IS NOT NULL THEN d.due_date
+                ELSE (
+                  date_trunc('month', COALESCE(d.first_installment_due_at, d.due_date, d.issue_date))::date
+                  + make_interval(months => gs.n - 1)
+                  + make_interval(days => LEAST(
+                      COALESCE(NULLIF(d.due_day, 0), 31),
+                      EXTRACT(DAY FROM (
+                        date_trunc('month', COALESCE(d.first_installment_due_at, d.due_date, d.issue_date))
+                        + make_interval(months => gs.n) - INTERVAL '1 day'
+                      ))::int
+                    ) - 1)
+                )::date
+              END AS due,
+              ROUND(COALESCE(pl.installment_amount,
+                d.original_amount / COALESCE(NULLIF(d.installment_total, 0), 1))::numeric, 2) AS amount
+            FROM generate_series(1, CASE
+                WHEN d.parent_debt_id IS NOT NULL AND d.installment_number IS NOT NULL THEN 1
+                ELSE COALESCE(NULLIF(d.installment_total, 0), 1)
+              END) AS gs(n)
+            LEFT JOIN LATERAL (
+              SELECT ip.installment_amount
+              FROM ${TB_PLANS} ip
+              WHERE ip.debt_id = d.id
+                AND gs.n BETWEEN ip.start_installment AND ip.end_installment
+              ORDER BY ip.start_installment, ip.id
+              LIMIT 1
+            ) pl ON true
+            WHERE COALESCE(d.open_amount, 0) > 0
+              AND NOT EXISTS (
+                SELECT 1 FROM ${TB_PAYMENTS} p
+                WHERE p.debt_id = d.id AND p.installment_number = gs.n
+              )
+          ) s
+        ) sched ON true`;
 
 function buildOrderBy(sortBy, sortDir) {
   const expr = SORT_COLUMNS[String(sortBy || '').trim()];
@@ -233,6 +288,11 @@ export async function list(filters = {}) {
         installments_paid,
         installment_avg_amount,
         installment_amounts,
+        next_installment_number,
+        next_due_date,
+        next_installment_amount,
+        overdue_installments,
+        overdue_amount,
         created_at,
         updated_at
       FROM (
@@ -258,6 +318,7 @@ export async function list(filters = {}) {
 
 export async function getById(id) {
   const cashColumns = cashColumnsSql(await ensureCashCategoryColumns(TB_DEBTS));
+  const chartColumns = chartAccountSelectSql(await ensureDebtChartAccountColumn(), 'd');
   const res = await pool.query(
     `
       SELECT
@@ -269,6 +330,7 @@ export async function getById(id) {
         debt_type,
         category,
         ${cashColumns}
+        ${chartColumns}
         cost_center,
         company_name,
         document_number,
@@ -295,7 +357,7 @@ export async function getById(id) {
         due_day,
         created_at,
         updated_at
-      FROM ${TB_DEBTS}
+      FROM ${TB_DEBTS} d
       WHERE id = $1
       LIMIT 1
     `,
