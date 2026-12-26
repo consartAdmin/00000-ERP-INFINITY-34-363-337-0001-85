@@ -145,23 +145,42 @@ function noteCell(n) {
   return `<td class="th-left"><b>${escHtml(n.issuer_name || '—')}</b>${help(cnpjMask(n.issuer_cnpj))}</td>`;
 }
 
-function payablesText(row) {
+const todayIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/** Parcelas do Contas a Pagar: vencimento, valor e o dia em que foi paga */
+function payablesHtml(row) {
   const p = row.payables || [];
   if (!p.length) return '';
-  const paid = p.filter((x) => x.paid).length;
-  const open = p.filter((x) => !x.paid);
-  const next = open[0];
-  return `Contas a Pagar: ${p.length} parcela${p.length > 1 ? 's' : ''}${paid ? `, ${paid} paga${paid > 1 ? 's' : ''}` : ''}${next ? ` · próxima ${brDate(next.due_date)} ${brl(next.total)}` : ''}`;
+  const today = todayIso();
+  return p.map((x, i) => {
+    const head = `${p.length > 1 ? `Parcela ${i + 1}/${p.length} · ` : ''}vence ${brDate(x.due_date)} · ${brl(x.total)}`;
+    if (x.paid) {
+      return `<br><span class="fields-help">${escHtml(head)} · <b>paga em ${x.payment_date ? brDate(x.payment_date) : '(sem data)'}</b></span>`;
+    }
+    const partial = x.amount_paid > 0 ? ` · pago ${brl(x.amount_paid)}${x.payment_date ? ` em ${brDate(x.payment_date)}` : ''}` : '';
+    const late = x.due_date && x.due_date < today;
+    return late
+      ? `<br><span class="fields-error-message">${escHtml(`${head}${partial} · em aberto (vencida)`)}</span>`
+      : `<br><span class="fields-help">${escHtml(`${head}${partial} · em aberto`)}</span>`;
+  }).join('');
 }
 
 function statusCell(row) {
   const tone = { 'Ainda não venceu': 'info', 'Sem entrada': 'warning', 'Conta a pagar vencida': 'danger' }[row.status] || 'warning';
   const entry = row.note.has_entry ? 'Nota de Entrada lançada' : '';
-  return `${row.status === 'Sem conta a pagar' ? escHtml(entry) : pill(row.status, tone)}${help(row.status === 'Sem conta a pagar' ? 'Não está no Contas a Pagar' : [entry && row.status !== 'Sem entrada' ? entry : '', payablesText(row)].filter(Boolean).join(' · '))}`;
+  const head = row.status === 'Sem conta a pagar'
+    ? `${escHtml(entry)}${help('Não está no Contas a Pagar')}`
+    : `${pill(row.status, tone)}${entry && row.status !== 'Sem entrada' ? help(entry) : ''}`;
+  return `${head}${payablesHtml(row)}`;
 }
 
+/** Saída do Caixa: dia do pagamento (Caixa) e, se conciliada, o dia no extrato */
 function movLine(m) {
-  return `${brDate(m.date)} · ${escHtml(m.account || '—')} · ${escHtml(movName(m))}${m.document_number ? ` · doc ${escHtml(m.document_number)}` : ''} · ${brl(m.amount)}`;
+  const bank = m.statement_date ? ` · no extrato ${brDate(m.statement_date)}` : '';
+  return `Pago em <b>${brDate(m.date)}</b> · ${escHtml(m.account || '—')} · ${escHtml(movName(m))}${m.document_number ? ` · doc ${escHtml(m.document_number)}` : ''} · ${brl(m.amount)}${escHtml(bank)}`;
 }
 
 function rowsFor(tab) {
@@ -180,7 +199,7 @@ function rowsFor(tab) {
           ${noteCell(x.note)}
           <td>${money(x.note.total)}</td>
           <td>${statusCell(x)}</td>
-          <td class="th-left">${s ? `Saída ${movLine(s.movement)}${alertText(s.reason)}` : '—'}</td>
+          <td class="th-left">${s ? `${movLine(s.movement)}${alertText(s.reason)}` : '—'}</td>
           <td>${s ? btn('Aceitar', 'accept', x.note.id, 'btn-save') : ''} ${btn('Vincular', 'link', x.note.id)} ${x.note.has_entry ? '' : btn('Entrada', 'entry', x.note.id)} ${btn('Ignorar', 'ignore', x.note.id)}</td>
         </tr>`;
       }),
@@ -189,12 +208,12 @@ function rowsFor(tab) {
   if (tab === 'only_cash') {
     const rows = r.only_cash.filter((x) => matchesSearch(...movSearch(x.movement), x.suggestion?.note?.issuer_name, x.suggestion?.note?.number));
     return {
-      head: '<tr><th>Data</th><th>Nº Doc</th><th>Conta</th><th class="th-left">Nome</th><th>Valor</th><th class="th-left">Plano de contas</th><th class="th-left">Sugestão de nota</th><th>Ação</th></tr>',
+      head: '<tr><th>Pago em</th><th>Nº Doc</th><th>Conta</th><th class="th-left">Nome</th><th>Valor</th><th class="th-left">Plano de contas</th><th class="th-left">Sugestão de nota</th><th>Ação</th></tr>',
       rows: rows.map((x) => {
         const m = x.movement;
         const s = x.suggestion;
         return `<tr data-movement="${m.id}">
-          <td>${brDate(m.date)}</td>
+          <td><b>${brDate(m.date)}</b>${m.statement_date ? help(`extrato ${brDate(m.statement_date)}`) : ''}</td>
           <td>${escHtml(m.document_number || '—')}</td>
           <td>${escHtml(m.account || '—')}</td>
           <td class="th-left"><b>${escHtml(movName(m))}</b>${help(m.notes)}</td>
@@ -210,13 +229,13 @@ function rowsFor(tab) {
     const list = tab === 'value_diff' ? r.value_diff : r.matched;
     const rows = list.filter((x) => matchesSearch(...noteSearch(x.note), ...x.movements.flatMap(movSearch)));
     return {
-      head: `<tr><th>Emissão</th><th>Nota</th><th class="th-left">Emitente</th><th>Total</th><th class="th-left">Saída(s) no Caixa</th><th>${tab === 'value_diff' ? 'Diferença' : 'Como casou'}</th><th>Ação</th></tr>`,
+      head: `<tr><th>Emissão</th><th>Nota</th><th class="th-left">Emitente</th><th>Total</th><th class="th-left">Pagamento(s) no Caixa / Contas a Pagar</th><th>${tab === 'value_diff' ? 'Diferença' : 'Como casou'}</th><th>Ação</th></tr>`,
       rows: rows.map((x) => `<tr data-note="${x.note.id}">
         <td>${brDate(x.note.issue_date)}</td>
         <td>${escHtml(noteLabel(x.note))}</td>
         ${noteCell(x.note)}
         <td>${money(x.note.total)}</td>
-        <td class="th-left">${x.movements.map(movLine).join('<br>')}${help(x.partial || '')}</td>
+        <td class="th-left">${x.movements.map(movLine).join('<br>')}${help(x.partial || '')}${payablesHtml(x)}</td>
         <td>${tab === 'value_diff' ? `<b class="fields-error-message">${escHtml(x.diff_text)}</b>${help(x.how)}` : pill(x.how, x.manual ? 'primary' : (x.partial ? 'info' : 'success'))}</td>
         <td>${btn(tab === 'value_diff' ? 'Vincular mais' : 'Vincular', 'link', x.note.id)} ${x.manual ? btn('Desfazer', 'unlink', x.note.id) : ''}</td>
       </tr>`),
@@ -229,7 +248,7 @@ function rowsFor(tab) {
       ? `<tr><td>${pill('Nota ignorada', 'info')}</td><td>${brDate(x.note.issue_date)}</td>
           <td class="th-left"><b>${escHtml(noteLabel(x.note))} · ${escHtml(x.note.issuer_name)}</b>${help(cnpjMask(x.note.issuer_cnpj))}</td>
           <td>${money(x.note.total)}</td><td>${btn('Voltar para a lista', 'unignore', x.note.id)}</td></tr>`
-      : `<tr><td>${pill('Saída sem nota', 'warning')}</td><td>${brDate(x.movement.date)}</td>
+      : `<tr><td>${pill('Saída sem nota', 'warning')}</td><td>Pago em ${brDate(x.movement.date)}</td>
           <td class="th-left"><b>${escHtml(movName(x.movement))}</b>${help(`${x.movement.account}${x.movement.chart ? ` · ${x.movement.chart}` : ''}`)}</td>
           <td>${money(x.movement.amount)}</td><td>${btn('Voltar para a lista', 'reinvoice', x.movement.id)}</td></tr>`)),
   };
@@ -323,7 +342,7 @@ async function openLinkModal(noteId) {
   $('cdLinkList').innerHTML = data.movements.length
     ? data.movements.map((m) => `<tr>
         <td><input type="checkbox" data-pick="${m.id}" ${m.linked_here ? 'checked disabled' : ''} ${m.linked_to ? 'title="Já vinculada a outra nota"' : ''}></td>
-        <td>${brDate(m.date)}</td><td>${escHtml(m.account || '—')}</td>
+        <td>${brDate(m.date)}${m.statement_date ? help(`extrato ${brDate(m.statement_date)}`) : ''}</td><td>${escHtml(m.account || '—')}</td>
         <td class="th-left"><b>${escHtml(movName(m))}</b>${m.linked_to ? alertText(`já é da ${m.linked_to}`) : ''}${m.no_invoice ? help('marcada Sem nota') : ''}</td>
         <td>${escHtml(m.document_number || '—')}</td>
         <td>${money(m.amount)}${m.value_match ? help('valor da nota/duplicata') : ''}</td>
@@ -378,7 +397,7 @@ async function openNoteModal(movementId) {
     data = await api(`/saidas/${movementId}/candidatos?dias=${$('cdDays').value}`);
   } catch (err) { await notify(err.message, 'error'); return; }
   state.pickMovement = data;
-  $('cdNoteMovement').innerHTML = `Saída ${movLine(data.movement)}`;
+  $('cdNoteMovement').innerHTML = movLine(data.movement);
   $('cdNoteSearch').value = '';
   renderNoteList();
   noteModal.open($('cdNoteSearch'));
