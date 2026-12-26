@@ -14,6 +14,7 @@ import pool from '../../config/db.js';
 import { ensureCashNfeSchema } from './cashNfeReconciliation.schema.js';
 import { ensureTransfersSchema } from '../cashMoviments/cashTransfers.schema.js';
 import { ensureFiscalDocumentsSchema } from '../cashFiscalDocuments/cashFiscalDocuments.schema.js';
+import { ensureReconciliationSchema } from '../cashReconciliation/cashReconciliation.schema.js';
 import { MOVEMENT_TOTAL_SQL, MOVEMENT_TYPE_SQL } from '../bankAccountsBalance/bankAccountsBalance.sql.js';
 import { similarity } from '../cashReconciliation/cashReconciliation.repository.js';
 
@@ -36,6 +37,7 @@ async function q(text, params = []) {
   await ensureCashNfeSchema();
   await ensureTransfersSchema();       // "cashMoviments".transfer_id
   await ensureFiscalDocumentsSchema(); // "cashMoviments".fiscal_document_id
+  await ensureReconciliationSchema();  // "bankStatementLines" (data no extrato)
   return pool.query(text, params);
 }
 
@@ -164,7 +166,9 @@ async function loadMovements({ from, to, ids } = {}) {
             m.supplier_name, m.document_number, m.document_type, m.notes,
             m.chart_account_id, coa.code AS chart_code, coa.description AS chart_name,
             fd.document_number AS fd_number, fd.issuer_tax_id AS fd_tax_id, fd.issuer_name AS fd_issuer,
-            EXISTS (SELECT 1 FROM "cashNfeNoInvoice" x WHERE x.cash_movement_id = m.id) AS no_invoice
+            EXISTS (SELECT 1 FROM "cashNfeNoInvoice" x WHERE x.cash_movement_id = m.id) AS no_invoice,
+            (SELECT to_char(MIN(bl.line_date), 'YYYY-MM-DD') FROM "bankStatementLines" bl
+              WHERE bl.cash_movement_id = m.id) AS statement_date
        FROM "cashMoviments" m
        LEFT JOIN "chartOfAccounts" coa ON coa.id = m.chart_account_id
        LEFT JOIN "cashFiscalDocuments" fd ON fd.id = m.fiscal_document_id
@@ -190,6 +194,7 @@ async function loadMovements({ from, to, ids } = {}) {
     fd_tax_id: digits(r.fd_tax_id),
     fd_issuer: r.fd_issuer || '',
     no_invoice: !!r.no_invoice,
+    statement_date: r.statement_date || '',
   }));
 }
 
@@ -210,7 +215,8 @@ async function loadPayables(notes) {
   const rows = await qOptional(
     `WITH n AS (SELECT * FROM unnest($1::int[], $2::text[]) AS t(id, chave))
      SELECT n.id AS nfe_id, ap.id, ap.status, ap.total_value::float AS total_value,
-            COALESCE(ap.amount_paid, 0)::float AS amount_paid, to_char(ap.due_date, 'YYYY-MM-DD') AS due_date
+            COALESCE(ap.amount_paid, 0)::float AS amount_paid, to_char(ap.due_date, 'YYYY-MM-DD') AS due_date,
+            to_char(ap.payment_date, 'YYYY-MM-DD') AS payment_date
        FROM n
        JOIN "accountsPayable" ap
          ON ap.document_number = n.chave
@@ -227,7 +233,15 @@ async function loadPayables(notes) {
     const list = map.get(Number(r.nfe_id)) || [];
     if (!list.some((x) => x.id === Number(r.id))) {
       const paid = /^(PAI|PAG|QUIT|BAIX)/i.test(String(r.status || '')) || (r.total_value > 0 && r.amount_paid >= r.total_value - 0.005);
-      list.push({ id: Number(r.id), due_date: r.due_date, total: round2(r.total_value), paid, status: r.status });
+      list.push({
+        id: Number(r.id),
+        due_date: r.due_date,
+        total: round2(r.total_value),
+        amount_paid: round2(r.amount_paid),
+        payment_date: r.payment_date || '',
+        paid,
+        status: r.status,
+      });
     }
     map.set(Number(r.nfe_id), list);
   }
@@ -274,6 +288,7 @@ function movementView(m) {
     chart: m.chart,
     amount: m.amount,
     total: m.total,
+    statement_date: m.statement_date || '',
   };
 }
 
