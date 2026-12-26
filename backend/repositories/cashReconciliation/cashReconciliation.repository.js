@@ -109,7 +109,7 @@ function nameTokens(text) {
   return new Set(descriptionKey(text).split(' ').filter((w) => w.length >= 3 && !STOP_WORDS.has(w)));
 }
 
-function similarity(a, b) {
+export function similarity(a, b) {
   const ta = nameTokens(a);
   if (!ta.size) return 0;
   let shared = 0;
