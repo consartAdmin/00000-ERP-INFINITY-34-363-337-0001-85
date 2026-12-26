@@ -51,7 +51,7 @@ function formatNextDue(row) {
   const total = Math.max(Number(row.installments_count || row.installment_total || 1), 1);
   if (overdue > 0) {
     const label = overdue === 1 ? '1 parcela em atraso' : `${overdue} parcelas em atraso`;
-    return `<span class="money-danger">${escapeHtml(formatDate(due))}</span><br><small class="money-danger" title="Em atraso: ${escapeHtml(formatMoney(row.overdue_amount))}">${label}</small>`;
+    return `${escapeHtml(formatDate(due))}<br><span class="summary-pill summary-pill--danger" title="Valor em atraso: ${escapeHtml(formatMoney(row.overdue_amount))}">${label}</span>`;
   }
   const n = row.next_installment_number;
   return `${escapeHtml(formatDate(due))}${n && total > 1 ? `<br><small>Parcela ${escapeHtml(n)}/${total}</small>` : ''}`;
