@@ -174,6 +174,7 @@ export function resetDebtForm() {
   clearPlanInputs();
 
   if (els.debt_id) els.debt_id.value = '';
+  if (els.code) els.code.dataset.autoCode = '';
   if ($('agreement_closed_at')) $('agreement_closed_at').value = '';
   if ($('first_installment_due_at')) $('first_installment_due_at').value = '';
 
@@ -192,7 +193,9 @@ export function resetDebtForm() {
 
 export function fillDebtForm(row = {}) {
   els.debt_id.value = row.id ?? '';
-  els.code.value = row.code ?? '';
+  // Sem código próprio, mostra o mesmo número da lista (o id da dívida).
+  els.code.value = row.code || row.id || '';
+  els.code.dataset.autoCode = row.code ? '' : String(row.id ?? '');
   els.description.value = row.description ?? '';
   setDebtTypeValue(els.debt_type_form, row.debt_type ?? '');
 
@@ -234,9 +237,17 @@ export function fillDebtForm(row = {}) {
   computeUpdatedPreview();
 }
 
+// Se o Código continua igual ao número automático (id), não grava como código próprio.
+function collectCode() {
+  const value = els.code.value.trim();
+  if (!value) return null;
+  if (els.code.dataset.autoCode && value === els.code.dataset.autoCode) return null;
+  return value;
+}
+
 export function collectDebtPayload() {
   return {
-    code: els.code.value.trim() || null,
+    code: collectCode(),
     description: els.description.value.trim(),
     debt_type: els.debt_type_form.value,
     creditor_name: els.creditor_name_form.value.trim() || null,
