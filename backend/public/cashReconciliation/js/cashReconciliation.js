@@ -31,6 +31,7 @@ const state = {
   fileName: '',
   postLine: null,    // item da aba Faltam em edição no modal Lançar
   linkLineId: null,
+  unnamed: [],      // lançados pela conciliação sem Nome no Caixa
 };
 
 /* ============================ formatação ============================ */
@@ -100,6 +101,7 @@ async function loadResult() {
   if (!importId) {
     state.result = null;
     render();
+    loadUnnamed();
     return;
   }
   $('crTbody').innerHTML = '<tr><td>Comparando com o Caixa…</td></tr>';
@@ -111,6 +113,43 @@ async function loadResult() {
     return;
   }
   render();
+  loadUnnamed();
+}
+
+/* ======================= nomes vazios no Caixa ====================== */
+
+async function loadUnnamed() {
+  try {
+    state.unnamed = await api(`/sem-nome?bank_account_id=${encodeURIComponent($('crAccount').value || '')}`) || [];
+  } catch { state.unnamed = []; }
+  $('crFillNamesLabel').textContent = `Preencher nomes (${state.unnamed.length})`;
+  show($('crFillNames'), state.unnamed.length > 0);
+}
+
+function openNamesModal() {
+  const list = state.unnamed || [];
+  $('crNamesAll').checked = true;
+  $('crNamesList').innerHTML = list.map((r) => `
+    <tr>
+      <td><input type="checkbox" data-name-id="${r.id}" checked aria-label="Marcar" /></td>
+      <td>${brDate(r.movement_date)}</td>
+      <td>${escHtml(r.movement_type || '')}</td>
+      <td>${brl(r.total)}</td>
+      <td class="th-left">${escHtml(r.description || '')}</td>
+      <td class="th-left"><b>${escHtml(r.name)}</b></td>
+    </tr>`).join('');
+  namesModal.open();
+}
+
+async function confirmNames() {
+  const ids = [...document.querySelectorAll('#crNamesList [data-name-id]:checked')].map((cb) => Number(cb.dataset.nameId));
+  if (!ids.length) { await notify('Marque ao menos um lançamento.', 'warning'); return; }
+  namesModal.close();
+  try {
+    const out = await post('/sem-nome/preencher', { ids });
+    await notify(`${out.updated} lançamento(s) com o Nome preenchido no Caixa.`, 'success');
+  } catch (err) { await notify(err.message, 'error'); }
+  await loadResult();
 }
 
 /* ============================== render ============================== */
@@ -284,7 +323,7 @@ function itemFromSuggestion(x) {
   const s = x.suggestion || {};
   return {
     line_id: x.line.id,
-    supplier_name: s.supplier_name || '',
+    supplier_name: s.supplier_name || x.line.name || '',
     chart_account_id: s.chart_account_id || null,
     document_type: s.document_type || null,
     document_number: s.document_number || null,
@@ -320,6 +359,7 @@ async function postSelected() {
 }
 
 const postModal = bindModal($('crPostModal'), { closeButtons: [...$('crPostModal').querySelectorAll('[data-cr-close]')] });
+const namesModal = bindModal($('crNamesModal'), { closeButtons: [...$('crNamesModal').querySelectorAll('[data-cr-close]')] });
 const linkModal = bindModal($('crLinkModal'), { closeButtons: [...$('crLinkModal').querySelectorAll('[data-cr-close]')] });
 
 function openPostModal(lineId) {
@@ -333,7 +373,7 @@ function openPostModal(lineId) {
   $('crPostLine').innerHTML = `Linha do extrato: <b>${brDate(x.line.date)} · ${escHtml(x.line.description)} · ${x.line.amount > 0 ? 'Entrada' : 'Saída'} · ${brl(Math.abs(x.line.amount))}</b>`;
   $('crPostDate').value = x.line.date;
   $('crPostAmount').value = `${x.line.amount > 0 ? 'Entrada' : 'Saída'} · ${brl(Math.abs(x.line.amount))}`;
-  $('crPostName').value = s.supplier_name || '';
+  $('crPostName').value = s.supplier_name || x.line.name || '';
   $('crPostChart').value = s.chart_account_id ? String(s.chart_account_id) : '';
   $('crPostDocType').value = s.document_type || (/\bPIX\b/i.test(x.line.description) ? 'PIX' : '');
   if ($('crPostDocType').selectedIndex < 0) $('crPostDocType').value = '';
@@ -662,6 +702,11 @@ function bind() {
   });
 
   $('crOpenImport').addEventListener('click', openImportModal);
+  $('crFillNames').addEventListener('click', openNamesModal);
+  $('crNamesConfirm').addEventListener('click', confirmNames);
+  $('crNamesAll').addEventListener('change', (e) => {
+    document.querySelectorAll('#crNamesList [data-name-id]').forEach((cb) => { cb.checked = e.target.checked; });
+  });
   $('crImpFormat').addEventListener('change', onFormatChange);
   $('crImpFile').addEventListener('change', () => onFileChange().catch((err) => notify(err.message, 'error')));
   $('crImpAccount').addEventListener('change', () => { if (state.fileB64) readFile(); });

@@ -52,6 +52,10 @@
               title="Lançar no Caixa as linhas marcadas, com o plano de contas sugerido">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Lançar selecionados (0)</span>
             </button>
+            <button type="button" id="crFillNames" class="btn btn-toolbar btn-tool-icon" style="display:none"
+              title="Lançamentos feitos pela conciliação que ficaram sem Nome no Caixa">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span class="btn-tool-label" id="crFillNamesLabel">Preencher nomes (0)</span>
+            </button>
             <button type="button" id="crDeleteImport" class="btn btn-toolbar btn-tool-icon" disabled title="Excluir esta importação (o que já foi lançado no Caixa continua lá)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg><span class="btn-tool-label">Excluir importação</span>
             </button>
@@ -215,8 +219,34 @@
     </div>
   </div>
 
+  <!-- ════════════════ MODAL — PREENCHER NOMES ════════════════ -->
+  <div id="crNamesModal" class="modal">
+    <div class="modal__backdrop"></div>
+    <div class="modal__dialog">
+      <div class="modal__panel modal-width-7" role="dialog" aria-modal="true" aria-labelledby="crNamesTitle">
+        <header class="modal__header modal-header-color-7">
+          <h3 id="crNamesTitle" class="modal__title">✏️ Preencher o Nome pelo extrato</h3>
+          <button type="button" class="modal__close" data-cr-close aria-label="Fechar">&times;</button>
+        </header>
+        <div class="modal__body">
+          <p class="fields-help">Lançamentos feitos pela conciliação que ficaram sem Nome no Caixa. O Nome sai do histórico do extrato. Só muda o Nome: valor, data, plano de contas e observação continuam iguais.</p>
+          <div class="table-scroll">
+            <table class="table table-zebra table-zebra-hover">
+              <thead><tr><th><input type="checkbox" id="crNamesAll" checked aria-label="Marcar todos" /></th><th>Data</th><th>Tipo</th><th>Total</th><th class="th-left">Histórico do extrato</th><th class="th-left">Nome que vai ficar</th></tr></thead>
+              <tbody id="crNamesList"></tbody>
+            </table>
+          </div>
+        </div>
+        <footer class="modal__footer modal-footer-color-2">
+          <button type="button" class="btn btn-cancel btn-sm" data-cr-close>Cancelar</button>
+          <button type="button" class="btn btn-save btn-sm" id="crNamesConfirm">Preencher marcados</button>
+        </footer>
+      </div>
+    </div>
+  </div>
+
   <script type="module" src="/public/includes/js/core.js"></script>
-  <script type="module" src="/public/cashReconciliation/js/cashReconciliation.js?v=1"></script>
+  <script type="module" src="/public/cashReconciliation/js/cashReconciliation.js?v=2"></script>
 </body>
 
 </html>

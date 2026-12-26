@@ -65,6 +65,40 @@ export function descriptionKey(text) {
     .slice(0, 60);
 }
 
+const OPERATION_WORDS = /^(TRANSFERENCIA|TRANSF|PIX|TED|DOC|PAGAMENTO|PAGTO|PAG|COMPRA|DEBITO|CREDITO|BOLETO|RECEBIMENTO|ENVIO|APLICACAO|RESGATE|SAQUE|DEPOSITO|ESTORNO|REEMBOLSO|DEB|CRED|TARIFA|COBRANCA)\b/;
+
+/**
+ * Nome para o Caixa tirado do histórico do extrato.
+ * Ex.: "Transferência enviada pelo Pix - JOAO SILVA - •••.123.456-•• - BCO X" → "JOAO SILVA"
+ *      "Compra no débito - PADARIA BOM PAO" → "PADARIA BOM PAO"; "TARIFA PACOTE" → "TARIFA PACOTE"
+ */
+const LEAD_WORDS = new Set([
+  'PIX', 'TED', 'DOC', 'ENVIADO', 'ENVIADA', 'RECEBIDO', 'RECEBIDA', 'PAGTO', 'PAGAMENTO', 'PAG', 'TRANSF',
+  'TRANSFERENCIA', 'SISPAG', 'BOLETO', 'TIT', 'TITULO', 'DE', 'DO', 'DA', 'PELO', 'NO', 'EFETUADO', 'EMITIDO',
+  'COMPRA', 'DEBITO', 'CREDITO', 'CARTAO', 'QR', 'CODE', 'INT', 'ELETRONICO', 'ENV', 'REC',
+]);
+
+export function nameFromDescription(text) {
+  const raw = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!raw) return '';
+  const parts = raw.split(/\s+[-–|]\s+/).map((p) => p.trim()).filter(Boolean);
+  const plain = (p) => p.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  const isOperation = (p) => OPERATION_WORDS.test(plain(p));
+  const isNoise = (p) => /[•*]{2,}|^\d[\d./-]*$|^(AGENCIA|AG|CONTA|CC|CPF|CNPJ)\b/.test(plain(p));
+  let name = '';
+  if (parts.length > 1 && isOperation(parts[0])) {
+    name = parts.slice(1).find((p) => !isNoise(p) && !isOperation(p)) || '';
+  }
+  if (!name) name = parts.find((p) => !isNoise(p)) || raw;
+  // "PIX ENVIADO JOSE CARLOS" → "JOSE CARLOS"; "PAGTO CEMIG" → "CEMIG" (tarifa fica como está)
+  const words = name.split(' ');
+  let i = 0;
+  while (i < words.length - 1 && LEAD_WORDS.has(plain(words[i]).replace(/[^A-Z]/g, ''))) i += 1;
+  const rest = words.slice(i).join(' ');
+  if (i > 0 && name === name.toUpperCase() && /[A-Za-zÀ-ú]{3,}/.test(rest)) name = rest;
+  return name.slice(0, 120).trim();
+}
+
 const STOP_WORDS = new Set([
   'PIX', 'TED', 'DOC', 'ENVIADO', 'ENVIADA', 'RECEBIDO', 'RECEBIDA', 'PAGTO', 'PAGAMENTO', 'PAG', 'BOLETO',
   'TRANSF', 'TRANSFERENCIA', 'CREDITO', 'DEBITO', 'LTDA', 'EIRELI', 'COMPRA', 'CARTAO', 'SISPAG', 'TIT',
@@ -594,6 +628,7 @@ export async function getReconciliation(importId, { tolerance = 3 } = {}) {
     id: l.id,
     date: l.line_date,
     description: l.description,
+    name: nameFromDescription(l.description),
     document_number: l.document_number || '',
     amount: l.amount,
     type: l.amount > 0 ? 'ENTRADA' : 'SAIDA',
@@ -771,7 +806,7 @@ export async function postLines(items = []) {
         amount: Math.abs(amount),
         document_type: item?.document_type || null,
         document_number: item?.document_number || line.document_number || (payable ? payable.invoice_number || String(payable.id) : null),
-        supplier_name: String(item?.supplier_name || '').trim() || (payable?.supplier_name ?? null) || null,
+        supplier_name: String(item?.supplier_name || '').trim() || (payable?.supplier_name ?? null) || nameFromDescription(line.description) || null,
         notes,
         penalty_amount: 0,
         interest_amount: 0,
@@ -813,4 +848,47 @@ export async function postLines(items = []) {
     failed: results.filter((r) => !r.ok).length,
     results,
   };
+}
+
+/**
+ * Lançamentos feitos pela conciliação que ficaram sem Nome no Caixa,
+ * com o nome proposto a partir do histórico do extrato.
+ */
+export async function listUnnamedPosted({ bank_account_id } = {}) {
+  const params = [];
+  let where = '';
+  const accId = toId(bank_account_id);
+  if (accId) { params.push(accId); where = `AND l.bank_account_id = $1`; }
+  const { rows } = await q(
+    `SELECT m.id, to_char(m.movement_date, 'YYYY-MM-DD') AS movement_date, m.movement_type,
+            (COALESCE(m.amount,0) + COALESCE(m.penalty_amount,0) + COALESCE(m.interest_amount,0) + COALESCE(m.fee_amount,0))::float AS total,
+            m.cash_account, l.description
+       FROM "bankStatementLines" l
+       JOIN "cashMoviments" m ON m.id = l.cash_movement_id
+      WHERE COALESCE(TRIM(m.supplier_name), '') = ''
+        AND COALESCE(m.is_active, true) = true
+        ${where}
+      ORDER BY m.movement_date, m.id`,
+    params
+  );
+  return rows
+    .map((r) => ({ ...r, id: Number(r.id), name: nameFromDescription(r.description) }))
+    .filter((r) => r.name);
+}
+
+/** Preenche o Nome dos lançamentos escolhidos (só os que continuam sem nome). */
+export async function fillUnnamedPosted(ids = []) {
+  const wanted = new Set((Array.isArray(ids) ? ids : []).map(toId).filter(Boolean));
+  if (!wanted.size) throw badRequest('Nenhum lançamento escolhido.');
+  const list = (await listUnnamedPosted()).filter((r) => wanted.has(r.id));
+  let updated = 0;
+  for (const r of list) {
+    const out = await q(
+      `UPDATE "cashMoviments" SET supplier_name = $1
+        WHERE id = $2 AND COALESCE(TRIM(supplier_name), '') = ''`,
+      [r.name, r.id]
+    );
+    updated += out.rowCount || 0;
+  }
+  return { updated };
 }

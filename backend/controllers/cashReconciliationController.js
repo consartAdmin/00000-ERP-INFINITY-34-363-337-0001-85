@@ -18,6 +18,8 @@ import {
   setCashChecked,
   listLinkCandidates,
   postLines,
+  listUnnamedPosted,
+  fillUnnamedPosted,
 } from '../repositories/cashReconciliation/cashReconciliation.repository.js';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -87,3 +89,8 @@ export const ignorarLinha = wrap(async (req) => ignoreLine(req.params.id, req.bo
 export const candidatosLinha = wrap(async (req) => listLinkCandidates(req.params.id, { days: req.query.dias }));
 export const lancarLinhas = wrap(async (req) => postLines(req.body?.items));
 export const marcarConferido = wrap(async (req) => setCashChecked(req.params.id, req.body?.checked !== false));
+
+/** GET /conciliacao/sem-nome?bank_account_id= — lançados pela conciliação sem Nome */
+export const listarSemNome = wrap(async (req) => listUnnamedPosted({ bank_account_id: req.query.bank_account_id }));
+/** POST /conciliacao/sem-nome/preencher { ids } */
+export const preencherSemNome = wrap(async (req) => fillUnnamedPosted(req.body?.ids));
