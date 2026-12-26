@@ -20,17 +20,42 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[c]));
 
+// Token do login (login.js grava em localStorage 'token' e 'auth_token').
+// A API exige Authorization: Bearer (requireAuth); só o cookie não basta.
+function getAuthToken() {
+  const keys = ['token', 'auth_token', 'access_token', 'accessToken'];
+  for (const store of [localStorage, sessionStorage]) {
+    for (const k of keys) {
+      try {
+        const v = String(store.getItem(k) || '').trim();
+        if (v.length > 20) return v;
+      } catch { /* storage bloqueado */ }
+    }
+  }
+  return '';
+}
+
+export function docNumberingHeaders(extra = {}) {
+  const headers = { Accept: 'application/json', ...extra };
+  const token = getAuthToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
 async function api(path, { method = 'GET', body } = {}) {
   const res = await fetch(`${API}${path}`, {
     method,
     credentials: 'include',
     cache: 'no-store',
-    headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: docNumberingHeaders(body ? { 'Content-Type': 'application/json' } : {}),
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data?.ok === false) {
-    const err = new Error(data?.error || `Erro ${res.status}`);
+    const msg = res.status === 401
+      ? 'Sua sessão expirou ou não foi reconhecida. Saia e entre de novo no sistema.'
+      : (data?.error || `Erro ${res.status}`);
+    const err = new Error(msg);
     Object.assign(err, { status: res.status, payload: data });
     throw err;
   }

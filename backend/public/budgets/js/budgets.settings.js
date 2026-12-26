@@ -1,4 +1,4 @@
-import { openDocumentNumberingModal, loadDocNumberFormats } from '/public/includes/js/documentNumbering.js';
+import { openDocumentNumberingModal, loadDocNumberFormats, docNumberingHeaders } from '/public/includes/js/documentNumbering.js';
 import { Modal } from '/public/includes/js/modal.js';
 import {
   $,
@@ -320,7 +320,7 @@ async function refreshNumberingPreview() {
   const el = $('#settingNumberingPreview');
   if (!el) return;
   try {
-    const res = await fetch('/api/document-numbering/BUDGETS', { credentials: 'include', cache: 'no-store' });
+    const res = await fetch('/api/document-numbering/BUDGETS', { credentials: 'include', cache: 'no-store', headers: docNumberingHeaders() });
     const data = await res.json();
     el.textContent = res.ok && data?.data?.preview ? data.data.preview : '—';
   } catch {
