@@ -5,10 +5,11 @@
 
 import { SCHEMA, TB_FULL, TB_ATTACH } from './accountsPayable.constants.js';
 import { q } from './accountsPayable.utils.js';
-import { parseOrder } from './accountsPayable.sql.js';
+import { parseOrder, effectiveStatusSql } from './accountsPayable.sql.js';
 import { payableGroupSql, parseGroups } from './accountsPayable.groups.js';
 
 const GROUP_SQL = payableGroupSql();
+const EFFECTIVE_STATUS_SQL = effectiveStatusSql('ap');
 
 const BASE_JOINS = `
     LEFT JOIN ${SCHEMA}.suppliers s
@@ -69,8 +70,9 @@ export async function list({
   }
 
   if (status) {
-    where.push(`ap.status = $${idx}`);
-    params.push(String(status).trim());
+    // Filtro Situação segue o mesmo status mostrado na coluna
+    where.push(`${EFFECTIVE_STATUS_SQL} = $${idx}`);
+    params.push(String(status).trim().toUpperCase());
     idx++;
   }
 
@@ -111,6 +113,7 @@ export async function list({
   const baseFrom = `
     FROM (
       SELECT ap.*, ${GROUP_SQL} AS payable_group,
+             ${EFFECTIVE_STATUS_SQL} AS effective_status,
              s.name   AS supplier_name,
              s.tax_id AS supplier_tax_id,
              pm.name  AS payment_method_name,
@@ -185,7 +188,12 @@ export async function list({
       amount_paid: Number(summary.amount_paid || 0),
       balance: Number(summary.balance || 0),
     },
-    rows: dataRes.rows
+    // stored_status = gravado no banco; status = o que a tela mostra
+    rows: dataRes.rows.map((row) => ({
+      ...row,
+      stored_status: row.status,
+      status: row.effective_status
+    }))
   };
 }
 
