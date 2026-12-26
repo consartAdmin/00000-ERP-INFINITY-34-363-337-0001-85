@@ -70,6 +70,8 @@
 
             <button class="btn btn-clean btn-tool-icon btn-tool-icon--field" type="button" id="btnClearFilters" title="Limpar filtros" aria-label="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h10"/></svg><span class="btn-tool-label">Limpar filtros</span></button>
             <div class="btn-inline btn-gap-2 btn-position-right">
+              <button type="button" id="btnExportPdf" class="btn btn-toolbar btn-tool-icon" title="Exportar PDF" aria-label="Exportar PDF"><svg class="btn-ico-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">PDF</text></svg><span class="btn-tool-label">Exportar PDF</span></button>
+              <button id="btnExportExcel" class="btn btn-toolbar btn-tool-icon" type="button" title="Exportar Excel" aria-label="Exportar Excel"><svg class="btn-ico-excel" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H7A2 2 0 0 0 5 4.5V10M5 19.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5"/><rect x="1.5" y="10.5" width="16" height="8" rx="1.6" fill="currentColor" stroke="none"/><text x="9.5" y="16.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" font-weight="700" fill="#fff" stroke="none">XLS</text></svg><span class="btn-tool-label">Exportar Excel</span></button>
               <button id="btnNewDebt" class="btn btn-new btn-tool-icon" type="button" title="Novo compromisso" aria-label="Novo compromisso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-tool-label">Novo compromisso</span></button>
             </div>
           </div>
@@ -88,8 +90,9 @@
                   class="table-sort-button" data-sort-button>Credor / CNPJ-CPF <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="table-sortable" data-sort-column="debt_type" aria-sort="none"><button type="button"
                   class="table-sort-button" data-sort-button>Tipo <span data-sort-icon aria-hidden="true">↕</span></button></th>
-              <th class="table-sortable" data-sort-column="due_date" aria-sort="none"><button type="button"
-                  class="table-sort-button" data-sort-button>Vencimento <span data-sort-icon aria-hidden="true">↕</span></button></th>
+              <th class="table-sortable" data-sort-column="next_due_date" aria-sort="none"
+                title="Vencimento da próxima parcela em aberto"><button type="button"
+                  class="table-sort-button" data-sort-button>Próx. vencimento <span data-sort-icon aria-hidden="true">↕</span></button></th>
               <th class="table-sortable" data-sort-column="installments_paid" aria-sort="none"
                 title="Parcelas pagas / total de parcelas"><button type="button"
                   class="table-sort-button" data-sort-button>Parcelas <span data-sort-icon aria-hidden="true">↕</span></button></th>
@@ -170,7 +173,7 @@
 
   <script type="module" src="/public/includes/js/core.js"></script>
 
-  <script type="module" src="./js/debts.init.js?v=2"></script>
+  <script type="module" src="./js/debts.init.js?v=3"></script>
 
 </body>
 

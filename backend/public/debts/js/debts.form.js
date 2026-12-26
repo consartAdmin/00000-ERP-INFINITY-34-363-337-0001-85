@@ -42,6 +42,27 @@ function $(id) {
   return document.getElementById(id);
 }
 
+// Valores no formato brasileiro (122.461,56) nos campos de valor do modal
+const MONEY_FIELD_IDS = ['original_amount', 'fine_amount', 'interest_amount', 'discount_amount', 'plan_installment_amount'];
+
+function formatDecimalBR(value) {
+  return toNumber(value, 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// Ao sair do campo, reescreve no formato brasileiro (aceita 1234.5, 1234,5 ou 1.234,50)
+export function bindMoneyFields() {
+  MONEY_FIELD_IDS.forEach((id) => {
+    const input = $(id);
+    if (!input || input.dataset.moneyBound) return;
+    input.dataset.moneyBound = '1';
+    input.addEventListener('blur', () => {
+      if (String(input.value || '').trim() === '') return;
+      input.value = formatDecimalBR(input.value);
+      if (id !== 'plan_installment_amount') computeUpdatedPreview();
+    });
+  });
+}
+
 function dateValue(value) {
   return value ? String(value).slice(0, 10) : '';
 }
@@ -225,10 +246,10 @@ export function fillDebtForm(row = {}) {
 
   if ($('due_day_manual_box')) $('due_day_manual_box').hidden = dueDay === 31;
 
-  els.original_amount.value = row.original_amount ?? 0;
-  els.interest_amount.value = row.interest_amount ?? 0;
-  els.fine_amount.value = row.fine_amount ?? 0;
-  els.discount_amount.value = row.discount_amount ?? 0;
+  els.original_amount.value = formatDecimalBR(row.original_amount);
+  els.interest_amount.value = formatDecimalBR(row.interest_amount);
+  els.fine_amount.value = formatDecimalBR(row.fine_amount);
+  els.discount_amount.value = formatDecimalBR(row.discount_amount);
   els.notes.value = row.notes ?? '';
 
   computeUpdatedPreview();
