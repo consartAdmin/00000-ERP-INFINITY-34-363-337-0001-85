@@ -214,9 +214,9 @@ export function resetDebtForm() {
   installmentPlans = [];
   renderInstallmentPlans();
   clearPlanInputs();
+  setDebtChartAccount(null);
 
   if (els.debt_id) els.debt_id.value = '';
-  setDebtChartAccount(null);
   if ($('agreement_closed_at')) $('agreement_closed_at').value = '';
   if ($('first_installment_due_at')) $('first_installment_due_at').value = '';
 
