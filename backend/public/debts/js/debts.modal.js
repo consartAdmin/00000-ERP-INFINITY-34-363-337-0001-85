@@ -59,7 +59,7 @@ function injectCreateDebtModal() {
               <div class="debt-section__grid debt-section__grid--3">
                 <div class="fields fields-h-6 fields-font-3">
                   <label for="code">Código</label>
-                  <input id="code" name="code" maxlength="30">
+                  <input id="code" name="code" maxlength="30" placeholder="Automático">
                 </div>
 
                 <div class="fields fields-h-6 fields-font-3 debt-span-2 debt-field-actions">
