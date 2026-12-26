@@ -4,6 +4,7 @@
 // ║ vinculada por debt_payment_id (índice único parcial)               ║
 // ╚════════════════════════════════════════════════════════════════════╝
 
+import { ensureDebtChartAccountColumn } from '../debts/debtsChartAccount.repository.js';
 import pool from '../../config/db.js';
 import { TB_PAYMENTS } from './debtPayments.constants.js';
 import { normalizeDate, roundMoney, safeText } from './debtPayments.utils.js';
@@ -82,12 +83,35 @@ const DEFAULTS_SELECT = `
 export async function getDebtCashDefaults(debtId, executor = pool) {
   await ensureDebtPaymentCashColumn();
 
+  const hasChart = await ensureDebtChartAccountColumn();
   const { rows: debtRows } = await executor.query(
-    'SELECT id, creditor_name FROM public.debts WHERE id = $1',
+    hasChart
+      ? `SELECT d.id, d.creditor_name, d.chart_account_id,
+                coa.code AS chart_account_code, coa.description AS chart_account_description
+           FROM public.debts d
+           LEFT JOIN "chartOfAccounts" coa ON coa.id = d.chart_account_id
+          WHERE d.id = $1`
+      : 'SELECT id, creditor_name FROM public.debts WHERE id = $1',
     [debtId]
   );
   const debt = debtRows[0];
   if (!debt) return null;
+
+  const defaults = await findDebtCashDefaults(debt, debtId, executor);
+
+  // Plano de contas escolhido no Compromisso tem prioridade sobre o histórico
+  if (debt.chart_account_id) {
+    return {
+      ...defaults,
+      chart_account_id: debt.chart_account_id,
+      chart_account_code: debt.chart_account_code,
+      chart_account_description: debt.chart_account_description,
+    };
+  }
+  return defaults;
+}
+
+async function findDebtCashDefaults(debt, debtId, executor) {
 
   const { rows: byDebt } = await executor.query(
     `${DEFAULTS_SELECT}

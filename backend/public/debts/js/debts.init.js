@@ -12,7 +12,7 @@
 
 import { state } from './debts.state.js';
 import { els, refreshDom } from './debts.config.js';
-import { resetDebtForm } from './debts.form.js';
+import { resetDebtForm, bindMoneyFields, bindDebtChartAccount } from './debts.form.js';
 import { bindEvents } from './debts.actions.js';
 import { refreshAll } from './debts.filters.js';
 import { showToast } from './debts.utils.js';
@@ -20,6 +20,7 @@ import { initializeDebtModals } from './debts.modal.js';
 import { initDebtTypes } from './debts.types.js';
 import { loadDebts } from './debts.render.js';
 import createSortableTable from '/public/includes/js/sortableTable.js';
+import { exportDebts } from './debts.export.js';
 
 /**
  * Inicializa o módulo Controle de Dívidas.
@@ -43,9 +44,17 @@ async function initDebts() {
 
     // Prepara o formulário para uma nova operação.
     resetDebtForm();
+    bindMoneyFields();
+    bindDebtChartAccount();
 
     // Registra os eventos gerais do módulo.
     bindEvents();
+
+    // Exportar PDF / Excel com os filtros da tela
+    const btnPdf = document.getElementById('btnExportPdf');
+    const btnExcel = document.getElementById('btnExportExcel');
+    btnPdf?.addEventListener('click', () => exportDebts('pdf', btnPdf));
+    btnExcel?.addEventListener('click', () => exportDebts('xlsx', btnExcel));
 
     // Ordenação pelos cabeçalhos (feita no backend: sort_by / sort_dir).
     createSortableTable({

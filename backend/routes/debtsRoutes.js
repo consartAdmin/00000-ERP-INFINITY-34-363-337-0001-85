@@ -18,7 +18,8 @@ import {
   createDebtInstallments,
   getDebtInstallmentPlans,
   saveDebtInstallmentPlans,
-  deleteDebtInstallmentPlan
+  deleteDebtInstallmentPlan,
+  exportDebts
 } from '../controllers/debtsController.js';
 
 const router = Router();
@@ -26,6 +27,7 @@ const router = Router();
 // List / summary
 router.get('/debts', listDebts);
 router.get('/debts/summary', getDebtsSummary);
+router.get('/debts/export', exportDebts);
 
 router.get('/debts/:id/installment-plans', getDebtInstallmentPlans);
 router.post('/debts/:id/installment-plans', saveDebtInstallmentPlans);

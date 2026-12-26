@@ -130,6 +130,18 @@ function injectCreateDebtModal() {
                   <label for="cost_center">Centro de Custo</label>
                   <input id="cost_center" name="cost_center" maxlength="100">
                 </div>
+
+                <div class="fields fields-h-6 fields-font-3 debt-span-full">
+                  <label for="debt_chart_label">Plano de Contas</label>
+                  <div class="debt-inline-field">
+                    <input id="debt_chart_label" readonly placeholder="Selecione a conta">
+                    <button type="button" id="debt_chart_search" class="action-icon action-icon--search"
+                      title="Buscar no plano de contas" aria-label="Buscar no plano de contas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
+                    <button type="button" id="debt_chart_clear" class="action-icon action-icon--cancel"
+                      title="Limpar plano de contas" aria-label="Limpar plano de contas" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                  </div>
+                  <input type="hidden" id="debt_chart_id" name="chart_account_id">
+                </div>
               </div>
             </div>
 

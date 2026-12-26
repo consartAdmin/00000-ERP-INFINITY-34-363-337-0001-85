@@ -20,6 +20,7 @@ import {
 import { actionIconsHtml } from '/public/includes/js/actionIcons.js';
 import { setDebtTypeValue } from './debts.types.js';
 import { createCashCategoryPair } from '/public/includes/js/cashCategorySelects.js';
+import { openChartAccountsModalSearch } from '/public/modalsSearch/chartAccountsModalSearch.js';
 
 // Categoria + Subcategoria do Caixa (IDs) — mesma língua do Financeiro.
 // Criado na primeira vez que o modal é usado (o HTML é injetado por JS).
@@ -40,6 +41,47 @@ let installmentPlans = [];
 
 function $(id) {
   return document.getElementById(id);
+}
+
+// Valores no formato brasileiro (122.461,56) nos campos de valor do modal
+const MONEY_FIELD_IDS = ['original_amount', 'fine_amount', 'interest_amount', 'discount_amount', 'plan_installment_amount'];
+
+function formatDecimalBR(value) {
+  return toNumber(value, 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// Plano de Contas do Compromisso (sugestão na Saída do Caixa e no Contas a Pagar)
+function setDebtChartAccount(id, code, description) {
+  if ($('debt_chart_id')) $('debt_chart_id').value = id || '';
+  if ($('debt_chart_label')) {
+    $('debt_chart_label').value = id ? `${code ?? ''} - ${description ?? ''}` : '';
+  }
+  if ($('debt_chart_clear')) $('debt_chart_clear').hidden = !id;
+}
+
+export function bindDebtChartAccount() {
+  const btn = $('debt_chart_search');
+  if (!btn || btn.dataset.bound) return;
+  btn.dataset.bound = '1';
+  btn.addEventListener('click', async () => {
+    const conta = await openChartAccountsModalSearch({ onlyPosting: true, onlyActive: true });
+    if (conta) setDebtChartAccount(conta.id, conta.code, conta.description);
+  });
+  $('debt_chart_clear')?.addEventListener('click', () => setDebtChartAccount(null));
+}
+
+// Ao sair do campo, reescreve no formato brasileiro (aceita 1234.5, 1234,5 ou 1.234,50)
+export function bindMoneyFields() {
+  MONEY_FIELD_IDS.forEach((id) => {
+    const input = $(id);
+    if (!input || input.dataset.moneyBound) return;
+    input.dataset.moneyBound = '1';
+    input.addEventListener('blur', () => {
+      if (String(input.value || '').trim() === '') return;
+      input.value = formatDecimalBR(input.value);
+      if (id !== 'plan_installment_amount') computeUpdatedPreview();
+    });
+  });
 }
 
 function dateValue(value) {
@@ -172,6 +214,7 @@ export function resetDebtForm() {
   installmentPlans = [];
   renderInstallmentPlans();
   clearPlanInputs();
+  setDebtChartAccount(null);
 
   if (els.debt_id) els.debt_id.value = '';
   if ($('agreement_closed_at')) $('agreement_closed_at').value = '';
@@ -205,6 +248,7 @@ export function fillDebtForm(row = {}) {
     categoryName: row.category,
   });
   els.cost_center.value = row.cost_center ?? '';
+  setDebtChartAccount(row.chart_account_id, row.chart_account_code, row.chart_account_description);
   els.document_number.value = row.document_number ?? '';
   els.reference_number.value = row.reference_number ?? '';
   els.issue_date.value = dateValue(row.issue_date);
@@ -225,10 +269,10 @@ export function fillDebtForm(row = {}) {
 
   if ($('due_day_manual_box')) $('due_day_manual_box').hidden = dueDay === 31;
 
-  els.original_amount.value = row.original_amount ?? 0;
-  els.interest_amount.value = row.interest_amount ?? 0;
-  els.fine_amount.value = row.fine_amount ?? 0;
-  els.discount_amount.value = row.discount_amount ?? 0;
+  els.original_amount.value = formatDecimalBR(row.original_amount);
+  els.interest_amount.value = formatDecimalBR(row.interest_amount);
+  els.fine_amount.value = formatDecimalBR(row.fine_amount);
+  els.discount_amount.value = formatDecimalBR(row.discount_amount);
   els.notes.value = row.notes ?? '';
 
   computeUpdatedPreview();
@@ -244,6 +288,7 @@ export function collectDebtPayload() {
     company_name: els.company_name.value.trim() || null,
     ...(cashCategoryPair()?.getPayload() || { category: null }), // cash_category_id, cash_subcategory_id, category (nome)
     cost_center: els.cost_center.value.trim() || null,
+    chart_account_id: $('debt_chart_id')?.value ? Number($('debt_chart_id').value) : null,
     document_number: els.document_number.value.trim() || null,
     reference_number: els.reference_number.value.trim() || null,
     issue_date: els.issue_date.value || null,
