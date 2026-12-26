@@ -19,6 +19,8 @@ import {
   candidatosLinha,
   lancarLinhas,
   marcarConferido,
+  listarSemNome,
+  preencherSemNome,
 } from '../controllers/cashReconciliationController.js';
 
 const router = Router();
@@ -37,5 +39,8 @@ router.post('/linhas/:id/desvincular', desvincularLinha);
 router.post('/linhas/:id/ignorar', ignorarLinha);
 
 router.post('/caixa/:id/conferido', marcarConferido);
+
+router.get('/sem-nome', listarSemNome);
+router.post('/sem-nome/preencher', preencherSemNome);
 
 export default router;
